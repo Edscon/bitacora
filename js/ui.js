@@ -1,0 +1,325 @@
+/* Piezas de interfaz compartidas. */
+(function () {
+  var MR = window.MR;
+  var P = window.htmPreact;
+  var html = P.html, useState = P.useState, useEffect = P.useEffect, useRef = P.useRef;
+  MR.P = P;
+  var U = MR.ui = {};
+  var t = MR.t;
+
+  U.Icono = function (p) {
+    var t = p.t || 20;
+    return html`<svg class="icono" width=${t} height=${t} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+      dangerouslySetInnerHTML=${{ __html: MR.ICONOS[p.n] || "" }}></svg>`;
+  };
+  var Icono = U.Icono;
+
+  /* Portada generada: color de la categoría, un motivo que depende del título y el título en grande. */
+  function tamanoTitulo(titulo) {
+    var palabras = String(titulo || "").split(/\s+/);
+    var larga = palabras.reduce(function (m, w) { return Math.max(m, w.length); }, 1);
+    var total = String(titulo || "").length;
+    var porTotal = total <= 8 ? 25 : total <= 16 ? 20 : total <= 28 ? 16 : total <= 44 ? 13 : total <= 70 ? 11 : 9.5;
+    var porPalabra = 84 / (larga * 0.54);
+    return Math.max(7.5, Math.min(porTotal, porPalabra));
+  }
+  U.Portada = function (p) {
+    var f = p.ficha, c = MR.cat(f.categoria);
+    var est = useState(null), rota = est[0], setRota = est[1];
+    var e2 = useState(0), repintar = e2[1];
+    var foto = p.foto !== undefined ? p.foto : f.portada;
+    var subida = MR.store.esIdPortada(foto);
+    /* Una imagen subida se guarda aparte de la ficha y se pide la primera vez que hace falta. */
+    useEffect(function () {
+      if (!subida || MR.store.portadaLista(foto) !== null) return;
+      var vivo = true;
+      MR.store.cargarPortada(foto).then(function () { if (vivo) repintar(function (n) { return n + 1; }); });
+      return function () { vivo = false; };
+    }, [foto]);
+    var src = subida ? (MR.store.portadaLista(foto) || "") : MR.store.esEnlacePortada(foto) ? foto : "";
+    if (src && rota !== foto) {
+      return html`<span class=${"portada con-foto c" + c.slot}>
+        <img src=${src} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError=${function () { setRota(foto); }} />
+        <span class="foto-sello"><${Icono} n=${c.icono} t=${14} /></span>
+        ${f.favorito && html`<span class="foto-fav"><${Icono} n="estrella" t=${14} /></span>`}
+      </span>`;
+    }
+    var h = MR.hash(f.titulo);
+    var anio = MR.anioDe(MR.fechaPrincipal(f));
+    return html`<span class=${"portada c" + c.slot + " m" + (h % 5)} style=${"--giro:" + (45 + (h >> 3) % 4 * 90) + "deg"}>
+      <span class="portada-int">
+        <span class="portada-arriba">
+          <span><${Icono} n=${c.icono} /> ${p.sinRotulo ? "" : t(c.singular)}</span>
+          <span>${f.favorito && html`<${Icono} n="estrella" />`}${anio}</span>
+        </span>
+        <span class="portada-titulo" style=${"font-size:" + tamanoTitulo(f.titulo).toFixed(1) + "cqw"}>${f.titulo || t("Sin título")}</span>
+      </span>
+    </span>`;
+  };
+
+  /* Deja una imagen elegida por la persona lista para guardar: en JPEG y reducida hasta que pese poco
+     (cabe de sobra en un documento de la base de datos y carga rápido en el móvil). */
+  MR.prepararImagen = function (archivo) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(archivo);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error("no es una imagen")); };
+      img.src = url;
+    }).then(function (img) {
+      var pasos = [[900, 0.85], [760, 0.8], [640, 0.76], [520, 0.7]];
+      function aBlob(lado, calidad) {
+        return new Promise(function (ok, mal) {
+          try {
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var k = Math.min(1, lado / Math.max(w, h));
+            var lienzo = document.createElement("canvas");
+            lienzo.width = Math.max(1, Math.round(w * k)); lienzo.height = Math.max(1, Math.round(h * k));
+            var ctx = lienzo.getContext("2d");
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+            ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+            lienzo.toBlob(function (b) { if (b) ok(b); else mal(new Error("sin imagen")); }, "image/jpeg", calidad);
+          } catch (e) { mal(e); }
+        });
+      }
+      function intento(i) {
+        return aBlob(pasos[i][0], pasos[i][1]).then(function (b) {
+          return b.size <= 480000 || i === pasos.length - 1 ? b : intento(i + 1);
+        });
+      }
+      return intento(0);
+    });
+  };
+
+  U.Sello = function (p) {
+    var c = MR.cat(p.categoria);
+    return html`<span class=${"sello c" + c.slot + (p.grande ? " grande" : "")}><${Icono} n=${c.icono} t=${p.grande ? 20 : 15} /></span>`;
+  };
+
+  U.Nota = function (p) {
+    var f = p.ficha;
+    if (f.nota === null || f.nota === undefined) return null;
+    var v = MR.veredicto(f.veredicto);
+    return html`<span class="nota" title=${v ? t(v.nombre) : ""}>${MR.fmtNota(f.nota)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
+  };
+
+  U.Estado = function (p) {
+    var f = p.ficha, e = MR.ESTADOS[f.estado];
+    if (!e) return null;
+    return html`<span class="pildora"><${Icono} n=${e.icono} t=${13} />${MR.nombreEstado(f.categoria, f.estado)}</span>`;
+  };
+
+  U.Tarjeta = function (p) {
+    var f = p.ficha;
+    var nota = f.nota !== null && f.nota !== undefined;
+    var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(f.nota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado);
+    return html`<button type="button" class="tarjeta" onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}>
+      <${U.Portada} ficha=${f} />
+      ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
+      <span class="tarjeta-pie">
+        ${nota && html`<${U.Nota} ficha=${f} />`}
+        ${(f.estado !== "terminado" || !nota) && html`<${U.Estado} ficha=${f} />`}
+        ${f.estado === "terminado" && html`<span class="fecha">${MR.fmtFecha(MR.fechaPrincipal(f))}</span>`}
+      </span>
+    </button>`;
+  };
+
+  /* Deslizador de nota (0 a 10, de medio en medio). valor puede ser null. */
+  U.ControlNota = function (p) {
+    var v = p.valor;
+    var vacio = v === null || v === undefined;
+    var mostrado = vacio ? 7 : v;
+    function poner(n) { p.alCambiar(Math.max(0, Math.min(10, Math.round(n * 2) / 2))); }
+    var deslizador = html`<input type="range" id=${p.id} class=${"deslizador" + (vacio ? " sin-valor" : "")} min="0" max="10" step="0.5"
+      value=${mostrado} style=${"--lleno:" + (vacio ? 0 : mostrado * 10) + "%"}
+      aria-label=${p.etiqueta || t("Nota")} aria-valuetext=${vacio ? t("Sin nota") : MR.fmtNota(v)}
+      onInput=${function (e) { poner(parseFloat(e.target.value)); }}
+      onPointerDown=${function () { if (vacio) poner(7); }} />`;
+    if (p.compacta) {
+      return html`<div class="nota-control compacta">
+        <label class="sub-etq" for=${p.id}>${p.etiqueta}</label>
+        ${deslizador}
+        <span class="sub-valor">${vacio ? "–" : MR.fmtNota(v)}</span>
+        <button type="button" class="boton-icono" aria-label=${t("Quitar la nota de {cosa}", { cosa: p.etiqueta })} disabled=${vacio}
+          style=${vacio ? "visibility:hidden" : ""} onClick=${function () { p.alCambiar(null); }}><${Icono} n="cerrar" t=${16} /></button>
+      </div>`;
+    }
+    return html`<div class="nota-control">
+      <div class="nota-arriba">
+        <span class=${"nota-cifra" + (vacio ? " vacia" : "")}>${vacio ? "–" : MR.fmtNota(v)}</span>
+        <span class="nota-texto">${vacio ? t("Sin nota todavía") : MR.textoLeyenda(p.leyenda || {}, v)}</span>
+      </div>
+      <div class="nota-fila">
+        <button type="button" class="paso" aria-label=${t("Medio punto menos")} onClick=${function () { poner(vacio ? 7 : v - 0.5); }}>−</button>
+        ${deslizador}
+        <button type="button" class="paso" aria-label=${t("Medio punto más")} onClick=${function () { poner(vacio ? 7 : v + 0.5); }}>+</button>
+      </div>
+      ${!vacio && html`<div><button type="button" class="enlace" onClick=${function () { p.alCambiar(null); }}>${t("Quitar la nota")}</button></div>`}
+    </div>`;
+  };
+
+  /* Fecha con tres precisiones: día exacto, mes y año, o solo año.
+     Lo que se ve sale siempre de la fecha guardada; aparte solo se recuerda la precisión elegida mientras
+     no hay fecha y el año que se está tecleando a medias. Así no hay nada que sincronizar con retraso. */
+  U.EntradaFecha = function (p) {
+    var valor = p.valor || "";
+    var est = useState(MR.precision(valor) || "dia"), precElegida = est[0], setPrec = est[1];
+    var estA = useState(null), medio = estA[0], setMedio = estA[1];   /* { txt, para }: año a medio escribir y sobre qué fecha */
+    var prec = valor ? MR.precision(valor) : precElegida;
+    var anioTxt = medio && medio.para === valor ? medio.txt : (valor ? valor.slice(0, 4) : "");
+    var hoy = MR.hoy();
+    function poner(v, precision) { setPrec(precision); setMedio(null); p.alCambiar(v); }
+    function cambiarPrecision(nueva) {
+      var base = valor || hoy;
+      var v = nueva === "anio" ? base.slice(0, 4) : nueva === "mes" ? (base.length >= 7 ? base.slice(0, 7) : base.slice(0, 4) + "-01")
+        : (base.length >= 10 ? base : base.length >= 7 ? base + "-01" : base + "-01-01");
+      poner(v, nueva);
+    }
+    function ponerAnio(txt) {
+      var v = /^\d{4}$/.test(txt) ? txt + (prec === "mes" ? "-" + ((valor && valor.slice(5, 7)) || hoy.slice(5, 7)) : "") : "";
+      if (v && MR.fechaValida(v)) poner(v, prec);
+      else setMedio({ txt: txt, para: valor });
+    }
+    function ponerMes(m) {
+      var a = /^\d{4}$/.test(anioTxt) && MR.fechaValida(anioTxt + "-" + m) ? anioTxt : (valor ? valor.slice(0, 4) : hoy.slice(0, 4));
+      poner(a + "-" + m, "mes");
+    }
+    var precisiones = [["dia", t("Día exacto")], ["mes", t("Mes y año")], ["anio", t("Solo año")]];
+    return html`<fieldset class="campo fecha-entrada">
+      <legend>${p.etiqueta}</legend>
+      <div class="precision" role="group" aria-label=${t("Precisión de la fecha: {cosa}", { cosa: p.etiqueta })}>
+        ${precisiones.map(function (x) {
+          return html`<button type="button" key=${x[0]} aria-pressed=${prec === x[0]} onClick=${function () { cambiarPrecision(x[0]); }}>${x[1]}</button>`;
+        })}
+      </div>
+      <div class="fecha-fila">
+        ${prec === "dia" && html`<input class="entrada" type="date" id=${p.id} aria-label=${p.etiqueta} value=${valor.length >= 10 ? valor : ""} min="1950-01-01" max="2100-12-31"
+          onInput=${function (e) { var v = e.target.value; if (!v) poner(null, "dia"); else if (MR.fechaValida(v)) poner(v, "dia"); }} />`}
+        ${prec === "mes" && html`<select id=${p.id} aria-label=${t("Mes: {cosa}", { cosa: p.etiqueta })} value=${valor.length >= 7 ? valor.slice(5, 7) : ""}
+          onChange=${function (e) { if (e.target.value) ponerMes(e.target.value); }}>
+          ${valor.length < 7 && html`<option value="">${t("Mes")}</option>`}
+          ${MR.mesesLargos().map(function (m, i) { var n = (i < 9 ? "0" : "") + (i + 1); return html`<option key=${n} value=${n}>${m}</option>`; })}
+        </select>`}
+        ${prec !== "dia" && html`<input class="entrada" type="number" inputmode="numeric" id=${prec === "anio" ? p.id : p.id + "-anio"} aria-label=${t("Año: {cosa}", { cosa: p.etiqueta })}
+          placeholder=${t("Año")} min="1950" max="2100" value=${anioTxt} onInput=${function (e) { ponerAnio(e.target.value); }} />`}
+        ${valor !== hoy && html`<button type="button" class="boton secundario pequeno" onClick=${function () { poner(hoy, "dia"); }}>${t("Hoy")}</button>`}
+        ${valor && p.opcional && html`<button type="button" class="boton secundario pequeno" onClick=${function () { poner(null, prec); }}>${t("Quitar")}</button>`}
+      </div>
+      ${valor && prec !== "dia" && html`<span class="ayuda">${t("Se guardará como fecha aproximada: {fecha}.", { fecha: MR.fmtFecha(valor) })}</span>`}
+    </fieldset>`;
+  };
+
+  /* Lista de valores cortos (etiquetas, personas) con sugerencias de lo ya usado. */
+  U.EntradaChips = function (p) {
+    var est = useState(""), txt = est[0], setTxt = est[1];
+    var valores = p.valores || [];
+    function anadir(bruto) {
+      var v = String(bruto || "").trim().replace(/,+$/, "").trim();
+      setTxt("");
+      if (!v) return;
+      var existe = valores.some(function (x) { return MR.normalizar(x) === MR.normalizar(v); });
+      if (!existe) p.alCambiar(valores.concat([v]));
+    }
+    function quitar(i) { p.alCambiar(valores.filter(function (_, j) { return j !== i; })); }
+    var libres = (p.sugerencias || []).filter(function (s) {
+      return !valores.some(function (x) { return MR.normalizar(x) === MR.normalizar(s); });
+    });
+    return html`<div class="campo">
+      <label for=${p.id}>${p.etiqueta}</label>
+      <div class="chips">
+        ${valores.map(function (v, i) {
+          return html`<span class="chip" key=${v}>${v}<button type="button" aria-label=${t("Quitar {cosa}", { cosa: v })} onClick=${function () { quitar(i); }}><${Icono} n="cerrar" t=${14} /></button></span>`;
+        })}
+        <input id=${p.id} type="text" value=${txt} placeholder=${valores.length ? "" : p.marcador || ""} list=${p.id + "-lista"} autocomplete="off" enterkeyhint="done"
+          onInput=${function (e) { var v = e.target.value; if (/,\s*$/.test(v)) anadir(v); else setTxt(v); }}
+          onKeyDown=${function (e) {
+            if (e.key === "Enter") { e.preventDefault(); anadir(txt); }
+            else if (e.key === "Backspace" && !txt && valores.length) quitar(valores.length - 1);
+          }}
+          onBlur=${function () { anadir(txt); }} />
+        <datalist id=${p.id + "-lista"}>${libres.slice(0, 40).map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
+      </div>
+      ${p.ayuda && html`<span class="ayuda">${p.ayuda}</span>`}
+    </div>`;
+  };
+
+  /* Hoja: pantalla completa en móvil, ventana centrada en ordenador. */
+  U.Hoja = function (p) {
+    var ref = useRef(null);
+    useEffect(function () {
+      var previo = document.activeElement;
+      if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
+      function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); p.alCerrar(); } }
+      document.addEventListener("keydown", tecla);
+      return function () {
+        document.removeEventListener("keydown", tecla);
+        if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
+      };
+    }, []);
+    return html`<div class="hoja-fondo" onPaste=${p.alPegar} onMouseDown=${function (e) { if (e.target === e.currentTarget && p.cierraFuera) p.alCerrar(); }}>
+      <section class="hoja" role="dialog" aria-modal="true" aria-label=${p.titulo} tabindex="-1" ref=${ref}>
+        <header class="hoja-cab">
+          <button type="button" class="boton-icono" aria-label=${t("Cerrar")} onClick=${p.alCerrar}><${Icono} n=${p.iconoCerrar || "cerrar"} /></button>
+          <h2>${p.titulo}</h2>
+          ${p.acciones}
+        </header>
+        <div class="hoja-cuerpo" id=${p.id}>${p.children}</div>
+        ${p.pie && html`<footer class="hoja-pie">${p.pie}</footer>`}
+      </section>
+    </div>`;
+  };
+
+  /* Avisos breves y diálogo de confirmación (los del navegador no funcionan dentro de la página). */
+  var avisos = [], oyenteAvisos = null, sig = 1;
+  MR.avisar = function (texto, opciones) {
+    opciones = opciones || {};
+    var a = { id: sig++, texto: texto, error: !!opciones.error, accion: opciones.accion || null };
+    avisos = avisos.concat([a]).slice(-3);
+    if (oyenteAvisos) oyenteAvisos(avisos);
+    setTimeout(function () {
+      avisos = avisos.filter(function (x) { return x.id !== a.id; });
+      if (oyenteAvisos) oyenteAvisos(avisos);
+    }, opciones.accion ? 8000 : opciones.error ? 7000 : 3200);
+  };
+  U.Avisos = function () {
+    var est = useState(avisos), lista = est[0], setLista = est[1];
+    useEffect(function () { oyenteAvisos = setLista; return function () { oyenteAvisos = null; }; }, []);
+    return html`<div class="avisos" role="status" aria-live="polite">
+      ${lista.map(function (a) {
+        return html`<div class=${"aviso" + (a.error ? " error" : "")} key=${a.id}>
+          <span>${a.texto}</span>
+          ${a.accion && html`<button type="button" onClick=${function () {
+            avisos = avisos.filter(function (x) { return x.id !== a.id; }); setLista(avisos); a.accion.hacer();
+          }}>${a.accion.texto}</button>`}
+        </div>`;
+      })}
+    </div>`;
+  };
+
+  var oyenteDialogo = null;
+  MR.confirmar = function (opciones) {
+    return new Promise(function (resolver) {
+      if (!oyenteDialogo) return resolver(false);
+      oyenteDialogo(Object.assign({}, opciones, { resolver: resolver }));
+    });
+  };
+  U.Dialogo = function () {
+    var est = useState(null), d = est[0], setD = est[1];
+    var ref = useRef(null);
+    useEffect(function () { oyenteDialogo = setD; return function () { oyenteDialogo = null; }; }, []);
+    useEffect(function () { if (d && ref.current) ref.current.focus(); }, [d]);
+    if (!d) return null;
+    function cerrar(valor) { setD(null); d.resolver(valor); }
+    return html`<div class="dialogo-fondo" onKeyDown=${function (e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(false); } }}>
+      <div class="dialogo" role="alertdialog" aria-modal="true" aria-label=${d.titulo}>
+        <h2>${d.titulo}</h2>
+        ${d.texto && html`<p>${d.texto}</p>`}
+        <div class="acciones">
+          <button type="button" class="boton secundario" ref=${ref} onClick=${function () { cerrar(false); }}>${d.cancelar || t("Cancelar")}</button>
+          <button type="button" class=${"boton" + (d.peligro ? " peligro" : "")} onClick=${function () { cerrar(true); }}>${d.aceptar || t("Aceptar")}</button>
+        </div>
+      </div>
+    </div>`;
+  };
+})();

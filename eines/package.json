@@ -1,0 +1,16 @@
+{
+  "name": "bitacola-eines",
+  "private": true,
+  "description": "Eines de construcció i proves de Bitàcola. La web en si no necessita cap pas de construcció.",
+  "scripts": {
+    "firebase": "node construir-firebase.mjs",
+    "preparar": "node preparar.mjs",
+    "emuladors": "firebase emulators:start --project demo-bitacola --only auth,firestore",
+    "servidor": "node servidor.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0"
+  }
+}

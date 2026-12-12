@@ -1,0 +1,814 @@
+/* Pantallas: inicio, listas, ficha abierta, pendientes, ajustes y papelera. */
+(function () {
+  var MR = window.MR, U = MR.ui;
+  var P = MR.P, html = P.html, useState = P.useState, useEffect = P.useEffect, useRef = P.useRef, useMemo = P.useMemo;
+  var Icono = U.Icono;
+  var t = MR.t;
+  var V = MR.vistas = {};
+
+  function porRecientes(a, b) { return (b.creado || 0) - (a.creado || 0); }
+  function contar(fichas) {
+    var n = {};
+    fichas.forEach(function (f) { n[f.categoria] = (n[f.categoria] || 0) + 1; });
+    return n;
+  }
+  function BandaEjemplos(p) {
+    var est = useState(false), ocupado = est[0], setOcupado = est[1];
+    if (!p.cuantas) return null;
+    async function borrar() {
+      setOcupado(true);
+      try { await MR.store.borrarEjemplos(); MR.avisar(t("Fichas de ejemplo borradas")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se han podido borrar."), { error: true }); }
+      setOcupado(false);
+    }
+    return html`<div class="banda">
+      <p>${t("Hay {fichas} de ejemplo para que veas cómo queda todo. Bórralas cuando quieras empezar con las tuyas.", { fichas: MR.plural(p.cuantas, "ficha", "fichas") })}</p>
+      <button type="button" class="boton secundario pequeno" data-borrar-ejemplos="1" disabled=${ocupado} onClick=${borrar}>${ocupado ? t("Borrando…") : t("Borrar los ejemplos")}</button>
+    </div>`;
+  }
+
+  function Vacio(p) {
+    var est = useState(false), ocupado = est[0], setOcupado = est[1];
+    async function ejemplos() {
+      setOcupado(true);
+      try { await MR.store.cargarEjemplos(); MR.avisar(t("Fichas de ejemplo creadas")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se han podido crear."), { error: true }); }
+      setOcupado(false);
+    }
+    return html`<div class="vacio">
+      <h3>${p.titulo}</h3>
+      <p>${p.texto}</p>
+      <div class="acciones">
+        <button type="button" class="boton" onClick=${p.anadir}><${Icono} n="mas" t=${18} />${p.boton || t("Añadir una ficha")}</button>
+        ${p.conEjemplos && html`<button type="button" class="boton secundario" data-ejemplos="1" disabled=${ocupado} onClick=${ejemplos}>${ocupado ? t("Creando…") : t("Ver con fichas de ejemplo")}</button>`}
+      </div>
+    </div>`;
+  }
+
+  /* ---------------- Inicio ---------------- */
+  V.Inicio = function (p) {
+    var fichas = p.fichas;
+    var cuentas = contar(fichas);
+    var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
+      .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0); });
+    var recientes = fichas.slice().sort(porRecientes).slice(0, 12);
+    var pendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
+    var ejemplos = fichas.filter(function (f) { return f.ejemplo; }).length;
+
+    /* Tal día como hoy: mismo día (±3) de otros años, solo fichas con día exacto. */
+    var hoy = new Date();
+    var talDia = fichas.filter(function (f) {
+      var fe = MR.fechaPrincipal(f);
+      if (!fe || fe.length < 10) return false;
+      var a = +fe.slice(0, 4);
+      if (a >= hoy.getFullYear()) return false;
+      var d = new Date(hoy.getFullYear(), +fe.slice(5, 7) - 1, +fe.slice(8, 10));
+      return Math.abs(d - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) <= 3 * 86400000;
+    }).sort(function (a, b) { return MR.fechaPrincipal(b).localeCompare(MR.fechaPrincipal(a)); });
+
+    if (!fichas.length) {
+      return html`<div class="pagina">
+        <div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Tu bitácora")}</h1><p class="subtitulo">${t("Hoy es {fecha}.", { fecha: MR.fechaLargaHoy() })}</p></div></div>
+        ${p.provisional
+          ? html`<div class="banda"><p>${t("Estoy comprobando si ya tienes fichas guardadas. Tarda unos segundos.")}</p></div>`
+          : html`<${Vacio} titulo=${t("Aún no hay nada apuntado")} conEjemplos=${true} anadir=${p.anadir}
+              texto=${t("Aquí verás lo que tienes a medias, lo último que has apuntado y lo que hiciste en estas fechas otros años. Empieza con lo último que hayas jugado, visto, leído o visitado: con el título y la categoría basta.")} />`}
+      </div>`;
+    }
+
+    return html`<div class="pagina">
+      <div class="cabecera-pagina">
+        <div>
+          <h1 class="titulo-pagina">${t("Tu bitácora")}</h1>
+          <p class="subtitulo">${t("Hoy es {fecha}.", { fecha: MR.fechaLargaHoy() })} ${t("{fichas}, {n} en curso y {pendientes}.", { fichas: MR.plural(fichas.length, "ficha", "fichas"), n: enCurso.length, pendientes: MR.plural(pendientes, "pendiente", "pendientes") })}</p>
+        </div>
+        <button type="button" class="boton solo-movil" onClick=${function () { p.anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}</button>
+      </div>
+
+      <${BandaEjemplos} cuantas=${ejemplos} />
+
+      ${enCurso.length > 0 && html`<section class="seccion">
+        <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span></div>
+        <div class="carril">${enCurso.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}</div>
+      </section>`}
+
+      ${talDia.length > 0 && html`<section class="seccion" data-seccion="tal-dia">
+        <div class="seccion-cab"><h2>${t("Tal día como hoy")}</h2><span class="cuenta">${t("de otros años por estas fechas")}</span></div>
+        <div class="lista">
+          ${talDia.map(function (f) {
+            var anios = hoy.getFullYear() - +MR.fechaPrincipal(f).slice(0, 4);
+            return html`<div class="fila" key=${f.id}>
+              <${U.Sello} categoria=${f.categoria} grande=${true} />
+              <button type="button" class="fila-cuerpo" onClick=${function () { p.abrir(f.id); }}>
+                <span class="fila-titulo">${f.titulo}</span>
+                <span class="fila-sub">${t("Hace {tiempo}", { tiempo: MR.plural(anios, "año", "años") })} · ${MR.fmtFecha(MR.fechaPrincipal(f))}</span>
+              </button>
+              <${U.Nota} ficha=${f} />
+            </div>`;
+          })}
+        </div>
+      </section>`}
+
+      <section class="seccion">
+        <div class="seccion-cab"><h2>${t("Categorías")}</h2></div>
+        <div class="cats">
+          ${MR.CATEGORIAS.map(function (c) {
+            return html`<button type="button" class="cat-boton" key=${c.id} onClick=${function () { p.ir(c.ruta); }}>
+              <${U.Sello} categoria=${c.id} grande=${true} /><span class="nombre">${t(c.nombre)}</span><span class="cuenta">${cuentas[c.id] || 0}</span>
+            </button>`;
+          })}
+        </div>
+      </section>
+
+      <section class="seccion" data-seccion="recientes">
+        <div class="seccion-cab"><h2>${t("Lo último apuntado")}</h2>
+          <button type="button" class="enlace" onClick=${function () { p.ir("fichas"); }}>${t("Ver todas")}</button></div>
+        <div class="rejilla">${recientes.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}</div>
+      </section>
+    </div>`;
+  };
+
+  /* ---------------- Listas ---------------- */
+  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false };
+  var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), orden: "fecha_desc", verFiltros: false };
+  var ORDENES = [
+    ["fecha_desc", "Más recientes primero"], ["fecha_asc", "Más antiguas primero"],
+    ["nota_desc", "Mejor nota primero"], ["nota_asc", "Peor nota primero"], ["titulo", "Título, de la A a la Z"]
+  ];
+
+  function ordenar(lista, orden) {
+    var l = lista.slice();
+    function fecha(f) { return MR.claveFecha(MR.fechaPrincipal(f)); }
+    function nota(f) { return f.nota === null || f.nota === undefined ? -1 : f.nota; }
+    if (orden === "titulo") l.sort(function (a, b) { return MR.comparar(a.titulo, b.titulo); });
+    else if (orden === "nota_desc") l.sort(function (a, b) { return nota(b) - nota(a) || fecha(b).localeCompare(fecha(a)); });
+    else if (orden === "nota_asc") l.sort(function (a, b) {
+      var na = nota(a), nb = nota(b);
+      if ((na < 0) !== (nb < 0)) return na < 0 ? 1 : -1;
+      return na - nb || fecha(b).localeCompare(fecha(a));
+    });
+    else if (orden === "fecha_asc") l.sort(function (a, b) {
+      var fa = fecha(a), fb = fecha(b);
+      if (!fa !== !fb) return fa ? -1 : 1;
+      return fa.localeCompare(fb) || (a.creado || 0) - (b.creado || 0);
+    });
+    else l.sort(function (a, b) { return fecha(b).localeCompare(fecha(a)) || (b.creado || 0) - (a.creado || 0); });
+    return l;
+  }
+
+  V.Fichas = function (p) {
+    var cat = p.categoria ? MR.cat(p.categoria) : null;
+    var e1 = useState(memoria.filtros), filtros = e1[0], setFiltrosE = e1[1];
+    var e2 = useState(memoria.orden), orden = e2[0], setOrdenE = e2[1];
+    var e3 = useState(function () { return MR.local.leer("vista", "rejilla"); }), vista = e3[0], setVistaE = e3[1];
+    var e4 = useState(memoria.verFiltros), verFiltros = e4[0], setVerFiltrosE = e4[1];
+    var e5 = useState(60), tope = e5[0], setTope = e5[1];
+    var centinela = useRef(null);
+
+    function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(60); }
+    function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
+    function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); }
+    function setVerFiltros(v) { memoria.verFiltros = v; setVerFiltrosE(v); }
+
+    var todas = p.fichas;
+    var cuentas = useMemo(function () { return contar(todas); }, [todas]);
+    var base = useMemo(function () { return cat ? todas.filter(function (f) { return f.categoria === cat.id; }) : todas; }, [todas, p.categoria]);
+
+    var opciones = useMemo(function () {
+      var anios = new Set(), etiquetas = new Map(), personas = new Map(), estados = new Set();
+      base.forEach(function (f) {
+        var a = MR.anioDe(MR.fechaPrincipal(f)); if (a) anios.add(a);
+        (f.etiquetas || []).forEach(function (t) { etiquetas.set(MR.normalizar(t), t); });
+        (f.con || []).forEach(function (t) { personas.set(MR.normalizar(t), t); });
+        estados.add(f.estado);
+      });
+      function al(m) { return Array.from(m.values()).sort(MR.comparar); }
+      return {
+        anios: Array.from(anios).sort().reverse(), etiquetas: al(etiquetas), personas: al(personas),
+        estados: Object.keys(MR.ESTADOS).filter(function (e) { return estados.has(e); })
+      };
+    }, [base]);
+
+    var q = MR.normalizar(p.busqueda).trim();
+    var lista = useMemo(function () {
+      var palabras = q ? q.split(/\s+/) : [];
+      var r = base.filter(function (f) {
+        if (filtros.estado && f.estado !== filtros.estado) return false;
+        if (filtros.favoritos && !f.favorito) return false;
+        if (filtros.notaMin !== "" && !(f.nota !== null && f.nota !== undefined && f.nota >= +filtros.notaMin)) return false;
+        if (filtros.anio && MR.anioDe(MR.fechaPrincipal(f)) !== filtros.anio) return false;
+        if (filtros.etiqueta && !(f.etiquetas || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.etiqueta); })) return false;
+        if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
+        if (palabras.length) {
+          var texto = MR.textoBusqueda(f);
+          for (var i = 0; i < palabras.length; i++) if (texto.indexOf(palabras[i]) < 0) return false;
+        }
+        return true;
+      });
+      return ordenar(r, orden);
+    }, [base, filtros, orden, q]);
+
+    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0);
+
+    /* Se pintan de 60 en 60 para que vaya fluida con miles de fichas. */
+    useEffect(function () { setTope(60); }, [p.categoria, q]);
+    useEffect(function () {
+      var el = centinela.current;
+      if (!el || !("IntersectionObserver" in window)) return;
+      var obs = new IntersectionObserver(function (entradas) {
+        if (entradas[0].isIntersecting) setTope(function (t) { return t + 60; });
+      }, { root: document.getElementById("principal"), rootMargin: "600px" });
+      obs.observe(el);
+      return function () { obs.disconnect(); };
+    }, [lista.length > tope, vista]);
+
+    var visibles = lista.slice(0, tope);
+    var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
+    var cosa = cat ? MR.minus(t(cat.singular)) : "";
+
+    return html`<div class="pagina">
+      <div class="cabecera-pagina">
+        <div><h1 class="titulo-pagina">${titulo}</h1></div>
+        <button type="button" class=${"boton" + (cat ? "" : " solo-movil")} onClick=${function () { p.anadir(cat ? cat.id : null); }}><${Icono} n="mas" t=${18} />${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir ficha")}</button>
+      </div>
+
+      <nav class="fichas-cats" aria-label=${t("Categorías")}>
+        <button type="button" class="ficha-cat todas" aria-pressed=${!cat} onClick=${function () { p.ir("fichas"); }}>${t("Todas")} <span class="cuenta">${todas.length}</span></button>
+        ${MR.CATEGORIAS.map(function (c) {
+          return html`<button type="button" class="ficha-cat" key=${c.id} aria-pressed=${!!cat && cat.id === c.id} onClick=${function () { p.ir(c.ruta); }}>
+            <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${cuentas[c.id] || 0}</span></button>`;
+        })}
+      </nav>
+
+      <div class="seccion">
+        <div class="herramientas">
+          <label class="busqueda">
+            <${Icono} n="buscar" t=${18} />
+            <span class="solo-lector">${t("Buscar en título, opinión y etiquetas")}</span>
+            <input type="search" id="buscar-lista" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
+            ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
+          </label>
+          <button type="button" class=${"boton secundario pequeno"} data-filtros="1" aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
+            <${Icono} n="filtros" t=${16} />${t("Filtros")}${activos ? " (" + activos + ")" : ""}</button>
+          <span class="hueco"></span>
+          <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
+            <button type="button" data-vista="rejilla" aria-pressed=${vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
+            <button type="button" data-vista="tabla" aria-pressed=${vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
+          </div>
+        </div>
+
+        ${verFiltros && html`<div class="filtros">
+          <div class="campo"><label for="fl-orden">${t("Orden")}</label>
+            <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
+              ${ORDENES.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></div>
+          <div class="campo"><label for="fl-estado">${t("Estado")}</label>
+            <select id="fl-estado" value=${filtros.estado} onChange=${function (e) { setFiltros({ estado: e.target.value }); }}>
+              <option value="">${t("Cualquiera")}</option>
+              ${opciones.estados.map(function (e) { return html`<option key=${e} value=${e}>${cat ? MR.nombreEstado(cat.id, e) : t(MR.ESTADOS[e].nombre)}</option>`; })}</select></div>
+          <div class="campo"><label for="fl-nota">${t("Nota mínima")}</label>
+            <select id="fl-nota" value=${filtros.notaMin} onChange=${function (e) { setFiltros({ notaMin: e.target.value }); }}>
+              <option value="">${t("Cualquiera")}</option>
+              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}</select></div>
+          <div class="campo"><label for="fl-anio">${t("Año")}</label>
+            <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
+              <option value="">${t("Todos")}</option>
+              ${opciones.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
+          <div class="campo"><label for="fl-etiqueta">${t("Etiqueta")}</label>
+            <select id="fl-etiqueta" value=${filtros.etiqueta} onChange=${function (e) { setFiltros({ etiqueta: e.target.value }); }}>
+              <option value="">${t("Todas")}</option>
+              ${opciones.etiquetas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
+          <div class="campo"><label for="fl-persona">${t("Con quién")}</label>
+            <select id="fl-persona" value=${filtros.persona} onChange=${function (e) { setFiltros({ persona: e.target.value }); }}>
+              <option value="">${t("Cualquiera")}</option>
+              ${opciones.personas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
+          <fieldset class="campo"><legend>${t("Favoritos")}</legend>
+            <div class="opciones"><button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}>
+              <${Icono} n="estrella" t=${15} />${t("Solo favoritos")}</button></div></fieldset>
+          ${activos > 0 && html`<div class="campo"><span class="etq">${t("Quitar")}</span>
+            <div><button type="button" class="boton secundario pequeno" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button></div></div>`}
+        </div>`}
+
+        <p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+
+        ${lista.length === 0 && (base.length === 0
+          ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
+              boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
+              texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes, con su portada, tu nota y la fecha. Podrás filtrar por estado, nota, año, etiqueta o persona.", { cosa: cosa })
+                : t("Aquí aparecerá todo lo que apuntes, con su portada, tu nota y la fecha. Podrás filtrar por estado, nota, año, etiqueta o persona.")} />`
+          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.")}</p>
+              <button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${t("Quitar búsqueda y filtros")}</button></div>`)}
+
+        ${lista.length > 0 && vista === "rejilla" && html`<div class="rejilla">
+          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}
+        </div>`}
+
+        ${lista.length > 0 && vista === "tabla" && html`<div class="tabla-caja"><table class="tabla">
+          <thead><tr><th>${t("Título")}</th><th>${t("Estado")}</th><th class="der">${t("Nota")}</th><th class="der">${t("Fecha")}</th></tr></thead>
+          <tbody>
+            ${visibles.map(function (f) {
+              return html`<tr key=${f.id} onClick=${function () { p.abrir(f.id); }}>
+                <td class="t-titulo"><button type="button" onClick=${function (e) { e.stopPropagation(); p.abrir(f.id); }}>
+                  <${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
+                <td><${U.Estado} ficha=${f} /></td>
+                <td class="der"><${U.Nota} ficha=${f} /></td>
+                <td class="der">${MR.textoFechas(f)}</td>
+              </tr>`;
+            })}
+          </tbody>
+        </table></div>`}
+
+        ${lista.length > tope && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: lista.length - tope })}</button></div>`}
+      </div>
+    </div>`;
+  };
+
+  /* ---------------- Ficha abierta ---------------- */
+  function nombrePrioridad(id) {
+    var x = MR.PRIORIDADES.find(function (y) { return y.id === id; });
+    return x ? x.nombre : id;
+  }
+
+  V.FichaAbierta = function (p) {
+    var f = p.ficha, cat = MR.cat(f.categoria);
+    var leyenda = MR.store.leyenda();
+    var ver = MR.veredicto(f.veredicto);
+    var tieneNota = f.nota !== null && f.nota !== undefined;
+    var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
+    var mapa = MR.enlaceMapa(f);
+    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace"; })
+      .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
+      .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
+
+    async function favorito() {
+      var x = MR.clonar(f); x.favorito = !f.favorito;
+      try { await MR.store.guardar(x, { optimista: true }); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+    }
+    async function borrar() {
+      p.alCerrar();
+      try {
+        await MR.store.aPapelera(f.id);
+        MR.avisar(t("Enviada a la papelera"), { accion: { texto: t("Deshacer"), hacer: function () {
+          MR.store.restaurar(f.id).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido recuperar."), { error: true }); });
+        } } });
+      } catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido borrar."), { error: true }); }
+    }
+    async function empezar() {
+      var x = MR.prepararFicha(MR.alCambiarEstado(f, "en_curso"));
+      try { await MR.store.guardar(x, { optimista: true }); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) })); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+    }
+    function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
+
+    var puedeEmpezar = f.estado === "pendiente" && cat.estados.indexOf("en_curso") >= 0;
+    var puedeTerminar = f.estado !== "terminado";
+    var puedeAbandonar = (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
+
+    var acciones = html`
+      <button type="button" class="boton-icono" aria-pressed=${!!f.favorito} data-accion="favorito" aria-label=${f.favorito ? t("Quitar de favoritos") : t("Marcar como favorito")} onClick=${favorito}><${Icono} n="estrella" /></button>
+      <button type="button" class="boton-icono" data-accion="papelera" aria-label=${t("Enviar a la papelera")} onClick=${borrar}><${Icono} n="papelera" /></button>
+      <button type="button" class="boton pequeno" data-accion="editar" onClick=${function () { p.editar(f); }}><${Icono} n="editar" t=${16} />${t("Editar")}</button>`;
+
+    return html`<${U.Hoja} titulo=${t(cat.singular)} alCerrar=${p.alCerrar} cierraFuera=${true} acciones=${acciones} id="ficha-cuerpo">
+      <div class="ficha-cabeza">
+        <${U.Portada} ficha=${f} sinRotulo=${true} />
+        <div>
+          <h3>${f.titulo}</h3>
+          <div class="ficha-meta">
+            <span class="pildora llena"><${Icono} n=${MR.ESTADOS[f.estado].icono} t=${13} />${MR.nombreEstado(f.categoria, f.estado)}</span>
+            ${f.favorito && html`<span class="pildora"><${Icono} n="estrella" t=${13} />${t("Favorito")}</span>`}
+            ${f.prioridad && html`<span class="pildora">${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
+            ${f.ejemplo && html`<span class="pildora ejemplo">${t("Ejemplo")}</span>`}
+          </div>
+          <p class="ficha-fechas">
+            ${f.estado === "pendiente" ? t("Sin fecha todavía")
+              : f.inicio && f.fin ? t("Del {inicio} al {fin}", { inicio: MR.fmtFecha(f.inicio), fin: MR.fmtFecha(f.fin) })
+              : f.fin ? MR.fmtFechaLarga(f.fin).replace(/^./, function (c) { return c.toUpperCase(); })
+              : f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : t("Sin fecha")}
+            ${[f.inicio, f.fin].some(function (x) { return x && x.length < 10; }) ? " " + t("(fecha aproximada)") : ""}
+          </p>
+        </div>
+      </div>
+
+      ${(puedeEmpezar || puedeTerminar || puedeAbandonar) && html`<div class="acciones">
+        ${puedeEmpezar && html`<button type="button" class="boton secundario pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
+        ${puedeTerminar && html`<button type="button" class="boton secundario pequeno" data-accion="terminar" onClick=${function () { terminar("terminado"); }}><${Icono} n="terminado" t=${15} />${t("Marcar como {estado} y puntuar", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) })}</button>`}
+        ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
+      </div>`}
+
+      ${tieneNota && html`<div class="ficha-nota">
+        <span class="cifra">${MR.fmtNota(f.nota)}<small> /10</small></span>
+        <span class="texto">
+          ${ver && html`<span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${t(ver.nombre)}</span>`}
+          <span class="ayuda">${MR.textoLeyenda(leyenda, f.nota)}</span>
+        </span>
+      </div>`}
+      ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${t(ver.nombre)}</span></div>`}
+
+      ${subs.length > 0 && html`<div class="bloque"><h4>${t("Por apartado")}</h4>
+        <div class="barras">
+          ${subs.map(function (k) {
+            return html`<span key=${k + "a"}>${t(MR.SUBNOTAS[k])}</span><span class="pista" key=${k + "b"}><i style=${"width:" + f.subnotas[k] * 10 + "%"}></i></span><b key=${k + "c"}>${MR.fmtNota(f.subnotas[k])}</b>`;
+          })}
+        </div></div>`}
+
+      ${f.opinion && html`<div class="bloque"><h4>${t("Opinión")}</h4><p class="opinion">${f.opinion}</p></div>`}
+      ${f.estado === "abandonado" && f.motivo && html`<div class="bloque"><h4>${t("Por qué lo dejé")}</h4><p class="opinion">${f.motivo}</p></div>`}
+
+      ${mapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
+        <div class="acciones">
+          <a class="boton secundario pequeno" href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>
+        </div>
+        <span class="ayuda">${mapa.exacto ? t("Abre el punto exacto que guardaste.")
+          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el punto exacto, pega el enlace de Google Maps al editar la ficha.")
+          : t("Busca el destino en el mapa.")}</span>
+      </div>`}
+
+      ${(datos.length > 0 || f.recomendado) && html`<div class="bloque"><h4>${t("Datos")}</h4>
+        <dl class="datos">
+          ${datos.map(function (x) {
+            var c = x[0];
+            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id}>${x[1]}</dd>`;
+          })}
+          ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd>${f.recomendado}</dd>`}
+        </dl></div>`}
+
+      ${(f.con || []).length > 0 && html`<div class="bloque"><h4>${t("Con quién")}</h4>
+        <div class="opciones">${f.con.map(function (x) { return html`<span class="chip fija" key=${x}>${x}</span>`; })}</div></div>`}
+      ${(f.etiquetas || []).length > 0 && html`<div class="bloque"><h4>${t("Etiquetas")}</h4>
+        <div class="opciones">${f.etiquetas.map(function (x) { return html`<span class="chip fija" key=${x}>${x}</span>`; })}</div></div>`}
+    <//>`;
+  };
+
+  /* ---------------- Pendientes ---------------- */
+  V.Pendientes = function (p) {
+    var e1 = useState(""), filtro = e1[0], setFiltro = e1[1];
+    var e2 = useState(null), elegida = e2[0], setElegida = e2[1];
+    var peso = { alta: 0, media: 1, baja: 2 };
+    var pendientes = p.fichas.filter(function (f) { return f.estado === "pendiente"; });
+    var cuentas = contar(pendientes);
+    var lista = pendientes.filter(function (f) { return !filtro || f.categoria === filtro; }).sort(function (a, b) {
+      var pa = a.prioridad in peso ? peso[a.prioridad] : 3, pb = b.prioridad in peso ? peso[b.prioridad] : 3;
+      return pa - pb || (b.creado || 0) - (a.creado || 0);
+    });
+    function azar() {
+      if (!lista.length) return;
+      var otras = lista.filter(function (f) { return f.id !== elegida; });
+      var grupo = otras.length ? otras : lista;
+      setElegida(grupo[Math.floor(Math.random() * grupo.length)].id);
+    }
+    var laElegida = elegida && lista.find(function (f) { return f.id === elegida; });
+
+    return html`<div class="pagina">
+      <div class="cabecera-pagina">
+        <div><h1 class="titulo-pagina">${t("Pendientes")}</h1><p class="subtitulo">${t("Lo que quieres jugar, ver, leer o visitar.")}</p></div>
+        <button type="button" class="boton" onClick=${function () { p.anadir(filtro || null, "pendiente"); }}><${Icono} n="mas" t=${18} />${t("Añadir pendiente")}</button>
+      </div>
+
+      ${pendientes.length === 0
+        ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
+            texto=${t("Apunta aquí lo que te recomienden o lo que quieras hacer más adelante, con su prioridad y quién te lo recomendó. Cuando no sepas qué elegir, hay un botón que escoge uno al azar.")} />`
+        : html`
+          <nav class="fichas-cats" aria-label=${t("Categorías")}>
+            <button type="button" class="ficha-cat todas" aria-pressed=${!filtro} onClick=${function () { setFiltro(""); }}>${t("Todos")} <span class="cuenta">${pendientes.length}</span></button>
+            ${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; }).map(function (c) {
+              return html`<button type="button" class="ficha-cat" key=${c.id} aria-pressed=${filtro === c.id} onClick=${function () { setFiltro(c.id); }}>
+                <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${cuentas[c.id]}</span></button>`;
+            })}
+          </nav>
+
+          <div class="banda">
+            ${laElegida
+              ? html`<${U.Sello} categoria=${laElegida.categoria} grande=${true} /><p><b>${laElegida.titulo}</b><br />${t("Te ha tocado esto.")}</p>
+                  <button type="button" class="boton pequeno" onClick=${function () { p.abrir(laElegida.id); }}>${t("Abrir")}</button>`
+              : html`<p>${filtro ? t("¿No sabes cuál elegir? Deja que decida el azar entre {cosas}.", { cosas: MR.minus(t(MR.cat(filtro).nombre)) }) : t("¿No sabes cuál elegir? Deja que decida el azar.")}</p>`}
+            <button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Elige uno al azar")}</button>
+          </div>
+
+          <div class="lista">
+            ${lista.map(function (f) {
+              return html`<div class="fila" key=${f.id}>
+                <${U.Sello} categoria=${f.categoria} grande=${true} />
+                <button type="button" class="fila-cuerpo" onClick=${function () { p.abrir(f.id); }}>
+                  <span class="fila-titulo">${f.titulo}</span>
+                  <span class="fila-sub">
+                    <span>${t(MR.cat(f.categoria).singular)}</span>
+                    ${f.prioridad && html`<span class=${"pildora" + (f.prioridad === "alta" ? " llena" : "")}>${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
+                    ${f.recomendado && html`<span>${t("Recomendado por {quien}", { quien: f.recomendado })}</span>`}
+                  </span>
+                </button>
+              </div>`;
+            })}
+          </div>`}
+    </div>`;
+  };
+
+  /* ---------------- Ajustes: cuenta, copia de seguridad e instalación ---------------- */
+  function PanelCuenta() {
+    var S = MR.store.estado, u = S.usuario || {};
+    var e1 = useState(false), abierto = e1[0], setAbierto = e1[1];
+    var e2 = useState({ actual: "", nueva: "", repetida: "" }), c = e2[0], setC = e2[1];
+    var e3 = useState(false), ocupado = e3[0], setOcupado = e3[1];
+    var e4 = useState(""), error = e4[0], setError = e4[1];
+    function poner(k) { return function (e) { var x = Object.assign({}, c); x[k] = e.target.value; setC(x); }; }
+    async function guardarClave(ev) {
+      ev.preventDefault();
+      if (c.nueva.length < 8) { setError(t("La contraseña es demasiado corta: usa al menos 8 caracteres.")); return; }
+      if (c.nueva !== c.repetida) { setError(t("Las dos contraseñas no coinciden.")); return; }
+      setOcupado(true); setError("");
+      try {
+        await MR.nube.ponerClave(c.nueva, c.actual);
+        MR.store.refrescarUsuario();
+        setAbierto(false); setC({ actual: "", nueva: "", repetida: "" });
+        MR.avisar(t("Contraseña guardada"));
+      } catch (e) {
+        console.warn("contraseña", e);
+        var cod = e && e.code;
+        setError(u.conClave && (cod === "auth/invalid-credential" || cod === "auth/wrong-password" || cod === "auth/missing-password")
+          ? t("La contraseña actual no es correcta.")
+          : (MR.mensajeSesion(e) || t("No se ha completado. Vuelve a intentarlo.")));
+      }
+      setOcupado(false);
+    }
+    async function salir() {
+      var pendientes = S.sinSubir > 0 || S.guardando > 0;
+      var ok = await MR.confirmar(pendientes
+        ? { titulo: t("¿Cerrar la sesión con cambios sin subir?"), aceptar: t("Cerrar sesión"),
+            texto: t("Hay cambios guardados solo en este dispositivo. No se pierden: se subirán cuando vuelvas a entrar aquí con esta cuenta y haya conexión.") }
+        : { titulo: t("¿Cerrar la sesión?"), aceptar: t("Cerrar sesión"),
+            texto: t("Se quitará de este dispositivo la copia de tus fichas. En tu cuenta siguen guardadas: vuelve a entrar para verlas.") });
+      if (!ok) return;
+      try { await MR.nube.salir(!pendientes); }
+      catch (e) { console.warn(e); MR.avisar(t("No se ha podido cerrar la sesión."), { error: true }); }
+    }
+    var formas = u.conGoogle && u.conClave ? t("Puedes entrar con Google o con correo y contraseña.")
+      : u.conGoogle ? t("Entras con Google.") : t("Entras con correo y contraseña.");
+    return html`<section class="panel" data-panel="cuenta">
+      <h3>${t("Tu cuenta")}</h3>
+      <p><span class="cuenta-correo"><${Icono} n="usuario" t=${17} /><b data-correo="1">${u.correo || u.nombre || t("Sesión iniciada")}</b></span> ${formas}</p>
+      ${!u.conClave && !abierto && html`<p class="ayuda">${t("Ponle también una contraseña: así podrás entrar con correo y contraseña donde Google no se abra, como en la app instalada de algunos móviles.")}</p>`}
+      ${abierto && html`<form class="clave-form" onSubmit=${guardarClave}>
+        ${u.conClave && html`<div class="campo"><label for="c-actual">${t("Contraseña actual")}</label>
+          <input class="entrada" id="c-actual" type="password" autocomplete="current-password" required value=${c.actual} onInput=${poner("actual")} /></div>`}
+        <div class="campo"><label for="c-nueva">${t("Contraseña nueva")}</label>
+          <input class="entrada" id="c-nueva" type="password" autocomplete="new-password" required minlength="8" value=${c.nueva} onInput=${poner("nueva")} />
+          <span class="ayuda">${t("Al menos 8 caracteres.")}</span></div>
+        <div class="campo"><label for="c-repetida">${t("Repite la contraseña nueva")}</label>
+          <input class="entrada" id="c-repetida" type="password" autocomplete="new-password" required value=${c.repetida} onInput=${poner("repetida")} /></div>
+        ${error && html`<p class="error-campo" role="alert">${error}</p>`}
+        <div class="acciones">
+          <button type="submit" class="boton" data-accion="guardar-clave" disabled=${ocupado}>${ocupado ? t("Guardando…") : t("Guardar la contraseña")}</button>
+          <button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setAbierto(false); setError(""); }}>${t("Cancelar")}</button>
+        </div>
+      </form>`}
+      <div class="acciones">
+        ${!abierto && html`<button type="button" class="boton secundario" data-accion="clave" onClick=${function () { setAbierto(true); }}><${Icono} n="llave" t=${17} />${u.conClave ? t("Cambiar la contraseña") : t("Poner una contraseña")}</button>`}
+        <button type="button" class="boton secundario" data-accion="salir" onClick=${salir}><${Icono} n="salir" t=${17} />${t("Cerrar sesión")}</button>
+      </div>
+    </section>`;
+  }
+
+  function PanelDatos(p) {
+    var S = MR.store.estado;
+    var e1 = useState(""), ocupado = e1[0], setOcupado = e1[1];
+    var e2 = useState(MR.local.leer("ultima-copia", 0)), ultima = e2[0], setUltima = e2[1];
+    var archivo = useRef(null);
+    async function descargar() {
+      setOcupado("bajar");
+      try {
+        var copia = await MR.store.exportar();
+        var enlace = document.createElement("a");
+        var dir = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }));
+        enlace.href = dir; enlace.download = "bitacola-" + MR.hoy() + ".json";
+        document.body.appendChild(enlace); enlace.click(); enlace.remove();
+        setTimeout(function () { URL.revokeObjectURL(dir); }, 60000);
+        var ahora = Date.now(); MR.local.guardar("ultima-copia", ahora); setUltima(ahora);
+        MR.avisar(t("Copia descargada con {fichas}.", { fichas: MR.plural(copia.fichas.length, "ficha", "fichas") }));
+      } catch (e) { console.warn(e); MR.avisar(t("No se ha podido preparar la copia."), { error: true }); }
+      setOcupado("");
+    }
+    async function importar(ev) {
+      var f = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!f) return;
+      setOcupado("subir");
+      try {
+        var copia;
+        try { copia = JSON.parse(await f.text()); } catch (e) { throw { mensaje: t("Ese archivo no es una copia de Bitácora.") }; }
+        var r = await MR.store.importar(copia);
+        MR.avisar(t("Copia importada: {nuevas} nuevas, {actualizadas} actualizadas y {iguales} que ya estaban.", { nuevas: r.nuevas, actualizadas: r.actualizadas, iguales: r.iguales })
+          + (r.descartadas ? " " + t("{n} no se han podido leer.", { n: r.descartadas }) : ""));
+      } catch (e) { console.warn(e); MR.avisar((e && e.mensaje) || t("No se ha podido importar la copia."), { error: true }); }
+      setOcupado("");
+    }
+    return html`<section class="panel" data-panel="datos">
+      <h3>${t("Tus datos")}</h3>
+      <p>${t("Las fichas se guardan en tu base de datos privada, ligada a tu cuenta: nadie puede leerlas sin iniciar sesión como tú. Son las mismas en el móvil y en el ordenador.")}</p>
+      ${MR.nube.persistente
+        ? html`<p>${t("Cada dispositivo guarda además una copia para abrir la web y apuntar cosas sin conexión. Lo apuntado se sube solo cuando la conexión vuelve.")}</p>`
+        : html`<div class="banda aviso"><${Icono} n="aviso" /><p>${t("Este navegador no deja guardar una copia en el dispositivo (suele pasar en modo privado). Sin conexión no se podrá apuntar nada.")}</p></div>`}
+      <p class="ayuda" data-resumen="1">${MR.plural(p.fichas.length, "ficha guardada", "fichas guardadas")} · ${t("formato de datos versión {v}", { v: MR.VERSION_ESQUEMA })}${S.sinSubir > 0 ? " · " + MR.plural(S.sinSubir, "cambio sin subir", "cambios sin subir") : ""}${S.provisional ? " · " + t("pendiente de confirmar con el servidor") : ""}</p>
+      <h3>${t("Copia de seguridad")}</h3>
+      <p>${t("Descarga un archivo con todas tus fichas, tus ajustes y las portadas que has subido. Sirve para recuperarlo todo o para llevarlo a otra cuenta. Al importar una copia no se duplica nada: solo se añade lo que falta o lo que es más reciente.")}</p>
+      <p class="ayuda" data-ultima-copia="1">${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) }) : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
+      <div class="acciones">
+        <button type="button" class="boton secundario" data-accion="descargar-copia" disabled=${!!ocupado} onClick=${descargar}><${Icono} n="descargar" t=${17} />${ocupado === "bajar" ? t("Preparando…") : t("Descargar copia")}</button>
+        <button type="button" class="boton secundario" data-accion="importar-copia" disabled=${!!ocupado} onClick=${function () { if (archivo.current) archivo.current.click(); }}><${Icono} n="subir" t=${17} />${ocupado === "subir" ? t("Importando…") : t("Importar copia")}</button>
+        <input type="file" accept="application/json,.json" class="solo-lector" tabindex="-1" aria-hidden="true" data-archivo-copia="1" ref=${archivo} onChange=${importar} />
+      </div>
+    </section>`;
+  }
+
+  function PanelInstalar() {
+    var e1 = useState(0), repintar = e1[1];
+    useEffect(function () {
+      function f() { repintar(function (v) { return v + 1; }); }
+      window.addEventListener("bitacola-instalable", f);
+      return function () { window.removeEventListener("bitacola-instalable", f); };
+    }, []);
+    var I = MR.instalacion || {};
+    var nav = window.navigator;
+    var instalada = I.hecha || nav.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    var ios = /iPad|iPhone|iPod/.test(nav.userAgent) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
+    async function instalar() {
+      var ev = I.evento;
+      if (!ev) return;
+      try {
+        ev.prompt();
+        var r = await ev.userChoice;
+        if (r && r.outcome === "accepted") { I.evento = null; I.hecha = true; }
+      } catch (e) { console.warn(e); }
+      repintar(function (v) { return v + 1; });
+    }
+    return html`<section class="panel" data-panel="instalar">
+      <h3>${t("Instalar como app")}</h3>
+      ${instalada
+        ? html`<p>${t("Ya la estás usando como app instalada en este dispositivo.")}</p>`
+        : html`<p>${t("Instálala para abrirla desde su propio icono, a pantalla completa y sin la barra del navegador. También se abre sin conexión.")}</p>
+          ${I.evento
+            ? html`<div class="acciones"><button type="button" class="boton" data-accion="instalar" onClick=${instalar}><${Icono} n="movil" t=${17} />${t("Instalar Bitácora")}</button></div>`
+            : ios
+              ? html`<p class="ayuda">${t("En el iPhone o el iPad: abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».")}</p>`
+              : html`<p class="ayuda">${t("En el móvil (Chrome): menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación». En el ordenador (Chrome o Edge): icono de instalar, a la derecha de la barra de direcciones.")}</p>`}`}
+    </section>`;
+  }
+
+  /* ---------------- Ajustes ---------------- */
+  V.Ajustes = function (p) {
+    var actual = MR.store.leyenda();
+    var e1 = useState(null), borrador = e1[0], setBorrador = e1[1];
+    var e2 = useState(false), ocupado = e2[0], setOcupado = e2[1];
+    var leyenda = borrador || actual;
+    var ejemplos = p.fichas.filter(function (f) { return f.ejemplo; }).length;
+    var papelera = MR.store.papelera().length;
+    var propias = Object.keys(MR.LISTAS).map(function (l) { return [l, MR.store.opcionesPropias(l)]; }).filter(function (x) { return x[1].length; });
+
+    /* Solo se guarda lo que cambias; el resto sigue a la escala original del idioma elegido. */
+    async function guardarLeyenda() {
+      setOcupado(true);
+      var original = MR.store.leyendaOriginal(), propia = {};
+      Object.keys(leyenda).forEach(function (k) {
+        var v = String(leyenda[k] || "").trim();
+        if (v && v !== original[k]) propia[k] = v;
+      });
+      try { await MR.store.guardarAjustes({ leyenda: propia }); setBorrador(null); MR.avisar(t("Escala guardada")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+      setOcupado(false);
+    }
+    async function ejemplosAccion(crear) {
+      setOcupado(true);
+      try {
+        if (crear) { await MR.store.cargarEjemplos(); MR.avisar(t("Fichas de ejemplo creadas")); }
+        else { await MR.store.borrarEjemplos(); MR.avisar(t("Fichas de ejemplo borradas")); }
+      } catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido completar."), { error: true }); }
+      setOcupado(false);
+    }
+    function idioma(id) {
+      if (id === MR.idioma) return;
+      setBorrador(null);
+      MR.store.elegirIdioma(id).catch(function () {
+        MR.avisar(t("El idioma se ha cambiado aquí, pero no se ha podido guardar para tus otros dispositivos."), { error: true });
+      });
+    }
+    function quitarOpcion(lista, valor) {
+      MR.store.quitarOpcion(lista, valor).then(function () { MR.avisar(t("Opción quitada")); },
+        function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
+    }
+
+    return html`<div class="pagina">
+      <div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Ajustes")}</h1></div></div>
+
+      <section class="panel" data-panel="idioma">
+        <h3>${t("Idioma")}</h3>
+        <p>${t("La web se ve en el idioma que elijas, en todos tus dispositivos. Lo que escribes tú no se traduce.")}</p>
+        <div class="opciones" role="group" aria-label=${t("Idioma")}>
+          ${MR.IDIOMAS.map(function (x) {
+            return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
+          })}
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>${t("Qué significa cada nota")}</h3>
+        <p>${t("Esta escala aparece al puntuar, para que un 7 de hoy signifique lo mismo que un 7 de dentro de tres años. Cámbiala a tu gusto.")}</p>
+        <div class="leyenda-editar">
+          ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) {
+            var k = String(n);
+            return html`<b key=${"b" + k}>${n}</b><input key=${"i" + k} class="entrada" type="text" id=${"leyenda-" + k} aria-label=${t("Significado del {n}", { n: n })} value=${leyenda[k] || ""} maxlength="60"
+              onInput=${function (e) { var x = Object.assign({}, leyenda); x[k] = e.target.value; setBorrador(x); }} />`;
+          })}
+        </div>
+        <div class="acciones">
+          <button type="button" class="boton" data-accion="guardar-escala" disabled=${!borrador || ocupado} onClick=${guardarLeyenda}>${t("Guardar la escala")}</button>
+          ${borrador && html`<button type="button" class="boton secundario" onClick=${function () { setBorrador(null); }}>${t("Deshacer cambios")}</button>`}
+          <button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setBorrador(MR.store.leyendaOriginal()); }}>${t("Volver a la original")}</button>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="opciones">
+        <h3>${t("Opciones que has añadido")}</h3>
+        <p>${t("En género, plataforma, tipo de cocina y campos parecidos eliges de una lista. Con el botón «Otra» del formulario añades las tuyas, y aquí puedes quitarlas. Quitar una no cambia las fichas que ya la usan.")}</p>
+        ${propias.length === 0 && html`<p class="ayuda">${t("Todavía no has añadido ninguna.")}</p>`}
+        ${propias.map(function (x) {
+          return html`<div class="campo" key=${x[0]}>
+            <span class="etq">${t(MR.NOMBRES_LISTA[x[0]] || x[0])}</span>
+            <div class="opciones">
+              ${x[1].map(function (v) {
+                return html`<span class="chip" key=${v}>${v}<button type="button" aria-label=${t("Quitar {cosa}", { cosa: v })} onClick=${function () { quitarOpcion(x[0], v); }}><${Icono} n="cerrar" t=${14} /></button></span>`;
+              })}
+            </div>
+          </div>`;
+        })}
+      </section>
+
+      <${PanelInstalar} />
+
+      <${PanelDatos} fichas=${p.fichas} />
+
+      <section class="panel">
+        <h3>${t("Papelera")}</h3>
+        <p>${t("Lo que borras se queda {n} días en la papelera, por si te arrepientes.", { n: MR.DIAS_PAPELERA })} ${t("Ahora hay {fichas}.", { fichas: MR.plural(papelera, "ficha", "fichas") })}</p>
+        <div class="acciones"><button type="button" class="boton secundario" data-accion="abrir-papelera" onClick=${function () { p.ir("papelera"); }}><${Icono} n="papelera" t=${17} />${t("Abrir la papelera")}</button></div>
+      </section>
+
+      <section class="panel">
+        <h3>${t("Fichas de ejemplo")}</h3>
+        <p>${ejemplos ? t("Hay {fichas} de ejemplo. Al borrarlas no se tocan las tuyas.", { fichas: MR.plural(ejemplos, "ficha", "fichas") })
+          : t("Puedes crear unas cuantas fichas de ejemplo de cada categoría para ver cómo queda la web con contenido.")}</p>
+        <div class="acciones">
+          ${ejemplos > 0
+            ? html`<button type="button" class="boton secundario" data-accion="borrar-ejemplos" disabled=${ocupado} onClick=${function () { ejemplosAccion(false); }}>${t("Borrar todas las fichas de ejemplo")}</button>`
+            : html`<button type="button" class="boton secundario" data-accion="crear-ejemplos" disabled=${ocupado} onClick=${function () { ejemplosAccion(true); }}>${t("Crear fichas de ejemplo")}</button>`}
+        </div>
+      </section>
+
+      <${PanelCuenta} />
+    </div>`;
+  };
+
+  /* ---------------- Papelera ---------------- */
+  V.Papelera = function (p) {
+    var lista = MR.store.papelera().slice().sort(function (a, b) { return (b.borrado || 0) - (a.borrado || 0); });
+    async function restaurar(f) {
+      try { await MR.store.restaurar(f.id); MR.avisar(t("Ficha recuperada")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido recuperar."), { error: true }); }
+    }
+    async function eliminar(f) {
+      var ok = await MR.confirmar({ titulo: t("¿Borrar para siempre?"), texto: t("«{titulo}» no se podrá recuperar.", { titulo: f.titulo }), aceptar: t("Borrar para siempre"), peligro: true });
+      if (!ok) return;
+      try { await MR.store.eliminar(f.id); MR.avisar(t("Ficha borrada para siempre")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido borrar."), { error: true }); }
+    }
+    async function vaciar() {
+      var ok = await MR.confirmar({ titulo: t("¿Vaciar la papelera?"), texto: MR.plural(lista.length, "ficha se borrará para siempre.", "fichas se borrarán para siempre."), aceptar: t("Vaciar la papelera"), peligro: true });
+      if (!ok) return;
+      try { await MR.store.eliminarVarias(lista.map(function (f) { return f.id; })); MR.avisar(t("Papelera vacía")); }
+      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido vaciar."), { error: true }); }
+    }
+    return html`<div class="pagina">
+      <div class="cabecera-pagina">
+        <div><h1 class="titulo-pagina">${t("Papelera")}</h1><p class="subtitulo">${t("Lo borrado se conserva {n} días y después desaparece.", { n: MR.DIAS_PAPELERA })}</p></div>
+        ${lista.length > 0 && html`<button type="button" class="boton secundario" onClick=${vaciar}>${t("Vaciar la papelera")}</button>`}
+      </div>
+      ${lista.length === 0
+        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Cuando borres una ficha aparecerá aquí durante {n} días y podrás recuperarla.", { n: MR.DIAS_PAPELERA })}</p>
+            <button type="button" class="boton secundario" onClick=${function () { p.ir("ajustes"); }}>${t("Volver a ajustes")}</button></div>`
+        : html`<div class="lista">
+            ${lista.map(function (f) {
+              var quedan = Math.max(0, MR.DIAS_PAPELERA - MR.diasDesde(f.borrado));
+              return html`<div class="fila" key=${f.id}>
+                <${U.Sello} categoria=${f.categoria} grande=${true} />
+                <div class="fila-cuerpo">
+                  <span class="fila-titulo">${f.titulo}</span>
+                  <span class="fila-sub">${t(MR.cat(f.categoria).singular)} · ${t("se borra en {tiempo}", { tiempo: MR.plural(quedan, "día", "días") })}</span>
+                </div>
+                <div class="fila-acciones">
+                  <button type="button" class="boton secundario pequeno" data-accion="recuperar" onClick=${function () { restaurar(f); }}><${Icono} n="restaurar" t=${15} />${t("Recuperar")}</button>
+                  <button type="button" class="boton-icono" aria-label=${t("Borrar para siempre: {titulo}", { titulo: f.titulo })} onClick=${function () { eliminar(f); }}><${Icono} n="papelera" t=${18} /></button>
+                </div>
+              </div>`;
+            })}
+          </div>`}
+    </div>`;
+  };
+})();

@@ -1,0 +1,181 @@
+/* Configuración: categorías, estados, veredictos y escala.
+   Para añadir una categoría nueva basta con añadir un objeto a MR.CATEGORIAS
+   (y su color --cN en css/app.css). */
+window.MR = window.MR || {};
+
+MR.VERSION_ESQUEMA = 1;
+MR.DIAS_PAPELERA = 30;
+
+MR.ESTADOS = {
+  pendiente:  { nombre: "Pendiente",  icono: "pendiente" },
+  en_curso:   { nombre: "En curso",   icono: "empezar" },
+  al_dia:     { nombre: "Al día",     icono: "reloj" },
+  terminado:  { nombre: "Terminado",  icono: "terminado" },
+  abandonado: { nombre: "Abandonado", icono: "bandera" }
+};
+
+MR.VEREDICTOS = [
+  { id: "encanto", nombre: "Me encantó",   icono: "corazon" },
+  { id: "gusto",   nombre: "Me gustó",     icono: "pulgar_arriba" },
+  { id: "regular", nombre: "Ni fu ni fa",  icono: "neutro" },
+  { id: "no",      nombre: "No me gustó",  icono: "pulgar_abajo" }
+];
+
+MR.LEYENDA_DEFECTO = {
+  "10": "Obra maestra", "9": "Excelente", "8": "Muy bueno", "7": "Bueno",
+  "6": "Pasable", "5": "Regular", "4": "Malo", "3": "Muy malo",
+  "2": "Horrible", "1": "Insufrible", "0": "Lo peor que recuerdo"
+};
+
+MR.SUBNOTAS = {
+  historia: "Historia", jugabilidad: "Jugabilidad", graficos: "Gráficos", musica: "Música",
+  personajes: "Personajes", visual: "Apartado visual", estilo: "Estilo", dibujo: "Dibujo",
+  comida: "Comida", servicio: "Servicio", ambiente: "Ambiente", calidad_precio: "Calidad-precio"
+};
+
+MR.PRIORIDADES = [
+  { id: "alta", nombre: "Alta" }, { id: "media", nombre: "Media" }, { id: "baja", nombre: "Baja" }
+];
+
+/* Listas de opciones habituales, para elegir sin escribir. Se guarda el texto en castellano,
+   que hace de clave, y al mostrarlo se traduce. Las que añade cada persona van en ajustes.opciones. */
+MR.LISTAS = {
+  consolas: ["PC", "PS5", "PS4", "Switch", "Switch 2", "Xbox Series", "Xbox One", "Steam Deck", "Móvil", "Realidad virtual"],
+  generos_juego: ["Acción", "Aventura", "Rol", "Plataformas", "Metroidvania", "Soulslike", "Roguelike", "Shooter", "Estrategia",
+    "Puzles", "Simulación", "Deportes", "Carreras", "Lucha", "Terror", "Supervivencia", "Mundo abierto", "Sigilo", "Novela visual", "Indie"],
+  video: ["Netflix", "Prime Video", "Disney+", "HBO Max", "Apple TV+", "Movistar Plus+", "Filmin", "SkyShowtime", "Crunchyroll",
+    "3Cat", "YouTube", "Televisión", "Blu-ray o DVD"],
+  generos_video: ["Acción", "Aventura", "Animación", "Anime", "Ciencia ficción", "Comedia", "Crimen", "Documental", "Drama", "Fantasía",
+    "Histórico", "Misterio", "Musical", "Romance", "Suspense", "Terror", "Bélico", "Superhéroes", "Familiar"],
+  generos_libro: ["Novela", "Fantasía", "Ciencia ficción", "Misterio", "Suspense", "Romántica", "Histórica", "Terror", "Ensayo",
+    "Biografía", "Divulgación", "Desarrollo personal", "Poesía", "Cómic", "Juvenil", "Clásico", "Relatos"],
+  generos_comic: ["Acción", "Aventura", "Comedia", "Drama", "Fantasía", "Romance", "Ciencia ficción", "Terror", "Misterio", "Deportes",
+    "Sobrenatural", "Isekai", "Psicológico", "Histórico", "Artes marciales", "Vida cotidiana"],
+  demografias: ["Shonen", "Seinen", "Shojo", "Josei"],
+  cocinas: ["Española", "Catalana", "Tapas", "Mediterránea", "Arrocería", "Asador", "Marisco", "Italiana", "Pizzería", "Japonesa", "Sushi",
+    "Ramen", "China", "Coreana", "Tailandesa", "India", "Mexicana", "Peruana", "Árabe", "Kebab", "Hamburguesas", "Vegetariana",
+    "Cafetería", "Brunch", "Postres", "Bar"],
+  tipos_viaje: ["Ciudad", "Playa", "Montaña", "Naturaleza", "Rural", "Ruta en coche", "Escapada", "Nieve", "Festival", "En familia"]
+};
+MR.NOMBRES_LISTA = {
+  consolas: "Plataformas de juego", generos_juego: "Géneros de videojuegos", video: "Dónde ver películas y series",
+  generos_video: "Géneros de películas y series", generos_libro: "Géneros de libros", generos_comic: "Géneros de manga y manhwa",
+  demografias: "Demografías de manga", cocinas: "Tipos de cocina", tipos_viaje: "Tipos de viaje"
+};
+
+/* tipo de campo: texto | largo | numero | opcion | si_no | eleccion | enlace
+   sugerir: ofrece los valores que ya has usado en otras fichas
+   eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias */
+MR.CATEGORIAS = [
+  {
+    id: "videojuegos", ruta: "videojuegos", nombre: "Videojuegos", singular: "Videojuego", slot: 1, icono: "juegos",
+    estados: ["pendiente", "en_curso", "terminado", "abandonado"],
+    campos: [
+      { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "consolas" },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_juego", varias: true },
+      { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h" },
+      { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no" }
+    ],
+    subnotas: ["historia", "jugabilidad", "graficos", "musica"]
+  },
+  {
+    id: "peliculas", ruta: "peliculas", nombre: "Películas", singular: "Película", slot: 2, icono: "pelis",
+    estados: ["pendiente", "terminado", "abandonado"], fechaUnica: true,
+    nombresEstado: { terminado: "Vista", abandonado: "Abandonada" },
+    campos: [
+      { id: "director", etiqueta: "Director", tipo: "texto", sugerir: true },
+      { id: "estreno", etiqueta: "Año de estreno", tipo: "numero" },
+      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"] },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true }
+    ],
+    subnotas: ["historia", "personajes", "visual"]
+  },
+  {
+    id: "series", ruta: "series", nombre: "Series", singular: "Serie", slot: 3, icono: "series",
+    estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
+    nombresEstado: { terminado: "Terminada", abandonado: "Abandonada" },
+    campos: [
+      { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "video" },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true },
+      { id: "emision", etiqueta: "Emisión", tipo: "opcion", opciones: [["finalizada", "Finalizada"], ["en_emision", "En emisión"]] },
+      { id: "temporadas", etiqueta: "Temporadas vistas", tipo: "numero" }
+    ],
+    subnotas: ["historia", "personajes", "visual"]
+  },
+  {
+    id: "libros", ruta: "libros", nombre: "Libros", singular: "Libro", slot: 4, icono: "libros",
+    estados: ["pendiente", "en_curso", "terminado", "abandonado"],
+    campos: [
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "paginas", etiqueta: "Páginas", tipo: "numero" },
+      { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"]] },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_libro", varias: true }
+    ],
+    subnotas: ["historia", "personajes", "estilo"]
+  },
+  {
+    id: "manga", ruta: "manga", nombre: "Manga", singular: "Manga", slot: 5, icono: "manga",
+    estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
+    campos: [
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "total", etiqueta: "Capítulos o tomos totales", tipo: "texto" },
+      { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
+      { id: "demografia", etiqueta: "Demografía", tipo: "eleccion", lista: "demografias" },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_comic", varias: true }
+    ],
+    subnotas: ["historia", "personajes", "dibujo"]
+  },
+  {
+    id: "manhwa", ruta: "manhwa", nombre: "Manhwa", singular: "Manhwa", slot: 6, icono: "manhwa",
+    estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
+    campos: [
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "total", etiqueta: "Capítulos totales", tipo: "texto" },
+      { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_comic", varias: true }
+    ],
+    subnotas: ["historia", "personajes", "dibujo"]
+  },
+  {
+    id: "comer", ruta: "sitios-de-comer", nombre: "Sitios de comer", singular: "Sitio de comer", slot: 7, icono: "comer",
+    estados: ["pendiente", "terminado"], fechaUnica: true,
+    nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },
+    campos: [
+      { id: "cocina", etiqueta: "Tipo de cocina", tipo: "eleccion", lista: "cocinas", varias: true },
+      { id: "ciudad", etiqueta: "Ciudad", tipo: "texto", sugerir: true },
+      { id: "direccion", etiqueta: "Dirección", tipo: "texto" },
+      { id: "mapa", etiqueta: "Enlace de Google Maps", tipo: "enlace", marcador: "https://maps.app.goo.gl/…",
+        ayuda: "Para guardar el punto exacto: en Google Maps abre el sitio, pulsa Compartir, copia el enlace y pégalo aquí. Si lo dejas vacío, el botón del mapa lo buscará por nombre y ciudad." },
+      { id: "precio", etiqueta: "Nivel de precio", tipo: "opcion", opciones: [["1", "€"], ["2", "€€"], ["3", "€€€"], ["4", "€€€€"]] },
+      { id: "gasto", etiqueta: "Lo que gasté", tipo: "numero", sufijo: "€" },
+      { id: "pedido", etiqueta: "Qué pedí", tipo: "largo" },
+      { id: "volveria", etiqueta: "Volvería", tipo: "si_no" }
+    ],
+    subnotas: ["comida", "servicio", "ambiente", "calidad_precio"]
+  },
+  {
+    id: "viajes", ruta: "viajes", nombre: "Viajes", singular: "Viaje", slot: 8, icono: "viajes",
+    estados: ["pendiente", "en_curso", "terminado"],
+    nombresEstado: { pendiente: "Quiero ir", en_curso: "De viaje", terminado: "Visitado" },
+    campos: [
+      { id: "destino", etiqueta: "Destino", tipo: "texto", sugerir: true },
+      { id: "pais", etiqueta: "País", tipo: "texto", sugerir: true },
+      { id: "tipo", etiqueta: "Tipo de viaje", tipo: "eleccion", lista: "tipos_viaje", varias: true },
+      { id: "gasto", etiqueta: "Gasto aproximado", tipo: "numero", sufijo: "€" },
+      { id: "mejor", etiqueta: "Lo mejor", tipo: "largo" },
+      { id: "peor", etiqueta: "Lo peor", tipo: "largo" }
+    ],
+    subnotas: []
+  }
+];
+
+MR.cat = function (id) {
+  return MR.CATEGORIAS.find(function (c) { return c.id === id; }) || MR.CATEGORIAS[0];
+};
+MR.catPorRuta = function (ruta) {
+  return MR.CATEGORIAS.find(function (c) { return c.ruta === ruta; }) || null;
+};
+MR.nombreEstado = function (categoria, estado) {
+  var c = MR.cat(categoria);
+  return MR.t((c.nombresEstado && c.nombresEstado[estado]) || (MR.ESTADOS[estado] ? MR.ESTADOS[estado].nombre : estado));
+};

@@ -1,0 +1,91 @@
+# Bitàcola
+
+Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, manga, manhwa, llocs per menjar i viatges: què he vist, jugat, llegit o visitat, quan, i què me n'ha semblat.
+
+- **Privada.** Per veure o canviar res cal iniciar sessió. Les fitxes no són en aquest repositori: es guarden en una base de dades (Firestore) sota el compte de cada persona, i les regles només deixen llegir i escriure a qui n'és el propietari.
+- **Les mateixes dades al mòbil i a l'ordinador**, sincronitzades al moment.
+- **Funciona sense connexió.** El que apuntes sense cobertura es desa al dispositiu i es puja sol quan torna la connexió.
+- **Instal·lable** com una app al mòbil i a l'ordinador.
+- En català (per defecte) o en castellà.
+
+## Com està feta
+
+És una web estàtica, sense cap pas de construcció: el que hi ha al repositori és el que se serveix.
+
+| Peça | Què fa |
+|---|---|
+| GitHub Pages | Serveix els fitxers d'aquest repositori. |
+| Firebase Authentication | Inici de sessió amb Google o amb correu i contrasenya. |
+| Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
+| `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i avisa quan hi ha una versió nova. |
+
+```
+index.html              la pàgina
+css/                    estils i tipografies
+js/                     el codi de la web (identificadors en castellà)
+  firebase-config.js    la configuració del projecte de Firebase
+  nube.js, store.js     sessió i dades
+  idioma.js, ca.js      textos i traducció al català
+vendor/                 biblioteques de tercers, incloses al repositori
+fonts/, icones/         tipografies i icones de l'app
+firestore.rules         regles de seguretat de la base de dades
+eines/                  eines de desenvolupament (no se serveixen)
+proves/                 proves automàtiques (no se serveixen)
+```
+
+A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i `portadas`.
+
+## Posar-la en marxa amb un projecte propi
+
+1. **Firebase.** Crea un projecte a la [consola de Firebase](https://console.firebase.google.com/) i afegeix-hi una app **web** (no cal Firebase Hosting).
+2. **Authentication → Sign-in method:** activa *Google* i *Correu electrònic/contrasenya*. A *Settings → Authorized domains*, afegeix el domini de GitHub Pages (`el-teu-usuari.github.io`).
+3. **Firestore Database:** crea la base de dades en mode de producció i enganxa-hi el contingut de [`firestore.rules`](firestore.rules) a la pestanya *Rules*.
+4. Copia el bloc `firebaseConfig` de l'app web a [`js/firebase-config.js`](js/firebase-config.js).
+5. Executa `node eines/preparar.mjs`, puja els canvis i activa **Pages** al repositori (*Settings → Pages → Deploy from a branch → `main` / root*).
+
+La configuració de Firebase que hi ha a `js/firebase-config.js` no és cap secret: identifica el projecte, però no dona accés a les dades. L'accés el decideixen l'inici de sessió i les regles de Firestore.
+
+La web no té pantalla de registre. Si vols que només hi pugui entrar una persona, a la consola de Firebase es pot desactivar la creació de comptes nous (*Authentication → Settings → User actions*) un cop creat el teu.
+
+## Desenvolupament
+
+Cal Node 20 o posterior (i Java per als emuladors de Firebase).
+
+```bash
+cd eines && npm install
+```
+
+```bash
+npm run emuladors      # emuladors locals d'Authentication i Firestore
+```
+
+```bash
+npm run servidor       # serveix la web a http://localhost:8765
+```
+
+Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinador (1366×860) contra els emuladors, amb dades inventades. Necessiten [Playwright](https://playwright.dev/) i que els emuladors i el servidor estiguin engegats:
+
+```bash
+node proves/sessio.cjs     # inici de sessió, privacitat i comptes
+node proves/dades.cjs      # desar, sincronitzar, sense connexió, portades, còpies de seguretat
+node proves/pwa.cjs        # instal·lació, ús sense connexió i versions noves
+node proves/general.cjs    # recorregut per totes les pantalles, en castellà i en català
+```
+
+**Abans de publicar qualsevol canvi**, executa:
+
+```bash
+node eines/preparar.mjs
+```
+
+Actualitza a `sw.js` la llista de fitxers i la versió; sense això, qui ja té la web oberta o instal·lada no rebria els canvis. `node eines/preparar.mjs --comprova` diu si està al dia.
+
+Altres eines: `eines/construir-firebase.mjs` torna a generar `vendor/firebase.js`, `eines/icones.cjs` torna a dibuixar les icones i `eines/traduccions.cjs faltan` llista els textos sense traducció.
+
+## Còpies de seguretat
+
+A *Configuració → Les teves dades* es pot baixar una còpia de totes les fitxes i portades en un fitxer i tornar-la a importar (també en un altre compte).
+
+## Programari de tercers
+
+Vegeu [LLICENCIES.md](LLICENCIES.md).

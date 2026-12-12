@@ -1,0 +1,5 @@
+node_modules/
+proves/captures/
+*.log
+.firebase/
+.DS_Store

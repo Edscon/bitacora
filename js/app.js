@@ -1,0 +1,333 @@
+/* Armazón: navegación, cabecera, estado de guardado y arranque. */
+(function () {
+  var MR = window.MR, U = MR.ui, V = MR.vistas;
+  var P = MR.P, html = P.html, useState = P.useState, useEffect = P.useEffect;
+  var Icono = U.Icono;
+  var t = MR.t;
+
+  var RUTAS_FIJAS = ["inicio", "fichas", "pendientes", "ajustes", "papelera"];
+  /* #nueva es el atajo «Añadir una ficha» del icono de la app: abre el formulario directamente. */
+  var atajoNueva = (window.location.hash || "") === "#nueva";
+  function leerRuta() {
+    var h = (window.location.hash || "").replace(/^#/, "");
+    if (RUTAS_FIJAS.indexOf(h) >= 0 || MR.catPorRuta(h)) return h;
+    return "inicio";
+  }
+  function esLista(ruta) { return ruta === "fichas" || !!MR.catPorRuta(ruta); }
+
+  function Sinc(p) {
+    var S = p.S;
+    var subiendo = S.guardando > 0;
+    var estado = subiendo ? "guardando" : S.errorGuardado ? "error" : S.sinSubir > 0 ? "sin_subir" : (!S.enLinea || S.provisional) ? "sin_conexion" : "bien";
+    var texto = { guardando: t("Guardando…"), error: t("Sin guardar"), sin_subir: t("Sin subir"), sin_conexion: t("Sin conexión"), bien: t("Guardado") }[estado];
+    var titulo = estado === "error" ? S.errorGuardado
+      : estado === "sin_subir" ? t("Hay cambios guardados en este dispositivo que se subirán cuando vuelva la conexión.")
+      : estado === "sin_conexion" ? t("Estás viendo la copia de este dispositivo. Puedes seguir apuntando: se subirá al volver la conexión.")
+      : t("Tus datos están guardados en tu cuenta.");
+    var mal = estado === "error" || estado === "sin_subir" || estado === "sin_conexion";
+    return html`<span class=${"sinc" + (mal ? " mal" : "")} title=${titulo} role="status" data-sinc=${estado}>
+      <${Icono} n=${subiendo ? "recargar" : mal ? "sin_nube" : "nube"} t=${16} /><span class="sinc-texto">${texto}</span>
+    </span>`;
+  }
+
+  function mensajeSesion(e) {
+    var c = (e && e.code) || "";
+    if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" || c === "auth/user-cancelled") return "";
+    if (c === "auth/popup-blocked") return t("El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes para esta página o entra con correo y contraseña.");
+    if (c === "auth/network-request-failed") return t("No hay conexión. Para entrar por primera vez en este dispositivo hace falta internet.");
+    if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-email" || c === "auth/missing-password")
+      return t("El correo o la contraseña no son correctos.");
+    if (c === "auth/too-many-requests") return t("Demasiados intentos. Espera unos minutos y vuelve a probar.");
+    if (c === "auth/user-disabled") return t("Esta cuenta está desactivada.");
+    if (c === "auth/unauthorized-domain") return t("Esta dirección no está autorizada en Firebase (Authentication → Settings → Authorized domains).");
+    if (c === "auth/operation-not-allowed") return t("Esta forma de entrar no está activada en Firebase (Authentication → Sign-in method).");
+    if (c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported")
+      return t("Este navegador no deja entrar con Google aquí. Usa correo y contraseña.");
+    if (c === "auth/weak-password") return t("La contraseña es demasiado corta: usa al menos 8 caracteres.");
+    if (c === "auth/requires-recent-login") return t("Por seguridad, cierra la sesión, vuelve a entrar y repítelo.");
+    return t("No se ha podido completar. Vuelve a intentarlo.") + (c ? " (" + c + ")" : "");
+  }
+  MR.mensajeSesion = mensajeSesion;
+
+  function SelectorIdioma() {
+    return html`<div class="idiomas" role="group" aria-label=${t("Idioma")}>
+      ${MR.IDIOMAS.map(function (x) {
+        return html`<button type="button" class="enlace" key=${x[0]} lang=${x[0]} data-idioma=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { MR.ponerIdioma(x[0]); }}>${x[1]}</button>`;
+      })}
+    </div>`;
+  }
+
+  /* Pantalla para entrar: con Google o con correo y contraseña. No hay registro: la cuenta es la tuya. */
+  function Entrada() {
+    var e1 = useState(""), correo = e1[0], setCorreo = e1[1];
+    var e2 = useState(""), clave = e2[0], setClave = e2[1];
+    var e3 = useState(""), ocupado = e3[0], setOcupado = e3[1];
+    var e4 = useState(""), error = e4[0], setError = e4[1];
+    var e5 = useState(""), aviso = e5[0], setAviso = e5[1];
+    async function hacer(que, fn) {
+      if (ocupado) return;
+      setOcupado(que); setError(""); setAviso("");
+      try { await fn(); } catch (e) { console.warn("sesión", e); setError(mensajeSesion(e)); }
+      setOcupado("");
+    }
+    function google() { hacer("google", function () { return MR.nube.entrarConGoogle(); }); }
+    function conCorreo(ev) {
+      ev.preventDefault();
+      hacer("correo", function () { return MR.nube.entrarConCorreo(correo.trim(), clave); });
+    }
+    function recordar() {
+      if (!correo.trim()) { setAviso(""); setError(t("Escribe tu correo arriba y vuelve a pulsar.")); return; }
+      hacer("recordar", function () {
+        return MR.nube.recordarClave(correo.trim()).then(function () {
+          setAviso(t("Si ese correo tiene cuenta, recibirás un mensaje para poner una contraseña nueva."));
+        });
+      });
+    }
+    return html`<div class="entrada-pagina">
+      <div class="entrada-caja">
+        <span class="logo"><${Icono} n="logo" t=${60} /></span>
+        <span class="marca">${t("Bitácora")}</span>
+        <p class="entrada-lema">${t("Tu registro de juegos, películas, series, libros, manga, sitios y viajes. Entra para ver tus fichas.")}</p>
+        <button type="button" class="boton ancho" data-entrar="google" disabled=${!!ocupado} onClick=${google}>
+          ${ocupado === "google" ? t("Abriendo Google…") : t("Continuar con Google")}</button>
+        <div class="separador"><span>${t("o con correo y contraseña")}</span></div>
+        <form class="entrada-form" onSubmit=${conCorreo}>
+          <div class="campo"><label for="e-correo">${t("Correo")}</label>
+            <input class="entrada" id="e-correo" type="email" autocomplete="username" autocapitalize="off" spellcheck=${false} required value=${correo} onInput=${function (e) { setCorreo(e.target.value); }} /></div>
+          <div class="campo"><label for="e-clave">${t("Contraseña")}</label>
+            <input class="entrada" id="e-clave" type="password" autocomplete="current-password" required value=${clave} onInput=${function (e) { setClave(e.target.value); }} /></div>
+          <button type="submit" class="boton secundario ancho" data-entrar="correo" disabled=${!!ocupado}>${ocupado === "correo" ? t("Entrando…") : t("Entrar")}</button>
+        </form>
+        <button type="button" class="enlace" disabled=${!!ocupado} onClick=${recordar}>${t("He olvidado la contraseña")}</button>
+        ${error && html`<p class="error-campo" role="alert">${error}</p>`}
+        ${aviso && html`<p class="ayuda" role="status">${aviso}</p>`}
+        <${SelectorIdioma} />
+      </div>
+    </div>`;
+  }
+
+  function Arranque(p) {
+    var S = p.S;
+    if (S.fase === "sin_sesion") return html`<${Entrada} />`;
+    if (S.fase === "sin_configurar") {
+      return html`<div class="arranque">
+        <span class="marca">${t("Bitácora")}</span>
+        <p><b>${t("Falta conectar la base de datos.")}</b></p>
+        <p>${t("Copia los datos de tu proyecto de Firebase en js/firebase-config.js. Los pasos están en el archivo README.")}</p>
+      </div>`;
+    }
+    if (S.fase === "error") {
+      return html`<div class="arranque">
+        <span class="marca">${t("Bitácora")}</span>
+        <p><b>${t("No se han podido leer tus datos.")}</b></p>
+        <p>${S.detalle}</p>
+        <div class="acciones">
+          <button type="button" class="boton" onClick=${function () { MR.store.reintentar(); }}>${t("Reintentar")}</button>
+          ${S.usuario && html`<button type="button" class="boton secundario" onClick=${function () { MR.nube.salir(); }}>${t("Cerrar sesión")}</button>`}
+        </div>
+      </div>`;
+    }
+    return html`<div class="arranque" aria-busy="true">
+      <span class="marca">${t("Bitácora")}</span>
+      <span class="pulso"></span>
+      <p>${S.lento ? t("Tus datos tardan en llegar. Sigo intentándolo; no hace falta recargar la página.") : t("Abriendo tus fichas…")}</p>
+    </div>`;
+  }
+
+  function App() {
+    var e0 = useState(0), tick = e0[1];
+    var e1 = useState(leerRuta()), ruta = e1[0], setRuta = e1[1];
+    var e2 = useState(null), abierta = e2[0], setAbierta = e2[1];
+    var e3 = useState(null), form = e3[0], setForm = e3[1];
+    var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
+    var S = MR.store.estado;
+
+    useEffect(function () {
+      function repintar() { tick(function (v) { return v + 1; }); }
+      var baja = MR.store.suscribir(repintar);
+      /* Si los datos han cambiado entre el primer pintado y esta suscripción, se pinta otra vez. */
+      repintar();
+      return baja;
+    }, []);
+    useEffect(function () { return MR.alCambiarIdioma(function () { tick(function (v) { return v + 1; }); }); }, []);
+    useEffect(function () {
+      function alCambiar() {
+        setRuta(leerRuta());
+        var el = document.getElementById("principal");
+        if (el) el.scrollTop = 0;
+      }
+      window.addEventListener("hashchange", alCambiar);
+      return function () { window.removeEventListener("hashchange", alCambiar); };
+    }, []);
+
+    /* Si quedó algo a medio escribir (fallo al guardar, recarga), se recupera al abrir. */
+    var listo = S.fase === "listo";
+    useEffect(function () {
+      if (!listo) return;
+      var b = MR.local.leer("borrador", null);
+      if (b && b.ficha && Date.now() - (b.cuando || 0) < 14 * 86400000) {
+        setForm({ inicial: b.ficha, esNueva: !!b.esNueva, recuperado: true, rechazada: !!b.rechazada });
+        return;
+      }
+      if (b) MR.local.quitar("borrador");
+      if (atajoNueva) {
+        atajoNueva = false;
+        try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+        anadir();
+      }
+    }, [listo]);
+
+    /* Algo apuntado sin conexión que el servidor no ha aceptado: se guarda en este dispositivo
+       y se vuelve a abrir en el formulario (cuando no haya otro abierto) para no perderlo. */
+    var e5 = useState(0), cola = e5[0], setCola = e5[1];
+    useEffect(function () {
+      MR.store.alRechazar(function (doc, esNueva) {
+        var lista = MR.local.leer("rechazadas", []).filter(function (x) { return x && x.ficha && x.ficha.id !== doc.id; });
+        lista.push({ ficha: doc, esNueva: !!esNueva, cuando: Date.now() });
+        MR.local.guardar("rechazadas", lista);
+        setCola(function (v) { return v + 1; });
+      });
+      return function () { MR.store.alRechazar(null); };
+    }, []);
+    useEffect(function () {
+      if (!listo || form) return;
+      /* Si hay un borrador pendiente de recuperar, primero ese; las rechazadas esperan en su lista. */
+      if (MR.local.leer("borrador", null)) return;
+      var lista = MR.local.leer("rechazadas", []);
+      var x = lista[0];
+      if (!x || !x.ficha) { if (lista.length) MR.local.guardar("rechazadas", lista.slice(1)); return; }
+      MR.local.guardar("rechazadas", lista.slice(1));
+      MR.local.guardar("borrador", { ficha: x.ficha, esNueva: !!x.esNueva, rechazada: true, cuando: Date.now() });
+      setForm({ inicial: x.ficha, esNueva: !!x.esNueva, recuperado: true, rechazada: true });
+    }, [listo, form, cola]);
+
+    function ir(r) {
+      if (leerRuta() === r) { var el = document.getElementById("principal"); if (el) el.scrollTop = 0; return; }
+      window.location.hash = r;
+    }
+    function anadir(categoria, estado) {
+      var catRuta = MR.catPorRuta(ruta);
+      var c = categoria || (catRuta && catRuta.id) || MR.local.leer("ultima-categoria", "videojuegos");
+      var f = MR.fichaNueva(c);
+      if (estado === "pendiente") { f.estado = "pendiente"; f.fin = null; }
+      setForm({ inicial: f, esNueva: true });
+    }
+    function editar(ficha, modificada) { setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
+    function buscar(q) {
+      setBusqueda(q);
+      if (q && !esLista(ruta)) ir("fichas");
+    }
+
+    if (!listo) return html`<${Arranque} S=${S} /><${U.Avisos} />`;
+
+    var fichas = MR.store.activas();
+    var catRuta = MR.catPorRuta(ruta);
+    var cuentas = {};
+    fichas.forEach(function (f) { cuentas[f.categoria] = (cuentas[f.categoria] || 0) + 1; });
+    var nPendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
+    var fichaAbierta = abierta ? MR.store.ficha(abierta) : null;
+    if (fichaAbierta && fichaAbierta.borrado) fichaAbierta = null;
+
+    var comun = { fichas: fichas, abrir: setAbierta, anadir: anadir, ir: ir, provisional: S.provisional };
+    var vista;
+    if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} />`;
+    else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} />`;
+    else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} />`;
+    else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
+    else vista = html`<${V.Fichas} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} />`;
+
+    function NavItem(n) {
+      return html`<button type="button" class="nav-item" aria-current=${n.activo ? "page" : undefined} onClick=${function () { ir(n.ruta); }}>
+        ${n.sello ? html`<${U.Sello} categoria=${n.sello} />` : html`<${Icono} n=${n.icono} t=${18} />`}
+        <span>${n.texto}</span>${n.cuenta !== undefined && html`<span class="cuenta">${n.cuenta}</span>`}
+      </button>`;
+    }
+
+    return html`<div class="app">
+      <aside class="lateral">
+        <span class="marca">${t("Bitácora")}</span>
+        <button type="button" class="boton ancho" onClick=${function () { anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}</button>
+        <nav class="nav-lista" aria-label=${t("Secciones")}>
+          ${NavItem({ ruta: "inicio", icono: "inicio", texto: t("Inicio"), activo: ruta === "inicio" })}
+          ${NavItem({ ruta: "fichas", icono: "fichas", texto: t("Todas las fichas"), activo: ruta === "fichas", cuenta: fichas.length })}
+          ${NavItem({ ruta: "pendientes", icono: "pendiente", texto: t("Pendientes"), activo: ruta === "pendientes", cuenta: nPendientes })}
+        </nav>
+        <nav class="nav-lista" aria-label=${t("Categorías")}>
+          <span class="nav-titulo">${t("Categorías")}</span>
+          ${MR.CATEGORIAS.map(function (c) {
+            return NavItem({ ruta: c.ruta, sello: c.id, texto: t(c.nombre), activo: ruta === c.ruta, cuenta: cuentas[c.id] || 0 });
+          })}
+        </nav>
+        <nav class="nav-lista" aria-label=${t("Otros")} style="margin-top:auto">
+          ${NavItem({ ruta: "ajustes", icono: "ajustes", texto: t("Ajustes"), activo: ruta === "ajustes" })}
+          ${NavItem({ ruta: "papelera", icono: "papelera", texto: t("Papelera"), activo: ruta === "papelera" })}
+        </nav>
+      </aside>
+
+      <header class="barra">
+        <span class="marca">${t("Bitácora")}</span>
+        <label class="busqueda busqueda-ancha">
+          <${Icono} n="buscar" t=${18} />
+          <span class="solo-lector">${t("Buscar en todas las fichas")}</span>
+          <input type="search" id="buscar-global" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${busqueda} onInput=${function (e) { buscar(e.target.value); }} />
+          ${busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { setBusqueda(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
+        </label>
+        <${Sinc} S=${S} />
+      </header>
+
+      <main class="principal" id="principal">
+        ${S.errorGuardado && html`<div class="pagina" style="padding-bottom:0"><div class="banda aviso" role="alert">
+          <${Icono} n="aviso" /><p>${S.errorGuardado}</p></div></div>`}
+        ${vista}
+      </main>
+
+      <nav class="navinf" aria-label=${t("Secciones")}>
+        <button type="button" aria-current=${ruta === "inicio" ? "page" : undefined} onClick=${function () { ir("inicio"); }}><${Icono} n="inicio" t=${22} />${t("Inicio")}</button>
+        <button type="button" aria-current=${esLista(ruta) ? "page" : undefined} onClick=${function () { ir("fichas"); }}><${Icono} n="fichas" t=${22} />${t("Fichas")}</button>
+        <button type="button" class="nav-mas" aria-label=${t("Añadir ficha")} onClick=${function () { anadir(); }}><span class="redondo"><${Icono} n="mas" t=${24} /></span></button>
+        <button type="button" aria-current=${ruta === "pendientes" ? "page" : undefined} onClick=${function () { ir("pendientes"); }}><${Icono} n="pendiente" t=${22} />${t("Pendientes")}</button>
+        <button type="button" aria-current=${ruta === "ajustes" || ruta === "papelera" ? "page" : undefined} onClick=${function () { ir("ajustes"); }}><${Icono} n="ajustes" t=${22} />${t("Ajustes")}</button>
+      </nav>
+
+      ${fichaAbierta && !form && html`<${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${function () { setAbierta(null); }} editar=${editar} />`}
+      ${form && html`<${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada}
+        alCerrar=${function () { setForm(null); }}
+        alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} />`}
+      <${U.Avisos} />
+      <${U.Dialogo} />
+    </div>`;
+  }
+
+  /* Instalación como app: el navegador avisa cuando se puede ofrecer (Chrome, Edge, Android). */
+  MR.instalacion = { evento: null, hecha: false };
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    MR.instalacion.evento = e;
+    window.dispatchEvent(new Event("bitacola-instalable"));
+  });
+  window.addEventListener("appinstalled", function () {
+    MR.instalacion.evento = null; MR.instalacion.hecha = true;
+    window.dispatchEvent(new Event("bitacola-instalable"));
+  });
+
+  /* El service worker guarda la web en el dispositivo para que abra sin conexión. */
+  function registrarSW() {
+    if (!("serviceWorker" in navigator) || window.__BITACOLA_SIN_SW) return;
+    var teniaControl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("sw", e); });
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!teniaControl) { teniaControl = true; return; }
+      MR.avisar(t("Hay una versión nueva de la web."), { accion: { texto: t("Actualizar"), hacer: function () { window.location.reload(); } } });
+    });
+  }
+
+  function arrancar() {
+    var raiz = document.getElementById("app");
+    raiz.textContent = "";
+    P.render(html`<${App} />`, raiz);
+    MR.store.iniciar();
+    registrarSW();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);
+  else arrancar();
+})();

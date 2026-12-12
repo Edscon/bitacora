@@ -1,0 +1,494 @@
+/* Recorregut general per totes les pantalles, a mida de mòbil i d'ordinador:
+   primer en castellà (llistes, filtres, formulari, pendents, paperera, configuració)
+   i després en català (idioma, opcions per triar, portades, enllaç al mapa, cerca). */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+const BASE = c.FIRESTORE + "/v1/projects/" + c.PROJECTE + "/databases/(default)/documents/";
+const ADMIN = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+function valor(x) {
+  if (x === null) return { nullValue: null };
+  if (typeof x === "string") return { stringValue: x };
+  if (typeof x === "boolean") return { booleanValue: x };
+  if (typeof x === "number") return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(valor) } };
+  const camps = {}; Object.keys(x).forEach((k) => { camps[k] = valor(x[k]); });
+  return { mapValue: { fields: camps } };
+}
+const crear = (uid, cami, id, dades) => c.peticio(BASE + "usuarios/" + uid + "/" + cami + "?documentId=" + id, { method: "POST", headers: ADMIN, body: JSON.stringify(valor(dades).mapValue) });
+const canviar = (uid, cami, dades) => c.peticio(BASE + "usuarios/" + uid + "/" + cami + "?" + Object.keys(dades).map((k) => "updateMask.fieldPaths=" + k).join("&"), { method: "PATCH", headers: ADMIN, body: JSON.stringify(valor(dades).mapValue) });
+const llistar = async (uid, cami) => ((await c.peticio(BASE + "usuarios/" + uid + "/" + cami + "?pageSize=300", { headers: ADMIN })).documents || []);
+const anar = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); };
+const fitxa = (p, titol) => p.evaluate((t) => MR.store.activas().find((f) => f.titulo === t) || null, titol);
+const tancat = (p) => p.waitForFunction(() => !document.querySelector("#f-titulo"), null, { timeout: 20000 });
+const quiet = (p) => p.waitForFunction(() => MR.store.estado.sinSubir === 0 && MR.store.estado.guardando === 0, null, { timeout: 25000 });
+const posaNota = (p, n) => p.evaluate((v) => { const el = document.querySelector("#f-nota"); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, String(n));
+const filtreErrors = (e) => !/Failed to load resource|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions|400 \(Bad Request\)/.test(e);
+
+async function enCastella(navegador, nom, mida) {
+  console.log("\n== general · castellà · " + nom + " " + mida.width + "x" + mida.height);
+  const mobil = mida.width < 900;
+  await c.netejar();
+  const usuari = await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, { idioma: "es" });
+  const p = D.pagina;
+  const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); };
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.waitForSelector(".vacio", { timeout: 8000 });
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-01-buit");
+  ok("l'estat buit explica què hi va", (await p.textContent(".vacio")).includes("con el título y la categoría basta"));
+
+  await p.click("[data-ejemplos]");
+  await p.waitForFunction(() => MR.store.activas().length === 23, null, { timeout: 20000 });
+  await p.waitForSelector("text=Lo último apuntado");
+  await quiet(p);
+  await p.waitForTimeout(400);
+  await c.captura(p, "general-" + nom + "-02-inici");
+  ok("23 fitxes d'exemple creades", await p.evaluate(() => MR.store.activas().length === 23));
+  ok("secció «En curso» amb 6", (await p.locator(".carril .tarjeta").count()) === 6);
+  ok("«Tal día como hoy» en mostra 2", (await p.locator("[data-seccion='tal-dia'] .fila").count()) === 2);
+  ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+
+  await anar(p, "fichas");
+  await p.waitForSelector(".titulo-pagina:text('Todas las fichas')");
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-03-fitxes");
+  ok("llista amb 23 targetes", (await p.locator(".rejilla .tarjeta").count()) === 23);
+  await p.click("[data-filtros]");
+  await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
+  ok("filtre estat = pendent en deixa 4", (await p.locator(".rejilla .tarjeta").count()) === 4);
+  await p.selectOption("#fl-estado", ""); await p.selectOption("#fl-nota", "9"); await p.waitForTimeout(150);
+  ok("filtre nota ≥ 9", (await p.locator(".rejilla .tarjeta").count()) === await p.evaluate(() => MR.store.activas().filter((f) => f.nota >= 9).length));
+  await p.selectOption("#fl-nota", ""); await p.selectOption("#fl-orden", "titulo"); await p.waitForTimeout(150);
+  ok("ordre per títol", (await p.locator(".rejilla .tarjeta").first().getAttribute("aria-label")).startsWith("Asador"));
+  await p.selectOption("#fl-orden", "fecha_desc");
+  await c.captura(p, "general-" + nom + "-04-filtres");
+  const cercador = mobil ? "#buscar-lista" : "#buscar-global";
+  await p.fill(cercador, "ciencia ficcion"); await p.waitForTimeout(200);
+  ok("la cerca sense accents troba etiquetes", (await p.locator(".rejilla .tarjeta").count()) === 3);
+  await p.fill(cercador, "");
+  await p.click("[data-vista='tabla']");
+  await p.waitForSelector("table.tabla");
+  await c.captura(p, "general-" + nom + "-05-taula");
+  ok("taula amb 23 files", (await p.locator("table.tabla tbody tr").count()) === 23);
+  await p.click("[data-vista='rejilla']");
+  await p.click(".fichas-cats >> text=Manga");
+  await p.waitForSelector(".titulo-pagina:text('Manga')");
+  ok("la categoria Manga en té 3", (await p.locator(".rejilla .tarjeta").count()) === 3);
+
+  await anar(p, "videojuegos");
+  await p.waitForSelector(".titulo-pagina:text('Videojuegos')");
+  await p.click(".tarjeta[aria-label^='The Legend of Zelda']");
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.waitForTimeout(350);
+  await c.captura(p, "general-" + nom + "-06-fitxa");
+  ok("la fitxa mostra nota i subnotes", (await p.textContent(".hoja")).includes("Jugabilidad") && (await p.textContent(".ficha-nota .cifra")).startsWith("10"));
+  ok("sense desbordaments a la fitxa", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click(".hoja-cab button[aria-label='Cerrar']");
+
+  /* afegir de pressa: títol + categoria + nota */
+  const t0 = Date.now();
+  await afegir();
+  ok("en afegir des de Videojocs, la categoria ja ve posada", await p.getAttribute(".cat-opcion.c1", "aria-pressed") === "true");
+  ok("data per defecte: avui", await p.inputValue("#f-fin") === await p.evaluate(() => MR.hoy()));
+  await p.fill("#f-titulo", "Hades");
+  await posaNota(p, 9.5);
+  await p.waitForTimeout(100);
+  ok("el veredicte es proposa sol amb la nota", await p.getAttribute("[data-veredicto='encanto']", "aria-pressed") === "true");
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-07-formulari");
+  ok("sense desbordaments al formulari", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-guardar]"); await tancat(p);
+  ok("alta ràpida desada", await p.evaluate(() => MR.store.activas().some((f) => f.titulo === "Hades" && f.nota === 9.5 && f.veredicto === "encanto" && f.fin === MR.hoy())), (Date.now() - t0) + " ms de robot");
+  await p.waitForSelector(".tarjeta[aria-label^='Hades']");
+
+  /* més detalls i dates flexibles */
+  await afegir();
+  await p.fill("#f-titulo", "Chrono Trigger");
+  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Solo año");
+  await p.fill("#f-fin", "2009");
+  if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
+  await p.fill("#f-opinion", "Lo jugué de pequeño, no recuerdo cuándo.");
+  await p.fill("#f-etiquetas", "rol,");
+  await p.fill("#f-etiquetas", "clásico");
+  await p.keyboard.press("Enter");
+  await p.click("[data-anadir='plataforma']");
+  await p.fill(".nueva-opcion input", "SNES");
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-08-formulari-detalls");
+  await p.click("[data-guardar]"); await tancat(p);
+  const ct = await fitxa(p, "Chrono Trigger");
+  ok("data de només any i detalls desats", ct && ct.fin === "2009" && ct.inicio === null && ct.etiquetas.join() === "rol,clásico" && ct.det.plataforma === "SNES" && ct.nota === null, JSON.stringify(ct && [ct.fin, ct.inicio, ct.etiquetas, ct.det]));
+  await afegir();
+  await p.fill("#f-titulo", "Solo mes");
+  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Mes y año");
+  await p.fill("#f-fin-anio", "2019");
+  ok("l'any escrit no es mou mentre tries el mes", (await p.inputValue("#f-fin-anio")) === "2019" && (await p.inputValue("#f-fin")) === "12");
+  await p.selectOption("#f-fin", "07");
+  ok("la data aproximada s'explica abans de desar", (await p.textContent(".fecha-entrada:has(#f-fin) .ayuda")).includes("jul 2019"));
+  await p.click("[data-guardar]"); await tancat(p);
+  ok("data de mes i any", (await fitxa(p, "Solo mes")).fin === "2019-07");
+  /* el camp de data, per totes les seves combinacions */
+  {
+    const fi = "fieldset:has(legend:text('Fin'))";
+    const avui = await p.evaluate(() => MR.hoy());
+    const ajuda = async () => ((await p.locator(fi + " .ayuda").count()) ? await p.textContent(fi + " .ayuda") : "");
+    await afegir();
+    await p.fill("#f-titulo", "Fechas");
+    await p.click(fi + " .precision >> text=Solo año");
+    ok("només any: comença amb l'any d'avui", (await p.inputValue("#f-fin")) === avui.slice(0, 4) && (await ajuda()).includes(avui.slice(0, 4)));
+    await p.fill("#f-fin", "201");
+    ok("any a mig escriure: es veu el que tecleges i la data no canvia encara", (await p.inputValue("#f-fin")) === "201" && (await ajuda()).includes(avui.slice(0, 4)));
+    await p.fill("#f-fin", "2015");
+    ok("any complet: la data passa a ser aquest any", (await ajuda()).includes("2015") && !(await ajuda()).includes(avui.slice(0, 4)));
+    await p.click(fi + " .precision >> text=Mes y año");
+    ok("d'any a mes i any: conserva l'any", (await p.inputValue("#f-fin")) === "01" && (await p.inputValue("#f-fin-anio")) === "2015" && (await ajuda()).includes("ene 2015"), await ajuda());
+    await p.click(fi + " .precision >> text=Día exacto");
+    ok("de mes a dia exacte: primer dia del mes", (await p.inputValue("#f-fin")) === "2015-01-01");
+    await p.fill("#f-fin", "2015-03-14");
+    await p.click(fi + " .precision >> text=Mes y año");
+    ok("de dia a mes i any: conserva mes i any", (await p.inputValue("#f-fin")) === "03" && (await p.inputValue("#f-fin-anio")) === "2015");
+    await p.click(fi + " .fecha-fila button:has-text('Quitar')");
+    ok("treure la data: queda buida i en la mateixa precisió", (await p.inputValue("#f-fin")) === "" && (await p.inputValue("#f-fin-anio")) === "" && (await ajuda()) === "");
+    await p.selectOption("#f-fin", "05");
+    ok("triar només el mes: posa l'any d'avui", (await p.inputValue("#f-fin-anio")) === avui.slice(0, 4) && (await ajuda()).includes("may " + avui.slice(0, 4)), await ajuda());
+    await p.click(fi + " .fecha-fila button:has-text('Hoy')");
+    ok("«Hoy» torna al dia exacte d'avui", (await p.inputValue("#f-fin")) === avui);
+    await p.click(fi + " .precision >> text=Solo año");
+    await p.fill("#f-fin", "2011");
+    await p.click("[data-guardar]"); await tancat(p);
+    ok("i es desa el que es veia", (await fitxa(p, "Fechas")).fin === "2011");
+    await p.click(".tarjeta[aria-label^='Fechas']").catch(() => {});
+    if (await p.locator(".hoja .ficha-cabeza").count()) {
+      await p.click("[data-accion='editar']");
+      await p.waitForSelector("#f-titulo");
+      ok("en editar, la data aproximada torna amb la seva precisió", (await p.inputValue("#f-fin")) === "2011" && (await p.getAttribute(fi + " .precision button:has-text('Solo año')", "aria-pressed")) === "true");
+      await p.click(".hoja-pie .boton.secundario");
+      await p.waitForSelector(".hoja .ficha-cabeza");
+      await p.click(".hoja-cab button[aria-label='Cerrar']");
+    } else ok("en editar, la data aproximada torna amb la seva precisió", false, "no s'ha obert la fitxa");
+    await p.evaluate(() => MR.store.eliminar(MR.store.activas().find((f) => f.titulo === "Fechas").id));
+    await p.waitForFunction(() => !MR.store.activas().some((f) => f.titulo === "Fechas"));
+  }
+  await quiet(p);
+  const servidor = await llistar(usuari.uid, "fichas");
+  ok("tot és al servidor sota el compte (26 fitxes)", servidor.length === 26 && servidor.every((d) => d.name.includes("/usuarios/" + usuari.uid + "/fichas/")), String(servidor.length));
+
+  /* pendents: passar-ne un a acabat demana nota */
+  await anar(p, "pendientes");
+  await p.waitForSelector(".titulo-pagina:text('Pendientes')");
+  await c.captura(p, "general-" + nom + "-09-pendents");
+  ok("pendents: 4, prioritat alta primer", (await p.locator(".lista .fila").count()) === 4 && (await p.locator(".lista .fila").first().textContent()).includes("Prioridad alta"));
+  await p.click("[data-accion='azar']");
+  ok("l'atzar en tria un", (await p.textContent(".banda")).includes("Te ha tocado"));
+  await p.click(".lista .fila-cuerpo:has-text('Los siete samuráis')");
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click("[data-accion='terminar']");
+  await p.waitForSelector("#f-nota");
+  ok("en acabar s'obre el formulari amb la data d'avui", await p.inputValue("#f-fin") === await p.evaluate(() => MR.hoy()));
+  await posaNota(p, 8);
+  await p.click("[data-guardar]"); await tancat(p);
+  ok("pendent → vista amb nota", await p.evaluate(() => { const f = MR.store.ficha("ej06"); return f.estado === "terminado" && f.nota === 8 && f.fin === MR.hoy() && f.prioridad === null; }));
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click("[data-accion='favorito']");
+  await p.waitForFunction(() => MR.store.ficha("ej06").favorito === true);
+  await p.click("[data-accion='papelera']");
+  await p.waitForFunction(() => !!MR.store.ficha("ej06").borrado);
+  ok("esborrar envia a la paperera", await p.evaluate(() => MR.store.papelera().length === 1));
+  await p.click(".aviso button:has-text('Deshacer')");
+  await p.waitForFunction(() => !MR.store.ficha("ej06").borrado);
+  ok("desfer la recupera", true);
+  await p.evaluate(() => MR.store.aPapelera("ej06"));
+  await anar(p, "papelera");
+  await p.waitForSelector(".lista .fila");
+  await c.captura(p, "general-" + nom + "-10-paperera");
+  ok("la paperera diu els dies que queden", (await p.textContent(".lista")).includes("se borra en 30 días"));
+  await p.click("[data-accion='recuperar']");
+  await p.waitForFunction(() => MR.store.papelera().length === 0);
+  ok("recuperar des de la paperera", true);
+
+  /* configuració: escala de notes i exemples */
+  await anar(p, "ajustes");
+  await p.waitForSelector(".titulo-pagina:text('Ajustes')");
+  await p.fill("#leyenda-10", "Inolvidable");
+  await p.click("[data-accion='guardar-escala']");
+  await p.waitForFunction(() => MR.store.leyenda()["10"] === "Inolvidable" && MR.store.estado.guardando === 0);
+  ok("escala de notes editable i desada", await p.evaluate(() => MR.store.leyenda()["9"] === "Excelente"));
+  await p.waitForTimeout(200);
+  await c.captura(p, "general-" + nom + "-11-configuracio");
+  ok("sense desbordaments a la configuració", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-accion='borrar-ejemplos']");
+  await p.waitForFunction(() => MR.store.activas().length === 3, null, { timeout: 25000 });
+  ok("esborrar els exemples deixa només les 3 meves", await p.evaluate(() => MR.store.activas().every((f) => !f.ejemplo)));
+  await quiet(p);
+  ok("i al servidor també", (await llistar(usuari.uid, "fichas")).length === 3);
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
+async function enCatala(navegador, nom, mida) {
+  console.log("\n== general · català · " + nom + " " + mida.width + "x" + mida.height);
+  const mobil = mida.width < 900;
+  await c.netejar();
+  const usuari = await c.nouUsuari("anna@example.com", CLAU);
+  /* una fitxa desada amb el format antic: gènere i plataforma com a text */
+  await crear(usuari.uid, "fichas", "antiga0000001", { id: "antiga0000001", categoria: "videojuegos", titulo: "Joc antic", estado: "terminado", inicio: "2026-12-08", fin: "2026-12-12", nota: 9, veredicto: "encanto",
+    det: { completo: true, genero: "Metroidvania", horas: 10, plataforma: "PC" }, etiquetas: ["Metroidvania"], subnotas: { graficos: 6, historia: 7, jugabilidad: 8, musica: 6 },
+    opinion: "M'ha agradat molt.", creado: 1797091926553, modificado: 1797091926553, v: 1 });
+  const D = await c.dispositiu(navegador, mida);
+  const p = D.pagina;
+  const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); };
+  const obrirDetalls = async () => { if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary"); };
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.waitForSelector(".tarjeta", { timeout: 8000 });
+  await p.evaluate(() => { MR.faltan = new Set(); });
+  const imatge = await c.imatgeDeProva(p, 600, 900);
+  const FOTO = { name: "portada.jpg", mimeType: "image/jpeg", buffer: imatge };
+
+  ok("català per defecte", await p.evaluate(() => MR.idioma === "ca" && document.documentElement.lang === "ca"));
+  await anar(p, "fichas");
+  ok("títols i menú en català", (await p.textContent(".titulo-pagina")) === "Totes les fitxes" && (await p.textContent("body")).includes("Configuració") && (await p.textContent("body")).includes("Videojocs"));
+  ok("dates en català", await p.evaluate(() => MR.fmtFechaLarga("2024-04-01") === "l'1 d'abril de 2024" && MR.fmtFechaLarga("2024-08") === "l'agost de 2024" && MR.fmtFechaLarga("2024-03-03") === "el 3 de març de 2024" && MR.fmtFecha("2026-12-12") === "12 des 2026"));
+
+  /* fitxa antiga i portada posada des de fora (com es farà en migrar les dades) */
+  ok("la fitxa antiga es llegeix", await p.evaluate(() => MR.store.activas().length === 1 && MR.store.activas()[0].titulo === "Joc antic"));
+  ok("sense foto: portada generada", (await p.locator(".tarjeta .portada.con-foto").count()) === 0);
+  await crear(usuari.uid, "portadas", "portadaantiga01", { datos: "data:image/jpeg;base64," + imatge.toString("base64"), creado: Date.now() });
+  await canviar(usuari.uid, "fichas/antiga0000001", { portada: "portadaantiga01", modificado: Date.now() });
+  await p.waitForSelector(".tarjeta .portada.con-foto img", { timeout: 15000 });
+  await p.waitForFunction(() => { const i = document.querySelector(".tarjeta .portada.con-foto img"); return i && i.complete && i.naturalWidth > 0; });
+  ok("portada afegida des de fora: apareix sola", (await p.getAttribute(".tarjeta .portada.con-foto img", "src")).startsWith("data:image/jpeg"));
+  ok("la targeta amb foto ensenya el títol a sota", (await p.textContent(".tarjeta .tarjeta-titulo")) === "Joc antic");
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-c01-llista-foto");
+  await p.click(".tarjeta");
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.waitForTimeout(350);
+  await c.captura(p, "general-" + nom + "-c02-fitxa-foto");
+  const text = await p.textContent(".hoja");
+  ok("fitxa antiga: dades en català", ["Gènere", "Metroidvania", "Plataforma", "Hores jugades", "M'ha encantat", "Jugabilitat"].every((t) => text.includes(t)));
+  ok("fitxa amb foto: imatge sencera", await p.evaluate(() => { const r = document.querySelector(".ficha-cabeza .portada.con-foto img").getBoundingClientRect(); return Math.abs(r.height / r.width - 1.5) < 0.05; }));
+  ok("sense desbordaments a la fitxa amb foto", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+
+  /* editar: les opcions venen marcades; afegir-ne de la llista i una de pròpia */
+  await p.click("[data-accion='editar']");
+  await p.waitForSelector("#f-titulo");
+  await obrirDetalls();
+  const marcades = () => p.evaluate(() => Array.from(document.querySelectorAll(".hoja .campo.ancho .opcion[aria-pressed='true']")).map((b) => b.textContent.trim()));
+  ok("en editar, el gènere i la plataforma antics surten marcats", JSON.stringify(await marcades()) === JSON.stringify(["PC", "Metroidvania"]), JSON.stringify(await marcades()));
+  ok("opcions habituals a la vista", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion").count()) >= 20 && (await p.locator("fieldset:has(legend:text('Plataforma')) .opcion").count()) >= 10);
+  await p.click("fieldset:has(legend:text('Gènere')) .opcion:text-is('Indie')");
+  await p.click("fieldset:has(legend:text('Gènere')) .opcion:text-is('Acció')");
+  await p.click("[data-anadir='genero']");
+  await p.fill(".nueva-opcion input", "Cozy");
+  await p.keyboard.press("Enter");
+  await p.waitForSelector("fieldset:has(legend:text('Gènere')) .opcion:text-is('Cozy')[aria-pressed='true']");
+  await p.click("[data-anadir='genero']");
+  await p.fill(".nueva-opcion input", "aventura");
+  await p.click(".nueva-opcion .boton:not(.secundario)");
+  await p.waitForTimeout(400);
+  await c.captura(p, "general-" + nom + "-c03-formulari-opcions");
+  ok("sense desbordaments al formulari amb opcions", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-guardar]"); await tancat(p);
+  let f = await fitxa(p, "Joc antic");
+  ok("gènere desat com a llista, amb valors estables", JSON.stringify(f.det.genero) === JSON.stringify(["Metroidvania", "Indie", "Acción", "Cozy", "Aventura"]) && f.det.plataforma === "PC", JSON.stringify(f.det));
+  ok("la resta de la fitxa no es toca", f.opinion === "M'ha agradat molt." && f.det.horas === 10 && f.det.completo === true && f.subnotas.jugabilidad === 8 && f.nota === 9 && f.portada === "portadaantiga01" && f.inicio === "2026-12-08" && f.fin === "2026-12-12" && f.etiquetas.join() === "Metroidvania", JSON.stringify(f));
+  await quiet(p);
+  ok("l'opció pròpia queda desada i la repetida no", await p.evaluate(() => JSON.stringify(MR.store.opcionesPropias("generos_juego")) === JSON.stringify(["Cozy"])));
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("la fitxa mostra els gèneres traduïts", (await p.textContent("[data-dato='genero']")).includes("Metroidvania, Indie, Acció, Cozy, Aventura"), await p.textContent("[data-dato='genero']"));
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+
+  /* fitxa nova: triar de la llista i pujar una portada */
+  await afegir();
+  await p.fill("#f-titulo", "Prova amb foto");
+  await obrirDetalls();
+  ok("l'opció pròpia s'ofereix a les fitxes noves", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion:text-is('Cozy')").count()) === 1);
+  await p.click("fieldset:has(legend:text('Plataforma')) .opcion:text-is('Switch')");
+  await p.click("fieldset:has(legend:text('Plataforma')) .opcion:text-is('PS5')");
+  await p.setInputFiles("#f-portada", FOTO);
+  await p.waitForSelector(".portada-muestra .portada.con-foto img", { timeout: 15000 });
+  await p.waitForTimeout(250);
+  await c.captura(p, "general-" + nom + "-c04-formulari-portada");
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Prova amb foto");
+  ok("fitxa nova amb portada i una sola plataforma", f && await p.evaluate((id) => MR.store.esIdPortada(id), f.portada) && f.det.plataforma === "PS5", JSON.stringify(f && [f.portada, f.det]));
+  await quiet(p);
+  ok("la imatge pujada és un JPEG reduït al servidor", (await llistar(usuari.uid, "portadas")).some((d) => d.name.endsWith("/" + f.portada) && d.fields.datos.stringValue.startsWith("data:image/jpeg")));
+
+  /* enganxar una imatge, error en pujar, fitxer que no és imatge i treure la imatge */
+  await p.click(".tarjeta[aria-label^='Prova amb foto']");
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click("[data-accion='editar']");
+  await p.waitForSelector("#f-titulo");
+  const srcAbans = await p.evaluate(() => { const i = document.querySelector(".portada-muestra img"); return i ? i.getAttribute("src") : ""; });
+  await p.evaluate(async () => {
+    const llenc = document.createElement("canvas"); llenc.width = 1800; llenc.height = 1200;
+    llenc.getContext("2d").fillRect(0, 0, 1800, 1200);
+    const blob = await new Promise((r) => llenc.toBlob(r, "image/png"));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], "enganxada.png", { type: "image/png" }));
+    document.querySelector("#f-titulo").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await p.waitForFunction((abans) => { const i = document.querySelector(".portada-muestra img"); return i && i.getAttribute("src") !== abans && document.querySelector("details.plegable").open; }, srcAbans, { timeout: 15000 });
+  ok("enganxar una imatge la puja i obre els detalls", true);
+  const srcEnganxada = await p.getAttribute(".portada-muestra img", "src");
+  await p.waitForFunction(() => !document.querySelector("[data-guardar]").disabled);
+  await c.posarRegles(c.REGLES_TANCADES);
+  await p.fill("#f-titulo", "Prova amb foto 2");
+  await p.setInputFiles("#f-portada", FOTO);
+  await p.waitForSelector(".portada-campo .error-campo", { timeout: 15000 });
+  ok("error en pujar la imatge: avisa i no es perd res", (await p.textContent(".portada-campo .error-campo")).includes("No s'ha pogut pujar la imatge") && (await p.inputValue("#f-titulo")) === "Prova amb foto 2" && (await p.getAttribute(".portada-muestra img", "src")) === srcEnganxada);
+  await c.posarRegles(c.REGLES);
+  await p.setInputFiles("#f-portada", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hola") });
+  await p.waitForFunction(() => { const e = document.querySelector(".portada-campo .error-campo"); return e && e.textContent.includes("no és una imatge"); }, null, { timeout: 8000 });
+  ok("un fitxer que no és una imatge es rebutja amb un avís", true);
+  await p.click(".portada-acciones .boton:has-text('Treu la imatge')");
+  ok("treure la imatge torna a la portada de color", (await p.locator(".portada-muestra .portada.con-foto").count()) === 0);
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Prova amb foto 2");
+  ok("desada sense portada", f && f.portada === null);
+  await quiet(p); await p.waitForTimeout(800);
+  ok("i no queda cap imatge sense fitxa al servidor", (await llistar(usuari.uid, "portadas")).length === 1, String((await llistar(usuari.uid, "portadas")).length));
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+
+  /* configuració: opcions pròpies */
+  await anar(p, "ajustes");
+  await p.waitForSelector(".titulo-pagina:text-is('Configuració')");
+  ok("l'opció pròpia surt a la configuració", (await p.textContent("[data-panel='opciones']")).includes("Gèneres de videojocs") && (await p.locator("[data-panel='opciones'] .chip").count()) === 1);
+  await p.click("[data-panel='opciones'] .chip button");
+  await p.waitForFunction(() => MR.store.opcionesPropias("generos_juego").length === 0);
+  ok("treure-la no canvia la fitxa que la fa servir", await p.evaluate(() => MR.store.activas().find((x) => x.titulo === "Joc antic").det.genero.includes("Cozy")));
+
+  /* exemples en català i mapa */
+  await p.click("[data-accion='crear-ejemplos']");
+  await p.waitForFunction(() => MR.store.activas().length === 25, null, { timeout: 25000 });
+  ok("exemples creats en català", await p.evaluate(() => ["El viatge de Chihiro", "Els set samurais", "El nom del vent", "Islàndia en cotxe"].every((t) => MR.store.activas().some((x) => x.titulo === t))));
+  await anar(p, "sitios-de-comer");
+  await p.waitForSelector(".titulo-pagina:text-is('Llocs per menjar')");
+  await p.click(".tarjeta[aria-label^='Ramen Kumo']");
+  await p.waitForSelector("[data-bloque='mapa'] a");
+  let href = await p.getAttribute("[data-bloque='mapa'] a", "href");
+  ok("mapa sense enllaç: cerca per nom, adreça i ciutat", href.startsWith("https://www.google.com/maps/search/?api=1&query=") && decodeURIComponent(href.split("query=")[1]) === "Ramen Kumo, Calle del Pez, 12, Madrid", href);
+  ok("l'enllaç del mapa s'obre a part", (await p.getAttribute("[data-bloque='mapa'] a", "target")) === "_blank" && (await p.getAttribute("[data-bloque='mapa'] a", "rel")).includes("noopener"));
+  await p.waitForTimeout(300);
+  await c.captura(p, "general-" + nom + "-c05-fitxa-mapa");
+  await p.click("[data-accion='editar']");
+  await p.waitForSelector("#f-titulo");
+  await obrirDetalls();
+  ok("tipus de cuina amb opcions", (await p.locator("fieldset:has(legend:text('Tipus de cuina')) .opcion").count()) >= 20 && (await marcades()).includes("Ramen"));
+  await p.fill("#campo-mapa", "maps.google.com/ramen");
+  ok("enllaç sense https: avís al moment", (await p.textContent(".hoja")).includes("L'enllaç ha de començar per https://"));
+  await p.click("[data-guardar]");
+  await p.waitForSelector(".hoja-pie .error-campo");
+  ok("enllaç sense https: no es desa", (await p.textContent(".hoja-pie .error-campo")).includes("L'enllaç del mapa ha de començar per https://"));
+  await p.fill("#campo-mapa", "https://maps.app.goo.gl/AbC123xyz");
+  await p.waitForTimeout(250);
+  ok("en corregir l'enllaç, l'avís de baix desapareix sol", (await p.locator(".hoja-pie .error-campo").count()) === 0);
+  await c.captura(p, "general-" + nom + "-c06-formulari-mapa");
+  ok("sense desbordaments al formulari de llocs", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-guardar]"); await tancat(p);
+  await p.waitForSelector("[data-bloque='mapa'] a");
+  ok("mapa amb enllaç: obre el punt exacte", (await p.getAttribute("[data-bloque='mapa'] a", "href")) === "https://maps.app.goo.gl/AbC123xyz" && (await p.textContent("[data-bloque='mapa']")).includes("punt exacte") && !(await p.textContent(".hoja")).includes("maps.app.goo.gl"));
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+  await anar(p, "viajes");
+  await p.click(".tarjeta[aria-label^='El Japó a la primavera']");
+  await p.waitForSelector("[data-bloque='mapa'] a");
+  href = await p.getAttribute("[data-bloque='mapa'] a", "href");
+  ok("viatges: el mapa cerca la destinació i el país", decodeURIComponent(href.split("query=")[1]) === "Tòquio, Kyoto i Osaka, Japó", href);
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+
+  /* cerca en tots dos idiomes */
+  await anar(p, "fichas");
+  const cercador = mobil ? "#buscar-lista" : "#buscar-global";
+  await p.fill(cercador, "ciencia ficcio"); await p.waitForTimeout(250);
+  const nCa = await p.locator(".rejilla .tarjeta").count();
+  await p.fill(cercador, "accio"); await p.waitForTimeout(250);
+  const nAccio = await p.locator(".rejilla .tarjeta").count();
+  ok("cerca pel gènere en català", nCa === 3 && nAccio >= 2, nCa + " / " + nAccio);
+  await p.fill(cercador, "");
+
+  /* passeig per totes les pantalles per caçar textos sense traduir */
+  await anar(p, "inicio"); await p.waitForTimeout(200); await c.captura(p, "general-" + nom + "-c07-inici");
+  ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await anar(p, "fichas");
+  await p.click("[data-filtros]"); await p.waitForTimeout(150);
+  await p.click("[data-vista='tabla']"); await p.waitForSelector("table.tabla"); await c.captura(p, "general-" + nom + "-c08-taula");
+  await p.click("[data-vista='rejilla']");
+  for (const cat of ["videojuegos", "peliculas", "series", "libros", "manga", "manhwa", "sitios-de-comer", "viajes"]) {
+    await anar(p, cat);
+    await p.locator(".rejilla .tarjeta").first().click();
+    await p.waitForSelector(".hoja .ficha-cabeza");
+    await p.click("[data-accion='editar']");
+    await p.waitForSelector("#f-titulo");
+    await obrirDetalls();
+    for (const e of await p.evaluate(() => Array.from(document.querySelectorAll("[data-estado]")).map((b) => b.dataset.estado))) await p.click("[data-estado='" + e + "']");
+    if (cat === "libros") { await p.waitForTimeout(200); await c.captura(p, "general-" + nom + "-c09-formulari-llibre"); ok("sense desbordaments al formulari de llibres", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | ")); }
+    await p.click(".hoja-pie .boton.secundario");
+    await p.click(".dialogo .boton.peligro");
+    await p.waitForSelector(".hoja .ficha-cabeza");
+    await p.click(".hoja-cab button[aria-label='Tanca']");
+    await p.waitForTimeout(120);
+  }
+  await anar(p, "pendientes"); await p.click("[data-accion='azar']"); await p.waitForTimeout(150); await c.captura(p, "general-" + nom + "-c10-pendents");
+  await p.evaluate(() => MR.store.aPapelera(MR.store.activas().find((x) => x.titulo === "Prova amb foto 2").id));
+  await anar(p, "papelera"); await p.waitForSelector(".lista .fila"); await c.captura(p, "general-" + nom + "-c11-paperera");
+  ok("paperera en català", (await p.textContent(".lista")).includes("s'esborra d'aquí a 30 dies"));
+
+  /* canvi d'idioma */
+  await anar(p, "ajustes");
+  await p.waitForTimeout(200); await c.captura(p, "general-" + nom + "-c12-configuracio");
+  ok("sense desbordaments a la configuració", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir en tot el passeig", falten.length === 0, falten.slice(0, 12).join(" | "));
+  await p.click("[data-panel='idioma'] [data-idioma='es']");
+  await p.waitForSelector(".titulo-pagina:text-is('Ajustes')");
+  ok("canviar a castellà ho repinta tot", (await p.textContent("body")).includes("Videojuegos") && await p.evaluate(() => document.documentElement.lang === "es"));
+  await p.waitForFunction(() => MR.store.estado.ajustes && MR.store.estado.ajustes.idioma === "es");
+  await quiet(p);
+  await p.reload();
+  await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo", null, { timeout: 15000 });
+  ok("l'idioma triat es recorda en recarregar", await p.evaluate(() => MR.idioma === "es"));
+  await canviar(usuari.uid, "config/ajustes", { idioma: "ca", modificado: Date.now() });
+  await p.waitForFunction(() => MR.idioma === "ca", null, { timeout: 15000 });
+  await p.waitForTimeout(200);
+  ok("si canvia en un altre dispositiu, aquí també", (await p.textContent("body")).includes("Videojocs"));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
+/* Una captura de cada mida en mode fosc. */
+async function fosc(navegador) {
+  console.log("\n== general · mode fosc");
+  for (const [nom, mida] of [["mobil", c.MOBIL], ["ordinador", c.ORDINADOR]]) {
+    await c.netejar();
+    await c.nouUsuari("anna@example.com", CLAU);
+    const D = await c.dispositiu(navegador, mida, { tema: "dark" });
+    const p = D.pagina;
+    await p.goto(c.WEB);
+    await p.waitForSelector(".entrada-caja"); await p.waitForTimeout(300);
+    await c.captura(p, "general-" + nom + "-fosc-01-entrada");
+    await c.entrar(p, "anna@example.com", CLAU);
+    await p.click("[data-ejemplos]");
+    await p.waitForFunction(() => MR.store.activas().length === 23, null, { timeout: 20000 });
+    await anar(p, "fichas"); await p.waitForSelector(".rejilla .tarjeta"); await p.waitForTimeout(400);
+    await c.captura(p, "general-" + nom + "-fosc-02-fitxes");
+    await anar(p, "ajustes"); await p.locator("[data-panel='cuenta']").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    await c.captura(p, "general-" + nom + "-fosc-03-configuracio");
+    ok("mode fosc (" + nom + "): pantalles pintades sense errors", D.errors.filter(filtreErrors).length === 0, D.errors.slice(0, 3).join(" || "));
+    await D.ctx.close();
+  }
+}
+
+(async () => {
+  const navegador = await c.chromium.launch();
+  await enCastella(navegador, "mobil", c.MOBIL);
+  await enCastella(navegador, "ordinador", c.ORDINADOR);
+  await enCatala(navegador, "mobil", c.MOBIL);
+  await enCatala(navegador, "ordinador", c.ORDINADOR);
+  await fosc(navegador);
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

@@ -1,0 +1,446 @@
+/* Formulario de añadir y editar. Primero título y categoría; el resto se puede completar después. */
+(function () {
+  var MR = window.MR, U = MR.ui;
+  var P = MR.P, html = P.html, useState = P.useState, useEffect = P.useEffect, useRef = P.useRef, useMemo = P.useMemo;
+  var Icono = U.Icono;
+  var t = MR.t;
+
+  /* Valores ya usados, para sugerirlos. */
+  function sugerencias(fichas, categoria) {
+    var etiquetas = new Map(), personas = new Map(), campos = {};
+    function sumar(mapa, v) { if (!v) return; var k = MR.normalizar(v); if (!mapa.has(k)) mapa.set(k, String(v)); }
+    fichas.forEach(function (f) {
+      (f.etiquetas || []).forEach(function (x) { sumar(etiquetas, x); });
+      (f.con || []).forEach(function (x) { sumar(personas, x); });
+      if (f.recomendado) sumar(personas, f.recomendado);
+      if (f.categoria === categoria && f.det) {
+        Object.keys(f.det).forEach(function (k) {
+          if (typeof f.det[k] !== "string") return;
+          campos[k] = campos[k] || new Map();
+          sumar(campos[k], f.det[k]);
+        });
+      }
+    });
+    function lista(m) { return Array.from(m.values()).sort(MR.comparar); }
+    var porCampo = {};
+    MR.cat(categoria).campos.forEach(function (c) {
+      if (!c.sugerir) return;
+      porCampo[c.id] = lista(campos[c.id] || new Map());
+    });
+    return { etiquetas: lista(etiquetas), personas: lista(personas), campos: porCampo };
+  }
+
+  /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. */
+  function Eleccion(p) {
+    var c = p.campo;
+    var e1 = useState(false), anadiendo = e1[0], setAnadiendo = e1[1];
+    var e2 = useState(""), txt = e2[0], setTxt = e2[1];
+    var refNueva = useRef(null);
+    var elegidos = MR.listaDe(p.valor);
+    var opciones = MR.opcionesDe(c, elegidos);
+    function esta(o) { return elegidos.some(function (x) { return MR.mismoTexto(x, o); }); }
+    function alternar(o) {
+      if (c.varias) p.alCambiar(c.id, esta(o) ? elegidos.filter(function (x) { return !MR.mismoTexto(x, o); }) : elegidos.concat([o]));
+      else p.alCambiar(c.id, esta(o) ? null : o);
+    }
+    function anadir() {
+      var v = txt.trim();
+      setTxt(""); setAnadiendo(false);
+      if (!v) return;
+      /* Si ya existe (con otro uso de mayúsculas o en el otro idioma), se elige la que hay. */
+      var existente = opciones.find(function (o) { return MR.mismoTexto(o, v) || MR.mismoTexto(MR.tOp(o), v); });
+      var valor = existente || v;
+      if (!existente) MR.store.anadirOpcion(c.lista, v).catch(function () {});
+      if (!esta(valor)) p.alCambiar(c.id, c.varias ? elegidos.concat([valor]) : valor);
+    }
+    useEffect(function () { if (anadiendo && refNueva.current) refNueva.current.focus(); }, [anadiendo]);
+    return html`<fieldset class="campo ancho">
+      <legend>${t(c.etiqueta)}${c.varias && html` <span class="nota-legenda">${t("puedes elegir varias")}</span>`}</legend>
+      <div class="opciones">
+        ${opciones.map(function (o) {
+          return html`<button type="button" class="opcion" key=${o} aria-pressed=${esta(o)} onClick=${function () { alternar(o); }}>${MR.tOp(o)}</button>`;
+        })}
+        ${!anadiendo && html`<button type="button" class="opcion nueva" data-anadir=${c.id} onClick=${function () { setAnadiendo(true); }}><${Icono} n="mas" t=${14} />${t("Otra")}</button>`}
+      </div>
+      ${anadiendo && html`<div class="nueva-opcion">
+        <input class="entrada" type="text" ref=${refNueva} value=${txt} maxlength="40" enterkeyhint="done" autocomplete="off"
+          aria-label=${t("Nueva opción para {campo}", { campo: t(c.etiqueta) })} placeholder=${t("Escribe la nueva opción")}
+          onInput=${function (e) { setTxt(e.target.value); }}
+          onKeyDown=${function (e) {
+            if (e.key === "Enter") { e.preventDefault(); anadir(); }
+            else if (e.key === "Escape") { e.stopPropagation(); setTxt(""); setAnadiendo(false); }
+          }} />
+        <button type="button" class="boton pequeno" onClick=${anadir}>${t("Añadir")}</button>
+        <button type="button" class="boton secundario pequeno" onClick=${function () { setTxt(""); setAnadiendo(false); }}>${t("Cancelar")}</button>
+      </div>`}
+    </fieldset>`;
+  }
+
+  function Campo(p) {
+    var c = p.campo, v = p.valor, id = "campo-" + c.id;
+    function poner(x) { p.alCambiar(c.id, x); }
+    if (c.tipo === "eleccion") return html`<${Eleccion} campo=${c} valor=${v} alCambiar=${p.alCambiar} />`;
+    if (c.tipo === "opcion" || c.tipo === "si_no") {
+      var ops = c.tipo === "si_no" ? [[true, "Sí"], [false, "No"]] : c.opciones;
+      return html`<fieldset class="campo">
+        <legend>${t(c.etiqueta)}</legend>
+        <div class="opciones">
+          ${ops.map(function (o) {
+            return html`<button type="button" class="opcion" key=${String(o[0])} aria-pressed=${v === o[0]}
+              onClick=${function () { poner(v === o[0] ? null : o[0]); }}>${t(o[1])}</button>`;
+          })}
+        </div>
+      </fieldset>`;
+    }
+    if (c.tipo === "largo") {
+      return html`<div class="campo"><label for=${id}>${t(c.etiqueta)}</label>
+        <textarea id=${id} value=${v || ""} onInput=${function (e) { poner(e.target.value); }}></textarea></div>`;
+    }
+    if (c.tipo === "numero") {
+      return html`<div class="campo"><label for=${id}>${t(c.etiqueta)}</label>
+        <div class="con-sufijo">
+          <input class="entrada" id=${id} type="number" inputmode="decimal" min="0" step="any" value=${v === null || v === undefined ? "" : v}
+            onInput=${function (e) { poner(e.target.value === "" ? null : e.target.value); }} />
+          ${c.sufijo && html`<span>${c.sufijo}</span>`}
+        </div></div>`;
+    }
+    if (c.tipo === "enlace") {
+      var mal = v && !/^https:\/\/\S+$/.test(String(v).trim());
+      return html`<div class="campo ancho"><label for=${id}>${t(c.etiqueta)}</label>
+        <input class=${"entrada" + (mal ? " mal" : "")} id=${id} type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck=${false}
+          placeholder=${c.marcador || "https://"} value=${v || ""} aria-invalid=${!!mal}
+          onInput=${function (e) { poner(e.target.value); }} />
+        ${mal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
+        ${c.ayuda && html`<span class="ayuda">${t(c.ayuda)}</span>`}
+      </div>`;
+    }
+    var lista = p.sugeridos || [];
+    return html`<div class="campo"><label for=${id}>${t(c.etiqueta)}</label>
+      <input class="entrada" id=${id} type="text" value=${v || ""} list=${lista.length ? id + "-lista" : undefined} autocomplete="off"
+        onInput=${function (e) { poner(e.target.value); }} />
+      ${lista.length > 0 && html`<datalist id=${id + "-lista"}>${lista.slice(0, 60).map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>`}
+    </div>`;
+  }
+
+  /* Portada: una imagen elegida, pegada o arrastrada. Sin imagen se usa la portada generada. */
+  function CampoPortada(p) {
+    var f = p.ficha;
+    var ref = useRef(null);
+    function elegida(e) {
+      var a = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (a) p.alElegir(a);
+    }
+    function soltada(e) {
+      e.preventDefault();
+      var a = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (a && /^image\//.test(a.type)) p.alElegir(a);
+    }
+    return html`<fieldset class="campo ancho">
+      <legend>${t("Portada")}</legend>
+      <div class="portada-campo" onDragOver=${function (e) { e.preventDefault(); }} onDrop=${soltada}>
+        <div class="portada-muestra"><${U.Portada} ficha=${f} sinRotulo=${true} /></div>
+        <div class="portada-acciones">
+          <input type="file" accept="image/*" class="solo-lector" id="f-portada" ref=${ref} tabindex="-1" onChange=${elegida} />
+          <div class="acciones">
+            <button type="button" class="boton secundario pequeno" disabled=${p.subiendo} onClick=${function () { if (ref.current) ref.current.click(); }}>
+              ${p.subiendo ? t("Subiendo…") : f.portada ? t("Cambiar imagen") : t("Elegir imagen")}</button>
+            ${f.portada && !p.subiendo && html`<button type="button" class="boton secundario pequeno" onClick=${p.alQuitar}>${t("Quitar la imagen")}</button>`}
+          </div>
+          ${p.error && html`<span class="error-campo" role="alert">${p.error}</span>`}
+          <span class="ayuda">${t("También puedes pegar aquí una imagen copiada o arrastrarla. Si no pones ninguna, se usa la portada de color con el título.")}</span>
+        </div>
+      </div>
+    </fieldset>`;
+  }
+
+  U.Formulario = function (p) {
+    var est = useState(function () { return MR.clonar(p.inicial); }), f = est[0], setF = est[1];
+    var e2 = useState(false), guardando = e2[0], setGuardando = e2[1];
+    var e3 = useState(""), error = e3[0], setError = e3[1];
+    var e4 = useState(!!p.recuperado || !!p.modificada), tocado = e4[0], setTocado = e4[1];
+    var e5 = useState(false), intentado = e5[0], setIntentado = e5[1];
+    var e6 = useState(false), verLeyenda = e6[0], setVerLeyenda = e6[1];
+    var e7 = useState(function () { return !p.esNueva || MR.local.leer("mas-detalles", false); }), abierto = e7[0], setAbierto = e7[1];
+    var e8 = useState(false), subiendo = e8[0], setSubiendo = e8[1];
+    var e9 = useState(""), errorFoto = e9[0], setErrorFoto = e9[1];
+    var refTitulo = useRef(null);
+    var subidas = useRef([]);   /* imágenes subidas desde este formulario, para no dejar sueltas las que no se usen */
+    var cat = MR.cat(f.categoria);
+    var leyenda = MR.store.leyenda();
+    var sug = useMemo(function () { return sugerencias(MR.store.activas(), f.categoria); }, [f.categoria, MR.store.estado.version]);
+
+    useEffect(function () {
+      if (p.esNueva && refTitulo.current) refTitulo.current.focus();
+    }, []);
+    /* Borrador: lo escrito se conserva en este dispositivo hasta que se guarda o se descarta. */
+    var ultimo = useRef(null);
+    ultimo.current = { f: f, tocado: tocado };
+    function apuntarBorrador() {
+      var u = ultimo.current;
+      if (u.tocado) MR.local.guardar("borrador", { ficha: u.f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
+    }
+    useEffect(function () {
+      if (!tocado) return;
+      var temporizador = setTimeout(apuntarBorrador, 350);
+      return function () { clearTimeout(temporizador); };
+    }, [f, tocado]);
+    /* Si se cambia de app o se cierra la pestaña a media frase, se apunta en ese mismo momento. */
+    useEffect(function () {
+      function alOcultar() { if (document.visibilityState === "hidden") apuntarBorrador(); }
+      document.addEventListener("visibilitychange", alOcultar);
+      window.addEventListener("pagehide", apuntarBorrador);
+      return function () { document.removeEventListener("visibilitychange", alOcultar); window.removeEventListener("pagehide", apuntarBorrador); };
+    }, []);
+
+    /* Un aviso de «falta esto» se quita o se cambia en cuanto se corrige, sin esperar a otro intento. */
+    var deValidar = useRef(false);
+    useEffect(function () {
+      if (!deValidar.current) return;
+      var fallo = validar(MR.prepararFicha(f));
+      if (!fallo) deValidar.current = false;
+      if (fallo !== error) setError(fallo);
+    }, [f]);
+
+    function cambiar(cambios) { setTocado(true); setF(function (a) { return Object.assign({}, a, cambios); }); }
+    function cambiarDet(id, v) { setTocado(true); setF(function (a) { var d = Object.assign({}, a.det); d[id] = v; return Object.assign({}, a, { det: d }); }); }
+    function cambiarSub(id, v) { setTocado(true); setF(function (a) { var s = Object.assign({}, a.subnotas); if (v === null) delete s[id]; else s[id] = v; return Object.assign({}, a, { subnotas: s }); }); }
+    function ponerCategoria(id) {
+      var c = MR.cat(id);
+      setTocado(true);
+      setF(function (a) {
+        var x = Object.assign({}, a, { categoria: id, estado: MR.estadoCompatible(c, a.estado) });
+        return MR.alCambiarEstado(x, x.estado);
+      });
+    }
+    function ponerEstado(e) { setTocado(true); setF(function (a) { return MR.alCambiarEstado(a, e); }); }
+    function ponerNota(n) {
+      setTocado(true);
+      setF(function (a) {
+        var x = Object.assign({}, a, { nota: n });
+        if (!a.veredictoManual) x.veredicto = MR.veredictoDeNota(n);
+        return x;
+      });
+    }
+    function ponerVeredicto(id) {
+      setTocado(true);
+      setF(function (a) {
+        var auto = MR.veredictoDeNota(a.nota);
+        if (a.veredicto === id && a.veredictoManual) return Object.assign({}, a, { veredicto: auto, veredictoManual: false });
+        return Object.assign({}, a, { veredicto: id, veredictoManual: id !== auto });
+      });
+    }
+
+    /* Imagen de portada: se reduce y se sube en el momento; la ficha guarda solo su identificador. */
+    async function ponerImagen(archivo) {
+      if (subiendo) return;
+      setErrorFoto(""); setSubiendo(true);
+      try {
+        var blob = await MR.prepararImagen(archivo);
+        var id = await MR.store.subirImagen(blob);
+        subidas.current.push(id);
+        cambiar({ portada: id });
+      } catch (e) {
+        setErrorFoto((e && e.mensaje) || t("Ese archivo no es una imagen que pueda usar."));
+      }
+      setSubiendo(false);
+    }
+    function alPegar(e) {
+      var cd = e.clipboardData;
+      if (!cd || !cd.files || !cd.files.length) return;
+      var a = Array.prototype.find.call(cd.files, function (x) { return /^image\//.test(x.type); });
+      if (!a) return;
+      e.preventDefault();
+      setAbierto(true);
+      ponerImagen(a);
+    }
+
+    function validar(x) {
+      if (!x.titulo) return t("Escribe un título.");
+      if (x.inicio && x.fin) {
+        var n = Math.min(x.inicio.length, x.fin.length);
+        if (x.inicio.slice(0, n) > x.fin.slice(0, n)) return t("La fecha de fin es anterior a la de inicio.");
+      }
+      var malEnlace = cat.campos.some(function (c) { return c.tipo === "enlace" && x.det[c.id] && !/^https:\/\/\S+$/.test(x.det[c.id]); });
+      if (malEnlace) return t("El enlace del mapa tiene que empezar por https://");
+      return "";
+    }
+    async function guardar() {
+      if (guardando || subiendo) return;
+      setIntentado(true);
+      var lista = MR.prepararFicha(f);
+      var fallo = validar(lista);
+      if (fallo) { deValidar.current = true; setError(fallo); if (!lista.titulo && refTitulo.current) refTitulo.current.focus(); return; }
+      deValidar.current = false;
+      setGuardando(true); setError("");
+      /* Antes de intentarlo se apunta en este dispositivo, por si la página se cierra a medias. */
+      MR.local.guardar("borrador", { ficha: f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
+      try {
+        var guardada = await MR.store.guardar(lista);
+        MR.local.quitar("borrador");
+        MR.local.guardar("ultima-categoria", lista.categoria);
+        subidas.current.forEach(function (id) { if (id !== guardada.portada) MR.store.borrarPortada(id); });
+        MR.avisar(MR.store.ultimaFueLocal() ? t("Guardada en este dispositivo. Se subirá cuando vuelva la conexión.")
+          : p.esNueva ? t("Ficha guardada") : t("Cambios guardados"));
+        p.alGuardar(guardada);
+      } catch (e) {
+        setError(((e && e.mensaje) || t("No se ha podido guardar. Vuelve a intentarlo.")) + " " + t("Lo que has escrito sigue aquí."));
+        setGuardando(false);
+      }
+    }
+    async function cerrar() {
+      if (guardando) return;
+      if (tocado) {
+        var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
+        if (!ok) return;
+      }
+      MR.local.quitar("borrador");
+      subidas.current.forEach(function (id) { if (id !== p.inicial.portada) MR.store.borrarPortada(id); });
+      p.alCerrar();
+    }
+
+    var sinNota = f.estado === "pendiente";
+    var verInicio = !cat.fechaUnica && f.estado !== "pendiente";
+    var verFin = f.estado === "terminado" || f.estado === "abandonado";
+    var etqFin = cat.fechaUnica ? (f.estado === "abandonado" ? t("Cuándo la dejé") : t("Fecha"))
+      : f.estado === "abandonado" ? t("Cuándo lo dejé") : (f.categoria === "viajes" ? t("Vuelta") : t("Fin"));
+    var etqInicio = f.categoria === "viajes" ? t("Salida") : t("Inicio");
+    var faltaTitulo = intentado && !String(f.titulo || "").trim();
+
+    var pie = html`
+      ${error && html`<p class="error-campo mensaje" role="alert">${error}</p>`}
+      <button type="button" class="boton secundario" onClick=${cerrar} disabled=${guardando}>${t("Cancelar")}</button>
+      <button type="button" class="boton" data-guardar="1" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}</button>`;
+
+    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : t("Editar ficha")} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
+      ${p.recuperado && (p.rechazada
+        ? html`<div class="banda aviso" data-rechazada="1"><p>${t("Esto lo apuntaste sin conexión y, al subirlo, la base de datos no lo ha aceptado. Está tal como lo dejaste: vuelve a guardarlo.")}</p></div>`
+        : html`<div class="banda"><p>${t("He recuperado lo que estabas escribiendo y no llegó a guardarse.")}</p></div>`)}
+
+      <div class="campo">
+        <label for="f-titulo">${t("Título")}</label>
+        <input class=${"entrada grande" + (faltaTitulo ? " mal" : "")} id="f-titulo" type="text" ref=${refTitulo} value=${f.titulo} autocomplete="off"
+          placeholder=${t("¿Qué has jugado, visto, leído o visitado?")} aria-invalid=${faltaTitulo}
+          onInput=${function (e) { cambiar({ titulo: e.target.value }); }} />
+        ${faltaTitulo && html`<span class="error-campo">${t("Escribe un título para poder guardar.")}</span>`}
+      </div>
+
+      <fieldset class="campo">
+        <legend>${t("Categoría")}</legend>
+        <div class="cats-form">
+          ${MR.CATEGORIAS.map(function (c) {
+            return html`<button type="button" key=${c.id} class=${"cat-opcion c" + c.slot} data-cat=${c.id} aria-pressed=${f.categoria === c.id}
+              onClick=${function () { ponerCategoria(c.id); }}><${Icono} n=${c.icono} t=${22} />${t(c.nombre)}</button>`;
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset class="campo">
+        <legend>${t("Estado")}</legend>
+        <div class="opciones">
+          ${cat.estados.map(function (e) {
+            return html`<button type="button" class="opcion" key=${e} data-estado=${e} aria-pressed=${f.estado === e} onClick=${function () { ponerEstado(e); }}>
+              <${Icono} n=${MR.ESTADOS[e].icono} t=${15} />${MR.nombreEstado(cat.id, e)}</button>`;
+          })}
+        </div>
+      </fieldset>
+
+      ${!sinNota && html`<div class="campo">
+        <label for="f-nota">${t("Nota")}</label>
+        <${U.ControlNota} id="f-nota" valor=${f.nota} leyenda=${leyenda} alCambiar=${ponerNota} />
+        <div><button type="button" class="enlace" aria-expanded=${verLeyenda} onClick=${function () { setVerLeyenda(!verLeyenda); }}>
+          ${verLeyenda ? t("Ocultar la escala") : t("¿Qué significa cada nota?")}</button></div>
+        ${verLeyenda && html`<div class="leyenda">
+          ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return html`<b key=${"n" + n}>${n}</b><span key=${"t" + n}>${leyenda[String(n)]}</span>`; })}
+        </div>`}
+      </div>
+
+      <fieldset class="campo">
+        <legend>${t("Veredicto")}</legend>
+        <div class="opciones">
+          ${MR.VEREDICTOS.map(function (v) {
+            return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${f.veredicto === v.id} onClick=${function () { ponerVeredicto(v.id); }}>
+              <${Icono} n=${v.icono} t=${15} />${t(v.nombre)}</button>`;
+          })}
+        </div>
+        <span class="ayuda">${f.veredictoManual ? t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.") : t("Se propone solo según la nota; puedes cambiarlo.")}</span>
+      </fieldset>`}
+
+      ${(verInicio || verFin) && html`<div class="dos-col">
+        ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar({ inicio: v }); }} />`}
+        ${verFin && html`<${U.EntradaFecha} id="f-fin" etiqueta=${etqFin} valor=${f.fin} opcional=${true} alCambiar=${function (v) { cambiar({ fin: v }); }} />`}
+      </div>`}
+
+      ${f.estado === "pendiente" && html`<div class="dos-col">
+        <fieldset class="campo">
+          <legend>${t("Prioridad")}</legend>
+          <div class="opciones">
+            ${MR.PRIORIDADES.map(function (x) {
+              return html`<button type="button" class="opcion" key=${x.id} aria-pressed=${f.prioridad === x.id}
+                onClick=${function () { cambiar({ prioridad: f.prioridad === x.id ? null : x.id }); }}>${t(x.nombre)}</button>`;
+            })}
+          </div>
+        </fieldset>
+        <div class="campo">
+          <label for="f-recomendado">${t("Quién me lo recomendó")}</label>
+          <input class="entrada" id="f-recomendado" type="text" value=${f.recomendado || ""} list="f-recomendado-lista" autocomplete="off"
+            onInput=${function (e) { cambiar({ recomendado: e.target.value }); }} />
+          <datalist id="f-recomendado-lista">${sug.personas.map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
+        </div>
+      </div>`}
+
+      ${f.estado === "abandonado" && html`<div class="campo">
+        <label for="f-motivo">${t("Por qué lo dejé")}</label>
+        <input class="entrada" id="f-motivo" type="text" value=${f.motivo || ""} onInput=${function (e) { cambiar({ motivo: e.target.value }); }} />
+      </div>`}
+
+      <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); MR.local.guardar("mas-detalles", e.target.open); }}>
+        <summary>${t("Más detalles")} <${Icono} n="abajo" /></summary>
+        <div class="plegable-cuerpo">
+          <div class="dos-col">
+            ${cat.campos.map(function (c) {
+              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet} />`;
+            })}
+          </div>
+
+          <div class="campo">
+            <label for="f-opinion">${t("Opinión")}</label>
+            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${t("Qué te ha parecido, con tus palabras")}
+              onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
+          </div>
+
+          ${!sinNota && cat.subnotas.length > 0 && html`<fieldset class="campo">
+            <legend>${t("Notas por apartado (opcionales)")}</legend>
+            ${cat.subnotas.map(function (k) {
+              var v = f.subnotas ? f.subnotas[k] : null;
+              return html`<${U.ControlNota} key=${k} id=${"f-sub-" + k} compacta=${true} etiqueta=${t(MR.SUBNOTAS[k])}
+                valor=${v === undefined ? null : v} alCambiar=${function (n) { cambiarSub(k, n); }} />`;
+            })}
+          </fieldset>`}
+
+          <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
+            alQuitar=${function () { setErrorFoto(""); cambiar({ portada: null }); }} />
+
+          <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}
+            marcador=${t("Escribe y pulsa Intro")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
+          <${U.EntradaChips} id="f-con" etiqueta=${t("Con quién")} valores=${f.con} sugerencias=${sug.personas}
+            marcador=${t("Nombres, separados por comas")} alCambiar=${function (v) { cambiar({ con: v }); }} />
+          <fieldset class="campo">
+            <legend>${t("Favorito")}</legend>
+            <div class="opciones">
+              <button type="button" class="opcion" aria-pressed=${!!f.favorito} onClick=${function () { cambiar({ favorito: !f.favorito }); }}>
+                <${Icono} n="estrella" t=${15} />${f.favorito ? t("Es un favorito") : t("Marcar como favorito")}</button>
+            </div>
+          </fieldset>
+
+          ${f.estado !== "pendiente" && html`<div class="campo">
+            <label for="f-recomendado2">${t("Quién me lo recomendó")}</label>
+            <input class="entrada" id="f-recomendado2" type="text" value=${f.recomendado || ""} list="f-recomendado2-lista" autocomplete="off"
+              onInput=${function (e) { cambiar({ recomendado: e.target.value }); }} />
+            <datalist id="f-recomendado2-lista">${sug.personas.map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
+          </div>`}
+        </div>
+      </details>
+    <//>`;
+  };
+})();
