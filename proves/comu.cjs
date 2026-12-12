@@ -95,7 +95,7 @@ async function desbordaments(pagina) {
     if (document.documentElement.scrollWidth > amplada + 1) rars.push("pàgina " + document.documentElement.scrollWidth);
     document.querySelectorAll(".principal *, .hoja *, .entrada-pagina *").forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .tabla-caja, .solo-lector")) rars.push(el.className + " " + Math.round(r.right));
+      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .tabla-caja, .solo-lector, .mapa-lienzo")) rars.push(el.className + " " + Math.round(r.right));
     });
     return rars.slice(0, 5);
   });

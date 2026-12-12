@@ -579,3 +579,34 @@ a.boton { text-decoration: none; }
 .cuenta-correo b { overflow-wrap: anywhere; }
 .clave-form { display: flex; flex-direction: column; gap: 12px; max-width: 380px; }
 .panel h3:not(:first-child) { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--linea-suave); }
+
+/* ---------- mapa ---------- */
+.mapa {
+  position: relative; z-index: 0; isolation: isolate; height: 240px; overflow: hidden;
+  border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie-2);
+}
+.mapa.pequeno { height: 180px; }
+.mapa-lienzo { position: absolute; inset: 0; }
+.mapa .leaflet-container { font-family: var(--fuente-texto); background: var(--superficie-2); }
+.mapa .leaflet-control-attribution { font-size: 11px; }
+.mapa-nota {
+  position: absolute; inset: 0; z-index: 1100; display: grid; place-items: center; margin: 0; padding: 16px;
+  text-align: center; font-size: 14px; color: var(--tinta-2); pointer-events: none;
+}
+.mapa-nota.abajo { inset: auto 0 0 0; padding: 6px 10px; font-size: 13px; background: var(--superficie); border-top: 1px solid var(--linea); }
+.mapa-pin { color: var(--c7); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.mapa-pin svg { display: block; }
+.campo-punto { gap: 8px; }
+.mapa-buscar { display: flex; gap: 8px; align-items: center; }
+.mapa-buscar .entrada { flex: 1 1 auto; min-width: 0; }
+.mapa-buscar .boton { flex: none; min-height: var(--toque); }
+.mapa-resultados { list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.mapa-resultados li + li { border-top: 1px solid var(--linea-suave); }
+.mapa-resultados button {
+  display: block; width: 100%; min-height: var(--toque); padding: 8px 12px; border: 0; background: none;
+  text-align: left; color: var(--tinta); font: inherit;
+}
+.mapa-resultados button:hover { background: var(--superficie-2); }
+.mapa-resultados b { display: block; font-weight: 600; }
+.mapa-resultados span { display: block; font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ayuda.fuerte { color: var(--tinta); font-weight: 600; }

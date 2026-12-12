@@ -335,7 +335,7 @@
     var tieneNota = f.nota !== null && f.nota !== undefined;
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
     var mapa = MR.enlaceMapa(f);
-    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace"; })
+    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace" && c.tipo !== "punto"; })
       .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
       .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
 
@@ -416,11 +416,13 @@
       ${f.estado === "abandonado" && f.motivo && html`<div class="bloque"><h4>${t("Por qué lo dejé")}</h4><p class="opinion">${f.motivo}</p></div>`}
 
       ${mapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
+        ${mapa.punto && html`<${U.MapaPunto} key=${f.id} punto=${mapa.punto} titulo=${f.titulo} />`}
         <div class="acciones">
           <a class="boton secundario pequeno" href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>
         </div>
-        <span class="ayuda">${mapa.exacto ? t("Abre el punto exacto que guardaste.")
-          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el punto exacto, pega el enlace de Google Maps al editar la ficha.")
+        <span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
+          : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
+          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el punto exacto, márcalo en el mapa al editar la ficha.")
           : t("Busca el destino en el mapa.")}</span>
       </div>`}
 

@@ -63,7 +63,7 @@ MR.NOMBRES_LISTA = {
   demografias: "Demografías de manga", cocinas: "Tipos de cocina", tipos_viaje: "Tipos de viaje"
 };
 
-/* tipo de campo: texto | largo | numero | opcion | si_no | eleccion | enlace
+/* tipo de campo: texto | largo | numero | opcion | si_no | eleccion | enlace | punto (un sitio marcado en el mapa)
    sugerir: ofrece los valores que ya has usado en otras fichas
    eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias */
 MR.CATEGORIAS = [
@@ -144,8 +144,9 @@ MR.CATEGORIAS = [
       { id: "cocina", etiqueta: "Tipo de cocina", tipo: "eleccion", lista: "cocinas", varias: true },
       { id: "ciudad", etiqueta: "Ciudad", tipo: "texto", sugerir: true },
       { id: "direccion", etiqueta: "Dirección", tipo: "texto" },
+      { id: "punto", etiqueta: "Punto en el mapa", tipo: "punto" },
       { id: "mapa", etiqueta: "Enlace de Google Maps", tipo: "enlace", marcador: "https://maps.app.goo.gl/…",
-        ayuda: "Para guardar el punto exacto: en Google Maps abre el sitio, pulsa Compartir, copia el enlace y pégalo aquí. Si lo dejas vacío, el botón del mapa lo buscará por nombre y ciudad." },
+        ayuda: "Opcional. Si pegas el enlace de Compartir de Google Maps, el botón de la ficha abrirá esa página del sitio, con sus reseñas y horarios." },
       { id: "precio", etiqueta: "Nivel de precio", tipo: "opcion", opciones: [["1", "€"], ["2", "€€"], ["3", "€€€"], ["4", "€€€€"]] },
       { id: "gasto", etiqueta: "Lo que gasté", tipo: "numero", sufijo: "€" },
       { id: "pedido", etiqueta: "Qué pedí", tipo: "largo" },

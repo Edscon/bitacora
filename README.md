@@ -18,6 +18,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | Firebase Authentication | Inici de sessió amb Google o amb correu i contrasenya. |
 | Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
 | `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i avisa quan hi ha una versió nova. |
+| OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per marcar on és un lloc per menjar. |
 
 ```
 index.html              la pàgina
@@ -25,6 +26,7 @@ css/                    estils i tipografies
 js/                     el codi de la web (identificadors en castellà)
   firebase-config.js    la configuració del projecte de Firebase
   nube.js, store.js     sessió i dades
+  mapa.js               el mapa per marcar on és un lloc
   idioma.js, ca.js      textos i traducció al català
 vendor/                 biblioteques de tercers, incloses al repositori
 fonts/, icones/         tipografies i icones de l'app
@@ -44,6 +46,8 @@ A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i
 5. Executa `node eines/preparar.mjs`, puja els canvis i activa **Pages** al repositori (*Settings → Pages → Deploy from a branch → `main` / root*).
 
 La configuració de Firebase que hi ha a `js/firebase-config.js` no és cap secret: identifica el projecte, però no dona accés a les dades. L'accés el decideixen l'inici de sessió i les regles de Firestore.
+
+Els mapes són l'única cosa que surt cap a un tercer: quan obres un mapa, el navegador demana les imatges a `tile.openstreetmap.org`, i quan hi cerques un lloc, el text de la cerca va a `nominatim.openstreetmap.org`. Fins que no obres un mapa no es demana res.
 
 La web no té pantalla de registre. Si vols que només hi pugui entrar una persona, a la consola de Firebase es pot desactivar la creació de comptes nous (*Authentication → Settings → User actions*) un cop creat el teu.
 
@@ -70,6 +74,7 @@ node proves/sessio.cjs     # inici de sessió, privacitat i comptes
 node proves/dades.cjs      # desar, sincronitzar, sense connexió, portades, còpies de seguretat
 node proves/pwa.cjs        # instal·lació, ús sense connexió i versions noves
 node proves/general.cjs    # recorregut per totes les pantalles, en castellà i en català
+node proves/mapa.cjs       # el mapa dels llocs per menjar (amb OpenStreetMap simulat)
 ```
 
 **Abans de publicar qualsevol canvi**, executa:

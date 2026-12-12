@@ -116,12 +116,25 @@
     return String(v);
   };
 
-  /* Dónde abrir un sitio o un viaje en el mapa: el enlace exacto si lo hay; si no, una búsqueda. */
+  /* Un punto del mapa: latitud y longitud dentro de sus límites. */
+  MR.puntoValido = function (p) {
+    return !!p && typeof p === "object" && typeof p.lat === "number" && typeof p.lng === "number"
+      && isFinite(p.lat) && isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+  };
+  /* Lo deja con seis decimales (unos diez centímetros): de sobra para un sitio y sin ruido al guardar. */
+  MR.puntoLimpio = function (p) {
+    if (!MR.puntoValido(p)) return null;
+    return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 };
+  };
+
+  /* Dónde abrir un sitio o un viaje en el mapa: el enlace pegado si lo hay; si no, el punto marcado; si no, una búsqueda. */
   MR.enlaceMapa = function (f) {
     var d = f.det || {};
     function esEnlace(x) { return typeof x === "string" && /^https:\/\/\S+$/.test(x.trim()); }
-    if (esEnlace(d.mapa)) return { url: d.mapa.trim(), exacto: true };
-    if (esEnlace(d.direccion)) return { url: d.direccion.trim(), exacto: true };
+    var punto = MR.puntoLimpio(d.punto);
+    if (esEnlace(d.mapa)) return { url: d.mapa.trim(), exacto: true, enlace: true, punto: punto };
+    if (esEnlace(d.direccion)) return { url: d.direccion.trim(), exacto: true, enlace: true, punto: punto };
+    if (punto) return { url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(punto.lat + "," + punto.lng), exacto: true, punto: punto };
     var partes = [];
     if (f.categoria === "comer") { if (!d.ciudad && !d.direccion) return null; partes = [f.titulo, d.direccion, d.ciudad]; }
     else if (f.categoria === "viajes") { partes = [d.destino, d.pais]; }
@@ -166,6 +179,7 @@
       var v = x.det ? x.det[campo.id] : undefined;
       if (v === undefined || v === null || v === "") return;
       if (campo.tipo === "numero") { v = Number(v); if (!isFinite(v)) return; }
+      if (campo.tipo === "punto") { v = MR.puntoLimpio(v); if (!v) return; }
       if (campo.tipo === "eleccion") {
         var lista = MR.listaDe(v).map(function (t) { return String(t).trim(); }).filter(Boolean);
         if (!lista.length) return;

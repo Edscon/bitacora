@@ -57,6 +57,14 @@ async function senseConnexio(navegador, nom, mida) {
   if (mida.width < 900) await p.click(".nav-mas"); else await p.click(".lateral .boton");
   await p.waitForSelector("#f-titulo");
   await p.fill("#f-titulo", "Apuntada en mode avió");
+  /* amb un punt al mapa: la biblioteca del mapa ve del dispositiu; el dibuix, que és d'internet, no hi és */
+  await p.click(".cat-opcion.c7");
+  if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary");
+  await p.click("[data-accion='abrir-mapa']");
+  await p.waitForSelector(".hoja .mapa[data-mapa='listo']", { timeout: 15000 });
+  await p.click(".hoja .mapa-lienzo", { position: { x: 150, y: 120 } });
+  await p.waitForSelector(".hoja .mapa-pin");
+  ok("sense connexió el mapa s'obre igualment i s'hi pot posar el punt", (await p.textContent(".hoja .mapa")).includes("Sense connexió no es veu el dibuix del mapa"));
   await p.click("[data-guardar]");
   await p.waitForFunction(() => !document.querySelector("#f-titulo"), null, { timeout: 15000 });
   await p.waitForTimeout(400);
@@ -71,7 +79,7 @@ async function senseConnexio(navegador, nom, mida) {
   await D.ctx.setOffline(false);
   await p.waitForFunction(() => MR.store.estado.sinSubir === 0 && !MR.store.estado.provisional, null, { timeout: 30000 });
   const servidor = await c.peticio(c.FIRESTORE + "/v1/projects/" + c.PROJECTE + "/databases/(default)/documents/usuarios/" + anna.uid + "/fichas", { headers: { Authorization: "Bearer owner" } });
-  ok("en tornar la connexió es puja sense fer res", (servidor.documents || []).some((x) => x.fields.titulo.stringValue === "Apuntada en mode avió"));
+  ok("en tornar la connexió es puja sense fer res", (servidor.documents || []).some((x) => x.fields.titulo.stringValue === "Apuntada en mode avió" && !!x.fields.det.mapValue.fields.punto.mapValue.fields.lat));
   ok("sense errors propis a la consola", D.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource|Could not reach Cloud Firestore|network-request-failed/.test(e)).length === 0, D.errors.slice(0, 3).join(" || "));
   await D.ctx.close();
 }

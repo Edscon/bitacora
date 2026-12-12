@@ -204,6 +204,19 @@
 
     function cambiar(cambios) { setTocado(true); setF(function (a) { return Object.assign({}, a, cambios); }); }
     function cambiarDet(id, v) { setTocado(true); setF(function (a) { var d = Object.assign({}, a.det); d[id] = v; return Object.assign({}, a, { det: d }); }); }
+    /* Lo que llega del mapa, en un solo cambio: el punto se pone (o se quita) siempre;
+       la ciudad y la dirección, solo donde no hay nada escrito. */
+    function rellenarDet(cambios) {
+      setTocado(true);
+      setF(function (a) {
+        var d = Object.assign({}, a.det);
+        Object.keys(cambios).forEach(function (k) {
+          if (k === "punto") { if (cambios[k]) d[k] = cambios[k]; else delete d[k]; }
+          else if (!(typeof d[k] === "string" && d[k].trim())) d[k] = cambios[k];
+        });
+        return Object.assign({}, a, { det: d });
+      });
+    }
     function cambiarSub(id, v) { setTocado(true); setF(function (a) { var s = Object.assign({}, a.subnotas); if (v === null) delete s[id]; else s[id] = v; return Object.assign({}, a, { subnotas: s }); }); }
     function ponerCategoria(id) {
       var c = MR.cat(id);
@@ -399,6 +412,7 @@
         <div class="plegable-cuerpo">
           <div class="dos-col">
             ${cat.campos.map(function (c) {
+              if (c.tipo === "punto") return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} ficha=${f} alRellenar=${rellenarDet} />`;
               return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet} />`;
             })}
           </div>
