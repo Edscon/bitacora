@@ -40,6 +40,7 @@
     if (c === "auth/too-many-requests") return t("Demasiados intentos. Espera unos minutos y vuelve a probar.");
     if (c === "auth/user-disabled") return t("Esta cuenta está desactivada.");
     if (c === "auth/unauthorized-domain") return t("Esta dirección no está autorizada en Firebase (Authentication → Settings → Authorized domains).");
+    if (c === "auth/configuration-not-found") return t("El inicio de sesión todavía no está activado en el proyecto de Firebase (Authentication → Get started).");
     if (c === "auth/operation-not-allowed") return t("Esta forma de entrar no está activada en Firebase (Authentication → Sign-in method).");
     if (c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported")
       return t("Este navegador no deja entrar con Google aquí. Usa correo y contraseña.");

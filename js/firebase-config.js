@@ -4,5 +4,12 @@
    Se copian de: consola de Firebase → Configuración del proyecto → Tus aplicaciones → app web. */
 (function () {
   var MR = window.MR = window.MR || {};
-  MR.FIREBASE = null;
+  MR.FIREBASE = {
+    apiKey: "AIzaSyCc12fNX36builfKkOwSW3nWIMhX1JlSvU",
+    authDomain: "bitacora-6d6db.firebaseapp.com",
+    projectId: "bitacora-6d6db",
+    storageBucket: "bitacora-6d6db.firebasestorage.app",
+    messagingSenderId: "690487714899",
+    appId: "1:690487714899:web:fd0a273ca6ada77d5612a6"
+  };
 })();

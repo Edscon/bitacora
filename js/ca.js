@@ -465,6 +465,7 @@
     "Esta cuenta está desactivada.": "Aquest compte està desactivat.",
     "Esta dirección no está autorizada en Firebase (Authentication → Settings → Authorized domains).": "Aquesta adreça no està autoritzada a Firebase (Authentication → Settings → Authorized domains).",
     "Esta forma de entrar no está activada en Firebase (Authentication → Sign-in method).": "Aquesta manera d'entrar no està activada a Firebase (Authentication → Sign-in method).",
+    "El inicio de sesión todavía no está activado en el proyecto de Firebase (Authentication → Get started).": "L'inici de sessió encara no està activat al projecte de Firebase (Authentication → Get started).",
     "Este navegador no deja entrar con Google aquí. Usa correo y contraseña.": "Aquest navegador no deixa entrar amb Google aquí. Fes servir correu i contrasenya.",
     "Por seguridad, cierra la sesión, vuelve a entrar y repítelo.": "Per seguretat, tanca la sessió, torna a entrar i repeteix-ho.",
     "No se ha podido completar. Vuelve a intentarlo.": "No s'ha pogut completar. Torna-ho a provar.",
