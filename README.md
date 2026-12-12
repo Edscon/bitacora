@@ -17,7 +17,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | GitHub Pages | Serveix els fitxers d'aquest repositori. |
 | Firebase Authentication | Inici de sessió amb Google o amb correu i contrasenya. |
 | Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
-| `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i avisa quan hi ha una versió nova. |
+| `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i porta les versions noves: si l'app s'acaba d'obrir i no s'ha tocat res, es posa al dia sola; si s'està fent servir, surt un avís que es queda fins que es prem. |
 | OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per ensenyar on és un lloc per menjar. |
 | Open Library, AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
 

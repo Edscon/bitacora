@@ -563,6 +563,8 @@
     "No se ha podido subir «{titulo}».": "No s'ha pogut pujar «{titulo}».",
     "La imagen pesa demasiado incluso reducida. Prueba con otra.": "La imatge pesa massa fins i tot reduïda. Prova-ho amb una altra.",
     "Hay una versión nueva de la web.": "Hi ha una versió nova de la web.",
+    "Web actualizada a la versión nueva.": "Web actualitzada a la versió nova.",
+    "Más tarde": "Més tard",
     "Actualizar": "Actualitza",
 
     /* --- Configuració: compte --- */

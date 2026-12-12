@@ -277,11 +277,19 @@
 
   /* Avisos breves y diálogo de confirmación (los del navegador no funcionan dentro de la página). */
   var avisos = [], oyenteAvisos = null, sig = 1;
+  /* opciones.fijo: el aviso no se va solo, se queda hasta que se pulsa su botón o se cierra.
+     opciones.clave: no se repite un aviso que ya está a la vista. */
   MR.avisar = function (texto, opciones) {
     opciones = opciones || {};
-    var a = { id: sig++, texto: texto, error: !!opciones.error, accion: opciones.accion || null };
-    avisos = avisos.concat([a]).slice(-3);
+    if (opciones.clave && avisos.some(function (x) { return x.clave === opciones.clave; })) return;
+    var a = { id: sig++, texto: texto, error: !!opciones.error, accion: opciones.accion || null, fijo: !!opciones.fijo, clave: opciones.clave || "" };
+    avisos = avisos.concat([a]);
+    while (avisos.length > 3) {
+      var sobra = avisos.findIndex(function (x) { return !x.fijo; });
+      avisos = avisos.filter(function (x, i) { return i !== (sobra < 0 ? 0 : sobra); });
+    }
     if (oyenteAvisos) oyenteAvisos(avisos);
+    if (a.fijo) return;
     setTimeout(function () {
       avisos = avisos.filter(function (x) { return x.id !== a.id; });
       if (oyenteAvisos) oyenteAvisos(avisos);
@@ -289,14 +297,15 @@
   };
   U.Avisos = function () {
     var est = useState(avisos), lista = est[0], setLista = est[1];
-    useEffect(function () { oyenteAvisos = setLista; return function () { oyenteAvisos = null; }; }, []);
+    useEffect(function () { oyenteAvisos = setLista; setLista(avisos); return function () { oyenteAvisos = null; }; }, []);
+    function quitar(a) { avisos = avisos.filter(function (x) { return x.id !== a.id; }); setLista(avisos); }
     return html`<div class="avisos" role="status" aria-live="polite">
       ${lista.map(function (a) {
-        return html`<div class=${"aviso" + (a.error ? " error" : "")} key=${a.id}>
+        return html`<div class=${"aviso" + (a.error ? " error" : "") + (a.fijo ? " fijo" : "")} key=${a.id} data-aviso=${a.clave || null}>
           <span>${a.texto}</span>
-          ${a.accion && html`<button type="button" onClick=${function () {
-            avisos = avisos.filter(function (x) { return x.id !== a.id; }); setLista(avisos); a.accion.hacer();
-          }}>${a.accion.texto}</button>`}
+          ${a.accion && html`<button type="button" data-aviso-accion="1" onClick=${function () { quitar(a); a.accion.hacer(); }}>${a.accion.texto}</button>`}
+          ${a.fijo && html`<button type="button" class="aviso-cerrar" aria-label=${t("Más tarde")} title=${t("Más tarde")}
+            onClick=${function () { quitar(a); }}><${Icono} n="cerrar" t=${16} /></button>`}
         </div>`;
       })}
     </div>`;

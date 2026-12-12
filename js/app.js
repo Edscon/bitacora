@@ -311,15 +311,47 @@
     window.dispatchEvent(new Event("bitacola-instalable"));
   });
 
-  /* El service worker guarda la web en el dispositivo para que abra sin conexión. */
+  /* El service worker guarda la web en el dispositivo para que abra sin conexión, y trae las versiones nuevas.
+     Como lo que se abre es la copia guardada, una versión nueva llega unos segundos después de abrir:
+     - si acabas de abrir y no has tocado nada, la web se pone al día sola;
+     - si ya estás haciendo algo, sale un aviso que no se va hasta que lo pulsas (o lo dejas para luego);
+     - y como la app instalada puede pasar días abierta de fondo, se vuelve a mirar al volver a ella. */
   function registrarSW() {
     if (!("serviceWorker" in navigator) || window.__BITACOLA_SIN_SW) return;
-    var teniaControl = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("sw", e); });
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
+    var sw = navigator.serviceWorker, teniaControl = !!sw.controller, registro = null, mirado = Date.now(), tocado = false;
+    function alTocar() {
+      tocado = true;
+      window.removeEventListener("pointerdown", alTocar, true); window.removeEventListener("keydown", alTocar, true);
+    }
+    window.addEventListener("pointerdown", alTocar, true);
+    window.addEventListener("keydown", alTocar, true);
+    try {
+      if (window.sessionStorage.getItem("bitacora:actualizada")) {
+        window.sessionStorage.removeItem("bitacora:actualizada");
+        MR.avisar(t("Web actualizada a la versión nueva."));
+      }
+    } catch (e) {}
+    sw.register("sw.js").then(function (r) { registro = r; }).catch(function (e) { console.warn("sw", e); });
+    sw.addEventListener("controllerchange", function () {
       if (!teniaControl) { teniaControl = true; return; }
-      MR.avisar(t("Hay una versión nueva de la web."), { accion: { texto: t("Actualizar"), hacer: function () { window.location.reload(); } } });
+      var fase = MR.store.estado.fase;
+      if (!tocado && (fase === "listo" || fase === "sin_sesion") && !document.querySelector(".hoja, .dialogo")) {
+        try { window.sessionStorage.setItem("bitacora:actualizada", "1"); } catch (e) {}
+        window.location.reload();
+        return;
+      }
+      MR.avisar(t("Hay una versión nueva de la web."), { fijo: true, clave: "version",
+        accion: { texto: t("Actualizar"), hacer: function () { window.location.reload(); } } });
     });
+    function mirar() {
+      if (!registro || document.visibilityState !== "visible" || window.navigator.onLine === false) return;
+      if (Date.now() - mirado < 5 * 60000) return;
+      mirado = Date.now();
+      registro.update().catch(function () {});
+    }
+    document.addEventListener("visibilitychange", mirar);
+    window.addEventListener("online", mirar);
+    setInterval(mirar, 30 * 60000);
   }
 
   function arrancar() {

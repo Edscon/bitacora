@@ -84,6 +84,7 @@ async function senseConnexio(navegador, nom, mida) {
   await D.ctx.close();
 }
 
+const marca = (p, nom) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), nom);
 /* Versió nova: es publica un canvi i la web oberta ho detecta i ofereix actualitzar. */
 async function versioNova(navegador) {
   console.log("\n== app · versió nova");
@@ -107,13 +108,44 @@ async function versioNova(navegador) {
     execFileSync("node", [path.join(copia, "eines", "preparar.mjs")], { stdio: "pipe" });
     await p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
     await p.waitForSelector(".aviso:has-text('Hi ha una versió nova')", { timeout: 30000 });
-    ok("la web oberta avisa que hi ha una versió nova", true);
+    ok("la web oberta (i ja en ús) avisa que hi ha una versió nova", true);
     ok("mentrestant la sessió i les dades continuen com estaven", await p.evaluate(() => MR.store.estado.fase === "listo"));
-    await Promise.all([p.waitForEvent("load"), p.click(".aviso button")]);
+    await p.waitForTimeout(9500);
+    ok("l'avís no se'n va sol: es queda fins que el prems", (await p.locator(".aviso:has-text('Hi ha una versió nova')").count()) === 1
+      && (await p.locator(".aviso [data-aviso-accion]").textContent()) === "Actualitza" && (await p.locator(".aviso .aviso-cerrar").getAttribute("aria-label")) === "Més tard");
+    await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event("controllerchange")));
+    ok("i no es repeteix encara que arribi una altra versió", (await p.locator(".aviso[data-aviso='version']").count()) === 1);
+    ok("l'avís hi cap a la pantalla del mòbil", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+    await c.captura(p, "app-mobil-versio-nova");
+    await Promise.all([p.waitForEvent("load"), p.click(".aviso [data-aviso-accion]")]);
     await llesta(p);
     const despres = await p.evaluate(() => caches.keys());
-    ok("en actualitzar es carrega la versió nova", (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--marca-de-prova").trim())) === "1");
+    ok("en actualitzar es carrega la versió nova", (await marca(p, "--marca-de-prova")) === "1");
     ok("i no queda la còpia de la versió vella ocupant espai", despres.length === 1 && despres[0] !== abans[0], abans.join(",") + " → " + despres.join(","));
+
+    /* Es publica un altre canvi i s'obre l'app sense tocar res: s'ha de posar al dia sola. */
+    const publica = (nom) => { fs.appendFileSync(path.join(copia, "css", "app.css"), "\n:root { " + nom + ": 1; }\n"); execFileSync("node", [path.join(copia, "eines", "preparar.mjs")], { stdio: "pipe" }); };
+    const fins = async (nom) => { for (let i = 0; i < 150; i++) { try { if ((await marca(p, nom)) === "1" && await p.evaluate(() => !!(window.MR && MR.store.estado.fase === "listo"))) return true; } catch (e) {} await p.waitForTimeout(200); } return false; };
+    publica("--marca-de-prova-2");
+    await p.reload();
+    ok("acabada d'obrir i sense tocar res, es posa al dia sola", await fins("--marca-de-prova-2"));
+    await p.waitForSelector(".aviso:has-text('Web actualitzada a la versió nova.')", { timeout: 5000 });
+    ok("i diu que s'ha actualitzat", true);
+    ok("la sessió continua oberta després d'actualitzar-se sola", await p.evaluate(() => MR.store.estado.fase === "listo"));
+
+    /* L'app instal·lada pot passar dies oberta de fons: en tornar-hi es mira si hi ha versió nova. */
+    publica("--marca-de-prova-3");
+    await p.click(".nav-mas"); await p.waitForSelector("#f-titulo");
+    await p.fill("#f-titulo", "A mig escriure");
+    await p.evaluate(() => { const ara = Date.now; Date.now = () => ara() + 6 * 60000; document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForSelector(".aviso:has-text('Hi ha una versió nova')", { timeout: 30000 });
+    ok("en tornar a l'app es busca si hi ha versió nova; amb una fitxa a mig escriure no es recarrega: avisa", (await p.inputValue("#f-titulo")) === "A mig escriure" && (await marca(p, "--marca-de-prova-3")) !== "1");
+    await p.click(".aviso .aviso-cerrar");
+    ok("«Més tard» treu l'avís i el que escrivies segueix al seu lloc", (await p.locator(".aviso[data-aviso='version']").count()) === 0 && (await p.inputValue("#f-titulo")) === "A mig escriure");
+    await p.reload(); await llesta(p);
+    ok("i la propera vegada que s'obre ja és la versió nova", (await marca(p, "--marca-de-prova-3")) === "1");
+    await p.waitForSelector("#f-titulo", { timeout: 8000 });
+    ok("amb el que estaves escrivint recuperat al formulari", (await p.inputValue("#f-titulo")) === "A mig escriure");
     await D.ctx.close();
   } finally {
     servidor.kill();

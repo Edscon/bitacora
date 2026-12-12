@@ -109,6 +109,9 @@ async function desbordaments(pagina) {
     const rars = [];
     const amplada = document.documentElement.clientWidth;
     if (document.documentElement.scrollWidth > amplada + 1) rars.push("pàgina " + document.documentElement.scrollWidth);
+    /* Dins de l'app només es desplaça el contingut: si la pàgina sencera es pot moure, la barra de baix i la
+       columna de l'esquerra pugen amb ella. */
+    if (document.querySelector(".app") && document.documentElement.scrollHeight > window.innerHeight + 1) rars.push("la pàgina sencera es desplaça: " + document.documentElement.scrollHeight + " > " + window.innerHeight);
     document.querySelectorAll(".principal *, .hoja *, .entrada-pagina *").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .tabla-caja, .solo-lector, .mapa-lienzo")) rars.push(el.className + " " + Math.round(r.right));

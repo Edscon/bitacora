@@ -127,7 +127,10 @@ img { max-width: 100%; }
   letter-spacing: 0.01em; text-transform: uppercase;
 }
 .barra .marca { margin-right: auto; }
-.principal { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+/* position: relative, perquè el que va col·locat «absolute» a dins (els camps invisibles .solo-lector) quedi dins
+   d'aquesta zona i es desplaci amb ella. Si no, queda penjat de la pàgina sencera, l'allarga i deixa desplaçar-la:
+   llavors la barra de baix i la columna de l'esquerra pugen. */
+.principal { position: relative; overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
 .pagina { padding: 20px 16px 40px; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
 
 .navinf {
@@ -503,6 +506,8 @@ input[type="range"].deslizador {
 .aviso { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: 520px; background: var(--tinta); color: var(--fondo); padding: 10px 14px; border-radius: 12px; box-shadow: var(--sombra); font-weight: 500; }
 .aviso.error { background: var(--peligro); color: #fff; }
 .aviso button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; white-space: nowrap; }
+.aviso .aviso-cerrar { display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -8px -4px -6px; padding: 0; border-radius: 8px; opacity: .8; text-decoration: none; }
+.aviso .aviso-cerrar:hover { opacity: 1; }
 .dialogo-fondo { position: fixed; inset: 0; z-index: 70; background: var(--velo); display: grid; place-items: center; padding: 20px; }
 .dialogo { background: var(--superficie); border-radius: 16px; padding: 22px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--sombra); }
 .dialogo h2 { font-size: 18px; }
