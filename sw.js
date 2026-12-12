@@ -1,7 +1,7 @@
 /* Service worker de Bitàcola: desa la web al dispositiu perquè s'obri sense connexió.
    Les dades (fitxes, portades) no passen per aquí: les desa i sincronitza Firebase.
    VERSIO i FITXERS els escriu «node eines/preparar.mjs»; no els toquis a mà. */
-const VERSIO = "fb834332ab4e";
+const VERSIO = "65de03811360";
 const FITXERS = [
   "./",
   "manifest.webmanifest",
@@ -28,9 +28,12 @@ const FITXERS = [
   "fonts/schibsted-grotesk-latin.woff2",
   "icones/apple-touch-icon.png",
   "icones/drecera-afegir.png",
+  "icones/favicon-32.png",
   "icones/favicon.png",
+  "icones/favicon.svg",
   "icones/icona-192.png",
   "icones/icona-512.png",
+  "icones/icona-maskable-192.png",
   "icones/icona-maskable-512.png"
 ];
 const CAU = "bitacola-" + VERSIO;

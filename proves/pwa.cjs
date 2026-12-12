@@ -19,7 +19,8 @@ async function fitxers() {
   ok("manifest: nom, inici, abast i pantalla completa", m.name === "Bitàcola" && m.start_url === "./" && m.scope === "./" && m.display === "standalone");
   const mides = m.icons.map((i) => i.sizes + "=" + midaPng(path.join(ARREL, i.src)) + "/" + i.purpose).join(" ");
   ok("manifest: icones de 192 i 512 i una d'adaptable, amb la mida que diuen", m.icons.every((i) => midaPng(path.join(ARREL, i.src)) === i.sizes) && m.icons.some((i) => i.sizes === "192x192") && m.icons.some((i) => i.sizes === "512x512" && i.purpose === "any") && m.icons.some((i) => i.purpose === "maskable"), mides);
-  ok("icona per a iPhone de 180", midaPng(path.join(ARREL, "icones", "apple-touch-icon.png")) === "180x180");
+  ok("icona per a iPhone prou gran per veure's nítida (512)", midaPng(path.join(ARREL, "icones", "apple-touch-icon.png")) === "512x512");
+  ok("icones adaptables de 192 i de 512", ["192x192", "512x512"].every((mida) => m.icons.some((i) => i.purpose === "maskable" && i.sizes === mida)));
   const sw = fs.readFileSync(path.join(ARREL, "sw.js"), "utf8");
   const llista = JSON.parse(sw.match(/const FITXERS = (\[[\s\S]*?\]);/)[1]);
   const estats = await Promise.all(llista.map((f) => fetch(c.WEB + (f === "./" ? "" : f)).then((r) => r.status)));
