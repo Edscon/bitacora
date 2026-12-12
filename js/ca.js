@@ -663,6 +663,25 @@
     "misterio": "misteri",
     "fantasía": "fantasia",
     "acción": "acció",
-    "cerezos": "cirerers"
+    "cerezos": "cirerers",
+
+    /* suggeriments en escriure el títol */
+    "{c} capítulos, {v} tomos": "{c} capítols, {v} toms",
+    "{c} capítulos": "{c} capítols",
+    "{v} tomos": "{v} toms",
+    "Buscar una portada": "Cerca una portada",
+    "Portadas encontradas": "Portades trobades",
+    "Toca la que quieras. Fuente: {fuentes}": "Toca la que vulguis. Font: {fuentes}",
+    "No he encontrado ninguna portada con ese título.": "No he trobat cap portada amb aquest títol.",
+    "Sugerencias": "Suggeriments",
+    "Fuente: {fuentes}": "Font: {fuentes}",
+    "Rellenado con {fuente}: {campos}.": "Omplert amb {fuente}: {campos}.",
+    "Título puesto con {fuente}.": "Títol posat amb {fuente}.",
+    "La he pasado a {categoria}.": "L'he passada a {categoria}.",
+    "Sugerencias al escribir el título": "Suggeriments en escriure el títol",
+    "Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una se rellenan solos la portada, los géneros y otros datos, sin tocar lo que ya hayas escrito.": "Mentre escrius el títol d'un videojoc, una pel·lícula, una sèrie, un llibre, un manga o un manhwa, la web busca coincidències i te les proposa. En triar-ne una s'omplen sols la portada, els gèneres i altres dades, sense tocar el que ja hagis escrit.",
+    "Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.": "Per buscar-les, el que escrius al títol s'envia a {fuentes}. No s'envia res més de les teves fitxes; aquests serveis veuen la teva adreça IP, com qualsevol web que visites.",
+    "Activadas": "Activats",
+    "Desactivadas": "Desactivats"
   };
 })();

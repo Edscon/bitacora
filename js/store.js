@@ -428,6 +428,7 @@
       if (copia.ajustes.idioma === "ca" || copia.ajustes.idioma === "es") a.idioma = copia.ajustes.idioma;
       if (copia.ajustes.leyenda && typeof copia.ajustes.leyenda === "object") a.leyenda = copia.ajustes.leyenda;
       if (copia.ajustes.opciones && typeof copia.ajustes.opciones === "object") a.opciones = copia.ajustes.opciones;
+      if (typeof copia.ajustes.sugerencias === "boolean") a.sugerencias = copia.ajustes.sugerencias;
       tareas.push(guardarAjustes(a));
     }
     S.guardando++; emitir();

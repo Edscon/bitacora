@@ -755,6 +755,10 @@
         MR.avisar(t("El idioma se ha cambiado aquí, pero no se ha podido guardar para tus otros dispositivos."), { error: true });
       });
     }
+    function sugerencias(valor) {
+      if (MR.sugerencias.activas() === valor) return;
+      MR.store.guardarAjustes({ sugerencias: valor }).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
+    }
     function quitarOpcion(lista, valor) {
       MR.store.quitarOpcion(lista, valor).then(function () { MR.avisar(t("Opción quitada")); },
         function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
@@ -770,6 +774,16 @@
           ${MR.IDIOMAS.map(function (x) {
             return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
           })}
+        </div>
+      </section>
+
+      <section class="panel" data-panel="sugerencias">
+        <h3>${t("Sugerencias al escribir el título")}</h3>
+        <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una se rellenan solos la portada, los géneros y otros datos, sin tocar lo que ya hayas escrito.")}</p>
+        <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
+        <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
+          <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
+          <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
         </div>
       </section>
 

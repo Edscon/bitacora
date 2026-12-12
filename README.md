@@ -19,6 +19,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
 | `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i avisa quan hi ha una versió nova. |
 | OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per ensenyar on és un lloc per menjar. |
+| Open Library, AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
 
 ```
 index.html              la pàgina
@@ -27,6 +28,7 @@ js/                     el codi de la web (identificadors en castellà)
   firebase-config.js    la configuració del projecte de Firebase
   nube.js, store.js     sessió i dades
   mapa.js               la ubicació d'un lloc: l'enllaç de Google Maps i el mapa
+  fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   idioma.js, ca.js      textos i traducció al català
 vendor/                 biblioteques de tercers, incloses al repositori
 fonts/, icones/         tipografies i icones de l'app
@@ -36,6 +38,25 @@ proves/                 proves automàtiques (no se serveixen)
 ```
 
 A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i `portadas`.
+
+## Suggeriments en escriure el títol
+
+En una fitxa nova, mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una s'omple el que la font sap (portada, gèneres, autor o director, any, capítols…), només als camps que estiguin buits, i es pot desfer. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
+
+| Categoria | D'on surt | Què omple |
+|---|---|---|
+| Llibres | Open Library (i AniList per a novel·les lleugeres) | portada, autor, pàgines, gènere |
+| Manga i manhwa | AniList | portada, autor, gènere, capítols o toms, publicació, demografia; i canvia sola entre manga i manhwa |
+| Sèries | TVmaze | portada, gènere, emissió, plataforma |
+| Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
+| Videojocs | Wikipedia en anglès | caràtula, gènere |
+
+Els llocs per menjar i els viatges no en tenen.
+
+- **Què s'envia.** Només el text que escrius al camp del títol, al servei de la categoria triada, i no abans de tres lletres. No s'hi envia cap altra dada de les fitxes, ni galetes, ni l'adreça de la pàgina. Com amb qualsevol web, el servei veu l'adreça IP de qui pregunta. Es poden desactivar a *Configuració → Suggeriments en escriure el títol*; el botó *Cerca una portada* del formulari continua funcionant perquè només busca quan el prems.
+- **Les portades** es copien a la base de dades pròpia (reduïdes) quan el servei ho permet; si no, es desa l'adreça de la imatge i, si mai deixa de carregar, es veu la portada de color.
+- **Si un servei no respon** o demana anar més a poc a poc, se'l deixa tranquil una estona i el formulari funciona com sempre, escrivint-ho a mà.
+- Els cartells de pel·lícules i les caràtules de jocs que ofereix la Wikipedia hi són sota ús legítim, no amb llicència lliure. Per a un registre privat no és cap problema, però no s'haurien de fer servir en una web pública.
 
 ## Posar-la en marxa amb un projecte propi
 
@@ -78,7 +99,10 @@ node proves/pwa.cjs        # instal·lació, ús sense connexió i versions nove
 node proves/general.cjs    # recorregut per totes les pantalles, en castellà i en català
 node proves/mapa.cjs       # la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat)
 node proves/lectura.cjs    # lectures: enllaç d'on es llegeix, per on vas i veredicte en present
+node proves/suggeriments.cjs  # suggeriments en escriure el títol (amb els serveis simulats)
 ```
+
+Cap prova pregunta res als serveis de suggeriments de debò: `proves/comu.cjs` els respon «cap resultat» i `proves/suggeriments.cjs` hi posa respostes inventades.
 
 **Abans de publicar qualsevol canvi**, executa:
 

@@ -53,6 +53,15 @@ async function posarRegles(text) {
 }
 const REGLES_TANCADES = "rules_version = '2';\nservice cloud.firestore { match /databases/{d}/documents { match /{document=**} { allow read: if request.auth != null; allow write: if false; } } }";
 
+const FONTS_BUIDES = {
+  "graphql.anilist.co": { data: { Page: { media: [] } } },
+  "openlibrary.org": { numFound: 0, docs: [] },
+  "api.tvmaze.com": [],
+  "en.wikipedia.org": { batchcomplete: true },
+  "es.wikipedia.org": { batchcomplete: true },
+  "ca.wikipedia.org": { batchcomplete: true }
+};
+
 /* Un «dispositiu»: un context de navegador amb la seva pròpia memòria. */
 async function dispositiu(navegador, mida, opcions) {
   opcions = opcions || {};
@@ -65,6 +74,13 @@ async function dispositiu(navegador, mida, opcions) {
     if (!o.ambSW) window.__BITACOLA_SIN_SW = true;
     if (o.idioma) { try { if (!localStorage.getItem("bitacora:idioma")) localStorage.setItem("bitacora:idioma", JSON.stringify(o.idioma)); } catch (e) {} }
   }, { ambSW: !!opcions.ambSW, idioma: opcions.idioma || "" });
+  /* Cap prova no pregunta res als serveis de suggeriments de debò: per defecte responen «cap resultat».
+     (proves/suggeriments.cjs hi posa després les seves respostes inventades, que passen al davant.) */
+  await ctx.route((url) => Object.prototype.hasOwnProperty.call(FONTS_BUIDES, url.hostname), (ruta) => {
+    const cap = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,accept", "access-control-allow-methods": "GET, POST, OPTIONS" };
+    if (ruta.request().method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: cap });
+    return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(FONTS_BUIDES[new URL(ruta.request().url()).hostname]) });
+  });
   const pagina = await ctx.newPage();
   const errors = [];
   pagina.on("console", (m) => { if (m.type() === "error") errors.push("consola: " + m.text().slice(0, 300)); });
