@@ -219,8 +219,9 @@
       return doc;
     } catch (e) {
       console.warn("guardar", e);
-      /* Si la base de datos sigue teniéndola apuntada (sin respuesta todavía), se deja como está. */
-      if (delServidor.get(doc.id) !== doc.modificado) {
+      /* Si la base de datos sigue teniéndola apuntada (sin respuesta todavía), se deja como está.
+         Y si mientras tanto se ha guardado otra versión más nueva de la misma ficha, esa no se toca. */
+      if (delServidor.get(doc.id) !== doc.modificado && S.fichas.get(doc.id) === doc) {
         if (anterior) S.fichas.set(doc.id, anterior); else S.fichas.delete(doc.id);
       }
       e.mensaje = mensajeError(e);

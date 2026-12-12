@@ -14,12 +14,20 @@ MR.ESTADOS = {
   abandonado: { nombre: "Abandonado", icono: "bandera" }
 };
 
+/* nombre: cuando ya se ha terminado (o se dejó); presente: mientras todavía está en curso. */
 MR.VEREDICTOS = [
-  { id: "encanto", nombre: "Me encantó",   icono: "corazon" },
-  { id: "gusto",   nombre: "Me gustó",     icono: "pulgar_arriba" },
-  { id: "regular", nombre: "Ni fu ni fa",  icono: "neutro" },
-  { id: "no",      nombre: "No me gustó",  icono: "pulgar_abajo" }
+  { id: "encanto", nombre: "Me encantó",   presente: "Me está encantando",  icono: "corazon" },
+  { id: "gusto",   nombre: "Me gustó",     presente: "Me está gustando",    icono: "pulgar_arriba" },
+  { id: "regular", nombre: "Ni fu ni fa",  presente: "Ni fu ni fa",         icono: "neutro" },
+  { id: "no",      nombre: "No me gustó",  presente: "No me está gustando", icono: "pulgar_abajo" }
 ];
+
+/* En qué se cuenta por dónde vas de una lectura. Los textos van enteros para que se puedan traducir bien. */
+MR.UNIDADES = {
+  capitulo: { nombre: "Capítulo", en: "Capítulo {n}", de: "Capítulo {n} de {total}", corto: "Cap. {n}", mas: "Un capítulo más", menos: "Un capítulo menos" },
+  pagina:   { nombre: "Página",   en: "Página {n}",   de: "Página {n} de {total}",   corto: "Pág. {n}", mas: "Una página más",  menos: "Una página menos" },
+  tomo:     { nombre: "Tomo",     en: "Tomo {n}",     de: "Tomo {n} de {total}",     corto: "Tomo {n}", mas: "Un tomo más",     menos: "Un tomo menos" }
+};
 
 MR.LEYENDA_DEFECTO = {
   "10": "Obra maestra", "9": "Excelente", "8": "Muy bueno", "7": "Bueno",
@@ -64,7 +72,9 @@ MR.NOMBRES_LISTA = {
 };
 
 /* tipo de campo: texto | largo | numero | opcion | si_no | eleccion | enlace | punto (un sitio marcado en el mapa)
+     | progreso (por dónde vas: un número y su unidad; totales dice qué otro campo guarda el total de cada unidad)
    sugerir: ofrece los valores que ya has usado en otras fichas
+   lectura: el enlace es el de la página donde se lee; la ficha lo abre con un botón
    eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias */
 MR.CATEGORIAS = [
   {
@@ -106,9 +116,13 @@ MR.CATEGORIAS = [
     id: "libros", ruta: "libros", nombre: "Libros", singular: "Libro", slot: 4, icono: "libros",
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
     campos: [
+      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina"], totales: { capitulo: "capitulos", pagina: "paginas" } },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
+        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+      { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
+      { id: "capitulos", etiqueta: "Capítulos totales", tipo: "numero" },
       { id: "paginas", etiqueta: "Páginas", tipo: "numero" },
-      { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"]] },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_libro", varias: true }
     ],
     subnotas: ["historia", "personajes", "estilo"]
@@ -117,7 +131,10 @@ MR.CATEGORIAS = [
     id: "manga", ruta: "manga", nombre: "Manga", singular: "Manga", slot: 5, icono: "manga",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
+      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "tomo"] },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
+        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
       { id: "total", etiqueta: "Capítulos o tomos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
       { id: "demografia", etiqueta: "Demografía", tipo: "eleccion", lista: "demografias" },
@@ -129,7 +146,10 @@ MR.CATEGORIAS = [
     id: "manhwa", ruta: "manhwa", nombre: "Manhwa", singular: "Manhwa", slot: 6, icono: "manhwa",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
+      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], totales: { capitulo: "total" } },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
+        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
       { id: "total", etiqueta: "Capítulos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_comic", varias: true }
@@ -175,6 +195,11 @@ MR.cat = function (id) {
 };
 MR.catPorRuta = function (ruta) {
   return MR.CATEGORIAS.find(function (c) { return c.ruta === ruta; }) || null;
+};
+/* Todavía se está en ello: lo que se opina va en presente. */
+MR.enMarcha = function (estado) { return estado === "en_curso" || estado === "al_dia"; };
+MR.nombreVeredicto = function (v, estado) {
+  return v ? MR.t(MR.enMarcha(estado) && v.presente ? v.presente : v.nombre) : "";
 };
 MR.nombreEstado = function (categoria, estado) {
   var c = MR.cat(categoria);

@@ -101,7 +101,7 @@
     var f = p.ficha;
     if (f.nota === null || f.nota === undefined) return null;
     var v = MR.veredicto(f.veredicto);
-    return html`<span class="nota" title=${v ? t(v.nombre) : ""}>${MR.fmtNota(f.nota)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
+    return html`<span class="nota" title=${MR.nombreVeredicto(v, f.estado)}>${MR.fmtNota(f.nota)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
   };
 
   U.Estado = function (p) {
@@ -113,13 +113,18 @@
   U.Tarjeta = function (p) {
     var f = p.ficha;
     var nota = f.nota !== null && f.nota !== undefined;
-    var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(f.nota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado);
+    /* mientras se está leyendo, por dónde vas: «Cap. 245» */
+    var pr = MR.enMarcha(f.estado) ? MR.progreso(f) : null;
+    var voy = MR.textoProgreso(pr, true);
+    var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(f.nota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado)
+      + (voy ? ", " + MR.minus(MR.textoProgreso(pr)) : "");
     return html`<button type="button" class="tarjeta" onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}>
       <${U.Portada} ficha=${f} />
       ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
       <span class="tarjeta-pie">
         ${nota && html`<${U.Nota} ficha=${f} />`}
-        ${(f.estado !== "terminado" || !nota) && html`<${U.Estado} ficha=${f} />`}
+        ${(f.estado !== "terminado" || !nota) && !(nota && voy) && html`<${U.Estado} ficha=${f} />`}
+        ${voy && html`<span class="voy" data-voy="1">${voy}</span>`}
         ${f.estado === "terminado" && html`<span class="fecha">${MR.fmtFecha(MR.fechaPrincipal(f))}</span>`}
       </span>
     </button>`;

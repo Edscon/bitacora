@@ -279,6 +279,7 @@ img { max-width: 100%; }
 .tarjeta:hover .portada { transform: translateY(-3px); box-shadow: var(--sombra); }
 .tarjeta-pie { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; color: var(--tinta-2); }
 .tarjeta-pie .fecha { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tarjeta-pie .voy { margin-left: auto; white-space: nowrap; font-weight: 600; color: var(--tinta); }
 .nota { display: inline-flex; align-items: center; gap: 5px; font-family: var(--fuente-titulo); font-weight: 800; font-size: 21px; line-height: 1; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .nota .icono { color: var(--tinta-2); }
 .pildora {
@@ -610,3 +611,20 @@ a.boton { text-decoration: none; }
 .mapa-resultados b { display: block; font-weight: 600; }
 .mapa-resultados span { display: block; font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ayuda.fuerte { color: var(--tinta); font-weight: 600; }
+
+/* ---------- por dónde voy (lecturas) ---------- */
+.progreso { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.progreso .paso {
+  width: var(--toque); height: var(--toque); flex: none; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--linea); background: transparent; color: var(--tinta);
+}
+.progreso .paso:hover { border-color: var(--tinta); }
+.progreso .paso.lleno { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+.progreso .paso[disabled] { opacity: 0.4; cursor: default; }
+.progreso-numero { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+.progreso-numero .entrada { width: 104px; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.progreso-de { align-self: flex-end; min-height: var(--toque); display: inline-flex; align-items: center; color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-bloque="progreso"] .pista { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; }
+[data-bloque="progreso"] .pista i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
+.progreso-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.progreso-form .entrada { width: 120px; }

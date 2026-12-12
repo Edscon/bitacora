@@ -309,7 +309,7 @@
               return html`<tr key=${f.id} onClick=${function () { p.abrir(f.id); }}>
                 <td class="t-titulo"><button type="button" onClick=${function (e) { e.stopPropagation(); p.abrir(f.id); }}>
                   <${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
-                <td><${U.Estado} ficha=${f} /></td>
+                <td><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
                 <td class="der"><${U.Nota} ficha=${f} /></td>
                 <td class="der">${MR.textoFechas(f)}</td>
               </tr>`;
@@ -328,6 +328,61 @@
     return x ? x.nombre : id;
   }
 
+  /* Por dónde vas de una lectura, con botones para sumar o restar uno sin abrir el formulario.
+     p: ficha, progreso (lo que devuelve MR.progreso) */
+  function Progreso(p) {
+    var pr = p.progreso;
+    var e1 = useState(null), tecleado = e1[0], setTecleado = e1[1];   /* lo que se está escribiendo y aún no se ha guardado */
+    var e2 = useState(0), repintar = e2[1];
+    var ultimo = useRef(p); ultimo.current = p;
+    var vivo = useRef(true);
+    useEffect(function () { return function () { vivo.current = false; }; }, []);
+    /* El número al que se va. Mientras hay guardados en camino manda lo último que pulsaste (si no, al pulsar
+       varias veces seguidas el número bailaría con cada respuesta); cuando acaban, manda lo guardado. */
+    var meta = useRef(pr.n), enCamino = useRef(0);
+    if (enCamino.current === 0) meta.current = pr.n;
+
+    function guardar(n) {
+      var x = MR.clonar(ultimo.current.ficha);
+      x.det = x.det || {};
+      if (n === null) delete x.det[pr.campo.id]; else x.det[pr.campo.id] = { n: n, u: pr.u };
+      meta.current = n; enCamino.current++;
+      MR.store.guardar(MR.prepararFicha(x))
+        .catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); })
+        .then(function () { enCamino.current--; if (vivo.current) repintar(Date.now()); });
+    }
+    function paso(d) {
+      setTecleado(null);
+      var base = meta.current === null ? 0 : meta.current;
+      guardar(Math.max(0, Math.round((base + d) * 10) / 10));
+    }
+    function terminarDeEscribir() {
+      if (tecleado === null) return;
+      var txt = tecleado.trim();
+      setTecleado(null);
+      if (txt === "") { if (meta.current !== null) guardar(null); return; }
+      var limpio = MR.progresoLimpio(pr.campo, { n: txt, u: pr.u });
+      if (limpio && limpio.n !== meta.current) guardar(limpio.n);
+    }
+    var n = meta.current;
+    var valor = tecleado !== null ? tecleado : (n === null ? "" : String(n));
+    var lleno = pr.total !== null && n !== null ? Math.max(0, Math.min(100, n / pr.total * 100)) : null;
+    return html`<div class="bloque" data-bloque="progreso"><h4>${t("Por dónde voy")}</h4>
+      <div class="progreso">
+        <button type="button" class="paso" data-accion="menos" aria-label=${t(pr.unidad.menos)} disabled=${n === null || n <= 0} onClick=${function () { paso(-1); }}><${Icono} n="menos" t=${18} /></button>
+        <label class="progreso-numero">
+          <span>${t(pr.unidad.nombre)}</span>
+          <input class="entrada" id="progreso-n" type="number" inputmode="decimal" min="0" step="any" value=${valor} placeholder="–"
+            onInput=${function (e) { setTecleado(e.target.value); }} onChange=${terminarDeEscribir}
+            onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }} />
+        </label>
+        <button type="button" class="paso lleno" data-accion="mas" aria-label=${t(pr.unidad.mas)} onClick=${function () { paso(1); }}><${Icono} n="mas" t=${18} /></button>
+        ${pr.total !== null && html`<span class="progreso-de">${t("de {total}", { total: MR.fmtNumero(pr.total) })}</span>`}
+      </div>
+      ${lleno !== null && html`<span class="pista" role="presentation"><i style=${"width:" + lleno + "%"}></i></span>`}
+    </div>`;
+  }
+
   V.FichaAbierta = function (p) {
     var f = p.ficha, cat = MR.cat(f.categoria);
     var leyenda = MR.store.leyenda();
@@ -335,7 +390,10 @@
     var tieneNota = f.nota !== null && f.nota !== undefined;
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
     var mapa = MR.enlaceMapa(f);
-    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace" && c.tipo !== "punto"; })
+    var enMarcha = MR.enMarcha(f.estado);
+    var pr = MR.progreso(f);
+    var lectura = MR.enlaceLectura(f);
+    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace" && c.tipo !== "punto" && c.tipo !== "progreso"; })
       .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
       .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
 
@@ -390,7 +448,9 @@
         </div>
       </div>
 
-      ${(puedeEmpezar || puedeTerminar || puedeAbandonar) && html`<div class="acciones">
+      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar) && html`<div class="acciones">
+        ${lectura && html`<a class=${"boton pequeno" + (enMarcha ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
+          enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
         ${puedeEmpezar && html`<button type="button" class="boton secundario pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
         ${puedeTerminar && html`<button type="button" class="boton secundario pequeno" data-accion="terminar" onClick=${function () { terminar("terminado"); }}><${Icono} n="terminado" t=${15} />${t("Marcar como {estado} y puntuar", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) })}</button>`}
         ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
@@ -399,11 +459,14 @@
       ${tieneNota && html`<div class="ficha-nota">
         <span class="cifra">${MR.fmtNota(f.nota)}<small> /10</small></span>
         <span class="texto">
-          ${ver && html`<span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${t(ver.nombre)}</span>`}
+          ${ver && html`<span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span>`}
           <span class="ayuda">${MR.textoLeyenda(leyenda, f.nota)}</span>
         </span>
       </div>`}
-      ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${t(ver.nombre)}</span></div>`}
+      ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
+
+      ${pr && enMarcha && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} />`}
+      ${pr && pr.n !== null && f.estado === "abandonado" && html`<div class="bloque" data-bloque="progreso"><h4>${t("Hasta dónde llegué")}</h4><p class="opinion">${MR.textoProgreso(pr)}</p></div>`}
 
       ${subs.length > 0 && html`<div class="bloque"><h4>${t("Por apartado")}</h4>
         <div class="barras">

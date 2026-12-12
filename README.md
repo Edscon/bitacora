@@ -77,6 +77,7 @@ node proves/dades.cjs      # desar, sincronitzar, sense connexió, portades, cò
 node proves/pwa.cjs        # instal·lació, ús sense connexió i versions noves
 node proves/general.cjs    # recorregut per totes les pantalles, en castellà i en català
 node proves/mapa.cjs       # la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat)
+node proves/lectura.cjs    # lectures: enllaç d'on es llegeix, per on vas i veredicte en present
 ```
 
 **Abans de publicar qualsevol canvi**, executa:

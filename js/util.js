@@ -113,7 +113,54 @@
     if (c.tipo === "opcion") { var o = c.opciones.find(function (x) { return x[0] === v; }); return o ? MR.t(o[1]) : String(v); }
     if (c.tipo === "numero") return String(v).replace(".", ",") + (c.sufijo ? " " + c.sufijo : "");
     if (c.tipo === "eleccion") { var l = MR.listaDe(v).map(MR.tOp); return l.length ? l.join(", ") : null; }
+    if (typeof v === "object") return null;
     return String(v);
+  };
+
+  /* Por dónde va una lectura: { n, u } con el número y la unidad (capítulo, página, tomo). */
+  MR.fmtNumero = function (n) { return String(n).replace(".", ","); };
+  MR.progresoLimpio = function (campo, v) {
+    if (!v || typeof v !== "object") return null;
+    var n = typeof v.n === "string" ? (v.n.trim() === "" ? NaN : Number(v.n.trim().replace(",", "."))) : v.n;
+    if (typeof n !== "number" || !isFinite(n) || n < 0 || n > 999999) return null;
+    var us = campo.unidades || [];
+    return { n: Math.round(n * 10) / 10, u: us.indexOf(v.u) >= 0 ? v.u : us[0] };
+  };
+  MR.campoProgreso = function (categoria) {
+    return MR.cat(categoria).campos.find(function (c) { return c.tipo === "progreso"; }) || null;
+  };
+  /* La unidad con la que se empieza: la última que usaste en esa categoría en este dispositivo. */
+  MR.unidadPorDefecto = function (categoria, campo) {
+    var u = MR.local.leer("unidad-" + categoria, null);
+    return campo.unidades.indexOf(u) >= 0 ? u : campo.unidades[0];
+  };
+  /* Lo que hace falta para enseñarlo: { campo, n (o null), u, total (o null), unidad }. null si la categoría no lleva la cuenta. */
+  MR.progreso = function (f) {
+    var campo = MR.campoProgreso(f.categoria);
+    if (!campo) return null;
+    var bruto = f.det ? f.det[campo.id] : null;
+    var v = MR.progresoLimpio(campo, bruto);
+    var u = v ? v.u : (bruto && campo.unidades.indexOf(bruto.u) >= 0 ? bruto.u : MR.unidadPorDefecto(f.categoria, campo));
+    var total = null, deTotal = campo.totales ? campo.totales[u] : null;
+    if (deTotal && f.det) {
+      var x = f.det[deTotal];
+      if (typeof x === "string" && /^\s*\d+(?:[.,]\d+)?(?:\s+\D.*)?$/.test(x)) x = Number(x.trim().split(/\s/)[0].replace(",", "."));
+      if (typeof x === "number" && isFinite(x) && x > 0) total = x;
+    }
+    return { campo: campo, n: v ? v.n : null, u: u, total: total, unidad: MR.UNIDADES[u] };
+  };
+  /* «Capítulo 245 de 1200», «Capítulo 245» o, en corto, «Cap. 245». Vacío si todavía no hay número. */
+  MR.textoProgreso = function (pr, corto) {
+    if (!pr || pr.n === null) return "";
+    var n = MR.fmtNumero(pr.n);
+    if (corto) return MR.t(pr.unidad.corto, { n: n });
+    return pr.total !== null && pr.n <= pr.total ? MR.t(pr.unidad.de, { n: n, total: MR.fmtNumero(pr.total) }) : MR.t(pr.unidad.en, { n: n });
+  };
+  /* El enlace de la página donde se lee, si la ficha lo tiene y es una dirección https. */
+  MR.enlaceLectura = function (f) {
+    var campo = MR.cat(f.categoria).campos.find(function (c) { return c.tipo === "enlace" && c.lectura; });
+    var v = campo && f.det ? f.det[campo.id] : null;
+    return typeof v === "string" && /^https:\/\/\S+$/.test(v.trim()) ? v.trim() : null;
   };
 
   /* Un punto del mapa: latitud y longitud dentro de sus límites. */
@@ -210,6 +257,7 @@
       if (v === undefined || v === null || v === "") return;
       if (campo.tipo === "numero") { v = Number(v); if (!isFinite(v)) return; }
       if (campo.tipo === "punto") { v = MR.puntoLimpio(v); if (!v) return; }
+      if (campo.tipo === "progreso") { v = MR.progresoLimpio(campo, v); if (!v) return; }
       if (campo.tipo === "eleccion") {
         var lista = MR.listaDe(v).map(function (t) { return String(t).trim(); }).filter(Boolean);
         if (!lista.length) return;

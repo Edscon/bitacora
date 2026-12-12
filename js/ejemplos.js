@@ -39,7 +39,7 @@
         opinion: "Se lee solo, aunque el final se queda a medias.", etiquetas: ["fantasía"],
         det: { autor: "Patrick Rothfuss", paginas: 872, formato: "papel", genero: ["Fantasía"] }, subnotas: { historia: 8, personajes: 8.5, estilo: 9 } },
       { id: "ej11", categoria: "libros", titulo: "Proyecto Hail Mary", estado: "en_curso", inicio: hace(9),
-        etiquetas: ["ciencia ficción"], recomendado: "Laura", det: { autor: "Andy Weir", paginas: 496, formato: "ebook", genero: ["Ciencia ficción"] } },
+        etiquetas: ["ciencia ficción"], recomendado: "Laura", det: { autor: "Andy Weir", paginas: 496, formato: "ebook", genero: ["Ciencia ficción"], voy: { n: 212, u: "pagina" } } },
       { id: "ej12", categoria: "libros", titulo: "Dune", estado: "pendiente", prioridad: "media", det: { autor: "Frank Herbert", formato: "papel" } },
 
       { id: "ej13", categoria: "manga", titulo: "Fullmetal Alchemist", estado: "terminado", fin: "2020", nota: 9.5, favorito: true,
@@ -48,13 +48,13 @@
       { id: "ej14", categoria: "manga", titulo: "One Piece", estado: "al_dia", inicio: "2018", nota: 9,
         etiquetas: ["shonen", "aventura"], det: { autor: "Eiichiro Oda", publicacion: "en_publicacion", demografia: "Shonen", genero: ["Aventura", "Comedia"] } },
       { id: "ej15", categoria: "manga", titulo: "Berserk", estado: "en_curso", inicio: hace(40),
-        etiquetas: ["seinen"], det: { autor: "Kentaro Miura", publicacion: "en_publicacion", demografia: "Seinen", genero: ["Fantasía", "Terror"] } },
+        etiquetas: ["seinen"], det: { autor: "Kentaro Miura", publicacion: "en_publicacion", demografia: "Seinen", genero: ["Fantasía", "Terror"], voy: { n: 28, u: "tomo" } } },
 
       { id: "ej16", categoria: "manhwa", titulo: "Solo Leveling", estado: "terminado", inicio: "2023-09", fin: "2023-11", nota: 8,
         opinion: "El dibujo de las peleas es lo mejor. La historia va a menos.", etiquetas: ["acción"],
         det: { autor: "Chugong", total: "179 capítulos", publicacion: "finalizado", genero: ["Acción", "Fantasía"] }, subnotas: { historia: 6.5, personajes: 7, dibujo: 10 } },
       { id: "ej17", categoria: "manhwa", titulo: "Omniscient Reader", estado: "al_dia", inicio: "2024-05", nota: 8.5,
-        etiquetas: ["fantasía"], det: { autor: "Sing Shong", publicacion: "en_publicacion", genero: ["Fantasía", "Acción"] } },
+        etiquetas: ["fantasía"], det: { autor: "Sing Shong", publicacion: "en_publicacion", genero: ["Fantasía", "Acción"], voy: { n: 245, u: "capitulo" } } },
 
       { id: "ej18", categoria: "comer", titulo: "Ramen Kumo", estado: "terminado", fin: haceAnios(2), nota: 8.5,
         opinion: "Caldo muy potente. Hay cola, mejor ir pronto.", con: ["Laura", "Pablo"], etiquetas: ["ramen"],

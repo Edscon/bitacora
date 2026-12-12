@@ -122,6 +122,33 @@
     </div>`;
   }
 
+  /* Por dónde vas de una lectura: en qué se cuenta (si se puede elegir) y el número. */
+  function CampoProgreso(p) {
+    var c = p.campo, f = p.ficha;
+    var bruto = (f.det && f.det[c.id] && typeof f.det[c.id] === "object") ? f.det[c.id] : {};
+    var pr = MR.progreso(f), u = pr.u;
+    var escrito = bruto.n === null || bruto.n === undefined ? "" : String(bruto.n);
+    function poner(n, unidad) { p.alCambiar(c.id, { n: n, u: unidad }); }
+    return html`<fieldset class="campo" data-campo=${c.id}>
+      <legend>${f.estado === "abandonado" ? t("Hasta dónde llegué") : t(c.etiqueta)}</legend>
+      <div class="progreso-form">
+        ${c.unidades.length > 1 && html`<div class="opciones">
+          ${c.unidades.map(function (x) {
+            return html`<button type="button" class="opcion" key=${x} data-unidad=${x} aria-pressed=${u === x}
+              onClick=${function () { MR.local.guardar("unidad-" + f.categoria, x); poner(bruto.n === undefined ? null : bruto.n, x); }}>${t(MR.UNIDADES[x].nombre)}</button>`;
+          })}
+        </div>`}
+        <div class="con-sufijo">
+          ${c.unidades.length === 1 && html`<span>${t(pr.unidad.nombre)}</span>`}
+          <input class="entrada" id=${"campo-" + c.id} type="number" inputmode="decimal" min="0" step="any" value=${escrito}
+            aria-label=${t(pr.unidad.nombre)} placeholder=${t("Número")}
+            onInput=${function (e) { poner(e.target.value === "" ? null : e.target.value, u); }} />
+          ${pr.total !== null && html`<span>${t("de {total}", { total: MR.fmtNumero(pr.total) })}</span>`}
+        </div>
+      </div>
+    </fieldset>`;
+  }
+
   /* Portada: una imagen elegida, pegada o arrastrada. Sin imagen se usa la portada generada. */
   function CampoPortada(p) {
     var f = p.ficha;
@@ -277,8 +304,8 @@
         var n = Math.min(x.inicio.length, x.fin.length);
         if (x.inicio.slice(0, n) > x.fin.slice(0, n)) return t("La fecha de fin es anterior a la de inicio.");
       }
-      var malEnlace = cat.campos.some(function (c) { return c.tipo === "enlace" && x.det[c.id] && !/^https:\/\/\S+$/.test(x.det[c.id]); });
-      if (malEnlace) return t("El enlace del mapa tiene que empezar por https://");
+      var malEnlace = cat.campos.find(function (c) { return c.tipo === "enlace" && x.det[c.id] && !/^https:\/\/\S+$/.test(x.det[c.id]); });
+      if (malEnlace) return malEnlace.lectura ? t("El enlace para leerlo tiene que empezar por https://") : t("El enlace del mapa tiene que empezar por https://");
       return "";
     }
     async function guardar() {
@@ -322,6 +349,8 @@
       : f.estado === "abandonado" ? t("Cuándo lo dejé") : (f.categoria === "viajes" ? t("Vuelta") : t("Fin"));
     var etqInicio = f.categoria === "viajes" ? t("Salida") : t("Inicio");
     var faltaTitulo = intentado && !String(f.titulo || "").trim();
+    var campoVoy = MR.campoProgreso(f.categoria);
+    var verVoy = !!campoVoy && (MR.enMarcha(f.estado) || f.estado === "abandonado");
 
     var pie = html`
       ${error && html`<p class="error-campo mensaje" role="alert">${error}</p>`}
@@ -376,7 +405,7 @@
         <div class="opciones">
           ${MR.VEREDICTOS.map(function (v) {
             return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${f.veredicto === v.id} onClick=${function () { ponerVeredicto(v.id); }}>
-              <${Icono} n=${v.icono} t=${15} />${t(v.nombre)}</button>`;
+              <${Icono} n=${v.icono} t=${15} />${MR.nombreVeredicto(v, f.estado)}</button>`;
           })}
         </div>
         <span class="ayuda">${f.veredictoManual ? t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.") : t("Se propone solo según la nota; puedes cambiarlo.")}</span>
@@ -386,6 +415,8 @@
         ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar({ inicio: v }); }} />`}
         ${verFin && html`<${U.EntradaFecha} id="f-fin" etiqueta=${etqFin} valor=${f.fin} opcional=${true} alCambiar=${function (v) { cambiar({ fin: v }); }} />`}
       </div>`}
+
+      ${verVoy && html`<${CampoProgreso} campo=${campoVoy} ficha=${f} alCambiar=${cambiarDet} />`}
 
       ${f.estado === "pendiente" && html`<div class="dos-col">
         <fieldset class="campo">
@@ -419,6 +450,7 @@
                 var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
                 return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
               }
+              if (c.tipo === "progreso") return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
               return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet} />`;
@@ -427,7 +459,7 @@
 
           <div class="campo">
             <label for="f-opinion">${t("Opinión")}</label>
-            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${t("Qué te ha parecido, con tus palabras")}
+            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
               onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
           </div>
 
