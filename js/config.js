@@ -142,11 +142,11 @@ MR.CATEGORIAS = [
     nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },
     campos: [
       { id: "cocina", etiqueta: "Tipo de cocina", tipo: "eleccion", lista: "cocinas", varias: true },
+      /* La ubicación es un solo bloque: el enlace de Google Maps (campo "mapa") y, debajo, el punto en el mapa. */
+      { id: "punto", etiqueta: "Ubicación", tipo: "punto", enlace: "mapa" },
+      { id: "mapa", etiqueta: "Enlace de Google Maps", tipo: "enlace" },
       { id: "ciudad", etiqueta: "Ciudad", tipo: "texto", sugerir: true },
       { id: "direccion", etiqueta: "Dirección", tipo: "texto" },
-      { id: "punto", etiqueta: "Punto en el mapa", tipo: "punto" },
-      { id: "mapa", etiqueta: "Enlace de Google Maps", tipo: "enlace", marcador: "https://maps.app.goo.gl/…",
-        ayuda: "Opcional. Si pegas el enlace de Compartir de Google Maps, el botón de la ficha abrirá esa página del sitio, con sus reseñas y horarios." },
       { id: "precio", etiqueta: "Nivel de precio", tipo: "opcion", opciones: [["1", "€"], ["2", "€€"], ["3", "€€€"], ["4", "€€€€"]] },
       { id: "gasto", etiqueta: "Lo que gasté", tipo: "numero", sufijo: "€" },
       { id: "pedido", etiqueta: "Qué pedí", tipo: "largo" },

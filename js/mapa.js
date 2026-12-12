@@ -99,7 +99,7 @@
       M.cargar().then(function (L) {
         if (!activo || !caja.current) return;
         var q = ultimo.current, ed = !!q.editable;
-        var ini = q.punto ? { lat: q.punto.lat, lng: q.punto.lng, zoom: 16 } : M.inicio();
+        var ini = q.punto ? { lat: q.punto.lat, lng: q.punto.lng, zoom: ed ? 17 : 16 } : M.inicio();
         mapa = L.map(caja.current, { center: [ini.lat, ini.lng], zoom: ini.zoom, scrollWheelZoom: false, boxZoom: false,
           dragging: ed, touchZoom: ed, doubleClickZoom: ed, keyboard: ed });
         mapa.attributionControl.setPrefix(false);
@@ -159,11 +159,18 @@
     return html`<${Lienzo} punto=${punto} pequeno=${true} etiqueta=${t("Mapa con el punto de {titulo}", { titulo: p.titulo || "" })} />`;
   };
 
-  /* El campo del formulario: buscar el sitio, usar la ubicación del móvil o tocar el mapa.
-     p: campo, ficha, alRellenar(cambios) — el punto se pone siempre; ciudad y dirección, solo si estaban vacías. */
+  /* El bloque «Ubicación» del formulario. Lo primero es el enlace de Google Maps: si lleva dentro dónde está el sitio
+     (o se pegan unas coordenadas), el punto se pone solo. Si no lo lleva —los enlaces cortos del móvil—, se puede
+     buscar por el nombre, usar la ubicación del móvil o tocar el mapa.
+     p: campo, campoEnlace, ficha, alRellenar(fijos, siVacios) — lo de fijos se pone siempre; lo de siVacios, solo donde no hay nada. */
   U.CampoPunto = function (p) {
     var det = p.ficha.det || {};
     var punto = MR.puntoLimpio(det.punto);
+    var ce = p.campoEnlace || null;
+    var enlace = ce && typeof det[ce.id] === "string" ? det[ce.id] : "";
+    var enlaceBien = /^https:\/\/\S+$/.test(enlace.trim());
+    /* mientras se escriben unas coordenadas a mano todavía no se da por malo: se leen al terminar */
+    var enlaceMal = !!enlace.trim() && !enlaceBien && !/^\(?\s*-?\d[\d.,;\s-]*\)?$/.test(enlace.trim());
     var e1 = useState(!!punto), abierto = e1[0], setAbierto = e1[1];
     var e2 = useState(null), q = e2[0], setQ = e2[1];              /* null: aún no se ha escrito; se propone el título y la ciudad */
     var e3 = useState(null), resultados = e3[0], setResultados = e3[1];
@@ -171,6 +178,7 @@
     var e5 = useState(null), aviso = e5[0], setAviso = e5[1];      /* { texto, error } */
     var e6 = useState(0), vista = e6[0], setVista = e6[1];
     var vivo = useRef(true), nVista = useRef(0);
+    var leido = useRef(enlace.trim());                             /* el último enlace en el que ya se ha mirado si lleva el punto */
     var ultimo = useRef(p); ultimo.current = p;
     useEffect(function () { return function () { vivo.current = false; }; }, []);
 
@@ -178,22 +186,111 @@
       .filter(function (x) { return typeof x === "string" && x.trim() && !/^https:\/\//.test(x.trim()); })
       .map(function (x) { return x.trim(); }).join(", ");
     var texto = q === null ? propuesto : q;
+    /* Hay enlace, pero no dice dónde está y todavía no hay punto: se explica y se ofrece buscarlo. */
+    var delEnlace = enlaceBien && !punto ? MR.leerPunto(enlace.trim()) : null;   /* el enlace lo dice, pero el punto se quitó */
+    var sinPunto = enlaceBien && !punto && !delEnlace;
 
     function vacio(k) { var d = ultimo.current.ficha.det || {}; return !(typeof d[k] === "string" && d[k].trim()); }
     function centrar() { nVista.current++; setVista(nVista.current); }
     /* Pone el punto y, de paso, lo que falte de ciudad y dirección. Devuelve si ha rellenado algo. */
-    function poner(r) {
-      var cambios = { punto: r.punto }, relleno = false;
-      if (r.ciudad && vacio("ciudad")) { cambios.ciudad = r.ciudad; relleno = true; }
-      if (r.direccion && vacio("direccion")) { cambios.direccion = r.direccion; relleno = true; }
-      ultimo.current.alRellenar(cambios);
+    function poner(r, fijos) {
+      var faltan = {}, relleno = false;
+      if (r.ciudad && vacio("ciudad")) { faltan.ciudad = r.ciudad; relleno = true; }
+      if (r.direccion && vacio("direccion")) { faltan.direccion = r.direccion; relleno = true; }
+      ultimo.current.alRellenar(Object.assign({}, fijos, { punto: r.punto }), faltan);
       MR.local.guardar("ultimo-punto", r.punto);
       return relleno;
     }
-    function buscar() {
-      var txt = texto.trim();
+    /* Si falta la ciudad o la dirección, se pregunta (una vez) cuál corresponde a ese punto. Si no contesta, no pasa nada. */
+    function completar(pt, alRellenar) {
+      if (!vacio("ciudad") && !vacio("direccion")) return;
+      M.direccionDe(pt).then(function (r) {
+        if (!vivo.current || !r) return;
+        var ahora = MR.puntoLimpio((ultimo.current.ficha.det || {}).punto);
+        if (!ahora || ahora.lat !== pt.lat || ahora.lng !== pt.lng) return;   /* el punto ya es otro */
+        var faltan = {};
+        if (r.ciudad && vacio("ciudad")) faltan.ciudad = r.ciudad;
+        if (r.direccion && vacio("direccion")) faltan.direccion = r.direccion;
+        if (!Object.keys(faltan).length) return;
+        ultimo.current.alRellenar({}, faltan);
+        setAviso({ texto: alRellenar });
+      }, function () {});
+    }
+    /* Un punto que llega ya hecho (del enlace, de unas coordenadas o del móvil): se pone, se enseña y se completa. */
+    function llegar(pt, fijos, mensaje, mensajeRelleno) {
+      poner({ punto: pt }, fijos);
+      setAbierto(true); centrar(); setResultados(null);
+      setAviso({ texto: mensaje });
+      completar(pt, mensajeRelleno);
+    }
+
+    function delEnlaceAlMapa(hay, fijos) {
+      llegar(hay.punto, fijos,
+        hay.vista ? t("El enlace solo dice qué zona se veía: he puesto el punto en el centro. Muévelo si no cae encima del sitio.")
+          : t("He leído en el enlace dónde está y lo he puesto en el mapa."),
+        hay.vista ? t("El enlace solo dice qué zona se veía: he puesto el punto en el centro y he rellenado lo que faltaba de ciudad y dirección. Revísalo.")
+          : t("He leído en el enlace dónde está y lo he puesto en el mapa. También he rellenado lo que faltaba de ciudad y dirección: revísalo."));
+    }
+
+    /* Lo que se escribe o se pega en el enlace. entero: ha llegado de golpe (pegado) o se ha terminado de escribir.
+       Devuelve el texto con el que se queda el campo. */
+    function cambiarEnlace(bruto, entero) {
+      var valor = String(bruto || "");
+      var pasa = {}, antes = enlace.trim();
+      if (!entero) { pasa[ce.id] = valor; ultimo.current.alRellenar(pasa); if (aviso) setAviso(null); return valor; }
+      var limpio = valor.trim();
+      var dentro = limpio.match(/https:\/\/\S+/);
+      if (dentro) limpio = dentro[0];            /* «Nombre del sitio https://…», como lo comparte el móvil: se queda el enlace */
+      if (limpio === leido.current) { if (limpio !== enlace) { pasa[ce.id] = limpio; ultimo.current.alRellenar(pasa); } return limpio; }
+      leido.current = limpio;
+      var hay = MR.leerPunto(limpio);
+      if (hay && !/^https:\/\/\S+$/.test(limpio)) {
+        /* unas coordenadas sueltas: no son un enlace, van derechas al punto */
+        leido.current = ""; pasa[ce.id] = "";
+        llegar(hay.punto, pasa, t("Punto puesto en esas coordenadas."), t("Punto puesto en esas coordenadas. He rellenado lo que faltaba de ciudad y dirección: revísalo."));
+        return "";
+      }
+      pasa[ce.id] = limpio;
+      if (hay) { delEnlaceAlMapa(hay, pasa); return limpio; }
+      ultimo.current.alRellenar(pasa);
+      var otro = /^https:\/\/\S+$/.test(limpio) && /^https:\/\/\S+$/.test(antes) && antes !== limpio;
+      setAviso(punto && otro ? { texto: t("El punto del mapa sigue donde estaba. Si este enlace es de otro sitio, muévelo o quítalo.") } : null);
+      return limpio;
+    }
+    /* Cuántas letras seguidas han entrado de una vez: una al teclear; muchas al pegar (aunque el largo total no cambie). */
+    function entradas(viejo, nuevo) {
+      var a = 0, tope = Math.min(viejo.length, nuevo.length);
+      while (a < tope && viejo.charCodeAt(a) === nuevo.charCodeAt(a)) a++;
+      var z = 0;
+      while (z < tope - a && viejo.charCodeAt(viejo.length - 1 - z) === nuevo.charCodeAt(nuevo.length - 1 - z)) z++;
+      return nuevo.length - a - z;
+    }
+    function alEscribirEnlace(e) {
+      var valor = e.target.value;
+      var deGolpe = /^insertFrom/.test(e.inputType || "") || entradas(enlace, valor) > 1;
+      var queda = cambiarEnlace(valor, deGolpe);
+      if (queda !== valor) e.target.value = queda;
+    }
+    function alTerminarEnlace(e) {
+      var queda = cambiarEnlace(e.target.value, true);
+      if (queda !== e.target.value) e.target.value = queda;
+    }
+
+    function buscar(forzado) {
+      var txt = (typeof forzado === "string" ? forzado : texto).trim();
       if (!txt || tarea) return;
-      setQ(texto);   /* desde aquí el texto es el tuyo: ya no sigue al título ni a la dirección */
+      setQ(typeof forzado === "string" ? forzado : texto);   /* desde aquí el texto es el tuyo: ya no sigue al título ni a la dirección */
+      var hay = MR.leerPunto(txt);
+      if (hay) {
+        /* en el buscador también valen unas coordenadas o un enlace que las lleve */
+        llegar(hay.punto, null, t("Punto puesto en esas coordenadas."), t("Punto puesto en esas coordenadas. He rellenado lo que faltaba de ciudad y dirección: revísalo."));
+        return;
+      }
+      if (/^https?:\/\/\S+$/i.test(txt)) {
+        setResultados(null);
+        setAviso({ texto: t("Ese enlace no lleva dentro dónde está el sitio. Busca por el nombre o por la dirección."), error: true });
+        return;
+      }
       setTarea("buscando"); setAviso(null); setResultados(null);
       M.buscar(txt).then(function (lista) {
         if (!vivo.current) return;
@@ -204,6 +301,11 @@
         setTarea("");
         setAviso({ texto: t("No se ha podido buscar. Comprueba la conexión; mientras tanto puedes tocar el punto en el mapa."), error: true });
       });
+    }
+    function buscarNombre() {
+      setAbierto(true);
+      if (propuesto) buscar(propuesto);
+      else setAviso({ texto: t("Escribe el nombre del sitio o su dirección en el buscador y pulsa Buscar.") });
     }
     function elegir(r) {
       var relleno = poner(r);
@@ -219,22 +321,7 @@
         setTarea("");
         var pt = MR.puntoLimpio({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         if (!pt) { setAviso({ texto: t("No he podido saber dónde estás. Vuelve a probar o busca el sitio por su nombre."), error: true }); return; }
-        poner({ punto: pt });
-        centrar();
-        setAviso({ texto: t("Punto puesto donde estás ahora.") });
-        if (!vacio("ciudad") && !vacio("direccion")) return;
-        /* Si falta la ciudad o la dirección, se pregunta cuál corresponde a ese punto. Si no contesta, no pasa nada. */
-        M.direccionDe(pt).then(function (r) {
-          if (!vivo.current || !r) return;
-          var ahora = MR.puntoLimpio((ultimo.current.ficha.det || {}).punto);
-          if (!ahora || ahora.lat !== pt.lat || ahora.lng !== pt.lng) return;   /* el punto ya es otro */
-          var cambios = {};
-          if (r.ciudad && vacio("ciudad")) cambios.ciudad = r.ciudad;
-          if (r.direccion && vacio("direccion")) cambios.direccion = r.direccion;
-          if (!Object.keys(cambios).length) return;
-          ultimo.current.alRellenar(cambios);
-          setAviso({ texto: t("Punto puesto donde estás ahora. He rellenado lo que faltaba de ciudad y dirección: revísalo.") });
-        }, function () {});
+        llegar(pt, null, t("Punto puesto donde estás ahora."), t("Punto puesto donde estás ahora. He rellenado lo que faltaba de ciudad y dirección: revísalo."));
       }, function (e) {
         if (!vivo.current) return;
         setTarea("");
@@ -248,10 +335,21 @@
 
     return html`<fieldset class="campo ancho campo-punto" data-campo="punto">
       <legend>${t(p.campo.etiqueta)}</legend>
-      ${!abierto && html`<div class="acciones">
-          <button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${function () { setAbierto(true); }}><${Icono} n="lugar" t=${15} />${t("Marcar en el mapa")}</button>
-        </div>
-        <span class="ayuda">${t("Para dejar guardado dónde está: búscalo, usa tu ubicación o toca el mapa.")}</span>`}
+      ${ce && html`
+        <input class=${"entrada" + (enlaceMal ? " mal" : "")} id=${"campo-" + ce.id} type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck=${false}
+          placeholder=${t("Pega el enlace de Google Maps")} aria-label=${t(ce.etiqueta)} value=${enlace} aria-invalid=${enlaceMal}
+          onInput=${alEscribirEnlace} onChange=${alTerminarEnlace}
+          onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); alTerminarEnlace(e); } }} />
+        ${enlaceMal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
+        ${!enlace.trim() && html`<span class="ayuda">${t("En Google Maps, abre el sitio, pulsa Compartir, copia el enlace y pégalo aquí. También valen unas coordenadas.")}</span>`}
+        ${sinPunto && html`<span class="ayuda" data-pista="sin-punto">${t("Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo.")}</span>`}`}
+      ${(sinPunto || delEnlace || !abierto) && html`<div class="acciones">
+        ${sinPunto && html`<button type="button" class="boton pequeno" data-accion="buscar-nombre" disabled=${!!tarea} onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo por el nombre")}</button>`}
+        ${delEnlace && html`<button type="button" class="boton pequeno" data-accion="leer-enlace" onClick=${function () { delEnlaceAlMapa(delEnlace, null); }}><${Icono} n="lugar" t=${15} />${t("Poner en el mapa el sitio del enlace")}</button>`}
+        ${!abierto && html`<button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${function () { setAbierto(true); }}><${Icono} n="lugar" t=${15} />${t("Marcar en el mapa")}</button>`}
+      </div>`}
+      ${!abierto && !sinPunto && !delEnlace && html`<span class="ayuda">${ce ? t("Si no tienes el enlace: búscalo por el nombre, usa tu ubicación o toca el mapa.")
+        : t("Para dejar guardado dónde está: búscalo, usa tu ubicación o toca el mapa.")}</span>`}
       ${abierto && html`
         <div class="mapa-buscar" role="search">
           <input class="entrada" id="campo-punto-buscar" type="search" enterkeyhint="search" autocomplete="off" spellcheck=${false}

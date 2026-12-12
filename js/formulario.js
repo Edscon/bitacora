@@ -204,15 +204,18 @@
 
     function cambiar(cambios) { setTocado(true); setF(function (a) { return Object.assign({}, a, cambios); }); }
     function cambiarDet(id, v) { setTocado(true); setF(function (a) { var d = Object.assign({}, a.det); d[id] = v; return Object.assign({}, a, { det: d }); }); }
-    /* Lo que llega del mapa, en un solo cambio: el punto se pone (o se quita) siempre;
-       la ciudad y la dirección, solo donde no hay nada escrito. */
-    function rellenarDet(cambios) {
+    /* Lo que llega del bloque de ubicación, en un solo cambio: lo de «fijos» se pone tal cual (o se quita si viene
+       vacío: el enlace y el punto); lo de «siVacios», solo donde no hay nada escrito (la ciudad y la dirección). */
+    function rellenarDet(fijos, siVacios) {
       setTocado(true);
       setF(function (a) {
         var d = Object.assign({}, a.det);
-        Object.keys(cambios).forEach(function (k) {
-          if (k === "punto") { if (cambios[k]) d[k] = cambios[k]; else delete d[k]; }
-          else if (!(typeof d[k] === "string" && d[k].trim())) d[k] = cambios[k];
+        Object.keys(fijos || {}).forEach(function (k) {
+          var v = fijos[k];
+          if (v === null || v === undefined || v === "") delete d[k]; else d[k] = v;
+        });
+        Object.keys(siVacios || {}).forEach(function (k) {
+          if (!(typeof d[k] === "string" && d[k].trim())) d[k] = siVacios[k];
         });
         return Object.assign({}, a, { det: d });
       });
@@ -412,7 +415,12 @@
         <div class="plegable-cuerpo">
           <div class="dos-col">
             ${cat.campos.map(function (c) {
-              if (c.tipo === "punto") return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} ficha=${f} alRellenar=${rellenarDet} />`;
+              if (c.tipo === "punto") {
+                var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
+                return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
+              }
+              /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
+              if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
               return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet} />`;
             })}
           </div>

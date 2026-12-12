@@ -422,7 +422,7 @@
         </div>
         <span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
           : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
-          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el punto exacto, márcalo en el mapa al editar la ficha.")
+          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el sitio exacto, pega su enlace de Google Maps al editar la ficha.")
           : t("Busca el destino en el mapa.")}</span>
       </div>`}
 

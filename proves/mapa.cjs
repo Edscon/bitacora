@@ -1,4 +1,5 @@
-/* El mapa dels llocs per menjar: marcar el punt cercant, amb la ubicació o tocant el mapa, i veure'l a la fitxa.
+/* La ubicació dels llocs per menjar: l'enllaç de Google Maps primer (si porta a dins on és el lloc, el punt es posa sol)
+   i, si no, marcar el punt cercant, amb la ubicació o tocant el mapa; i veure'l a la fitxa.
    El dibuix del mapa i el cercador (OpenStreetMap) se simulen: les proves no fan cap petició a fora. */
 const zlib = require("zlib");
 const c = require("./comu.cjs");
@@ -94,7 +95,8 @@ async function recorregut(navegador, nom, mida) {
   await p.click(".cat-opcion.c7");
   await p.fill("#f-titulo", "Can Prova");
   await obrirDetalls();
-  ok("el camp «Punt al mapa» hi és, tancat, amb un botó", (await p.textContent("[data-campo='punto']")).includes("Punt al mapa") && (await p.locator("[data-accion='abrir-mapa']").count()) === 1 && (await p.locator(".hoja .mapa").count()) === 0);
+  ok("el bloc «Ubicació» hi és, amb el mapa tancat darrere d'un botó", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicació" && (await p.locator("[data-accion='abrir-mapa']").count()) === 1 && (await p.locator(".hoja .mapa").count()) === 0
+    && (await p.textContent("[data-campo='punto']")).includes("Si no tens l'enllaç: cerca'l pel nom"));
   ok("fins llavors no es carrega la biblioteca ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0);
   await p.click("[data-accion='abrir-mapa']");
   await p.waitForSelector(".hoja .mapa[data-mapa='listo']", { timeout: 15000 });
@@ -176,7 +178,7 @@ async function recorregut(navegador, nom, mida) {
   await obrirDetalls();
   await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
   ok("en editar, el mapa ve obert amb el marcador al seu lloc", await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), f = MR.store.activas().find((x) => x.titulo === "Can Prova"); return Math.abs(ce.lat - f.det.punto.lat) < 2e-5 && MR.mapa.ultimo.dragging.enabled(); }));
-  ok("l'ajuda de l'enllaç diu que és opcional", (await p.textContent(".hoja")).includes("Opcional. Si enganxes l'enllaç de Compartir de Google Maps"));
+  ok("i el camp de l'enllaç, buit, amb la seva ajuda", (await p.inputValue("#campo-mapa")) === "" && (await p.textContent("[data-campo='punto']")).includes("prem Comparteix, copia l'enllaç i enganxa'l aquí"));
   await p.fill("#campo-mapa", "https://maps.app.goo.gl/AbC123xyz");
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo']");
@@ -196,7 +198,7 @@ async function recorregut(navegador, nom, mida) {
   ok("desat sense punt", f && f.det.punto === undefined && f.det.ciudad === "Barcelona");
   await p.waitForSelector(".hoja .ficha-cabeza");
   href = await p.getAttribute("[data-bloque='mapa'] a.boton", "href");
-  ok("sense punt, la fitxa torna a cercar per nom i ciutat i no ensenya mapa", (await p.locator("[data-bloque='mapa'] .mapa").count()) === 0 && decodeURIComponent(href.split("query=")[1]) === "Can Prova, Carrer de Prova, 5, Barcelona" && (await p.textContent("[data-bloque='mapa']")).includes("marca'l al mapa"), href);
+  ok("sense punt, la fitxa torna a cercar per nom i ciutat i no ensenya mapa", (await p.locator("[data-bloque='mapa'] .mapa").count()) === 0 && decodeURIComponent(href.split("query=")[1]) === "Can Prova, Carrer de Prova, 5, Barcelona" && (await p.textContent("[data-bloque='mapa']")).includes("enganxa el seu enllaç de Google Maps"), href);
   await p.click(".hoja-cab button[aria-label='Tanca']");
 
   /* --- la ubicació del mòbil --- */
@@ -311,6 +313,208 @@ async function recorregut(navegador, nom, mida) {
   await D.ctx.close();
 }
 
+/* Formes d'enllaç i de coordenades que s'han de saber llegir (o deixar passar). «e»: el lloc exacte; «v»: només la vista. */
+const FORMES = [
+  ["41.40363, 2.174356", "41.40363,2.174356,e"], ["(41.4036299, 2.1743558)", "41.40363,2.174356,e"], ["41.40363 2.174356", "41.40363,2.174356,e"],
+  ["-33.8567844,151.2152967", "-33.856784,151.215297,e"], ["41, 2", null], ["12.5", null], ["Can Prova", null], ["", null], ["99.5, 2.1", null], ["41.4, 222.1", null],
+  ["https://maps.app.goo.gl/AbC123xyz", null], ["https://goo.gl/maps/abc", null],
+  ["https://www.google.com/maps/place/Can+Prova/@41.3807695,2.1711926,17z/data=!3m1!4b1!4m6!3m5!1s0x12a4a2f7d4d5cf1b:0x8a2b4b1d0c1d3f5a!8m2!3d41.3807651!4d2.1737672!16s%2Fg%2F1tdcw0hb?entry=ttu", "41.380765,2.173767,e"],
+  ["https://www.google.com/maps/place/Can+Prova/@41.3807695,2.1711926,17z", "41.38077,2.171193,v"],
+  ["https://www.google.es/maps/@41.3807695,2.1711926,17z?entry=ttu", "41.38077,2.171193,v"],
+  ["https://www.google.com/maps?q=41.40363,2.174356", "41.40363,2.174356,e"],
+  ["https://www.google.com/maps/search/?api=1&query=41.40363%2C2.174356", "41.40363,2.174356,e"],
+  ["https://maps.google.com/?q=loc:41.40363,+2.174356&z=17", "41.40363,2.174356,e"],
+  ["https://www.google.com/maps/search/41.40363,+2.174356?entry=tts", "41.40363,2.174356,e"],
+  ["https://www.google.com/maps/place/41.40363,2.174356", "41.40363,2.174356,e"],
+  ["https://www.google.com/maps/dir/?api=1&destination=41.40363,2.174356", "41.40363,2.174356,e"],
+  ["https://www.google.com/maps?q=Carrer+de+Prova+12,5+Barcelona", null],
+  ["https://www.google.com/maps/place/Can+Prova,+Carrer+de+Prova,+5/data=!4m2!3m1!1s0x12a4a2f7:0x8a2b?utm_source=mapsandroid", null],
+  ["https://www.google.com/maps?ll=41.40363,2.174356&z=16", "41.40363,2.174356,v"],
+  ["https://www.google.com/maps/@?api=1&map_action=map&center=41.40363%2C2.174356&zoom=12", "41.40363,2.174356,v"],
+  ["https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2993.5!2d2.1711926!3d41.3807695!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12a4:0x8a2b!2sCan!5e0!3m2!1ses!2ses!4v1", "41.38077,2.171193,v"],
+  ["https://www.openstreetmap.org/?mlat=41.40363&mlon=2.174356#map=17/41.40300/2.17400", "41.40363,2.174356,e"],
+  ["https://www.openstreetmap.org/#map=17/41.40363/2.174356", "41.40363,2.174356,v"],
+  ["https://maps.apple.com/?ll=41.40363,2.174356&q=Can%20Prova", "41.40363,2.174356,v"],
+  ["https://maps.apple.com/place?coordinate=41.40363,2.174356&name=Can", "41.40363,2.174356,e"],
+  ["geo:41.40363,2.174356?z=17", "41.40363,2.174356,e"],
+  ["https://example.com/a?q=hola", null], ["https://www.google.com/maps/place/X/@95.5,2.1,17z", null],
+  ["https://www.google.com/maps/place/A%20B/@41.38,2.17,17z/data=%213d41.3807651%214d2.1737672", "41.380765,2.173767,e"],
+  ["Can Prova https://www.google.com/maps?q=41.40363,2.174356", null]
+];
+const LLARG = "https://www.google.com/maps/place/Can+Enlla%C3%A7/@41.3807695,2.1711926,17z/data=!3m1!4b1!4m6!3m5!1s0x12a4a2f7d4d5cf1b:0x8a2b4b1d0c1d3f5a!8m2!3d41.3807651!4d2.1737672!16s%2Fg%2F1tdcw0hb?entry=ttu";
+const CURT = "https://maps.app.goo.gl/AbC123xyz";
+
+/* El camí principal: enganxar l'enllaç de Google Maps i que el mapa s'ompli sol quan l'enllaç ho permet. */
+async function perEnllac(navegador, nom, mida) {
+  console.log("\n== ubicació amb l'enllaç de Google Maps · " + nom + " " + mida.width + "x" + mida.height);
+  const mobil = mida.width < 900;
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida);
+  const p = D.pagina;
+  const vist = await simular(D.ctx);
+  const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); };
+  const obrirDetalls = async () => { if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary"); };
+  const avis = () => p.textContent("[data-aviso-mapa]").catch(() => "");
+  const esperaAvis = (tros) => p.waitForFunction((x) => { const a = document.querySelector("[data-aviso-mapa]"); return !!a && a.textContent.includes(x); }, tros, { timeout: 20000 });
+  const centre = (lat, lng) => p.evaluate(([a, b]) => { const m = MR.mapa.ultimo, ce = m.getCenter(); return Math.abs(ce.lat - a) < 0.0002 && Math.abs(ce.lng - b) < 0.0002 && m.getZoom() >= 17; }, [lat, lng]);
+  const acostat = () => p.waitForFunction(() => MR.mapa.ultimo && MR.mapa.ultimo.getZoom() >= 17, null, { timeout: 5000 }).catch(() => {});
+  const aLaVista = async () => { await p.evaluate(() => document.querySelector("[data-campo='punto']").scrollIntoView({ block: "start" })); await p.waitForTimeout(250); };
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); });
+
+  if (mobil) {
+    const llegit = await p.evaluate((formes) => formes.map(([e]) => { const r = MR.leerPunto(e); return r ? r.punto.lat + "," + r.punto.lng + "," + (r.vista ? "v" : "e") : null; }), FORMES);
+    const malament = FORMES.filter((f, i) => f[1] !== llegit[i]).map((f) => f[0]);
+    ok("es llegeixen bé " + FORMES.length + " formes d'enllaç i de coordenades (i els enllaços curts es deixen passar)", malament.length === 0, malament.join(" | "));
+    ok("el que no és text no es llegeix", await p.evaluate(() => MR.leerPunto(null) === null && MR.leerPunto(42) === null && MR.leerPunto({}) === null && MR.leerPunto("https://x.example/" + "a".repeat(4000)) === null));
+  }
+
+  /* --- un enllaç llarg: porta a dins on és el lloc --- */
+  await afegir();
+  await p.click(".cat-opcion.c7");
+  await p.fill("#f-titulo", "Can Enllaç");
+  await obrirDetalls();
+  const ordre = await p.evaluate(() => {
+    const y = (s) => document.querySelector(s).getBoundingClientRect().top;
+    return { dins: !!document.querySelector("[data-campo='punto'] #campo-mapa"), quants: document.querySelectorAll("#campo-mapa").length,
+      abansDelBoto: y("#campo-mapa") < y("[data-accion='abrir-mapa']"), abansDeCiutat: y("#campo-mapa") < y("#campo-ciudad") && y("#campo-mapa") < y("#campo-direccion"),
+      etiqueta: document.querySelector("#campo-mapa").getAttribute("aria-label") + " / " + document.querySelector("#campo-mapa").placeholder };
+  });
+  ok("el bloc «Ubicació» comença per l'enllaç de Google Maps, un sol cop", ordre.dins && ordre.quants === 1 && ordre.abansDelBoto && ordre.etiqueta === "Enllaç de Google Maps / Enganxa l'enllaç de Google Maps", JSON.stringify(ordre));
+  ok("i va abans de la ciutat i l'adreça, que pot omplir ell", ordre.abansDeCiutat);
+  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("A Google Maps, obre el lloc, prem Comparteix, copia l'enllaç i enganxa'l aquí. També valen unes coordenades."));
+  ok("fins que no s'enganxa res, no es carrega el mapa ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0 && vist.inversos.length === 0);
+  await aLaVista();
+  await c.captura(p, "enllac-" + nom + "-01-buit");
+  await p.fill("#campo-mapa", LLARG);
+  await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
+  await acostat();
+  await p.waitForTimeout(400);
+  ok("enganxar un enllaç llarg obre el mapa sol i hi posa el lloc (no el centre de la vista)", await centre(41.380765, 2.173767));
+  await p.waitForFunction(() => document.querySelector("#campo-ciudad").value !== "", null, { timeout: 20000 });
+  ok("i omple la ciutat i l'adreça amb una sola consulta", vist.inversos.length === 1 && vist.inversos[0].searchParams.get("lat") === "41.380765" && vist.inversos[0].searchParams.get("lon") === "2.173767"
+    && (await p.inputValue("#campo-ciudad")) === "Barcelona" && (await p.inputValue("#campo-direccion")) === "Carrer de Mallorca, 401");
+  ok("ho diu amb un missatge", (await avis()).includes("He llegit a l'enllaç on és i l'he posat al mapa") && (await avis()).includes("També he omplert el que faltava"), await avis());
+  ok("l'enllaç es queda al camp, sense cap error ni cap cerca per nom", (await p.inputValue("#campo-mapa")) === LLARG && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0 && vist.cerques.length === 0 && (await p.locator("[data-pista]").count()) === 0);
+  await p.waitForTimeout(300);
+  await aLaVista();
+  await c.captura(p, "enllac-" + nom + "-02-llarg");
+  ok("sense desbordaments amb el mapa omplert per l'enllaç", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-guardar]"); await tancat(p);
+  let f = await fitxa(p, "Can Enllaç");
+  ok("es desen l'enllaç i el punt", f && f.det.mapa === LLARG && JSON.stringify(f.det.punto) === JSON.stringify({ lat: 41.380765, lng: 2.173767 }) && f.det.ciudad === "Barcelona", JSON.stringify(f && f.det));
+  await anar(p, "sitios-de-comer");
+  await p.click(".tarjeta[aria-label^='Can Enllaç']");
+  await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
+  ok("a la fitxa: el mapa amb el lloc i el botó que obre l'enllaç de Google Maps", (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === LLARG && (await p.textContent("[data-bloque='mapa']")).includes("punt exacte")
+    && await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(); return Math.abs(ce.lat - 41.380765) < 2e-5 && Math.abs(ce.lng - 2.173767) < 2e-5; }));
+  await p.waitForTimeout(300);
+  await c.captura(p, "enllac-" + nom + "-03-fitxa");
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+
+  /* --- un enllaç curt, com el que dona «Comparteix» al mòbil: no diu on és --- */
+  await afegir();
+  await p.click(".cat-opcion.c7");
+  await p.fill("#f-titulo", "Can Prova");
+  await obrirDetalls();
+  const abans = { t: vist.tesseles, c: vist.cerques.length, i: vist.inversos.length };
+  await p.fill("#campo-mapa", CURT);
+  await p.waitForSelector("[data-pista='sin-punto']");
+  ok("un enllaç curt s'accepta, s'explica que no diu on és i s'ofereix cercar-lo", (await p.textContent("[data-pista='sin-punto']")).includes("Els enllaços curts no porten a dins on és") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Cerca'l pel nom")
+    && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0 && (await p.locator(".hoja .mapa").count()) === 0);
+  await p.waitForTimeout(1300);
+  ok("enganxar-lo no demana res a fora", vist.tesseles === abans.t && vist.cerques.length === abans.c && vist.inversos.length === abans.i);
+  await aLaVista();
+  await c.captura(p, "enllac-" + nom + "-04-curt");
+  ok("sense desbordaments amb la pista de l'enllaç curt", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-accion='buscar-nombre']");
+  await p.waitForSelector(".mapa-resultados button", { timeout: 15000 });
+  ok("«Cerca'l pel nom» obre el mapa i cerca amb el títol, d'un sol toc", vist.cerques.length === abans.c + 1 && vist.cerques[vist.cerques.length - 1].searchParams.get("q") === "Can Prova"
+    && (await p.locator(".hoja .mapa[data-mapa]").count()) === 1 && (await p.inputValue("#campo-punto-buscar")) === "Can Prova");
+  await p.click(".mapa-resultados li:first-child button");
+  await p.waitForSelector(".hoja .mapa-pin");
+  await acostat();
+  await p.waitForTimeout(400);
+  ok("en triar-lo: punt, ciutat i adreça; la pista desapareix i l'enllaç segueix al seu lloc", (await centre(41.3809, 2.1734)) && (await p.inputValue("#campo-ciudad")) === "Barcelona" && (await p.inputValue("#campo-direccion")) === "Carrer de Prova, 5"
+    && (await p.locator("[data-pista]").count()) === 0 && (await p.inputValue("#campo-mapa")) === CURT);
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Can Prova");
+  ok("es desen l'enllaç curt i el punt trobat pel nom", f && f.det.mapa === CURT && aprop(f.det.punto.lat, 41.3809, 1e-9) && aprop(f.det.punto.lng, 2.1734, 1e-9), JSON.stringify(f && f.det));
+  await anar(p, "sitios-de-comer");
+  await p.click(".tarjeta[aria-label^='Can Prova']");
+  await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
+  ok("a la fitxa: el botó obre l'enllaç curt i el mapa ensenya el punt", (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === CURT && (await p.locator("[data-bloque='mapa'] .mapa-pin").count()) === 1);
+
+  /* --- en editar: altres coses que es poden enganxar --- */
+  await p.click("[data-accion='editar']");
+  await p.waitForSelector("#f-titulo");
+  await obrirDetalls();
+  await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
+  ok("en editar, l'enllaç desat ve al camp i el punt no es torna a calcular", (await p.inputValue("#campo-mapa")) === CURT && (await p.locator("[data-aviso-mapa]").count()) === 0 && (await p.locator("[data-pista]").count()) === 0);
+  await p.fill("#campo-mapa", "https://maps.app.goo.gl/UnAltre999");
+  await esperaAvis("El punt del mapa segueix on era");
+  ok("canviar l'enllaç per un altre de curt: avisa que el punt segueix on era", (await p.locator(".hoja .mapa-pin").count()) === 1);
+  await p.fill("#campo-mapa", "Can Prova https://maps.app.goo.gl/Compartit1");
+  await p.waitForTimeout(200);
+  ok("«Nom del lloc https://…», com ho comparteix el mòbil: es queda només l'enllaç", (await p.inputValue("#campo-mapa")) === "https://maps.app.goo.gl/Compartit1" && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0);
+  await p.fill("#campo-mapa", "https://www.google.com/maps/@41.9794,2.8214,15z");
+  await esperaAvis("només diu quina zona es veia");
+  await acostat();
+  await p.waitForTimeout(400);
+  ok("un enllaç que només porta la vista: posa el punt al centre i demana que es revisi", await centre(41.9794, 2.8214));
+  await p.waitForTimeout(1300);
+  ok("i no trepitja la ciutat ni l'adreça ja escrites, ni torna a consultar-les", (await p.inputValue("#campo-ciudad")) === "Barcelona" && (await p.inputValue("#campo-direccion")) === "Carrer de Prova, 5" && vist.inversos.length === abans.i);
+  await p.fill("#campo-mapa", "41.40363, 2.174356");
+  await esperaAvis("Punt posat en aquestes coordenades");
+  await p.waitForTimeout(600);
+  ok("unes coordenades enganxades van directes al punt i el camp de l'enllaç queda buit", (await centre(41.40363, 2.174356)) && (await p.inputValue("#campo-mapa")) === "");
+  await p.click("#campo-mapa");
+  await p.keyboard.type("41.9794, 2.82", { delay: 20 });
+  ok("escrivint coordenades a mà: ni error d'enllaç ni punt mogut abans d'hora", (await p.locator("[data-campo='punto'] .error-campo").count()) === 0 && (await centre(41.40363, 2.174356)) && (await p.inputValue("#campo-mapa")) === "41.9794, 2.82");
+  await p.keyboard.type("14", { delay: 20 });
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(700);
+  ok("en acabar amb Intro es posa el punt, el camp queda buit i la fitxa no es desa", (await centre(41.9794, 2.8214)) && (await p.inputValue("#campo-mapa")) === "" && (await p.locator("#f-titulo").count()) === 1);
+  await p.click("#campo-mapa");
+  await p.keyboard.type("https://maps.app.goo.gl/Escrit", { delay: 5 });
+  ok("un enllaç escrit lletra a lletra es queda tal qual", (await p.inputValue("#campo-mapa")) === "https://maps.app.goo.gl/Escrit" && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0);
+
+  /* --- el cercador del mapa també entén coordenades i enllaços --- */
+  const cerquesAbans = vist.cerques.length;
+  await p.fill("#campo-punto-buscar", "(41.3809, 2.1734)");
+  await p.click("[data-accion='buscar-mapa']");
+  await esperaAvis("Punt posat en aquestes coordenades");
+  await p.waitForTimeout(600);
+  ok("al cercador del mapa també valen unes coordenades, sense consultar res", (await centre(41.3809, 2.1734)) && vist.cerques.length === cerquesAbans);
+  await p.fill("#campo-punto-buscar", CURT);
+  await p.click("[data-accion='buscar-mapa']");
+  await p.waitForSelector("[data-aviso-mapa='error']");
+  ok("i un enllaç curt al cercador s'explica en lloc de cercar-lo", (await avis()).includes("no porta a dins on és el lloc") && vist.cerques.length === cerquesAbans);
+
+  /* --- treure el punt quan l'enllaç el porta: es pot tornar a posar --- */
+  await p.fill("#campo-mapa", LLARG);
+  await esperaAvis("He llegit a l'enllaç on és");
+  await p.click("[data-accion='quitar-punto']");
+  await p.waitForFunction(() => !document.querySelector(".hoja .mapa-pin"));
+  ok("si treus el punt i l'enllaç el porta, un botó el torna a posar", (await p.locator("[data-accion='leer-enlace']").count()) === 1 && (await p.locator("[data-pista]").count()) === 0);
+  await p.click("[data-accion='leer-enlace']");
+  await p.waitForSelector(".hoja .mapa-pin");
+  await p.waitForTimeout(600);
+  ok("i torna al lloc de l'enllaç", (await centre(41.380765, 2.173767)) && (await p.locator("[data-accion='leer-enlace']").count()) === 0);
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Can Prova");
+  ok("es desa amb l'enllaç nou i el seu punt", f && f.det.mapa === LLARG && JSON.stringify(f.det.punto) === JSON.stringify({ lat: 41.380765, lng: 2.173767 }) && f.det.ciudad === "Barcelona", JSON.stringify(f && f.det));
+  await quiet(p);
+
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 8).join(" | "));
+  ok("res demanat a cap altre lloc que OpenStreetMap (a Google no s'hi demana res)", vist.altres.length === 0, vist.altres.join(" "));
+  ok("consultes al cercador comptades: 1 cerca i 1 adreça", vist.cerques.length === 1 && vist.inversos.length === 1, vist.cerques.length + " / " + vist.inversos.length);
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 /* En castellà i en mode fosc, per veure els textos i els colors. */
 async function foscICastella(navegador) {
   console.log("\n== mapa · castellà i mode fosc");
@@ -324,10 +528,14 @@ async function foscICastella(navegador) {
   await p.click(".cat-opcion.c7");
   await p.fill("#f-titulo", "Casa Ejemplo");
   if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary");
-  ok("en castellà: «Punto en el mapa» i «Marcar en el mapa»", (await p.textContent("[data-campo='punto']")).includes("Punto en el mapa") && (await p.textContent("[data-accion='abrir-mapa']")).includes("Marcar en el mapa"));
-  await p.click("[data-accion='abrir-mapa']");
-  await p.waitForSelector(".hoja .mapa[data-mapa='listo']");
-  await p.click("[data-accion='buscar-mapa']");
+  ok("en castellà: «Ubicación», «Pega el enlace de Google Maps» i «Marcar en el mapa»", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicación" && (await p.getAttribute("#campo-mapa", "placeholder")) === "Pega el enlace de Google Maps"
+    && (await p.textContent("[data-accion='abrir-mapa']")).includes("Marcar en el mapa") && (await p.textContent("[data-campo='punto']")).includes("pulsa Compartir, copia el enlace y pégalo aquí"));
+  await p.fill("#campo-mapa", CURT);
+  await p.waitForSelector("[data-pista='sin-punto']");
+  ok("la pista de l'enllaç curt, en castellà", (await p.textContent("[data-pista='sin-punto']")).includes("Los enlaces cortos no llevan dentro dónde está") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Buscarlo por el nombre"));
+  await p.locator("[data-campo='punto']").scrollIntoViewIfNeeded();
+  await c.captura(p, "mapa-mobil-fosc-00-enllac-curt");
+  await p.click("[data-accion='buscar-nombre']");
   await p.waitForSelector(".mapa-resultados button", { timeout: 15000 });
   ok("la consulta es fa en castellà", vist.cerques[0].searchParams.get("accept-language") === "es" && vist.cerques[0].searchParams.get("q") === "Casa Ejemplo");
   await p.click(".mapa-resultados li:first-child button");
@@ -343,12 +551,14 @@ async function foscICastella(navegador) {
   await p.waitForTimeout(500);
   await p.locator("[data-bloque='mapa']").scrollIntoViewIfNeeded();
   await c.captura(p, "mapa-mobil-fosc-02-fitxa");
-  ok("fitxa en castellà: «Abre el punto que marcaste en el mapa.»", (await p.textContent("[data-bloque='mapa']")).includes("Abre el punto que marcaste en el mapa."));
+  ok("fitxa en castellà: «Abre el punto exacto que guardaste.»", (await p.textContent("[data-bloque='mapa']")).includes("Abre el punto exacto que guardaste.") && (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === CURT);
   await D.ctx.close();
 }
 
 (async () => {
   const navegador = await c.chromium.launch();
+  await perEnllac(navegador, "mobil", c.MOBIL);
+  await perEnllac(navegador, "ordinador", c.ORDINADOR);
   await recorregut(navegador, "mobil", c.MOBIL);
   await recorregut(navegador, "ordinador", c.ORDINADOR);
   await foscICastella(navegador);

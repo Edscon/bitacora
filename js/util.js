@@ -127,6 +127,36 @@
     return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 };
   };
 
+  /* Lee dónde está un sitio en lo que se pega: unas coordenadas ("41.40363, 2.17436") o un enlace de mapa que
+     las lleve dentro. Devuelve { punto, vista } o null; vista quiere decir que el enlace solo dice qué zona
+     se veía, no el sitio exacto. Los enlaces cortos (maps.app.goo.gl/…) no llevan nada dentro: dan null. */
+  MR.leerPunto = function (texto) {
+    if (typeof texto !== "string") return null;
+    var s = texto.trim();
+    if (!s || s.length > 3000) return null;
+    var D = "(-?\\d{1,3}\\.\\d+)", COMA = "\\s*,[\\s+]*";
+    function par(m, vista, alReves) {
+      if (!m) return null;
+      var p = MR.puntoLimpio(alReves ? { lat: Number(m[2]), lng: Number(m[1]) } : { lat: Number(m[1]), lng: Number(m[2]) });
+      return p ? { punto: p, vista: !!vista } : null;
+    }
+    function busca(patron) { return s.match(new RegExp(patron, "i")); }
+    /* Coordenadas sueltas: las dos con decimales, para no confundirlas con otra cosa. */
+    var m = s.match(/^\(?\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*\)?$/);
+    if (m) return par(m);
+    if (/^geo:/i.test(s)) return par(busca("^geo:" + D + "," + D));
+    if (!/^https?:\/\/\S+$/i.test(s)) return null;
+    try { s = decodeURIComponent(s); } catch (e) { /* se lee tal como viene */ }
+    return par(busca("!3d(-?\\d{1,3}(?:\\.\\d+)?)!4d(-?\\d{1,3}(?:\\.\\d+)?)"))                       /* Google Maps: el sitio */
+      || par(busca("[?&](?:q|query|destination|daddr|coordinate)=(?:loc:)?\\s*" + D + COMA + D))      /* una búsqueda por coordenadas */
+      || par(busca("[?&]mlat=" + D + "&mlon=" + D))                                                   /* OpenStreetMap: el marcador */
+      || par(busca("/(?:search|place|dir)/+\\s*" + D + COMA + D + "(?:[/?#]|$)"))
+      || par(busca("[?&](?:ll|center)=" + D + COMA + D), true)                                        /* desde aquí, solo la zona que se veía */
+      || par(busca("/@" + D + "," + D), true)
+      || par(busca("!2d" + D + "!3d" + D), true, true)
+      || par(busca("#map=\\d+(?:\\.\\d+)?/" + D + "/" + D), true);
+  };
+
   /* Dónde abrir un sitio o un viaje en el mapa: el enlace pegado si lo hay; si no, el punto marcado; si no, una búsqueda. */
   MR.enlaceMapa = function (f) {
     var d = f.det || {};
