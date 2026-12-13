@@ -46,37 +46,11 @@
   }
 
   /* ---------------- Inicio ---------------- */
-  /* Una ficha en curso en Inicio: su tarjeta y, debajo, el botón para avanzar uno sin abrirla. */
-  function EnCurso(p) {
-    var f = p.ficha, pr = MR.progreso(f);
-    function mas() {
-      /* se parte de lo último guardado, no de lo pintado: así varios toques muy seguidos suman todos */
-      var actual = MR.store.ficha(f.id) || f, ahora = MR.progreso(actual);
-      var x = MR.conProgreso(actual, { n: MR.pasoProgreso(ahora, ahora.n, 1) });
-      MR.store.guardar(x).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
-    }
-    var alTope = !!pr && !!pr.unidad.tope && pr.n !== null && pr.n >= pr.unidad.tope;
-    return html`<div class="en-curso-una" data-en-curso=${f.id}>
-      <${U.Tarjeta} ficha=${f} abrir=${p.abrir} sinEstado=${true} />
-      ${pr && html`<button type="button" class="mas-uno" data-accion="mas-uno" disabled=${alTope}
-        aria-label=${t("{accion}: {titulo}", { accion: t(pr.unidad.mas), titulo: f.titulo })} onClick=${mas}>${t(pr.unidad.suma)}</button>`}
-    </div>`;
-  }
-
   V.Inicio = function (p) {
     var fichas = p.fichas;
     var cuentas = contar(fichas);
-    /* Lo último que se tocó va primero, pero mientras se está en Inicio el orden no cambia: si no, al pulsar «+1»
-       la tarjeta saltaría al principio bajo el dedo. */
-    var orden = useRef(null);
     var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
       .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0); });
-    if (orden.current) {
-      var sitio = function (f) { var i = orden.current.indexOf(f.id); return i < 0 ? -1 : i; };
-      enCurso = enCurso.map(function (f, i) { return { f: f, i: i, s: sitio(f) }; })
-        .sort(function (a, b) { return a.s - b.s || a.i - b.i; }).map(function (x) { return x.f; });
-    }
-    orden.current = enCurso.map(function (f) { return f.id; });
     var recientes = fichas.slice().sort(porRecientes).slice(0, 12);
     var pendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
     var ejemplos = fichas.filter(function (f) { return f.ejemplo; }).length;
@@ -115,7 +89,7 @@
 
       ${enCurso.length > 0 && html`<section class="seccion">
         <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span></div>
-        <div class="carril">${enCurso.map(function (f) { return html`<${EnCurso} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}</div>
+        <div class="carril">${enCurso.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} sinEstado=${true} />`; })}</div>
       </section>`}
 
       ${talDia.length > 0 && html`<section class="seccion" data-seccion="tal-dia">

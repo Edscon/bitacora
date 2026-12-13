@@ -721,8 +721,6 @@
     "Su opinión es la de la ficha, más arriba.": "La seva opinió és la de la fitxa, més amunt.",
     "vez": "vegada",
     "veces": "vegades",
-    "+1 pág.": "+1 pàg.",
-    "+1 tomo": "+1 tom",
     "Porcentaje": "Percentatge",
     "Un 1 % más": "Un 1 % més",
     "Un 1 % menos": "Un 1 % menys",
@@ -737,12 +735,8 @@
     "T{t} · {resto}": "T{t} · {resto}",
     "Temporada {t}, {resto}": "Temporada {t}, {resto}",
     "Temporada": "Temporada",
-    "{accion}: {titulo}": "{accion}: {titulo}",
     "Historial": "Historial",
-    "+1 cap.": "+1 cap.",
     "{n} %": "{n} %",
-    "+1 %": "+1 %",
-    "{n} h": "{n} h",
-    "+1 h": "+1 h"
+    "{n} h": "{n} h"
   };
 })();

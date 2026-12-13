@@ -294,16 +294,7 @@ img { max-width: 100%; }
 .pildora.llena { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
 .pildora.ejemplo { border-style: dashed; }
 
-.carril { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
-/* en curso, en Inicio: la tarjeta y, debajo, el botón de avanzar uno */
-.en-curso-una { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.mas-uno {
-  min-height: var(--toque); border: 1px solid var(--linea); border-radius: 999px; background: var(--superficie); color: var(--tinta);
-  font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.mas-uno:hover { border-color: var(--tinta); }
-.mas-uno:active { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
-.mas-uno[disabled] { opacity: 0.4; cursor: default; }
+.carril { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
 @media (min-width: 900px) { .carril { grid-auto-columns: 172px; gap: 18px; } }
 
 /* categorías en Inicio */

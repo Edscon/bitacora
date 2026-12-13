@@ -1,5 +1,5 @@
 /* Fase 2: per on vas de les sèries (temporada i capítol), dels llibres (també en percentatge) i dels jocs (hores),
-   el botó «+1» de l'inici, les repeticions (tornar a jugar, veure, llegir o anar-hi) amb el seu historial, i
+   les targetes d'«En curs» de l'inici, les repeticions (tornar a jugar, veure, llegir o anar-hi) amb el seu historial, i
    l'avís quan el títol ja existeix. A mida de mòbil i d'ordinador, amb dades inventades. */
 const c = require("./comu.cjs");
 const { ok } = c;
@@ -30,16 +30,13 @@ async function recorregut(navegador, nom, mida) {
   const det = async (titol) => { const f = await fitxa(p, titol); return f ? f.det : null; };
   const esperaDet = (titol, camp, valor) => p.waitForFunction(([t, k, v]) => { const f = MR.store.activas().find((y) => y.titulo === t); return !!f && JSON.stringify(f.det[k]) === v; }, [titol, camp, JSON.stringify(valor)], { timeout: 10000 });
   const crear = (dades) => p.evaluate((d) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(d.categoria), d))).then((f) => f.id), dades);
-  /* la targeta d'«En curs» de l'inici d'una fitxa: el que diu, el seu botó i el lloc que ocupa */
+  /* la targeta d'«En curs» de l'inici d'una fitxa: el que diu */
   const enCurs = (titol) => p.evaluate((t) => {
-    const totes = Array.from(document.querySelectorAll(".carril [data-en-curso]"));
-    const una = totes.find((x) => x.querySelector(".tarjeta").getAttribute("aria-label").indexOf(t + ",") === 0);
+    const una = Array.from(document.querySelectorAll(".carril .tarjeta")).find((x) => x.getAttribute("aria-label").indexOf(t + ",") === 0);
     if (!una) return null;
-    const b = una.querySelector("[data-accion='mas-uno']"), v = una.querySelector("[data-voy]");
-    return { lloc: totes.indexOf(una), vaig: v ? v.textContent : "", boto: b ? b.textContent.trim() : null, nomBoto: b ? b.getAttribute("aria-label") : null, apagat: b ? b.disabled : null,
-      etiqueta: una.querySelector(".tarjeta").getAttribute("aria-label"), estat: !!una.querySelector(".tarjeta .pildora"), alt: b ? Math.round(b.getBoundingClientRect().height) : 0 };
+    const v = una.querySelector("[data-voy]");
+    return { vaig: v ? v.textContent : "", etiqueta: una.getAttribute("aria-label"), estat: !!una.querySelector(".pildora") };
   }, titol);
-  const mesU = (titol) => p.evaluate((t) => { Array.from(document.querySelectorAll(".carril [data-en-curso]")).find((x) => x.querySelector(".tarjeta").getAttribute("aria-label").indexOf(t + ",") === 0).querySelector("[data-accion='mas-uno']").click(); }, titol);
   const historial = () => p.evaluate(() => Array.from(document.querySelectorAll("[data-bloque='historial'] li[data-vez]")).map((li) => ({
     id: li.getAttribute("data-vez"), data: li.querySelector(".vez-cab b").textContent, primera: !!li.querySelector(".pildora"), nota: li.querySelector(".nota") ? li.querySelector(".nota").textContent.trim() : "",
     comentari: li.querySelector(".opinion") ? li.querySelector(".opinion").textContent : "", botons: li.querySelectorAll("button").length })));
@@ -114,39 +111,27 @@ async function recorregut(navegador, nom, mida) {
   await crear({ categoria: "viajes", titulo: "Viatge de prova", estado: "en_curso", inicio: avui(), fin: null });
   await quiet(p);
 
-  /* --- l'inici: el que tinc en curs, amb el progrés i el «+1» --- */
+  /* --- l'inici: el que tinc en curs, amb el progrés (sense cap botó: per avançar s'obre la fitxa) --- */
   await anar(p, "");
-  await p.waitForSelector(".carril [data-en-curso]");
+  await p.waitForSelector(".carril .tarjeta");
   await p.waitForTimeout(300);
-  let serie = await enCurs("Sèrie de prova"), llibre = await enCurs("Llibre en percentatge"), joc = await enCurs("Joc de prova"), manga = await enCurs("Manga de prova"), viatge = await enCurs("Viatge de prova");
-  ok("inici: la sèrie diu «T2 · Cap. 5» i té el botó «+1 cap.»", serie && serie.vaig === "T2 · Cap. 5" && serie.boto === "+1 cap." && serie.nomBoto === "Un capítol més: Sèrie de prova" && serie.etiqueta.includes("temporada 2, capítol 5"), JSON.stringify(serie));
-  ok("el llibre diu «98 %» i té «+1 %»", llibre && llibre.vaig === "98 %" && llibre.boto === "+1 %" && llibre.nomBoto === "Un 1 % més: Llibre en percentatge", JSON.stringify(llibre));
-  ok("el joc diu «12 h» i té «+1 h»", joc && joc.vaig === "12 h" && joc.boto === "+1 h" && joc.nomBoto === "Una hora més: Joc de prova", JSON.stringify(joc));
-  ok("el manga diu «Tom 3» i té «+1 tom»", manga && manga.vaig === "Tom 3" && manga.boto === "+1 tom", JSON.stringify(manga));
-  ok("el viatge, que no porta el compte de res, no té botó", viatge && viatge.boto === null && viatge.estat, JSON.stringify(viatge));
+  const serie = await enCurs("Sèrie de prova"), llibre = await enCurs("Llibre en percentatge"), joc = await enCurs("Joc de prova"), manga = await enCurs("Manga de prova"), viatge = await enCurs("Viatge de prova");
+  ok("inici: la sèrie diu «T2 · Cap. 5»", serie && serie.vaig === "T2 · Cap. 5" && serie.etiqueta.includes("temporada 2, capítol 5"), JSON.stringify(serie));
+  ok("el llibre diu «98 %», el joc «12 h» i el manga «Tom 3»", llibre && llibre.vaig === "98 %" && joc && joc.vaig === "12 h" && manga && manga.vaig === "Tom 3", JSON.stringify([llibre, joc, manga]));
+  ok("el viatge, que no porta el compte de res, només diu l'estat", viatge && viatge.vaig === "" && viatge.estat, JSON.stringify(viatge));
   ok("les targetes amb progrés no repeteixen l'estat (ja són a «En curs»)", !serie.estat && !joc.estat);
-  ok("el botó fa prou per tocar-lo amb el dit", serie.alt >= 40, String(serie.alt));
+  ok("a l'inici no hi ha cap botó per avançar: les targetes només obren la fitxa", (await p.locator(".carril button:not(.tarjeta)").count()) === 0 && (await p.locator("[data-accion='mas-uno']").count()) === 0 && !net(await p.textContent(".carril")).includes("+1"));
   await c.captura(p, "fase2-" + nom + "-02-inici");
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
-  const llocs = async () => ({ serie: (await enCurs("Sèrie de prova")).lloc, joc: (await enCurs("Joc de prova")).lloc, llibre: (await enCurs("Llibre en percentatge")).lloc });
-  const abans = await llocs();
-  await mesU("Sèrie de prova");
-  await esperaDet("Sèrie de prova", "voy", { n: 6, u: "capitulo", t: 2 });
-  await p.waitForFunction(() => Array.from(document.querySelectorAll(".carril [data-voy]")).some((x) => x.textContent === "T2 · Cap. 6"));
-  ok("«+1» a la sèrie: passa al capítol 6 de la mateixa temporada sense obrir res", (await p.locator(".hoja").count()) === 0 && (await p.locator("#f-titulo").count()) === 0);
-  await mesU("Joc de prova");
-  await esperaDet("Joc de prova", "horas", 13);
-  await mesU("Manga de prova");
-  await esperaDet("Manga de prova", "voy", { n: 4, u: "tomo" });
-  await p.waitForFunction(() => { const v = Array.from(document.querySelectorAll(".carril [data-voy]")).map((x) => x.textContent); return v.indexOf("13 h") >= 0 && v.indexOf("Tom 4") >= 0; }, null, { timeout: 5000 }).catch(() => {});
-  ok("«+1» al joc suma una hora i al manga, un tom", (await enCurs("Joc de prova")).vaig === "13 h" && (await enCurs("Manga de prova")).vaig === "Tom 4");
-  /* molts tocs seguits: compten tots i el número no torna mai enrere */
+  await p.click(".carril .tarjeta[aria-label^='Manga de prova']");
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("tocar la targeta obre la fitxa, on hi ha els botons de sumar i restar", (await p.inputValue("#progreso-n")) === "3" && (await p.locator("[data-accion='mas']").count()) === 1 && (await p.locator("#f-titulo").count()) === 0);
+  /* molts tocs seguits a «+»: compten tots i el número no torna mai enrere */
   const tocs = await p.evaluate(async () => {
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-    const una = Array.from(document.querySelectorAll(".carril [data-en-curso]")).find((x) => x.querySelector(".tarjeta").getAttribute("aria-label").indexOf("Manga de prova,") === 0);
-    const id = una.getAttribute("data-en-curso"), vistos = [];
+    const id = MR.store.activas().find((x) => x.titulo === "Manga de prova").id, vistos = [];
     const baixa = MR.store.suscribir(() => { const n = MR.store.ficha(id).det.voy.n; if (vistos[vistos.length - 1] !== n) vistos.push(n); });
-    const boto = () => document.querySelector("[data-en-curso='" + id + "'] [data-accion='mas-uno']");
+    const boto = () => document.querySelector("[data-bloque='progreso'] [data-accion='mas']");
     boto().click(); boto().click(); boto().click();
     for (let i = 0; i < 9; i++) { await espera(15 + (i % 4) * 40); boto().click(); }
     await espera(300);
@@ -154,34 +139,33 @@ async function recorregut(navegador, nom, mida) {
     await espera(800); baixa();
     return { vistos, final: MR.store.ficha(id).det.voy.n };
   });
-  ok("dotze tocs molt seguits a «+1» sumen dotze, sense que el número torni enrere en cap moment", tocs.final === 16 && tocs.vistos.every((n, i) => i === 0 || n > tocs.vistos[i - 1]), tocs.final + " · " + tocs.vistos.join(" "));
-  await p.waitForFunction(() => Array.from(document.querySelectorAll(".carril [data-voy]")).some((x) => x.textContent === "Tom 16"));
-  ok("en prémer «+1» les targetes no canvien de lloc", JSON.stringify(await llocs()) === JSON.stringify(abans), JSON.stringify(abans) + " → " + JSON.stringify(await llocs()));
-  await mesU("Llibre en percentatge"); await esperaDet("Llibre en percentatge", "voy", { n: 99, u: "porcentaje" });
-  await mesU("Llibre en percentatge"); await esperaDet("Llibre en percentatge", "voy", { n: 100, u: "porcentaje" });
-  await p.waitForFunction(() => Array.from(document.querySelectorAll(".carril [data-voy]")).some((x) => x.textContent === "100 %"));
-  ok("el percentatge s'atura al 100: el botó queda apagat", (await enCurs("Llibre en percentatge")).apagat === true && (await enCurs("Sèrie de prova")).apagat === false);
+  ok("dotze tocs molt seguits a «+» sumen dotze, sense que el número torni enrere en cap moment", tocs.final === 15 && tocs.vistos.every((n, i) => i === 0 || n > tocs.vistos[i - 1]), tocs.final + " · " + tocs.vistos.join(" "));
+  await p.waitForFunction(() => document.querySelector("#progreso-n").value === "15");
   await quiet(p);
-  f = await fitxa(p, "Sèrie de prova");
+  f = await fitxa(p, "Manga de prova");
   s = (await alServidor(f.id)).det.mapValue.fields.voy.mapValue.fields;
-  ok("el «+1» arriba al servidor", Number(s.n.integerValue) === 6 && Number(s.t.integerValue) === 2);
-  /* si no es pot desar: avisa i el número torna enrere */
+  ok("i arriben al servidor", Number(s.n.integerValue) === 15 && s.u.stringValue === "tomo", JSON.stringify(s));
+  /* si no es pot desar: avisa i el número torna on era */
   await c.posarRegles(c.REGLES_TANCADES);
-  await mesU("Sèrie de prova");
+  await p.click("[data-bloque='progreso'] [data-accion='mas']");
   await p.waitForSelector(".aviso.error", { timeout: 15000 });
-  await p.waitForFunction(() => { const x = MR.store.activas().find((y) => y.titulo === "Sèrie de prova"); return x.det.voy.n === 6 && MR.store.estado.guardando === 0; });
-  ok("si el «+1» no es pot desar, avisa i el número torna on era", (await enCurs("Sèrie de prova")).vaig === "T2 · Cap. 6" && net(await p.textContent(".aviso.error")).length > 10, net(await p.textContent(".aviso.error")));
+  await p.waitForFunction(() => { const x = MR.store.activas().find((y) => y.titulo === "Manga de prova"); return x.det.voy.n === 15 && MR.store.estado.guardando === 0 && document.querySelector("#progreso-n").value === "15"; }, null, { timeout: 15000 });
+  ok("si un «+» no es pot desar, avisa i el número torna on era", (await p.inputValue("#progreso-n")) === "15" && net(await p.textContent(".aviso.error")).length > 10, net(await p.textContent(".aviso.error")));
   await c.posarRegles(c.REGLES);
   await p.waitForFunction(() => !document.querySelector(".aviso.error"), null, { timeout: 15000 });
+  await tancar();
+  await anar(p, "");
+  await p.waitForSelector(".carril .tarjeta");
+  ok("en tornar a l'inici, la targeta del manga diu «Tom 15»", (await enCurs("Manga de prova")).vaig === "Tom 15");
 
   /* --- la fitxa de la sèrie: temporada i capítol amb els seus botons --- */
   await obrir("series", "Sèrie de prova");
-  ok("la targeta de la llista també diu «T2 · Cap. 6»", (await p.textContent(".rejilla .tarjeta[aria-label^='Sèrie de prova'] [data-voy]")) === "T2 · Cap. 6");
-  ok("fitxa de la sèrie: «Per on vaig» amb la temporada 2 i el capítol 6", (await p.textContent("[data-bloque='progreso'] h4")) === "Per on vaig" && (await p.inputValue("#progreso-t")) === "2" && (await p.inputValue("#progreso-n")) === "6"
+  ok("la targeta de la llista també diu «T2 · Cap. 5»", (await p.textContent(".rejilla .tarjeta[aria-label^='Sèrie de prova'] [data-voy]")) === "T2 · Cap. 5");
+  ok("fitxa de la sèrie: «Per on vaig» amb la temporada 2 i el capítol 5", (await p.textContent("[data-bloque='progreso'] h4")) === "Per on vaig" && (await p.inputValue("#progreso-t")) === "2" && (await p.inputValue("#progreso-n")) === "5"
     && net(await p.textContent("[data-bloque='progreso']")).includes("Temporada") && net(await p.textContent("[data-bloque='progreso']")).includes("Capítol") && (await p.locator("[data-dato='voy']").count()) === 0);
   await p.click("[data-accion='mas']");
-  await esperaDet("Sèrie de prova", "voy", { n: 7, u: "capitulo", t: 2 });
-  ok("«+» del capítol en suma un i deixa la temporada", (await p.inputValue("#progreso-n")) === "7" && (await p.inputValue("#progreso-t")) === "2");
+  await esperaDet("Sèrie de prova", "voy", { n: 6, u: "capitulo", t: 2 });
+  ok("«+» del capítol en suma un i deixa la temporada", (await p.inputValue("#progreso-n")) === "6" && (await p.inputValue("#progreso-t")) === "2");
   await p.click("[data-accion='mas-temporada']");
   await esperaDet("Sèrie de prova", "voy", { n: 1, u: "capitulo", t: 3 });
   ok("«+» de la temporada passa a la següent i torna al capítol 1", (await p.inputValue("#progreso-t")) === "3" && (await p.inputValue("#progreso-n")) === "1");
@@ -225,7 +209,11 @@ async function recorregut(navegador, nom, mida) {
   /* --- la fitxa del llibre: el percentatge i la seva barra --- */
   await obrir("libros", "Llibre en percentatge");
   const barra = () => p.evaluate(() => { const i = document.querySelector("[data-bloque='progreso'] .pista i"); return i ? parseFloat(i.style.width) : null; });
-  ok("fitxa del llibre: 100 %, la barra plena, «+» apagat i sense «de 100»", (await p.inputValue("#progreso-n")) === "100" && (await barra()) === 100 && (await p.isDisabled("[data-accion='mas']")) && (await p.locator(".progreso-de").count()) === 0
+  ok("fitxa del llibre: 98 %, amb la barra al seu punt", (await p.inputValue("#progreso-n")) === "98" && (await barra()) === 98 && !(await p.isDisabled("[data-accion='mas']")));
+  await p.click("[data-accion='mas']"); await p.click("[data-accion='mas']");
+  await esperaDet("Llibre en percentatge", "voy", { n: 100, u: "porcentaje" });
+  await p.waitForFunction(() => document.querySelector("[data-accion='mas']").disabled);
+  ok("en arribar al 100 %: la barra plena, «+» apagat i sense «de 100»", (await p.inputValue("#progreso-n")) === "100" && (await barra()) === 100 && (await p.isDisabled("[data-accion='mas']")) && (await p.locator(".progreso-de").count()) === 0
     && net(await p.textContent("[data-bloque='progreso']")).includes("Percentatge"));
   await p.click("[data-accion='menos']");
   await esperaDet("Llibre en percentatge", "voy", { n: 99, u: "porcentaje" });
@@ -239,10 +227,10 @@ async function recorregut(navegador, nom, mida) {
 
   /* --- la fitxa del joc: les hores --- */
   await obrir("videojuegos", "Joc de prova");
-  ok("fitxa del joc en curs: «Hores jugades» amb el comptador, i no es repeteix a «Dades»", (await p.textContent("[data-bloque='progreso'] h4")) === "Hores jugades" && (await p.inputValue("#progreso-n")) === "13"
+  ok("fitxa del joc en curs: «Hores jugades» amb el comptador, i no es repeteix a «Dades»", (await p.textContent("[data-bloque='progreso'] h4")) === "Hores jugades" && (await p.inputValue("#progreso-n")) === "12"
     && net(await p.textContent("[data-bloque='progreso']")).includes("Hores") && (await p.locator("[data-dato='horas']").count()) === 0 && (await p.locator("#progreso-t").count()) === 0);
   await p.click("[data-accion='mas']");
-  await esperaDet("Joc de prova", "horas", 14);
+  await esperaDet("Joc de prova", "horas", 13);
   await p.fill("#progreso-n", "14.5"); await p.press("#progreso-n", "Enter");
   await esperaDet("Joc de prova", "horas", 14.5);
   ok("«+» suma una hora i es pot escriure mitja hora", (await p.inputValue("#progreso-n")) === "14.5");
@@ -527,9 +515,9 @@ async function enCastella(navegador) {
   const D = await c.dispositiu(navegador, c.MOBIL, { idioma: "es" });
   const p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  await p.waitForSelector(".carril [data-en-curso]");
-  const textos = await p.evaluate(() => Array.from(document.querySelectorAll(".carril [data-en-curso]")).map((x) => (x.querySelector("[data-voy]") || {}).textContent + " / " + (x.querySelector("[data-accion='mas-uno']") || {}).textContent).sort().join(" | "));
-  ok("inici en castellà: «Tomo 16 / +1 tomo» i «40 % / +1 %»", textos.includes("Tomo 16 / +1 tomo") && textos.includes("40 % / +1 %") && textos.includes("T3 · Cap. 1 / +1 cap."), textos);
+  await p.waitForSelector(".carril .tarjeta");
+  const textos = await p.evaluate(() => Array.from(document.querySelectorAll(".carril .tarjeta [data-voy]")).map((x) => x.textContent).sort().join(" | "));
+  ok("inici en castellà: «Tomo 15», «40 %» i «T3 · Cap. 1», sense cap botó «+1»", textos.includes("Tomo 15") && textos.includes("40 %") && textos.includes("T3 · Cap. 1") && (await p.locator(".carril button:not(.tarjeta)").count()) === 0, textos);
   await p.evaluate(() => { location.hash = "peliculas"; });
   await p.waitForSelector(".rejilla .tarjeta");
   await p.click(".rejilla .tarjeta[aria-label*='nota 8, ']:has-text('Pel·lícula de prova')");

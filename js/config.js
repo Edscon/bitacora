@@ -23,13 +23,13 @@ MR.VEREDICTOS = [
 ];
 
 /* En qué se cuenta por dónde vas. Los textos van enteros para que se puedan traducir bien.
-   suma: lo que pone el botón de avanzar uno desde Inicio; tope: el máximo (un porcentaje no pasa de 100). */
+   tope: el máximo (un porcentaje no pasa de 100). */
 MR.UNIDADES = {
-  capitulo:   { nombre: "Capítulo",   en: "Capítulo {n}", de: "Capítulo {n} de {total}", corto: "Cap. {n}", mas: "Un capítulo más", menos: "Un capítulo menos", suma: "+1 cap." },
-  pagina:     { nombre: "Página",     en: "Página {n}",   de: "Página {n} de {total}",   corto: "Pág. {n}", mas: "Una página más",  menos: "Una página menos",  suma: "+1 pág." },
-  tomo:       { nombre: "Tomo",       en: "Tomo {n}",     de: "Tomo {n} de {total}",     corto: "Tomo {n}", mas: "Un tomo más",     menos: "Un tomo menos",     suma: "+1 tomo" },
-  porcentaje: { nombre: "Porcentaje", en: "{n} %",        de: "{n} %",                   corto: "{n} %",    mas: "Un 1 % más",      menos: "Un 1 % menos",      suma: "+1 %", tope: 100 },
-  hora:       { nombre: "Horas",      en: "{n} h",        de: "{n} h",                   corto: "{n} h",    mas: "Una hora más",    menos: "Una hora menos",    suma: "+1 h" }
+  capitulo:   { nombre: "Capítulo",   en: "Capítulo {n}", de: "Capítulo {n} de {total}", corto: "Cap. {n}", mas: "Un capítulo más", menos: "Un capítulo menos" },
+  pagina:     { nombre: "Página",     en: "Página {n}",   de: "Página {n} de {total}",   corto: "Pág. {n}", mas: "Una página más",  menos: "Una página menos" },
+  tomo:       { nombre: "Tomo",       en: "Tomo {n}",     de: "Tomo {n} de {total}",     corto: "Tomo {n}", mas: "Un tomo más",     menos: "Un tomo menos" },
+  porcentaje: { nombre: "Porcentaje", en: "{n} %",        de: "{n} %",                   corto: "{n} %",    mas: "Un 1 % más",      menos: "Un 1 % menos", tope: 100 },
+  hora:       { nombre: "Horas",      en: "{n} h",        de: "{n} h",                   corto: "{n} h",    mas: "Una hora más",    menos: "Una hora menos" }
 };
 
 MR.LEYENDA_DEFECTO = {

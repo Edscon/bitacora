@@ -210,8 +210,9 @@
     var doc = MR.clonar(ficha);
     doc.v = MR.VERSION_ESQUEMA;
     doc.creado = doc.creado || ahora;
-    doc.modificado = ahora;
     var anterior = S.fichas.get(doc.id) || null;
+    /* siempre posterior a la versión que había: dos guardados en el mismo milisegundo no pueden confundirse */
+    doc.modificado = anterior && anterior.modificado >= ahora ? anterior.modificado + 1 : ahora;
     S.guardando++;
     if (refs) { S.fichas.set(doc.id, doc); ultimaEscrita.set(doc.id, doc); }
     emitir();
