@@ -178,14 +178,13 @@
             ${f.portada && !p.subiendo && html`<button type="button" class="boton secundario pequeno" onClick=${p.alQuitar}>${t("Quitar la imagen")}</button>`}
           </div>
           ${p.error && html`<span class="error-campo" role="alert">${p.error}</span>`}
-          ${g && !g.cargando && g.lista.length > 0 && html`<div class="galeria" role="group" aria-label=${t("Portadas encontradas")}>
-            ${g.lista.map(function (s) {
-              var m = MR.sugerencias.mejor(s), u = m ? MR.sugerencias.muestra(m.imagen) : "";
-              if (!u) return null;
-              var nombre = s.titulo + (s.linea ? " · " + s.linea : "");
-              return html`<button type="button" class="galeria-una" key=${s.clave} title=${nombre} aria-label=${nombre} onClick=${function () { p.alTomar(s); }}>
-                <img key=${u} src=${u} alt="" decoding="async" referrerpolicy="no-referrer"
-                  onLoad=${function (e) { p.alVer(u, e.target); }} onError=${function () { p.alVer(u, null); }} /></button>`;
+          ${g && g.lista.length > 0 && html`<div class="galeria" role="group" aria-label=${t("Portadas encontradas")} aria-busy=${!!g.cargando}>
+            ${g.lista.map(function (x) {
+              /* cada una es una imagen que ya se ha visto cargar y es vertical */
+              var u = MR.sugerencias.muestra(x.imagen), nombre = x.titulo + (x.linea ? " · " + x.linea : "");
+              return html`<button type="button" class="galeria-una" key=${x.clave} title=${nombre} aria-label=${nombre} onClick=${function () { p.alTomar(x); }}>
+                <img src=${u} alt="" decoding="async" referrerpolicy="no-referrer"
+                  onError=${function (e) { e.target.parentNode.style.display = "none"; }} /></button>`;
             })}
           </div>
           <span class="ayuda">${t("Toca la que quieras. Fuente: {fuentes}", { fuentes: p.fuentes })}</span>`}
@@ -196,15 +195,16 @@
     </fieldset>`;
   }
 
-  /* La miniatura de una sugerencia: su primera imagen vertical que carga. Si una no carga o no es vertical se pasa
-     a la siguiente, y si no queda ninguna se ve la icona que hay debajo. */
+  /* La miniatura de una sugerencia: su primera imagen que sirve de portada (carga y es vertical). Cada una se
+     comprueba antes de enseñarla; si no sirve se pasa a la siguiente, y si no queda ninguna se ve la icona de debajo. */
   function Miniatura(p) {
-    var e = useState(0), repintar = e[1];
+    var e = useState(0), repintar = e[1], vivo = useRef(true);
     var m = MR.sugerencias.mejor(p.sugerencia), u = m ? MR.sugerencias.muestra(m.imagen) : "";
-    function otra() { repintar(function (n) { return n + 1; }); }
-    if (!u) return null;
+    function otra() { if (vivo.current) repintar(function (n) { return n + 1; }); }
+    useEffect(function () { return function () { vivo.current = false; }; }, []);
+    useEffect(function () { if (m && !m.vista) MR.sugerencias.comprobar(m.imagen).then(otra); }, [u, !!(m && m.vista)]);
+    if (!m || !m.vista) return null;
     return html`<img key=${u} src=${u} alt="" decoding="async" referrerpolicy="no-referrer"
-      onLoad=${function (ev) { if (MR.sugerencias.medida(u, ev.target.naturalWidth, ev.target.naturalHeight) === false) otra(); }}
       onError=${function () { MR.sugerencias.rota(u); otra(); }} />`;
   }
 
@@ -399,29 +399,21 @@
       else if (e.key === "Enter" && activo >= 0) { e.preventDefault(); elegirSugerencia(caja.lista[activo], false); }
       else if (e.key === "Escape") { e.stopPropagation(); cerrarCaja(); }
     }
-    /* Botón «Buscar una portada»: las imágenes verticales que salen con el título que hay escrito. */
-    function deGaleria(lista) { return lista.filter(function (s) { return !!MR.sugerencias.mejor(s); }); }
+    /* Botón «Buscar una portada»: las imágenes verticales que salen, de todas las fuentes, con el título que hay
+       escrito. Van apareciendo según se comprueban. */
     function buscarPortada() {
       if (dejarGaleria.current) dejarGaleria.current();
       setGaleria({ cargando: true, lista: [] });
-      dejarGaleria.current = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
-        setGaleria({ cargando: r.cargando, lista: deGaleria(r.lista) });
+      dejarGaleria.current = MR.sugerencias.portadas(f.categoria, textoTitulo, function (r) {
+        if (vivo.current) setGaleria({ cargando: r.cargando, lista: r.lista });
       });
     }
-    /* Una imagen de la galería ha cargado (o no): si no carga o no es vertical, se prueba con la siguiente de esa
-       sugerencia y, si no tiene más, se quita de la lista. */
-    function vistaEnGaleria(url, img) {
-      if (!img) MR.sugerencias.rota(url);
-      else if (MR.sugerencias.medida(url, img.naturalWidth, img.naturalHeight) !== false) return;
-      setGaleria(function (g) { return g ? Object.assign({}, g, { lista: deGaleria(g.lista) }) : g; });
-    }
-    function tomarPortada(s) {
-      var m = MR.sugerencias.mejor(s);
-      if (!m || !m.vista) return;   /* todavía no se ha visto cargar */
-      var puesta = m.imagen.ligera || m.imagen.portada;
+    function tomarPortada(x) {
+      var puesta = x.imagen.ligera || x.imagen.portada;
+      if (dejarGaleria.current) dejarGaleria.current();
       setGaleria(null); setErrorFoto("");
       cambiar({ portada: puesta });
-      copiarPortada(MR.sugerencias.paraCopiar(m.imagen), puesta);
+      copiarPortada(MR.sugerencias.paraCopiar(x.imagen), puesta);
     }
 
     function cambiar(cambios) { setTocado(true); setF(function (a) { return Object.assign({}, a, cambios); }); }
@@ -741,7 +733,7 @@
 
           <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
             puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
-            fuentes=${MR.sugerencias.nombres(f.categoria).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada} alVer=${vistaEnGaleria}
+            fuentes=${MR.sugerencias.nombres(f.categoria, true).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
             alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
 
           <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}

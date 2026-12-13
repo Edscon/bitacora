@@ -60,8 +60,15 @@ const FONTS_BUIDES = {
   "api.tvmaze.com": [],
   "en.wikipedia.org": { batchcomplete: true },
   "es.wikipedia.org": { batchcomplete: true },
-  "ca.wikipedia.org": { batchcomplete: true }
+  "ca.wikipedia.org": { batchcomplete: true },
+  "www.wikidata.org": { expandtemplates: { wikitext: "" } },
+  /* les fonts de més portades, que només es pregunten quan cal */
+  "www.cheapshark.com": [],
+  "displaycatalog.mp.microsoft.com": { Products: [] },
+  "itunes.apple.com": { resultCount: 0, results: [] }
 };
+/* Servidors d'imatges d'on surten portades: per defecte no en tenen cap. */
+const IMATGES_BUIDES = ["shared.akamai.steamstatic.com", "static-cdn.jtvnw.net", "store-images.s-microsoft.com", "is1-ssl.mzstatic.com"];
 
 /* Un «dispositiu»: un context de navegador amb la seva pròpia memòria. */
 async function dispositiu(navegador, mida, opcions) {
@@ -82,8 +89,8 @@ async function dispositiu(navegador, mida, opcions) {
     if (ruta.request().method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: cap });
     return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(FONTS_BUIDES[new URL(ruta.request().url()).hostname]) });
   });
-  /* (ni tampoc cap imatge a Steam, d'on surten algunes caràtules de jocs) */
-  await ctx.route((url) => url.hostname === "shared.akamai.steamstatic.com", (ruta) => ruta.fulfill({ status: 404, contentType: "text/plain", body: "" }));
+  /* (ni tampoc cap imatge a Steam, Twitch, la botiga de Microsoft o Apple, d'on surten algunes portades) */
+  await ctx.route((url) => IMATGES_BUIDES.indexOf(url.hostname) >= 0, (ruta) => ruta.fulfill({ status: 404, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "" }));
   const pagina = await ctx.newPage();
   const errors = [];
   pagina.on("console", (m) => { if (m.type() === "error") errors.push("consola: " + m.text().slice(0, 300)); });

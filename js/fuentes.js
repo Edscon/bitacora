@@ -2,11 +2,15 @@
    a los campos de la ficha. Ninguna fuente pide clave ni cuenta. Lo único que sale de la web es el
    texto del título (y, al elegir una sugerencia, la petición de su imagen).
 
-     libros        Open Library + AniList (novelas ligeras)
+     libros        Open Library + MangaBaka (novelas web y ligeras)
      manga, manhwa AniList
      series        TVmaze
      películas     Wikipedia (en tu idioma y en inglés, de donde sale el cartel)
-     videojuegos   Wikipedia en inglés (la carátula, primero la de Steam) */
+     videojuegos   Wikipedia en inglés (la carátula: Steam, Wikipedia y Twitch, por ese orden)
+
+   Si al elegir una sugerencia ninguna de sus imágenes sirve de portada (no hay, no carga o no es vertical),
+   se pregunta por su título a otras fuentes: la tienda de Microsoft y CheapShark (que dice qué juego es en Steam)
+   para los videojuegos, y Apple Books para los libros. Lo mismo al pulsar «Buscar una portada». */
 (function () {
   var MR = window.MR, t = MR.t;
 
@@ -121,8 +125,8 @@
      pedirla a otra dirección (o a varias, por orden), van en «copia». */
   function imagenes(s) {
     if (!s) return [];
-    if (s.imagenes) return s.imagenes;
-    return s.portada || s.ligera ? [{ mini: s.mini || "", ligera: s.ligera || "", portada: s.portada || "" }] : [];
+    var suyas = s.imagenes || (s.portada || s.ligera ? [{ mini: s.mini || "", ligera: s.ligera || "", portada: s.portada || "" }] : []);
+    return s.extra && s.extra.length ? suyas.concat(s.extra) : suyas;   /* detrás, las de las fuentes de más */
   }
   /* La dirección por la que se conoce una imagen: la pequeña, que es la que se enseña. */
   function muestra(im) { return (im && (im.mini || im.ligera || im.portada)) || ""; }
@@ -139,7 +143,7 @@
   function cargar(url) {
     return new Promise(function (ok) {
       var img = new Image(), hecho = false;
-      var reloj = setTimeout(function () { fin(null); }, 8000);
+      var reloj = setTimeout(function () { rota(url); fin(null); }, 8000);   /* tarda demasiado: se deja estar un rato */
       function fin(v) { if (hecho) return; hecho = true; clearTimeout(reloj); img.onload = img.onerror = null; ok(v); }
       img.referrerPolicy = "no-referrer";
       img.onload = function () { fin(medida(url, img.naturalWidth, img.naturalHeight)); };
@@ -147,15 +151,50 @@
       img.src = url;
     });
   }
-  /* Busca, por orden, la primera imagen de la sugerencia que carga y es vertical. Resuelve con ella o con null. */
+  /* Algunas direcciones (las carátulas de Twitch) no fallan cuando el juego no está: llevan a una imagen de relleno.
+     Esas («relleno») se piden de otra manera, que deja ver si han llevado a otra parte; lo que miden ya se sabe. */
+  function sinRelleno(im) {
+    var u = muestra(im);
+    return fetch(u, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) {
+      if (!r.ok || r.redirected || /404_boxart/.test(r.url)) { medidas.set(u, false); recortar(medidas); return false; }
+      return medida(u, im.ancho, im.alto);
+    }, function () { rota(u); return false; });
+  }
+  var mirando = new Map();   /* comprobaciones en marcha, para no pedir dos veces la misma imagen */
+  /* Mira si una imagen sirve de portada: true, false o null (no ha llegado a tiempo). */
+  function comprobar(im) {
+    var u = muestra(im), f = formaDe(u);
+    if (f !== null) return Promise.resolve(f);
+    if (mirando.has(u)) return mirando.get(u);
+    var p = (im.relleno ? sinRelleno(im) : cargar(u)).then(function (v) { mirando.delete(u); return v; });
+    mirando.set(u, p);
+    return p;
+  }
+  /* Las imágenes de más de una sugerencia: las de otras fuentes a las que solo se pregunta cuando hace falta.
+     Se piden una vez; si la petición falla, se podrá volver a intentar. Resuelve con la lista (puede estar vacía). */
+  function extras(s) {
+    if (!s || !s.masImagenes) return Promise.resolve([]);
+    if (!s.pidiendo) {
+      s.pidiendo = Promise.resolve().then(function () { return s.masImagenes(); }).then(function (l) {
+        s.extra = (Array.isArray(l) ? l : []).filter(function (im) { return im && muestra(im); });
+        return s.extra;
+      }, function () { s.pidiendo = null; return []; });
+    }
+    return s.pidiendo;
+  }
+  /* Busca, por orden, la primera imagen de la sugerencia que carga y es vertical; si ninguna de las suyas sirve,
+     pregunta a las fuentes de más y sigue con las que den. Resuelve con ella o con null. */
   function elegirImagen(s) {
-    var l = imagenes(s), i = 0;
+    var i = 0, pedidas = false;
     function paso() {
-      if (i >= l.length) return Promise.resolve(null);
-      var im = l[i++], u = muestra(im), f = formaDe(u);
-      if (f === true) return Promise.resolve(im);
-      if (f === false) return paso();
-      return cargar(u).then(function (v) { return v === true ? im : paso(); });
+      var l = imagenes(s);
+      if (i >= l.length) {
+        if (pedidas || !s.masImagenes) return Promise.resolve(null);
+        pedidas = true;
+        return extras(s).then(paso);
+      }
+      var im = l[i++];
+      return comprobar(im).then(function (v) { return v === true ? im : paso(); });
     }
     return paso();
   }
@@ -214,7 +253,8 @@
           linea: unir([autores, x.first_publish_year]),
           mini: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-M.jpg" : "",
           portada: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-L.jpg" : "",
-          det: det
+          det: det,
+          masImagenes: function () { return portadasDeAppleBooks(titulo, (x.author_name || [])[0] || ""); }
         };
       }).filter(Boolean).filter(function (s, i, todas) {
         /* Registros a medias (sin autor ni portada): sobran si hay alguno completo. */
@@ -312,7 +352,8 @@
         det.genero = ["Novela"];
         var s = {
           clave: "mb:" + x.id, fuente: "MangaBaka", titulo: titulo, categoria: "libros", det: det,
-          linea: unir([t("Novela"), anioDe([x.published && x.published.start_date]), autores, capitulos ? t("{c} capítulos", { c: capitulos }) : ""])
+          linea: unir([t("Novela"), anioDe([x.published && x.published.start_date]), autores, capitulos ? t("{c} capítulos", { c: capitulos }) : ""]),
+          masImagenes: function () { return portadasDeAppleBooks(titulo, autores.split(", ")[0] || ""); }
         };
         /* La portada se pide a la medida (el ancho va en la dirección) y la fuente dice lo que mide la original,
            así que se sabe si es vertical sin cargarla. La copia sale de otro servidor suyo, que es el que deja leerla. */
@@ -330,6 +371,30 @@
         }
         return s;
       }).filter(Boolean);
+    });
+  }
+
+  /* ---------- Apple Books: portadas de libros, cuando la fuente no trae una que sirva ----------
+     Su buscador es abierto y tiene las ediciones en castellano y en catalán, que en Open Library a menudo no llevan
+     portada. Solo se le pregunta al elegir un libro sin portada o al pulsar «Buscar una portada». */
+  function portadasDeAppleBooks(titulo, autor) {
+    var url = "https://itunes.apple.com/search?" + consulta({
+      term: (titulo + " " + (autor || "")).trim(), media: "ebook", entity: "ebook", limit: 8, country: MR.idioma === "en" ? "us" : "es"
+    });
+    var deAutor = palabras(autor || "").filter(function (w) { return w.length > 2; });
+    return pedir("Apple Books", url, null).then(function (d) {
+      return ((d && Array.isArray(d.results) && d.results) || []).filter(function (r) {
+        if (!r || typeof r.artworkUrl100 !== "string" || !/^https:\/\/[a-z0-9-]+\.mzstatic\.com\/\S+\/100x100bb\.(?:jpg|png)$/.test(r.artworkUrl100)) return false;
+        /* el mismo libro: se llama igual (o uno empieza como el otro: «Mistborn» y «Mistborn: El imperio final») y es de ese autor */
+        var suyo = sinParentesis(r.trackName);
+        if (parecido(titulo, suyo) > 1 && parecido(suyo, titulo) > 1) return false;
+        var firmas = palabras(r.artistName || "");
+        return !deAutor.length || deAutor.some(function (w) { return firmas.indexOf(w) >= 0; });
+      }).slice(0, 3).map(function (r) {
+        /* la dirección lleva la medida: se pide pequeña para enseñarla y grande para copiarla */
+        var base = r.artworkUrl100.replace(/100x100bb\.(?:jpg|png)$/, "");
+        return { mini: base + "200x300bb.jpg", ligera: base + "400x600bb.jpg", portada: base + "600x900bb.jpg" };
+      });
     });
   }
 
@@ -420,27 +485,107 @@
     if (medida(mini.source, mini.width, mini.height) === false) o.descartada = true;
     else o.minis[wiki] = mini.source;
   }
-  /* La carátula de un juego sale primero de Steam: la de su biblioteca (600×900), que siempre es vertical. El número
-     del juego en Steam lo tiene Wikidata, y la Wikipedia inglesa sabe leerlo: una sola petición para todos. */
+  /* La carátula de un juego sale primero de Steam: la de su biblioteca (600×900), que siempre es vertical. Después,
+     la de Wikipedia si es vertical, y después la de Twitch, que tiene una carátula a 3:4 de casi todos los juegos
+     (también los de consola que no están en Steam) y la da por el nombre del juego. El número del juego en Steam y
+     cómo se llama en Twitch los tiene Wikidata: una sola petición para todos. */
   var STEAM = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
-  var enSteam = {};   /* elemento de Wikidata → número en Steam ("" si no está) */
-  function caratulasDeSteam(obras, senal) {
-    var faltan = obras.filter(function (o) { return /^Q\d+$/.test(o.clave) && !(o.clave in enSteam); });
-    var listo = !faltan.length ? Promise.resolve() : pedir("Wikipedia", api("en") + consulta({
+  var TWITCH = "https://static-cdn.jtvnw.net/ttv-boxart/";
+  function deSteam(numero) {
+    /* se enlaza la de 300×450 y se copia la de 600×900 */
+    return { mini: STEAM + numero + "/library_600x900.jpg", ligera: STEAM + numero + "/library_600x900.jpg", portada: STEAM + numero + "/library_600x900_2x.jpg" };
+  }
+  /* La de Twitch se pide por el nombre del juego: primero como dice Wikidata que se llama allí y, si no hay nada con
+     ese nombre («siFalla»), con el título. Cuando Twitch no tiene un juego, su dirección lleva a una imagen de
+     relleno: por eso «relleno» (ver sinRelleno). */
+  function deTwitch(nombres) {
+    var vistos = {};
+    return nombres.map(limpiarTitulo).filter(function (n) {
+      var k = n.toLowerCase();
+      if (!n || n.length > 120 || vistos[k]) return false;
+      vistos[k] = true;
+      return true;
+    }).map(function (n, i) {
+      var base = TWITCH + encodeURIComponent(n);
+      var im = { mini: base + "-285x380.jpg", ligera: base + "-285x380.jpg", portada: base + "-600x800.jpg", relleno: true, ancho: 285, alto: 380 };
+      if (i) im.siFalla = true;
+      return im;
+    });
+  }
+  var PROPIEDADES = [["steam", "P1733"], ["twitch", "P4467"]];
+  var enWikidata = {};   /* elemento de Wikidata → { steam: su número, twitch: cómo se llama allí } (lo que tenga) */
+  function numerosDeWikidata(obras, senal) {
+    var faltan = obras.filter(function (o) { return /^Q\d+$/.test(o.clave) && !(o.clave in enWikidata); });
+    /* Una línea por juego: «Q1=número en Steam|nombre en Twitch» (vacío lo que Wikidata no tenga). */
+    var listo = !faltan.length ? Promise.resolve() : pedir("Wikidata", "https://www.wikidata.org/w/api.php?" + consulta({
       action: "expandtemplates", format: "json", formatversion: 2, origin: "*", prop: "wikitext",
-      text: faltan.map(function (o) { return o.clave + "={{#property:P1733|from=" + o.clave + "}}"; }).join(";")
+      text: faltan.map(function (o) {
+        return o.clave + "=" + PROPIEDADES.map(function (par) { return "{{#property:" + par[1] + "|from=" + o.clave + "}}"; }).join("|");
+      }).join("\n")
     }), null, senal).then(function (d) {
       var texto = String((d && d.expandtemplates && d.expandtemplates.wikitext) || "");
-      faltan.forEach(function (o) { enSteam[o.clave] = ""; });
-      texto.split(";").forEach(function (par) {
-        var m = /^\s*(Q\d+)=\s*(\d{1,9})\b/.exec(par);
-        if (m && enSteam[m[1]] === "") enSteam[m[1]] = m[2];
+      faltan.forEach(function (o) { enWikidata[o.clave] = {}; });
+      texto.split("\n").forEach(function (linea) {
+        var m = /^\s*(Q\d+)=(.*)$/.exec(linea);
+        if (!m || !enWikidata[m[1]]) return;
+        var valores = m[2].split("|");
+        var steam = /^\s*(\d{1,10})\b/.exec(valores[0] || "");   /* si hay varios, el primero */
+        if (steam) enWikidata[m[1]].steam = steam[1];
+        var twitch = limpiarTitulo(valores.slice(1).join("|"));
+        if (twitch && twitch.length <= 120 && !/[<>{}\[\]]/.test(twitch)) enWikidata[m[1]].twitch = twitch;
       });
     }, function () {});
     return listo.then(function () {
-      obras.forEach(function (o) { if (enSteam[o.clave]) o.steam = enSteam[o.clave]; });
+      obras.forEach(function (o) { o.numeros = enWikidata[o.clave] || {}; });
       return obras;
     });
+  }
+  /* ¿Es el mismo juego? Se llama igual o es una edición suya («Hollow Knight: Voidheart Edition»); no vale otro
+     juego de la serie («Hollow Knight: Silksong», «Portal 2»). */
+  function llano(x) { return palabras(String(x || "").replace(/[™®©]/g, "")).join(" "); }
+  function mismoJuego(buscado, encontrado) {
+    var a = llano(buscado), b = llano(encontrado);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (b.indexOf(a + " ") !== 0) return false;
+    return /^(?:(?:[a-z0-9]+ ){0,2}edition|remastered|remaster|hd|definitive|complete|deluxe|goty|game of the year(?: edition)?|director s cut|(?:for )?(?:windows|xbox|pc)\b.*)$/.test(b.slice(a.length + 1));
+  }
+  function primeroElIgual(titulo, nombre) {
+    var igual = llano(titulo);
+    return function (x, y) { return (llano(nombre(x)) === igual ? 0 : 1) - (llano(nombre(y)) === igual ? 0 : 1); };
+  }
+  /* CheapShark dice qué número tiene en Steam un juego por su nombre: sirve cuando Wikidata no lo sabe. */
+  function steamPorNombre(titulo) {
+    return pedir("CheapShark", "https://www.cheapshark.com/api/1.0/games?" + consulta({ title: titulo, limit: 10 }), null).then(function (d) {
+      return (Array.isArray(d) ? d : []).filter(function (x) {
+        return x && /^[1-9]\d{0,9}$/.test(String(x.steamAppID || "")) && mismoJuego(titulo, x.external);
+      }).sort(primeroElIgual(titulo, function (x) { return x.external; })).slice(0, 1).map(function (x) { return deSteam(String(x.steamAppID)); });
+    });
+  }
+  /* La tienda de Microsoft tiene un póster vertical (2:3) de los juegos que vende para Xbox y PC. */
+  function postersDeXbox(titulo) {
+    var url = "https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?" + consulta({ query: titulo, market: "US", languages: "en-US", $top: 6 });
+    return pedir("Microsoft Store", url, null).then(function (d) {
+      function ficha(p) { return (p && Array.isArray(p.LocalizedProperties) && p.LocalizedProperties[0]) || {}; }
+      return ((d && Array.isArray(d.Products) && d.Products) || []).filter(function (p) {
+        return p && p.ProductKind === "Game" && mismoJuego(titulo, ficha(p).ProductTitle);
+      }).sort(primeroElIgual(titulo, function (p) { return ficha(p).ProductTitle; })).map(function (p) {
+        var im = (ficha(p).Images || []).find(function (i) {
+          return i && i.ImagePurpose === "Poster" && typeof i.Uri === "string" && vertical(i.Width, i.Height);
+        });
+        var u = im ? (/^\/\//.test(im.Uri) ? "https:" : "") + im.Uri : "";
+        if (!/^https:\/\/store-images\.s-microsoft\.com\/image\/[\w.\-]+$/.test(u)) return null;
+        medida(u + "?w=300&h=450", im.Width, im.Height);   /* la tienda dice lo que mide: no hace falta cargarla para saberlo */
+        return { mini: u + "?w=300&h=450", ligera: u + "?w=300&h=450", portada: u + "?w=600&h=900" };
+      }).filter(Boolean).slice(0, 2);
+    });
+  }
+  /* Las imágenes de más de un juego: la de Steam buscándolo por el nombre (si Wikidata no dio su número) y el póster
+     de la tienda de Microsoft. Si una de las dos falla, vale lo de la otra. */
+  function masDeJuego(titulo, conSteam) {
+    function nada() { return []; }
+    return Promise.all([conSteam ? [] : steamPorNombre(titulo).catch(nada), postersDeXbox(titulo).catch(nada)])
+      .then(function (r) { return r[0].concat(r[1]); });
   }
   function wikipedia(categoria) {
     var conf = WIKI[categoria];
@@ -510,7 +655,7 @@
           return obras;
         }, function () { return obras; });
       }).then(function (obras) {
-        return categoria === "videojuegos" ? caratulasDeSteam(obras, senal) : obras;
+        return categoria === "videojuegos" ? numerosDeWikidata(obras, senal) : obras;
       }).then(function (obras) {
         return obras.map(function (o) {
           var descs = deAqui.concat(["en"]).map(function (w) { return o.descs[w]; }).filter(Boolean);
@@ -527,15 +672,18 @@
             clave: "wp:" + o.clave, fuente: "Wikipedia", titulo: o.titulo,
             linea: unir([anio, director]) || descs[0] || "", mini: img, portada: img, det: det
           };
-          if (o.steam) {
-            /* Primero la de Steam (se enlaza la de 300×450 y se copia la de 600×900). Algún juego reciente no la
-               tiene con este nombre: si no carga, se pasa a la de Wikipedia, cuando la hay y es vertical. */
-            var deSteam = { mini: STEAM + o.steam + "/library_600x900.jpg", ligera: STEAM + o.steam + "/library_600x900.jpg",
-              portada: STEAM + o.steam + "/library_600x900_2x.jpg" };
-            s.imagenes = img ? [deSteam, { mini: img, ligera: "", portada: img }] : [deSteam];
+          if (categoria === "videojuegos") {
+            /* Por orden: Steam, Wikipedia (si es vertical) y Twitch. Si ninguna carga, al elegirlo se pregunta a las de más. */
+            var num = o.numeros || {}, varias = [];
+            if (num.steam) varias.push(deSteam(num.steam));
+            if (img) varias.push({ mini: img, ligera: "", portada: img });
+            var enIngles = o.titulos.en || o.titulo;
+            varias = varias.concat(deTwitch([num.twitch || "", enIngles]));
+            if (varias.length) s.imagenes = varias;
+            s.masImagenes = function () { return masDeJuego(enIngles, !!num.steam); };
           }
           /* Había imagen, pero no vertical, y no hay otra: se dice al elegirla. */
-          if (!img && !o.steam && o.descartada) s.sinVertical = true;
+          if (!img && !imagenes(s).length && o.descartada) s.sinVertical = true;
           if (o.paginas.en) {
             /* Los géneros salen de las categorías de la página inglesa y se piden solo al elegirla. */
             s.completar = function (senal2) {
@@ -557,12 +705,14 @@
   }
 
   var FUENTES = {
-    libros: [{ nombre: "Open Library", buscar: openLibrary }, { nombre: "MangaBaka", buscar: mangabaka }],
+    /* imagenes: de dónde más salen imágenes (solo reciben la petición de la imagen);
+       extra: a quién más se le pregunta por el título de una obra cuando hace falta otra portada */
+    libros: [{ nombre: "Open Library", buscar: openLibrary, extra: ["Apple Books"] }, { nombre: "MangaBaka", buscar: mangabaka }],
     manga: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     manhwa: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     series: [{ nombre: "TVmaze", buscar: tvmaze }],
     peliculas: [{ nombre: "Wikipedia", buscar: wikipedia("peliculas") }],
-    videojuegos: [{ nombre: "Wikipedia", buscar: wikipedia("videojuegos"), imagenes: ["Steam"] }]
+    videojuegos: [{ nombre: "Wikipedia", buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"] }]
   };
 
   /* Junta lo de varias fuentes alternándolas, quita repetidos y sube lo que más se parece a lo escrito. */
@@ -610,6 +760,45 @@
     return function () { vivo = false; clearTimeout(reloj); control.abort(); };
   }
 
+  /* Botón «Buscar una portada»: todas las imágenes verticales que salen con ese título, de todas las fuentes. Además
+     de las de cada sugerencia, a las tres primeras se les piden las de más. Va avisando según se comprueban:
+     alLlegar({ lista, cargando }), con lista de { clave, titulo, linea, imagen }. Devuelve una función para dejarlo. */
+  function portadas(categoria, texto, alLlegar) {
+    var vivo = true, buscando = true, enMarcha = 0, vistas = {}, pedidas = {}, lista = [];
+    function avisar() { if (vivo) alLlegar({ lista: lista.slice(), cargando: buscando || enMarcha > 0 }); }
+    function probar(s, orden) {
+      var antes = Promise.resolve(null);
+      imagenes(s).forEach(function (im, j) {
+        var u = muestra(im);
+        if (!u || vistas[u]) return;
+        vistas[u] = true; enMarcha++;
+        /* (una imagen «siFalla» es el repuesto de la anterior: si aquella ha servido, esta sobra) */
+        var previa = antes;
+        antes = im.siFalla ? previa.then(function (v) { return v === true ? null : comprobar(im); }) : comprobar(im);
+        antes.then(function (v) {
+          enMarcha--;
+          if (v === true) {
+            lista.push({ clave: s.clave + " " + u, titulo: s.titulo, linea: s.linea || "", imagen: im, orden: orden * 100 + j });
+            lista.sort(function (a, b) { return a.orden - b.orden; });
+          }
+          avisar();
+        });
+      });
+    }
+    var dejar = buscar(categoria, texto, function (r) {
+      buscando = r.cargando;
+      r.lista.forEach(function (s, i) {
+        probar(s, i);
+        /* (a las fuentes de más se les pregunta cuando ya han contestado todas: antes no se sabe cuáles son las tres primeras) */
+        if (r.cargando || !s.masImagenes || i > 2 || pedidas[s.clave]) return;
+        pedidas[s.clave] = true; enMarcha++;
+        extras(s).then(function () { enMarcha--; probar(s, i); avisar(); });
+      });
+      avisar();
+    });
+    return function () { vivo = false; dejar(); };
+  }
+
   /* ---------- pasar una sugerencia a la ficha ---------- */
   function vacio(v) { return v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length); }
   function igual(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
@@ -650,7 +839,9 @@
       cambio = c.id;
     }
     var m = mejor(s), enlace = m && m.vista ? (m.imagen.ligera || m.imagen.portada) : "";
-    var portada = enlace ? "puesta" : m ? "pendiente" : imagenes(s).length || s.sinVertical ? "falta" : "no";
+    /* (si ninguna de las suyas sirve pero aún no se ha preguntado a las fuentes de más, sigue pendiente) */
+    var portada = enlace ? "puesta" : m || (s.masImagenes && !s.extra) ? "pendiente"
+      : imagenes(s).length || s.sinVertical || s.masImagenes ? "falta" : "no";
     if (enlace) { x.portada = enlace; sug.portada = enlace; campos.push("Portada"); }
     Object.keys(s.det || {}).forEach(function (k) {
       var campo = campoDe(x, k);
@@ -725,6 +916,7 @@
     function paso() {
       return fetch(lista[i], { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal: senal }).then(function (r) {
         if (!r.ok) throw new Error("imagen " + r.status);
+        if (/404_boxart/.test(r.url)) throw new Error("imagen de relleno");   /* (la que da Twitch cuando no tiene la del juego) */
         return r.blob();
       }).then(function (b) {
         if (!/^image\//.test(b.type)) throw new Error("no es una imagen");
@@ -741,10 +933,22 @@
     MIN: MIN,
     hay: function (categoria) { return !!FUENTES[categoria]; },
     activas: function () { var a = MR.store && MR.store.estado.ajustes; return !(a && a.sugerencias === false); },
-    /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes) */
-    nombres: function (categoria) {
+    /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes); con «deMas», también
+       las fuentes a las que solo se pregunta cuando hace falta otra portada */
+    nombres: function (categoria, deMas) {
+      var n = [], detras = [];
+      function apuntar(x) { if (n.indexOf(x) < 0) n.push(x); }
+      (FUENTES[categoria] || []).forEach(function (f) {
+        [f.nombre].concat(f.imagenes || []).forEach(apuntar);
+        if (deMas) detras = detras.concat(f.extra || []);
+      });
+      detras.forEach(apuntar);
+      return n;
+    },
+    /* a quién más se le envía el título de una obra cuando hace falta buscarle otra portada */
+    deMas: function () {
       var n = [];
-      (FUENTES[categoria] || []).forEach(function (f) { [f.nombre].concat(f.imagenes || []).forEach(function (x) { if (n.indexOf(x) < 0) n.push(x); }); });
+      Object.keys(FUENTES).forEach(function (k) { FUENTES[k].forEach(function (f) { (f.extra || []).forEach(function (x) { if (n.indexOf(x) < 0) n.push(x); }); }); });
       return n;
     },
     /* a quién se le envía lo que se escribe en el título */
@@ -755,6 +959,7 @@
     },
     buscar: buscar, aplicar: aplicar, anadir: anadir, deshacer: deshacer, portadaCopiada: portadaCopiada, apuntado: apuntado,
     ponerPortada: ponerPortada, imagenes: imagenes, muestra: muestra, mejor: mejor, medida: medida, rota: rota, elegirImagen: elegirImagen,
+    comprobar: comprobar, portadas: portadas,
     traerImagen: traerImagen, paraCopiar: paraCopiar,
     parecido: parecido
   };

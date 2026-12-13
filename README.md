@@ -20,7 +20,9 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i porta les versions noves: si l'app s'acaba d'obrir i no s'ha tocat res, es posa al dia sola; si s'està fent servir, surt un avís que es queda fins que es prem. |
 | OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per ensenyar on és un lloc per menjar. |
 | Open Library, [MangaBaka](https://mangabaka.org), AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
-| Steam | Només la imatge de la caràtula dels videojocs. |
+| Wikidata | Diu quin número té un videojoc a Steam i com es diu a Twitch. Només rep els identificadors dels jocs suggerits. |
+| Steam, Twitch | Només la imatge de la caràtula dels videojocs: Steam rep el número del joc i Twitch, el seu nom. |
+| CheapShark, Microsoft Store, Apple Books | Més portades, només quan cap de les anteriors serveix o en prémer «Cerca una portada»: reben el títol d'aquella obra (i Apple Books, també l'autor). |
 
 ```
 index.html              la pàgina
@@ -50,12 +52,14 @@ Mentre escrius el títol surten coincidències amb la portada al costat. En tria
 | Manga i manhwa | AniList | portada, autor, gènere, capítols o toms, publicació, demografia; i canvia sola entre manga i manhwa |
 | Sèries | TVmaze | portada, gènere, emissió, plataforma |
 | Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
-| Videojocs | Wikipedia en anglès; la caràtula, primer la de Steam | caràtula, gènere |
+| Videojocs | Wikipedia en anglès; la caràtula, de Steam, de la Wikipedia o de Twitch, per aquest ordre | caràtula, gènere |
 
 Els llocs per menjar i els viatges no en tenen.
 
-- **Què s'envia.** Només el text que escrius al camp del títol, al servei de la categoria triada, i no abans de tres lletres. No s'hi envia cap altra dada de les fitxes, ni galetes, ni l'adreça de la pàgina. Com amb qualsevol web, el servei veu l'adreça IP de qui pregunta. Es poden desactivar a *Configuració → Suggeriments en escriure el títol*; el botó *Cerca una portada* del formulari continua funcionant perquè només busca quan el prems.
-- **Només es posen portades verticals.** El marc de les portades és vertical, i una imatge apaïsada o quadrada s'hi veuria retallada: si la del suggeriment no ho és, es prova la següent que tingui i, si no n'hi ha cap, la fitxa es queda sense i ho diu. La caràtula dels jocs es demana primer a Steam (la de la biblioteca, que sempre és vertical; el número del joc a Steam el diu la Wikipedia) i, si Steam no la té, es fa servir la de la Wikipedia quan és vertical. A Steam només hi arriba la petició de la imatge.
+- **Què s'envia.** Només el text que escrius al camp del títol, al servei de la categoria triada, i no abans de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra que tries pot anar a les fonts de més portades (més avall). No s'hi envia cap altra dada de les fitxes, ni galetes, ni l'adreça de la pàgina. Com amb qualsevol web, el servei veu l'adreça IP de qui pregunta. Es poden desactivar a *Configuració → Suggeriments en escriure el títol*; el botó *Cerca una portada* del formulari continua funcionant perquè només busca quan el prems.
+- **Només es posen portades verticals.** El marc de les portades és vertical, i una imatge apaïsada o quadrada s'hi veuria retallada: si la del suggeriment no ho és, es prova la següent que tingui i, si no n'hi ha cap, la fitxa es queda sense i ho diu. Cada imatge es comprova (que carrega i que és vertical) abans d'ensenyar-la.
+- **D'on surten les caràtules dels jocs**, per ordre: de Steam (la de la biblioteca, 600×900; el número del joc a Steam el diu Wikidata), de la Wikipedia si és vertical, i de Twitch, que té una caràtula 3:4 de gairebé tots els jocs —també els de consola que no són a Steam— i la dona pel nom del joc (quan no el té porta a una imatge de farciment, que es detecta i es descarta).
+- **Si cap no serveix**, en triar el suggeriment es pregunta pel títol a dues fonts més: [CheapShark](https://apidocs.cheapshark.com/), que diu quin joc és a Steam quan Wikidata no ho sap, i el catàleg de la botiga de Microsoft, que té un pòster 2:3 dels jocs de Xbox i PC. Per als llibres sense coberta (o amb la coberta apaïsada), es busca a Apple Books amb el títol i l'autor, que té les edicions en castellà i en català. Només s'accepta el que es diu igual (o n'és una edició) i, als llibres, és del mateix autor. El botó *Cerca una portada* ensenya totes les verticals trobades a totes aquestes fonts.
 - **Novel·les web.** MangaBaka és un catàleg obert que ajunta els de MangaUpdates, MyAnimeList, AniList i Kitsu; hi ha les novel·les web xineses, coreanes i japoneses més conegudes, amb els capítols totals. Les seves dades són d'ús lliure per a coses personals, citant-lo ([condicions](https://mangabaka.org/developers/concepts/license-and-attribution)). Les novel·les que només existeixen en webs de traducció automàtica com wtr-lab no hi són, i aquestes webs no deixen que una altra web les consulti. Per a aquestes, en enganxar l'enllaç de wtr-lab a «Enllaç per llegir-lo», el títol i el capítol es llegeixen de la mateixa adreça (sense demanar res a wtr-lab) i s'omplen si eren buits.
 - **Les portades** es copien a la base de dades pròpia (reduïdes) quan el servei ho permet; si no, es desa l'adreça de la imatge i, si mai deixa de carregar, es veu la portada de color.
 - **Si un servei no respon** o demana anar més a poc a poc, se'l deixa tranquil una estona i el formulari funciona com sempre, escrivint-ho a mà.

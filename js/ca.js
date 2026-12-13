@@ -687,7 +687,7 @@
     "Toca la que quieras. Fuente: {fuentes}": "Toca la que vulguis. Font: {fuentes}",
     "No he encontrado ninguna portada con ese título.": "No he trobat cap portada amb aquest títol.",
     "No he encontrado una portada vertical: puedes poner una tuya en «Más detalles».": "No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».",
-    "Solo se ponen portadas verticales. La carátula de los videojuegos se pide primero a Steam, que solo recibe la petición de la imagen.": "Només es posen portades verticals. La caràtula dels videojocs es demana primer a Steam, que només rep la petició de la imatge.",
+    "Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.": "Només es posen portades verticals. La caràtula dels videojocs es demana a Steam, a Wikipedia i a Twitch, per aquest ordre: Steam rep el número del joc (que es pregunta a Wikidata) i Twitch, el seu nom. Si cap no serveix, o quan prems «Cerca una portada», el títol d'aquella obra s'envia també a {fuentes}.",
     "Sugerencias": "Suggeriments",
     "Fuente: {fuentes}": "Font: {fuentes}",
     "Rellenado con {fuente}: {campos}.": "Omplert amb {fuente}: {campos}.",

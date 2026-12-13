@@ -809,7 +809,7 @@
         <h3>${t("Sugerencias al escribir el título")}</h3>
         <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
         <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
-        <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide primero a Steam, que solo recibe la petición de la imagen.")}</p>
+        <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
           <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
           <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>

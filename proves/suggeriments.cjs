@@ -1,8 +1,9 @@
 /* Suggeriments en escriure el títol: la llista, el que s'omple en triar-ne un (i en triar-ne un altre
    després), «Desfés», la portada (enllaçada i copiada, i només si és vertical), el botó «Cerca una portada»
    i l'interruptor de Configuració.
-   Les fonts (Open Library, MangaBaka, AniList, TVmaze, Wikipedia i les caràtules de Steam) estan simulades amb dades
-   inventades que tenen la mateixa forma que les respostes de debò. A mida de mòbil i d'ordinador. */
+   Les fonts (Open Library, MangaBaka, AniList, TVmaze, Wikipedia, Wikidata, les caràtules de Steam i de Twitch, i les fonts
+   de més portades: CheapShark, la botiga de Microsoft i Apple Books) estan simulades amb dades inventades que tenen
+   la mateixa forma que les respostes de debò. A mida de mòbil i d'ordinador. */
 const c = require("./comu.cjs");
 const { ok } = c;
 const CLAU = "clau-de-prova-1";
@@ -14,7 +15,7 @@ const tancat = (p) => p.waitForFunction(() => !document.querySelector("#f-titulo
 const quiet = (p) => p.waitForFunction(() => MR.store.estado.sinSubir === 0 && MR.store.estado.guardando === 0, null, { timeout: 25000 });
 const filtreErrors = (e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_BLOCKED_BY_CLIENT|ERR_FAILED|CORS policy/.test(e);
 const esId = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{6,80}$/.test(x);
-const STEAM = "shared.akamai.steamstatic.com";
+const STEAM = "shared.akamai.steamstatic.com", TWITCH = "static-cdn.jtvnw.net", XBOX = "store-images.s-microsoft.com", APPLE = "is1-ssl.mzstatic.com";
 
 /* ---- respostes inventades ---- */
 const persona = (rol, nom) => ({ role: rol, node: { name: { full: nom } } });
@@ -107,10 +108,23 @@ const WP = {
     { pageid: 35, title: "Hollow Proverb", index: 5, description: "2019 video game", pageprops: { wikibase_item: "Q9105" },
       thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/7/77/Hollow_proverb_quadrada.jpg", width: 316, height: 316 } }
   ],
-  /* el número de cada joc a Steam, com el dona Wikidata */
-  steam: { Q9101: "555003", Q9102: "555004", Q9103: "555001", Q9104: "555002" },
-  /* i els que Steam té amb la caràtula vertical de sempre */
-  caratules: ["555001", "555003"],
+  /* una altra cerca («mossy»): jocs que no tenen caràtula vertical ni a Steam ni a la Viquipèdia */
+  jocs2: [
+    /* apaïsada a la Viquipèdia, però Twitch té la seva caràtula (amb el títol; amb el nom que diu Wikidata, no) */
+    { pageid: 51, title: "Mossy Vale", index: 1, description: "2020 video game", pageprops: { wikibase_item: "Q9201" },
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/8/81/Mossy_vale_apaisada.jpg", width: 460, height: 215 } },
+    /* sense imatge, i a Twitch el seu nom porta a la imatge de farciment: CheapShark diu quin joc és a Steam */
+    { pageid: 52, title: "Mossy Keep (video game)", index: 2, description: "2018 video game", pageprops: { wikibase_item: "Q9202" } },
+    /* és a Steam però sense la caràtula de sempre: la botiga de Microsoft en té el pòster */
+    { pageid: 53, title: "Mossy Crown", index: 3, description: "2022 video game", pageprops: { wikibase_item: "Q9203" } }
+  ],
+  /* el número de cada joc a Steam i com es diu a Twitch, com ho dona Wikidata */
+  numeros: { Q9101: ["555003", ""], Q9102: ["555004", ""], Q9103: ["555001", "Hollow Problem: The Game"], Q9104: ["555002", ""],
+    Q9201: ["", "Mossy Vale (2020)"], Q9202: ["", ""], Q9203: ["555022", ""] },
+  /* els que Steam té amb la caràtula vertical de sempre */
+  caratules: ["555001", "555003", "555020"],
+  /* i els jocs dels quals Twitch té caràtula, pel nom (dels altres, en torna una de farciment) */
+  twitch: ["Hollow Prophet", "Mossy Vale"],
   categories: {
     "Inception Test (film)": ["2010 science fiction action films", "American heist films", "Films about dreams", "2010s English-language films", "Films directed by Cristina Inventada"],
     "Hollow Proof (video game)": ["Metroidvania games", "Indie games", "Platformers", "Video games developed in Australia", "Video games about survival", "2017 video games", "Windows games"],
@@ -118,8 +132,34 @@ const WP = {
   }
 };
 
+/* CheapShark: quin joc és a Steam, pel nom. Davant hi ha la segona part, que no s'ha de confondre amb el joc. */
+const CS = { "Mossy Keep": [
+  { gameID: "901", steamAppID: "555021", cheapest: "19.99", external: "Mossy Keep 2", thumb: "https://example.com/a.jpg" },
+  { gameID: "902", steamAppID: null, cheapest: "4.99", external: "Mossy Keep", thumb: "https://example.com/b.jpg" },
+  { gameID: "900", steamAppID: "555020", cheapest: "9.99", external: "Mossy Keep", thumb: "https://example.com/c.jpg" }
+] };
+/* La botiga de Microsoft: de cada producte, les imatges amb la seva mida i per a què són. */
+const cartell = (codi) => ({ ImagePurpose: "Poster", Width: 720, Height: 1080, Uri: "//" + XBOX + "/image/apps." + codi });
+const producte = (titol, imatges, tipus) => ({ ProductId: "9TEST" + titol.length, ProductKind: tipus || "Game", LocalizedProperties: [{ ProductTitle: titol, Images: imatges }] });
+const XB = { "Mossy Crown": { Products: [
+  producte("Mossy Crown 2", [cartell("segona-part")]),
+  producte("Mossy Crown Deluxe Edition", [{ ImagePurpose: "BoxArt", Width: 1080, Height: 1080, Uri: "//" + XBOX + "/image/apps.quadrada" }, cartell("crown-deluxe")]),
+  producte("Mossy Crown", [cartell("crown-aplicacio")], "Application"),
+  producte("Mossy Crown®", [{ ImagePurpose: "SuperHeroArt", Width: 1920, Height: 1080, Uri: "//" + XBOX + "/image/apps.apaisada" }, cartell("crown")])
+] } };
+/* Apple Books: el llibre que es busca, un homònim d'un altre autor i un altre llibre del mateix autor. */
+const mz = (nom) => "https://" + APPLE + "/image/thumb/Publication116/v4/aa/bb/cc/" + nom + ".jpg/100x100bb.jpg";
+const APPLE_LLIBRES = { resultCount: 3, results: [
+  { trackName: "Un altre llibre del nord", artistName: "Un Altre Autor", artworkUrl100: mz("altre-llibre") },
+  { trackName: "El far del nord", artistName: "Algú Que No És", artworkUrl100: mz("homonim") },
+  { trackName: "El far del nord (Edició en català)", artistName: "Un Altre Autor & Coautora", artworkUrl100: mz("far-nord") }
+] };
+
 /* Simula les fonts en un context i apunta què s'hi demana. mode: be | res | falla | limit. imatges: be | lenta.
-   imatge: { vertical, apaisada, steam, steam2 } (les de Steam són diferents de les altres, per poder-les distingir). */
+   imatge: { vertical, apaisada, steam, steam2, twitch, cartell } (les de Steam, Twitch i la botiga de Microsoft són
+   diferents de les altres, per poder-les distingir). */
+const imatgesDeProva = async (p) => ({ vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215),
+  steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480), twitch: await c.imatgeDeProva(p, 285, 380), cartell: await c.imatgeDeProva(p, 400, 600) });
 async function simular(ctx, imatge) {
   const vist = { peticions: [], altres: [], mode: "be", imatges: "be" };
   const json = (ruta, cos, estat, mes) => ruta.fulfill({ status: estat || 200, contentType: "application/json",
@@ -127,7 +167,7 @@ async function simular(ctx, imatge) {
   await ctx.route(/^https?:\/\//, async (ruta) => {
     const r = ruta.request(), u = new URL(r.url());
     if (u.hostname === "127.0.0.1" || u.hostname === "localhost") return ruta.continue();
-    const imatgeHost = ["s4.anilist.co", "covers.openlibrary.org", "static.tvmaze.com", "upload.wikimedia.org", "cdn.mangabaka.org", "cdn.mangabaka.dev", STEAM].includes(u.hostname);
+    const imatgeHost = ["s4.anilist.co", "covers.openlibrary.org", "static.tvmaze.com", "upload.wikimedia.org", "cdn.mangabaka.org", "cdn.mangabaka.dev", STEAM, TWITCH, XBOX, APPLE].includes(u.hostname);
     if (imatgeHost) {
       vist.peticions.push({ host: u.hostname, url: u.href, imatge: true, copia: r.resourceType() === "fetch" });
       if (vist.imatges === "lenta") await new Promise((s) => setTimeout(s, 1200));
@@ -142,9 +182,18 @@ async function simular(ctx, imatge) {
         if (!WP.caratules.includes(joc)) return ruta.fulfill({ status: 404, contentType: "text/html", body: "no hi es" });
         return ruta.fulfill(Object.assign(de, { body: joc === "555003" ? imatge.steam2 : imatge.steam }));
       }
+      if (u.hostname === TWITCH) {
+        /* Twitch no diu «no hi és»: porta a una imatge de farciment, que no ha de fer mai de portada */
+        if (/\/ttv-static\/404_boxart/.test(u.pathname)) return ruta.fulfill(Object.assign(de, { body: imatge.vertical }));
+        const clau = (/\/ttv-boxart\/(.+)-\d+x\d+\.jpg$/.exec(decodeURIComponent(u.pathname)) || [])[1];
+        if (!WP.twitch.includes(clau)) return ruta.fulfill({ status: 302, headers: { location: "https://" + TWITCH + "/ttv-static/404_boxart-285x380.jpg", "access-control-allow-origin": "*" }, body: "" });
+        return ruta.fulfill(Object.assign(de, { body: imatge.twitch }));
+      }
+      if (u.hostname === XBOX) return ruta.fulfill(Object.assign(de, { body: imatge.cartell }));
       return ruta.fulfill(Object.assign(de, { body: /apaisada|quadrada|\/id\/333-/.test(u.href) ? imatge.apaisada : imatge.vertical }));
     }
-    const fonts = ["graphql.anilist.co", "openlibrary.org", "api.mangabaka.org", "api.tvmaze.com", "en.wikipedia.org", "es.wikipedia.org", "ca.wikipedia.org"];
+    const fonts = ["graphql.anilist.co", "openlibrary.org", "api.mangabaka.org", "api.tvmaze.com", "en.wikipedia.org", "es.wikipedia.org", "ca.wikipedia.org",
+      "www.wikidata.org", "www.cheapshark.com", "displaycatalog.mp.microsoft.com", "itunes.apple.com"];
     /* (www.google.com: la comprovació de xarxa que fa Firebase quan es queda sense connexió) */
     if (!fonts.includes(u.hostname)) { if (u.hostname !== "www.google.com") vist.altres.push(u.hostname); return ruta.abort("blockedbyclient"); }
     if (r.method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,accept", "access-control-allow-methods": "GET, POST, OPTIONS" } });
@@ -157,16 +206,21 @@ async function simular(ctx, imatge) {
     if (u.hostname === "api.mangabaka.org") return json(ruta, res ? { status: 200, pagination: { count: 0 }, data: [] } : /pagoda/i.test(u.searchParams.get("q")) ? MB_PAGODA : MB_NOVELES);
     if (u.hostname === "openlibrary.org") return json(ruta, res ? { numFound: 0, docs: [] } : OL_LLIBRES);
     if (u.hostname === "api.tvmaze.com") return json(ruta, res || /\s/.test(u.searchParams.get("q").trim()) ? [] : u.searchParams.get("q") === "tardana" ? TV_TARDANA : TV_SERIES);
+    /* les fonts de més portades: només se'ls pregunta quan les altres no en tenen cap que serveixi */
+    if (u.hostname === "www.cheapshark.com") return json(ruta, res ? [] : CS[u.searchParams.get("title")] || []);
+    if (u.hostname === "displaycatalog.mp.microsoft.com") return json(ruta, res ? { Products: [] } : XB[u.searchParams.get("query")] || { Products: [] });
+    if (u.hostname === "itunes.apple.com") return json(ruta, res || !/far del nord/i.test(u.searchParams.get("term")) ? { resultCount: 0, results: [] } : APPLE_LLIBRES);
     /* Wikipedia */
     const wiki = u.hostname.split(".")[0], q = u.searchParams;
     if (q.get("action") === "expandtemplates") {
-      /* «Q1={{#property:P1733|from=Q1}};Q2=…» torna «Q1=número;Q2=» (buit si el joc no és a Steam) */
-      const text = (q.get("text").match(/Q\d+(?==)/g) || []).map((k) => k + "=" + (WP.steam[k] || "")).join(";");
+      /* Wikidata: una línia per joc, «Q1={{#property:P1733|from=Q1}}|{{#property:P4467|from=Q1}}», torna «Q1=número a Steam|nom a
+         Twitch» (cada un, buit si Wikidata no el té) */
+      const text = (q.get("text").match(/Q\d+(?==)/g) || []).map((k) => k + "=" + (WP.numeros[k] || ["", ""]).join("|")).join("\n");
       return json(ruta, { expandtemplates: { wikitext: text } });
     }
     if (q.get("generator") === "search") {
       const joc = /Infobox video game/.test(q.get("gsrsearch"));
-      return json(ruta, { batchcomplete: true, query: { pages: res ? [] : joc ? WP.jocs : WP[wiki] } });
+      return json(ruta, { batchcomplete: true, query: { pages: res ? [] : joc ? (/^mossy/i.test(q.get("gsrsearch")) ? WP.jocs2 : WP.jocs) : WP[wiki] } });
     }
     if (q.get("prop") === "categories") {
       const cats = (WP.categories[q.get("titles")] || []).map((x) => ({ ns: 14, title: "Category:" + x }));
@@ -211,7 +265,7 @@ async function recorregut(navegador, nom, mida) {
   const D = await c.dispositiu(navegador, mida);
   const p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  const imatge = { vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215), steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480) };
+  const imatge = await imatgesDeProva(p);
   const vist = await simular(D.ctx, imatge);
   await p.evaluate(() => { MR.faltan = new Set(); });
   const portades = async () => ((await c.peticio(BASE + "usuarios/" + usuari.uid + "/portadas", { headers: ADMIN })).documents || []).length;
@@ -368,10 +422,24 @@ async function recorregut(navegador, nom, mida) {
   ok("de cada novel·la tria el títol que s'assembla al que escrius, encara que no sigui l'anglès", l[1].titol === "El far de la boira: Crònica");
   const olp = deFont(vist, "openlibrary.org").pop();
   ok("a Open Library hi va el títol (l'última paraula pot estar a mitges) i la llengua", olp && olp.params.q === "title:(El far de la (boir OR boir*))" && olp.params.lang === "ca", olp && JSON.stringify(olp.params));
+  ok("mentre només es mira la llista de llibres no es pregunta res a Apple Books", deFont(vist, "itunes.apple.com").length === 0);
   await tria("ol:/works/OL3W");
-  await p.waitForSelector("[data-relleno]");
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("un llibre amb la coberta apaïsada: omple les dades, no posa la portada i ho diu", (await portadaForm()) === ""
     && (await omplert(p)) === "Omplert amb Open Library: autor. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await portadaForm()) + " | " + (await omplert(p)));
+  let ab = deFont(vist, "itunes.apple.com");
+  ok("abans de dir-ho ha buscat la coberta a Apple Books, amb el títol i l'autor (i res més)", ab.length === 1 && ab[0].params.term === "El far de la boira il·lustrat Il·lustradora Inventada" && ab[0].params.media === "ebook" && ab[0].params.country === "es"
+    && Object.keys(ab[0].params).sort().join() === "country,entity,limit,media,term" && !ab[0].capcaleres.referer && !ab[0].capcaleres.cookie, JSON.stringify(ab.map((x) => x.params)));
+  await escriu(p, "El far de la boir");
+  await oberta(p);
+  abans = vist.peticions.length;
+  await tria("ol:/works/OL2W");
+  await copiada(p).catch(() => {});
+  ok("un llibre sense coberta a Open Library: la d'Apple Books, del mateix títol i autor (ni l'homònim d'un altre autor ni un altre llibre seu)", (await titol()) === "El far del nord"
+    && (await omplert(p)).startsWith("Omplert amb Open Library: portada, autor") && vist.peticions.slice(abans).some((x) => x.copia && /\/far-nord\.jpg\/600x900bb\.jpg$/.test(x.url))
+    && !vist.peticions.some((x) => /homonim|altre-llibre/.test(x.url)), (await titol()) + " | " + (await omplert(p)) + " | " + JSON.stringify(vist.peticions.slice(abans).filter((x) => x.imatge).map((x) => x.url)));
+  ab = deFont(vist, "itunes.apple.com");
+  ok("a Apple Books hi ha anat el títol amb el primer autor", ab.length === 2 && ab[1].params.term === "El far del nord Un Altre Autor", JSON.stringify(ab.map((x) => x.params.term)));
   await escriu(p, "El far de la boir");
   await oberta(p);
   await tria("ol:/works/OL1W");
@@ -533,20 +601,30 @@ async function recorregut(navegador, nom, mida) {
   l = await llista(p);
   const wj = vist.peticions.slice(abans).filter((x) => !x.imatge);
   ok("videojocs: una petició a la Viquipèdia en anglès", wj[0] && wj[0].host === "en.wikipedia.org" && wj[0].params.gsrsearch === "hollow pro* hastemplate:\"Infobox video game\"" && !/langlinks/.test(wj[0].params.prop), JSON.stringify(wj.map((x) => x.params)));
-  ok("i una altra, per a tots alhora, per saber quin número té cada joc a Steam", wj.length === 2 && wj[1].host === "en.wikipedia.org" && wj[1].params.action === "expandtemplates"
-    && wj[1].params.text === ["Q9101", "Q9102", "Q9103", "Q9104", "Q9105"].map((k) => k + "={{#property:P1733|from=" + k + "}}").join(";"), JSON.stringify(wj.map((x) => x.params.text || x.params.action)));
+  ok("i una altra a Wikidata, per a tots alhora, per saber quin número té cada joc a Steam i com es diu a Twitch (només hi van els identificadors dels jocs)", wj.length === 2 && wj[1].host === "www.wikidata.org" && wj[1].params.action === "expandtemplates"
+    && wj[1].params.text === ["Q9101", "Q9102", "Q9103", "Q9104", "Q9105"].map((k) => k + "=" + ["P1733", "P4467"].map((pr) => "{{#property:" + pr + "|from=" + k + "}}").join("|")).join("\n")
+    && !wj[1].capcaleres.referer && !wj[1].capcaleres.cookie && !/hollow/i.test(wj[1].url), JSON.stringify(wj.map((x) => x.params.text || x.params.action)));
   ok("amb el nom sense el parèntesi i l'any", l.length === 5 && l[0].titol === "Hollow Proof" && l[0].linia === "2017" && l[1].titol === "Hollow Prophet" && l[1].linia === "2021", JSON.stringify(l));
   ok("la caràtula surt primer de Steam, encara que la Viquipèdia en tingui una; si Steam no la té, la de la Viquipèdia", /apps\/555003\/library_600x900\.jpg$/.test(l[0].img) && /Hollow_prophet\.jpg$/.test(l[1].img)
     && /apps\/555001\/library_600x900\.jpg$/.test(l[2].img), JSON.stringify(l.map((x) => x.img)));
   ok("i la de la Viquipèdia només si és vertical: amb una d'apaïsada o quadrada queda la icona", l[3].img === "" && l[4].img === "" && (await p.locator("[data-sugerencias] .sug:nth-child(4) .sug-mini svg").count()) === 1, JSON.stringify(l.map((x) => x.img)));
-  ok("les imatges que no farien de portada ni tan sols es demanen", !vist.peticions.some((x) => /apaisada|quadrada/.test(x.url)));
-  ok("al peu diu que surten de Wikipedia i de Steam", (await p.textContent(".sug-pie span")) === "Font: Wikipedia, Steam", await p.textContent(".sug-pie span"));
+  ok("les imatges que no farien de portada ni tan sols es demanen", !vist.peticions.some((x) => x.imatge && /apaisada|quadrada/.test(x.url)));
+  ok("al peu diu que surten de Wikipedia, de Steam i de Twitch", (await p.textContent(".sug-pie span")) === "Font: Wikipedia, Steam, Twitch", await p.textContent(".sug-pie span"));
+  ok("mentre només es mira la llista no es pregunta res a les fonts de més (CheapShark, Microsoft)", !vist.peticions.some((x) => /cheapshark|microsoft/.test(x.host)));
+  const aTwitch = () => vist.peticions.filter((x) => x.host === TWITCH).map((x) => decodeURIComponent(x.url.split("/ttv-boxart/")[1] || x.url));
+  ok("la de Twitch només es demana dels jocs que no en tenen ni a Steam ni a la Viquipèdia, pel nom", JSON.stringify(aTwitch().filter((x) => !/404_boxart/.test(x)).sort()) === JSON.stringify(["Hollow Promise-285x380.jpg", "Hollow Proverb-285x380.jpg"]), JSON.stringify(aTwitch()));
   await p.click("[data-accion='cerrar-sugerencias']");
   await obrirDetalls();
   await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
   await p.click("[data-accion='buscar-portada']");
-  ok("«Cerca una portada» d'un joc només ensenya les verticals que carreguen: dues de Steam i una de la Viquipèdia", (await galeriaDe(p, 3)) && (await p.textContent(".portada-acciones")).includes("Font: Wikipedia, Steam"),
-    String(await p.locator(".galeria .galeria-una").count()));
+  ok("«Cerca una portada» d'un joc només ensenya les verticals que carreguen, de totes les fonts: dues de Steam, dues de la Viquipèdia i una de Twitch", (await galeriaDe(p, 5))
+    && (await p.textContent(".portada-acciones")).includes("Font: Wikipedia, Steam, Twitch, CheapShark, Microsoft Store"), String(await p.locator(".galeria .galeria-una").count()));
+  const galJocs = await p.evaluate(() => Array.from(document.querySelectorAll(".galeria .galeria-una img")).map((i) => i.src));
+  ok("per ordre: primer les del joc que més s'assembla al títol, i de cada joc Steam, la Viquipèdia i Twitch", /apps\/555003\//.test(galJocs[0]) && /Hollow_proof\.jpg$/.test(galJocs[1])
+    && /Hollow_prophet\.jpg$/.test(galJocs[2]) && /ttv-boxart\/Hollow%20Prophet-285x380\.jpg$/.test(galJocs[3]) && /apps\/555001\//.test(galJocs[4]), JSON.stringify(galJocs));
+  ok("i en prémer el botó sí que es pregunta a la botiga de Microsoft pels tres primers jocs (a CheapShark no: ja se sap quins són a Steam)",
+    await fins(async () => deFont(vist, "displaycatalog.mp.microsoft.com").map((x) => x.params.query).sort().join() === "Hollow Problem,Hollow Proof,Hollow Prophet") && deFont(vist, "www.cheapshark.com").length === 0,
+    JSON.stringify(deFont(vist, "displaycatalog.mp.microsoft.com").map((x) => x.params.query)));
   await aDalt();
   await escriu(p, "hollow pro");
   await oberta(p);
@@ -595,11 +673,17 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("un joc que no té caràtula vertical enlloc es queda sense portada (la de l'anterior es treu, i els seus gèneres) i ho diu", (await titol()) === "Hollow Promise" && (await portadaForm()) === "" && JSON.stringify(await premuts(p, "Gènere")) === "[]"
     && (await omplert(p)) === "Títol posat amb Wikipedia. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await titol()) + " | " + (await portadaForm()).slice(0, 60) + " | " + (await omplert(p)));
+  const xb = deFont(vist, "displaycatalog.mp.microsoft.com").filter((x) => x.params.query === "Hollow Promise");
+  ok("abans de dir-ho ha preguntat a la botiga de Microsoft pel títol (i res més: ni galetes ni d'on vens)", xb.length === 1 && Object.keys(xb[0].params).sort().join() === "$top,languages,market,query"
+    && !xb[0].capcaleres.referer && !xb[0].capcaleres.cookie && !xb[0].capcaleres.authorization, JSON.stringify(xb.map((x) => x.params)));
   await escriu(p, "hollow prov");
   await oberta(p);
   await tria("wp:Q9105");
-  await p.waitForFunction(() => document.querySelector("#f-titulo").value === "Hollow Proverb");
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return document.querySelector("#f-titulo").value === "Hollow Proverb" && el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("ni amb una de quadrada: no la posa, i ho diu", (await portadaForm()) === "" && (await omplert(p)).includes("No he trobat cap portada vertical"), await omplert(p));
+  const cs = deFont(vist, "www.cheapshark.com");
+  ok("d'aquest, que Wikidata no sap si és a Steam, també s'ha preguntat a CheapShark pel nom (només el títol)", cs.length === 1 && cs[0].params.title === "Hollow Proverb" && Object.keys(cs[0].params).sort().join() === "limit,title"
+    && !cs[0].capcaleres.referer && !cs[0].capcaleres.cookie, JSON.stringify(cs.map((x) => x.params)));
   await escriu(p, "hollow proph");
   await oberta(p);
   await tria("wp:Q9102");
@@ -610,6 +694,57 @@ async function recorregut(navegador, nom, mida) {
   await c.captura(p, "suggeriments-" + nom + "-05-sense-vertical");
   await descartar();
   ok("en descartar, de les caràtules copiades pel camí no en queda cap", await fins(async () => (await portades()) === desades), (await portades()) + " / " + desades);
+
+  /* --- jocs sense caràtula vertical ni a Steam ni a la Viquipèdia: Twitch i les fonts de més --- */
+  await afegir();
+  await p.click("[data-cat='videojuegos']");
+  await escriu(p, "mossy");
+  await oberta(p);
+  l = await llista(p);
+  ok("un joc amb la caràtula apaïsada a la Viquipèdia i que no és a Steam surt amb la de Twitch: amb el títol, perquè amb el nom que diu Wikidata porta a la de farciment", l.length === 3 && l[0].titol === "Mossy Vale"
+    && /ttv-boxart\/Mossy%20Vale-285x380\.jpg$/.test(l[0].img) && aTwitch().includes("Mossy Vale (2020)-285x380.jpg"), JSON.stringify(l) + JSON.stringify(aTwitch()));
+  ok("si Twitch no té el joc (porta a la imatge de farciment), no s'ensenya res: queda la icona", l[1].titol === "Mossy Keep" && l[1].img === "" && l[2].titol === "Mossy Crown" && l[2].img === ""
+    && aTwitch().includes("Mossy Keep-285x380.jpg") && aTwitch().includes("Mossy Crown-285x380.jpg") && (await p.locator("[data-sugerencias] .sug:nth-child(2) .sug-mini svg").count()) === 1, JSON.stringify(l));
+  ok("i encara no s'ha preguntat res a CheapShark ni a la botiga de Microsoft per aquests jocs", !vist.peticions.some((x) => !x.imatge && /cheapshark|microsoft/.test(x.host) && /Mossy/.test(x.url)));
+  await c.captura(p, "suggeriments-" + nom + "-07-twitch");
+  abans = vist.peticions.length;
+  await tria("wp:Q9201");
+  await copiada(p).catch(() => {});
+  ok("en triar-lo es posa la de Twitch (enllaçada la petita, copiada la gran) sense preguntar a ningú més", (await titol()) === "Mossy Vale" && (await omplert(p)) === "Omplert amb Wikipedia: portada."
+    && vist.peticions.slice(abans).some((x) => x.copia && /ttv-boxart\/Mossy%20Vale-600x800\.jpg$/.test(x.url)) && !vist.peticions.slice(abans).some((x) => /cheapshark|microsoft/.test(x.host)),
+    (await titol()) + " | " + (await omplert(p)) + " | " + JSON.stringify(vist.peticions.slice(abans).map((x) => x.url)));
+  const deTwitch = await portadaForm();
+  await escriu(p, "mossy");
+  await oberta(p);
+  abans = vist.peticions.length;
+  await tria("wp:Q9202");
+  await copiada(p, deTwitch).catch(() => {});
+  ok("un joc que Wikidata no sap si és a Steam: CheapShark diu quin és pel nom (la segona part no compta) i es posa la caràtula de Steam", (await titol()) === "Mossy Keep" && (await omplert(p)) === "Omplert amb Wikipedia: portada."
+    && (await portadaForm()) !== deTwitch && vist.peticions.slice(abans).some((x) => x.copia && /apps\/555020\/library_600x900_2x\.jpg$/.test(x.url)) && !vist.peticions.some((x) => /apps\/555021\//.test(x.url)),
+    (await titol()) + " | " + (await omplert(p)) + " | " + JSON.stringify(vist.peticions.slice(abans).map((x) => x.url)));
+  ok("a CheapShark i a la botiga de Microsoft hi ha anat el nom del joc en anglès, sense el parèntesi", deFont(vist, "www.cheapshark.com").pop().params.title === "Mossy Keep" && deFont(vist, "displaycatalog.mp.microsoft.com").pop().params.query === "Mossy Keep",
+    deFont(vist, "www.cheapshark.com").pop().url);
+  const deSteam = await portadaForm();
+  await escriu(p, "mossy");
+  await oberta(p);
+  abans = vist.peticions.length;
+  await tria("wp:Q9203");
+  await copiada(p, deSteam).catch(() => {});
+  ok("un joc que és a Steam sense la caràtula de sempre: el pòster de la botiga de Microsoft, el del joc que es diu igual (ni la segona part ni una aplicació)", (await titol()) === "Mossy Crown" && (await omplert(p)) === "Omplert amb Wikipedia: portada."
+    && (await portadaForm()) !== deSteam && vist.peticions.slice(abans).some((x) => x.copia && /\/image\/apps\.crown\?w=600&h=900$/.test(x.url)) && !vist.peticions.some((x) => /segona-part|crown-aplicacio|quadrada|apps\.apaisada/.test(x.url)),
+    (await titol()) + " | " + (await omplert(p)) + " | " + JSON.stringify(vist.peticions.slice(abans).map((x) => x.url)));
+  ok("i a CheapShark no se li ha preguntat, perquè el número de Steam ja se sabia", !deFont(vist, "www.cheapshark.com").some((x) => x.params.title === "Mossy Crown"));
+  await obrirDetalls();
+  await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
+  await p.click("[data-accion='buscar-portada']");
+  ok("«Cerca una portada» hi ensenya primer els dos pòsters de la botiga (el del joc i el de l'edició de luxe) i després les dels jocs que s'hi assemblen", (await galeriaDe(p, 4))
+    && JSON.stringify(await p.evaluate(() => Array.from(document.querySelectorAll(".galeria .galeria-una img")).map((i) => i.src.split("/").pop()))) === JSON.stringify(["apps.crown?w=300&h=450", "apps.crown-deluxe?w=300&h=450", "Mossy%20Vale-285x380.jpg", "library_600x900.jpg"]),
+    JSON.stringify(await p.evaluate(() => Array.from(document.querySelectorAll(".galeria .galeria-una img")).map((i) => i.src))));
+  await p.waitForTimeout(200);
+  await c.captura(p, "suggeriments-" + nom + "-08-mes-fonts");
+  ok("sense desbordaments amb les portades de les fonts de més", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await descartar();
+  ok("en descartar, tampoc no queda cap d'aquestes caràtules copiades", await fins(async () => (await portades()) === desades), (await portades()) + " / " + desades);
 
   /* --- una fitxa feta a mà, amb una imatge teva apaïsada: editar-la i triar-hi un suggeriment --- */
   await afegir();
@@ -668,8 +803,8 @@ async function recorregut(navegador, nom, mida) {
   await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
   await p.click("[data-accion='buscar-portada']");
   await p.waitForSelector(".galeria .galeria-una");
-  ok("«Cerca una portada» ensenya les imatges verticals trobades amb el títol que hi ha (l'apaïsada, no)", (await galeriaDe(p, 2)) && (await p.textContent(".portada-acciones")).includes("Toca la que vulguis. Font: Open Library, MangaBaka"),
-    String(await p.locator(".galeria .galeria-una").count()));
+  ok("«Cerca una portada» ensenya les imatges verticals trobades amb el títol que hi ha (l'apaïsada, no)", (await galeriaDe(p, 2)) && (await p.textContent(".portada-acciones")).includes("Toca la que vulguis. Font: Open Library, MangaBaka, Apple Books"),
+    JSON.stringify(await p.evaluate(() => Array.from(document.querySelectorAll(".galeria .galeria-una img")).map((i) => i.src))));
   await p.waitForTimeout(200);
   await c.captura(p, "suggeriments-" + nom + "-03-portades");
   ok("sense desbordaments amb les portades trobades", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
@@ -717,7 +852,9 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForSelector("[data-panel='sugerencias']");
   ok("a Configuració s'explica què s'envia i a qui", (await p.textContent("[data-panel='sugerencias']")).includes("el que escrius al títol s'envia a Open Library, MangaBaka, AniList, TVmaze, Wikipedia")
     && (await p.getAttribute("[data-ajuste-sug='si']", "aria-pressed")) === "true");
-  ok("i que només es posen portades verticals, i que les dels jocs es demanen primer a Steam", (await p.textContent("[data-panel='sugerencias']")).includes("Només es posen portades verticals. La caràtula dels videojocs es demana primer a Steam"));
+  ok("i que només es posen portades verticals, d'on surten les dels jocs i a qui més s'envia el títol quan cal buscar-ne una altra", (await p.textContent("[data-panel='sugerencias']"))
+    .includes("Només es posen portades verticals. La caràtula dels videojocs es demana a Steam, a Wikipedia i a Twitch, per aquest ordre: Steam rep el número del joc (que es pregunta a Wikidata) i Twitch, el seu nom. Si cap no serveix, o quan prems «Cerca una portada», el títol d'aquella obra s'envia també a Apple Books, CheapShark, Microsoft Store."),
+    await p.textContent("[data-panel='sugerencias']"));
   await p.evaluate(() => document.querySelector("[data-panel='sugerencias']").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
   await c.captura(p, "suggeriments-" + nom + "-04-configuracio");
   await p.click("[data-ajuste-sug='no']");
@@ -771,7 +908,7 @@ async function foscICastella(navegador) {
   const D = await c.dispositiu(navegador, c.MOBIL, { tema: "dark", idioma: "es" });
   const p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  const vist = await simular(D.ctx, { vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215), steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480) });
+  const vist = await simular(D.ctx, await imatgesDeProva(p));
   await p.evaluate(() => { MR.faltan = new Set(); });
   await p.click(".nav-mas"); await p.waitForSelector("#f-titulo");
   await p.click("[data-cat='peliculas']");
