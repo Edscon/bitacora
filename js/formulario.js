@@ -111,6 +111,7 @@
           placeholder=${c.marcador || "https://"} value=${v || ""} aria-invalid=${!!mal}
           onInput=${function (e) { poner(e.target.value); }} />
         ${mal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
+        ${p.nota && html`<span class="ayuda fuerte" role="status" data-nota-enlace>${p.nota}</span>`}
         ${c.ayuda && html`<span class="ayuda">${t(c.ayuda)}</span>`}
       </div>`;
     }
@@ -179,10 +180,12 @@
           ${p.error && html`<span class="error-campo" role="alert">${p.error}</span>`}
           ${g && !g.cargando && g.lista.length > 0 && html`<div class="galeria" role="group" aria-label=${t("Portadas encontradas")}>
             ${g.lista.map(function (s) {
+              var m = MR.sugerencias.mejor(s), u = m ? MR.sugerencias.muestra(m.imagen) : "";
+              if (!u) return null;
               var nombre = s.titulo + (s.linea ? " · " + s.linea : "");
               return html`<button type="button" class="galeria-una" key=${s.clave} title=${nombre} aria-label=${nombre} onClick=${function () { p.alTomar(s); }}>
-                <img src=${s.mini || s.portada} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
-                  onError=${function (e) { e.target.parentNode.style.display = "none"; }} /></button>`;
+                <img key=${u} src=${u} alt="" decoding="async" referrerpolicy="no-referrer"
+                  onLoad=${function (e) { p.alVer(u, e.target); }} onError=${function () { p.alVer(u, null); }} /></button>`;
             })}
           </div>
           <span class="ayuda">${t("Toca la que quieras. Fuente: {fuentes}", { fuentes: p.fuentes })}</span>`}
@@ -191,6 +194,18 @@
         </div>
       </div>
     </fieldset>`;
+  }
+
+  /* La miniatura de una sugerencia: su primera imagen vertical que carga. Si una no carga o no es vertical se pasa
+     a la siguiente, y si no queda ninguna se ve la icona que hay debajo. */
+  function Miniatura(p) {
+    var e = useState(0), repintar = e[1];
+    var m = MR.sugerencias.mejor(p.sugerencia), u = m ? MR.sugerencias.muestra(m.imagen) : "";
+    function otra() { repintar(function (n) { return n + 1; }); }
+    if (!u) return null;
+    return html`<img key=${u} src=${u} alt="" decoding="async" referrerpolicy="no-referrer"
+      onLoad=${function (ev) { if (MR.sugerencias.medida(u, ev.target.naturalWidth, ev.target.naturalHeight) === false) otra(); }}
+      onError=${function () { MR.sugerencias.rota(u); otra(); }} />`;
   }
 
   U.Formulario = function (p) {
@@ -205,11 +220,14 @@
     var e9 = useState(""), errorFoto = e9[0], setErrorFoto = e9[1];
     var e10 = useState({ abierto: false, lista: [], cargando: false }), caja = e10[0], setCaja = e10[1];   /* sugerencias para el título */
     var e11 = useState(-1), activo = e11[0], setActivo = e11[1];
-    var e12 = useState(null), relleno = e12[0], setRelleno = e12[1];   /* lo que ha puesto la última sugerencia elegida */
+    /* La última sugerencia elegida en este formulario: la ficha como estaba (antes) y como la dejó (despues), para deshacer. */
+    var e12 = useState(null), relleno = e12[0], setRelleno = e12[1];
     var e13 = useState(null), galeria = e13[0], setGaleria = e13[1];   /* portadas encontradas con el botón de buscar */
+    var e14 = useState(""), notaEnlace = e14[0], setNotaEnlace = e14[1];   /* lo que se ha leído del enlace de donde lo lees */
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
     var tecleado = useRef(false), descartado = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
+    var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
     var refRelleno = useRef(null);
     refRelleno.current = relleno;
     var subidas = useRef([]);   /* imágenes subidas desde este formulario, para no dejar sueltas las que no se usen */
@@ -256,7 +274,7 @@
     var claveBusqueda = f.categoria + "|" + textoTitulo;
     useEffect(function () { return function () { vivo.current = false; if (dejarCopia.current) dejarCopia.current(); if (dejarGaleria.current) dejarGaleria.current(); }; }, []);
     useEffect(function () {
-      var elegido = refRelleno.current && refRelleno.current.puestos.titulo === textoTitulo;
+      var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
       if (!sugiere || !tecleado.current || elegido || textoTitulo.trim().length < MR.sugerencias.MIN) {
         setCaja(function (c) { return c.abierto || c.cargando || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
@@ -296,33 +314,70 @@
         .then(function (id) {
           if (!vivo.current || mio !== turnoCopia.current || ultimo.current.f.portada !== puesta) { MR.store.borrarPortada(id); return null; }
           subidas.current.push(id);
-          setF(Object.assign({}, ultimo.current.f, { portada: id }));
-          var rel = refRelleno.current;
-          if (rel && rel.puestos.portada === puesta) setRelleno(Object.assign({}, rel, { puestos: Object.assign({}, rel.puestos, { portada: id }) }));
+          ponerDespues(MR.sugerencias.portadaCopiada(ultimo.current.f, puesta, id), function (rel) {
+            return rel.despues.portada === puesta ? Object.assign({}, rel, { despues: MR.sugerencias.portadaCopiada(rel.despues, puesta, id) }) : rel;
+          });
           return { id: id, puesta: puesta };
         }, function () { return null; })
         .then(function (r) { if (copia.current === tarea) copia.current = null; return r; });
       copia.current = tarea;
     }
+    /* Lo que llega un momento después de elegir (la copia de la portada, los géneros) entra en la ficha y en lo
+       apuntado para deshacer. Se deja también a mano en las referencias, por si llegan dos cosas seguidas antes de
+       que el formulario se vuelva a pintar. */
+    function cambiarRelleno(cambio) {
+      var rel = refRelleno.current, r2 = rel ? cambio(rel) : rel;
+      if (r2 !== rel) { refRelleno.current = r2; setRelleno(r2); }
+    }
+    function ponerDespues(ficha, cambio) {
+      ultimo.current = { f: ficha, tocado: true };
+      setF(ficha);
+      cambiarRelleno(cambio);
+    }
     function elegirSugerencia(s, conDedo) {
-      /* Si ya se había elegido otra, primero se quita lo que puso; lo escrito a mano se queda. */
-      var base = relleno ? MR.sugerencias.deshacer(f, relleno.antes, relleno.puestos) : f;
-      var r = MR.sugerencias.aplicar(base, s);
+      /* La ficha pasa a ser esa obra: título, portada y datos de la fuente. Lo que puso otra sugerencia antes se quita. */
+      var r = MR.sugerencias.aplicar(f, s);
       var mio = ++turno.current;
       descartado.current = "";
       setCaja({ abierto: false, lista: [], cargando: false }); setActivo(-1);
       setTocado(true);
       setF(r.ficha);
-      setRelleno({ turno: mio, antes: base, fuente: s.fuente, campos: r.campos, puestos: r.puestos });
-      if (r.puestos.portada) copiarPortada(s.portada, r.puestos.portada);
+      ultimo.current = { f: r.ficha, tocado: true };
+      var rel0 = { turno: mio, antes: f, despues: r.ficha, fuente: s.fuente, campos: r.campos, categoria: r.categoria, sinPortada: r.portada === "falta" };
+      refRelleno.current = rel0;
+      setRelleno(rel0);
+      /* La copia de la portada de una sugerencia anterior ya no hace falta. */
+      turnoCopia.current++;
+      if (dejarCopia.current) dejarCopia.current();
+      midiendo.current = null;
+      if (r.portada === "puesta") copiarPortada(MR.sugerencias.paraCopiar(r.imagen), r.ficha.sug.portada);
+      else if (r.portada === "pendiente") {
+        /* Solo se ponen portadas verticales: si la imagen aún no se ha visto cargar, se mira antes (y, si no vale
+           y la sugerencia tiene otra, se prueba con esa). */
+        var mirando = MR.sugerencias.elegirImagen(s).then(function (imagen) {
+          if (midiendo.current === mirando) midiendo.current = null;
+          var rel = refRelleno.current;
+          if (!vivo.current || !rel || rel.turno !== mio) return;
+          var r2 = imagen ? MR.sugerencias.ponerPortada(ultimo.current.f, s, imagen, rel.despues) : null;
+          if (!r2) {
+            if (!imagen) cambiarRelleno(function (rl) { return Object.assign({}, rl, { sinPortada: true }); });
+            return;
+          }
+          ponerDespues(r2.ficha, function (rl) { return Object.assign({}, rl, { despues: r2.despues, campos: ["Portada"].concat(rl.campos) }); });
+          copiarPortada(MR.sugerencias.paraCopiar(imagen), r2.ficha.sug.portada);
+        });
+        midiendo.current = mirando;
+      }
       if (s.completar) {
         s.completar().then(function (det) {
           var rel = refRelleno.current;
           if (!vivo.current || !rel || rel.turno !== mio) return;
-          var r2 = MR.sugerencias.anadir(ultimo.current.f, det, rel.puestos);
+          var r2 = MR.sugerencias.anadir(ultimo.current.f, det, rel.despues);
           if (!r2.campos.length) return;
-          setF(r2.ficha);
-          setRelleno(Object.assign({}, rel, { puestos: r2.puestos, campos: rel.campos.concat(r2.campos) }));
+          ponerDespues(r2.ficha, function (rl) {
+            var campos = rl.campos.concat(r2.campos.filter(function (c) { return rl.campos.indexOf(c) < 0; }));
+            return Object.assign({}, rl, { despues: r2.despues, campos: campos });
+          });
         }, function () {});
       }
       /* En el móvil se quita el teclado para que se vea el resto de la ficha. */
@@ -332,7 +387,8 @@
       if (!relleno) return;
       turno.current++; turnoCopia.current++;
       if (dejarCopia.current) dejarCopia.current();
-      var x = MR.sugerencias.deshacer(f, relleno.antes, relleno.puestos);
+      midiendo.current = null;
+      var x = MR.sugerencias.deshacer(f, relleno.antes, relleno.despues);
       descartado.current = x.categoria + "|" + String(x.titulo || "");
       setF(x); setRelleno(null);
     }
@@ -343,26 +399,67 @@
       else if (e.key === "Enter" && activo >= 0) { e.preventDefault(); elegirSugerencia(caja.lista[activo], false); }
       else if (e.key === "Escape") { e.stopPropagation(); cerrarCaja(); }
     }
-    /* Botón «Buscar una portada»: las imágenes que salen con el título que hay escrito. */
+    /* Botón «Buscar una portada»: las imágenes verticales que salen con el título que hay escrito. */
+    function deGaleria(lista) { return lista.filter(function (s) { return !!MR.sugerencias.mejor(s); }); }
     function buscarPortada() {
       if (dejarGaleria.current) dejarGaleria.current();
       setGaleria({ cargando: true, lista: [] });
       dejarGaleria.current = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
-        setGaleria({ cargando: r.cargando, lista: r.lista.filter(function (s) { return s.portada; }) });
+        setGaleria({ cargando: r.cargando, lista: deGaleria(r.lista) });
       });
     }
+    /* Una imagen de la galería ha cargado (o no): si no carga o no es vertical, se prueba con la siguiente de esa
+       sugerencia y, si no tiene más, se quita de la lista. */
+    function vistaEnGaleria(url, img) {
+      if (!img) MR.sugerencias.rota(url);
+      else if (MR.sugerencias.medida(url, img.naturalWidth, img.naturalHeight) !== false) return;
+      setGaleria(function (g) { return g ? Object.assign({}, g, { lista: deGaleria(g.lista) }) : g; });
+    }
     function tomarPortada(s) {
-      var puesta = s.ligera || s.portada;
+      var m = MR.sugerencias.mejor(s);
+      if (!m || !m.vista) return;   /* todavía no se ha visto cargar */
+      var puesta = m.imagen.ligera || m.imagen.portada;
       setGaleria(null); setErrorFoto("");
       cambiar({ portada: puesta });
-      copiarPortada(s.portada, puesta);
+      copiarPortada(MR.sugerencias.paraCopiar(m.imagen), puesta);
     }
 
     function cambiar(cambios) { setTocado(true); setF(function (a) { return Object.assign({}, a, cambios); }); }
-    function cambiarDet(id, v) { setTocado(true); setF(function (a) { var d = Object.assign({}, a.det); d[id] = v; return Object.assign({}, a, { det: d }); }); }
+    /* Un campo de «Más detalles». Si es el enlace de donde lo lees y se pega uno que dice en la propia dirección qué
+       obra y qué capítulo es, se aprovecha para lo que esté vacío: el título, por dónde vas y el formato. */
+    function cambiarDet(id, v) {
+      var mas = {}, titulo = "", nota = "";
+      var campo = MR.cat(ultimo.current.f.categoria).campos.find(function (c) { return c.id === id; });
+      if (campo && campo.lectura && typeof v === "string") {
+        var base = ultimo.current.f, antes = String((base.det || {})[id] || "");
+        /* pegado de golpe (más de un carácter nuevo de una vez, aunque sustituya a otro enlace), no tecleado letra a letra */
+        var ini = 0, fin = 0, tope = Math.min(antes.length, v.length);
+        while (ini < tope && antes.charCodeAt(ini) === v.charCodeAt(ini)) ini++;
+        while (fin < tope - ini && antes.charCodeAt(antes.length - 1 - fin) === v.charCodeAt(v.length - 1 - fin)) fin++;
+        var leido = v.length - ini - fin > 1 ? MR.leerEnlaceLectura(v) : null;
+        if (leido) {
+          var pr = MR.campoProgreso(base.categoria), cap = 0;
+          if (!String(base.titulo || "").trim()) titulo = leido.titulo;
+          if (pr && leido.capitulo && pr.unidades.indexOf("capitulo") >= 0 && (MR.enMarcha(base.estado) || base.estado === "abandonado")
+            && !MR.progresoLimpio(pr, (base.det || {})[pr.id])) { mas[pr.id] = { n: leido.capitulo, u: "capitulo" }; cap = leido.capitulo; }
+          var formato = MR.cat(base.categoria).campos.find(function (c) { return c.id === "formato" && c.tipo === "opcion"; });
+          if (formato && !(base.det || {}).formato && formato.opciones.some(function (o) { return o[0] === "online"; })) mas.formato = "online";
+          nota = titulo && cap ? t("He leído del enlace el título y por dónde vas (capítulo {n}). El título sale de la dirección: revísalo.", { n: cap })
+            : titulo ? t("He leído del enlace el título. Sale de la dirección: revísalo.")
+            : cap ? t("He leído del enlace por dónde vas: capítulo {n}.", { n: cap }) : "";
+        }
+        setNotaEnlace(nota);
+      }
+      setTocado(true);
+      setF(function (a) {
+        var d = Object.assign({}, a.det, mas); d[id] = v;
+        return Object.assign({}, a, { det: d }, titulo && !String(a.titulo || "").trim() ? { titulo: titulo } : null);
+      });
+    }
     /* Lo que llega del bloque de ubicación, en un solo cambio: lo de «fijos» se pone tal cual (o se quita si viene
-       vacío: el enlace y el punto); lo de «siVacios», solo donde no hay nada escrito (la ciudad y la dirección). */
-    function rellenarDet(fijos, siVacios) {
+       vacío: el enlace y el punto); lo de «siVacios», solo donde no hay nada escrito (la ciudad y la dirección);
+       «titulo» es el nombre del sitio que venía pegado con el enlace, y solo vale si la ficha aún no tiene título. */
+    function rellenarDet(fijos, siVacios, titulo) {
       setTocado(true);
       setF(function (a) {
         var d = Object.assign({}, a.det);
@@ -373,6 +470,7 @@
         Object.keys(siVacios || {}).forEach(function (k) {
           if (!(typeof d[k] === "string" && d[k].trim())) d[k] = siVacios[k];
         });
+        if (titulo && typeof titulo === "string" && !String(a.titulo || "").trim()) return Object.assign({}, a, { det: d, titulo: titulo });
         return Object.assign({}, a, { det: d });
       });
     }
@@ -380,6 +478,7 @@
     function ponerCategoria(id) {
       var c = MR.cat(id);
       setTocado(true);
+      setNotaEnlace("");   /* lo leído del enlace era del campo de la otra categoría */
       setF(function (a) {
         var x = Object.assign({}, a, { categoria: id, estado: MR.estadoCompatible(c, a.estado) });
         return MR.alCambiarEstado(x, x.estado);
@@ -447,11 +546,14 @@
       setGuardando(true); setError("");
       /* Antes de intentarlo se apunta en este dispositivo, por si la página se cierra a medias. */
       MR.local.guardar("borrador", { ficha: f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
-      /* Si la portada elegida todavía se está copiando, se le dan unos segundos; si no llega, se guarda con su dirección. */
-      if (copia.current) {
-        var copiada = await Promise.race([copia.current, new Promise(function (ok) { setTimeout(function () { ok(null); }, 5000); })]);
+      /* Si de la portada elegida todavía se está mirando la forma o se está copiando, se le dan unos segundos;
+         si la copia no llega, se guarda con su dirección. */
+      function como(ms) { return new Promise(function (ok) { setTimeout(function () { ok(null); }, ms); }); }
+      if (midiendo.current) await Promise.race([midiendo.current, como(4000)]);
+      if (midiendo.current || copia.current) {
+        var copiada = copia.current ? await Promise.race([copia.current, como(5000)]) : null;
         lista = MR.prepararFicha(ultimo.current.f);
-        if (copiada && lista.portada === copiada.puesta) lista.portada = copiada.id;
+        if (copiada) lista = MR.sugerencias.portadaCopiada(lista, copiada.puesta, copiada.id);
       }
       try {
         var guardada = await MR.store.guardar(lista);
@@ -511,8 +613,7 @@
               ${caja.lista.map(function (s, i) {
                 return html`<div class="sug" role="option" id=${"f-sug-" + i} key=${s.clave} aria-selected=${i === activo} data-sug=${s.clave}
                   onPointerDown=${function (e) { e.preventDefault(); }} onClick=${function () { elegirSugerencia(s, true); }}>
-                  <span class="sug-mini"><${Icono} n=${cat.icono} t=${18} />${s.mini
-                    && html`<img key=${s.mini} src=${s.mini} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError=${function (e) { e.target.style.display = "none"; }} />`}</span>
+                  <span class="sug-mini"><${Icono} n=${cat.icono} t=${18} /><${Miniatura} sugerencia=${s} /></span>
                   <span class="sug-texto"><b>${s.titulo}</b>${s.linea && html`<span>${s.linea}</span>`}</span>
                 </div>`;
               })}
@@ -528,8 +629,9 @@
           <${Icono} n="terminado" t=${15} />
           <span>${relleno.campos.length
             ? t("Rellenado con {fuente}: {campos}.", { fuente: relleno.fuente, campos: relleno.campos.map(function (c) { return MR.minus(t(c)); }).join(", ") })
-            : t("Título puesto con {fuente}.", { fuente: relleno.fuente })}${relleno.puestos.categoria
-            ? " " + t("La he pasado a {categoria}.", { categoria: t(MR.cat(relleno.puestos.categoria).nombre) }) : ""}</span>
+            : t("Título puesto con {fuente}.", { fuente: relleno.fuente })}${relleno.categoria
+            ? " " + t("La he pasado a {categoria}.", { categoria: t(MR.cat(relleno.categoria).nombre) }) : ""}${relleno.sinPortada && !f.portada
+            ? " " + t("No he encontrado una portada vertical: puedes poner una tuya en «Más detalles».") : ""}</span>
           <button type="button" class="enlace" data-accion="deshacer-sugerencia" onClick=${deshacerSugerencia}>${t("Deshacer")}</button>
         </p>`}
       </div>
@@ -617,7 +719,8 @@
               if (c.tipo === "progreso") return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
-              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet} />`;
+              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet}
+                nota=${c.lectura ? notaEnlace : ""} />`;
             })}
           </div>
 
@@ -638,7 +741,7 @@
 
           <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
             puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
-            fuentes=${MR.sugerencias.nombres(f.categoria).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
+            fuentes=${MR.sugerencias.nombres(f.categoria).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada} alVer=${vistaEnGaleria}
             alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
 
           <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}

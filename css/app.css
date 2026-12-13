@@ -322,6 +322,18 @@ img { max-width: 100%; }
 .herramientas .busqueda { flex: 1 1 220px; max-width: 420px; }
 .herramientas .hueco { margin-left: auto; }
 .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+/* El filtro propio de una categoría (el tipo de cocina en los sitios de comer): a un toque, sin abrir los filtros */
+.faceta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.faceta-etq { font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+.faceta-ops { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; min-width: 0; scrollbar-width: none; }
+.faceta-ops::-webkit-scrollbar { display: none; }
+.faceta-ops .opcion { flex: none; min-height: 36px; }
+.faceta-ops .cuenta { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.7; }
+@media (min-width: 900px) {
+  .faceta { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .faceta-etq { flex: none; padding-top: 9px; }
+  .faceta-ops { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+}
 .conmutador { display: inline-flex; border: 1px solid var(--linea); border-radius: 999px; padding: 2px; background: var(--superficie); }
 .conmutador button { border: 0; background: none; border-radius: 999px; min-width: 40px; height: 36px; display: grid; place-items: center; color: var(--tinta-3); padding: 0 10px; font-weight: 600; font-size: 13px; }
 .conmutador button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); }

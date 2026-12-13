@@ -160,6 +160,8 @@ MR.CATEGORIAS = [
     id: "comer", ruta: "sitios-de-comer", nombre: "Sitios de comer", singular: "Sitio de comer", slot: 7, icono: "comer",
     estados: ["pendiente", "terminado"], fechaUnica: true,
     nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },
+    /* el campo por el que se filtra a un toque en la lista de la categoría */
+    faceta: "cocina",
     campos: [
       { id: "cocina", etiqueta: "Tipo de cocina", tipo: "eleccion", lista: "cocinas", varias: true },
       /* La ubicación es un solo bloque: el enlace de Google Maps (campo "mapa") y, debajo, el punto en el mapa. */

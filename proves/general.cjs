@@ -368,6 +368,25 @@ async function enCatala(navegador, nom, mida) {
   ok("exemples creats en català", await p.evaluate(() => ["El viatge de Chihiro", "Els set samurais", "El nom del vent", "Islàndia en cotxe"].every((t) => MR.store.activas().some((x) => x.titulo === t))));
   await anar(p, "sitios-de-comer");
   await p.waitForSelector(".titulo-pagina:text-is('Llocs per menjar')");
+
+  /* filtre per tipus de cuina, a un toc */
+  const xips = () => p.evaluate(() => Array.from(document.querySelectorAll("[data-faceta='cocina'] .opcion")).map((b) => b.textContent.replace(/\s+/g, " ").trim()));
+  const targetes = () => p.locator(".rejilla .tarjeta").count();
+  const totsElsLlocs = await targetes();
+  ok("a Llocs per menjar hi ha el filtre per tipus de cuina: els que es fan servir, amb quants n'hi ha", JSON.stringify(await xips()) === JSON.stringify(["Totes", "Braseria 1", "Japonesa 1", "Marisc 1", "Ramen 1", "Tapes 1"]), JSON.stringify(await xips()));
+  await p.click("[data-faceta-valor='Japonesa']"); await p.waitForTimeout(150);
+  ok("en tocar «Japonesa» només queden els japonesos, i es veu que hi ha un filtre posat", totsElsLlocs === 3 && (await targetes()) === 1 && (await p.locator(".tarjeta[aria-label^='Ramen Kumo']").count()) === 1
+    && (await p.getAttribute("[data-faceta-valor='Japonesa']", "aria-pressed")) === "true" && (await p.textContent("[data-filtros]")).includes("(1)"), totsElsLlocs + " → " + (await targetes()) + " " + (await p.textContent("[data-filtros]")));
+  ok("sense desbordaments amb el filtre de cuina", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "general-" + nom + "-cuina");
+  await anar(p, "fichas"); await p.waitForTimeout(200);
+  ok("el filtre de cuina no surt ni filtra a les altres llistes", (await p.locator("[data-faceta]").count()) === 0 && (await targetes()) === await p.evaluate(() => MR.store.activas().length), String(await targetes()));
+  await anar(p, "sitios-de-comer"); await p.waitForTimeout(200);
+  ok("en tornar a Llocs per menjar segueix posat", (await targetes()) === 1 && (await p.getAttribute("[data-faceta-valor='Japonesa']", "aria-pressed")) === "true");
+  await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(150);
+  ok("tocant-ne un altre es canvia (un lloc pot tenir més d'un tipus de cuina)", (await targetes()) === 1 && (await p.locator(".tarjeta[aria-label^='La Tasca del Port']").count()) === 1);
+  await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(150);
+  ok("i tornant-lo a tocar (o amb «Totes») es treu", (await targetes()) === 3 && (await p.getAttribute("[data-faceta-valor='']", "aria-pressed")) === "true" && !(await p.textContent("[data-filtros]")).includes("("));
   await p.click(".tarjeta[aria-label^='Ramen Kumo']");
   await p.waitForSelector("[data-bloque='mapa'] a");
   let href = await p.getAttribute("[data-bloque='mapa'] a", "href");

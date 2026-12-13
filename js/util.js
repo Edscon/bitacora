@@ -156,6 +156,16 @@
     if (corto) return MR.t(pr.unidad.corto, { n: n });
     return pr.total !== null && pr.n <= pr.total ? MR.t(pr.unidad.de, { n: n, total: MR.fmtNumero(pr.total) }) : MR.t(pr.unidad.en, { n: n });
   };
+  /* Lo que dice la dirección de la página donde se lee. De momento, las de wtr-lab, que llevan la novela y el capítulo:
+     https://wtr-lab.com/en/novel/8683/my-girlfriend-is-a-cello-player/chapter-12 (o, en las antiguas, …/serie-8683/…).
+     Devuelve { titulo, capitulo } (capitulo puede ser null) o null. El título sale de la dirección: es aproximado. */
+  MR.leerEnlaceLectura = function (texto) {
+    if (typeof texto !== "string" || texto.length > 600) return null;
+    var m = texto.trim().match(/^https:\/\/(?:www\.)?wtr-lab\.com\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?(?:novel\/\d+|serie-\d+)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(?:old\/)?chapter-(\d{1,6}))?\/?(?:[?#]\S*)?$/i);
+    if (!m) return null;
+    var palabras = m[1].toLowerCase().split("-").join(" ").slice(0, 200), n = m[2] ? Number(m[2]) : 0;
+    return { titulo: palabras.charAt(0).toUpperCase() + palabras.slice(1), capitulo: n > 0 ? n : null };
+  };
   /* El enlace de la página donde se lee, si la ficha lo tiene y es una dirección https. */
   MR.enlaceLectura = function (f) {
     var campo = MR.cat(f.categoria).campos.find(function (c) { return c.tipo === "enlace" && c.lectura; });
@@ -202,6 +212,53 @@
       || par(busca("/@" + D + "," + D), true)
       || par(busca("!2d" + D + "!3d" + D), true, true)
       || par(busca("#map=\\d+(?:\\.\\d+)?/" + D + "/" + D), true);
+  };
+
+  /* El «código plus» que Google Maps enseña en la ficha de cada sitio (Open Location Code): entero («8FH4C5M2+2G»)
+     o corto con la población detrás («C5M2+2G Barcelona»). Dice dónde está sin consultar nada.
+     Devuelve { codigo, corto, lugar } o null. */
+  var ALFA_PLUS = "23456789CFGHJMPQRVWX";
+  MR.leerCodigoPlus = function (texto) {
+    if (typeof texto !== "string" || texto.length > 200) return null;
+    var m = texto.trim().match(/^([23456789CFGHJMPQRVWX]{2,8})\+([23456789CFGHJMPQRVWX]{2,5})(?:[\s,]+(\S.*))?$/i);
+    if (!m || m[1].length % 2) return null;
+    /* el código, en mayúsculas; la población, tal como se escribió */
+    return { codigo: (m[1] + "+" + m[2]).toUpperCase(), corto: m[1].length < 8, lugar: (m[3] || "").trim().slice(0, 120) };
+  };
+  /* La casilla de un código entero: su esquina de abajo a la izquierda y lo que mide. */
+  function casillaPlus(codigo) {
+    var c = codigo.replace("+", ""), lat = -90, lng = -180, res = 400, i;
+    for (i = 0; i < 10 && i < c.length; i += 2) {
+      res /= 20;
+      lat += ALFA_PLUS.indexOf(c.charAt(i)) * res; lng += ALFA_PLUS.indexOf(c.charAt(i + 1)) * res;
+    }
+    var alto = res, ancho = res;
+    for (i = 10; i < c.length; i++) {
+      var d = ALFA_PLUS.indexOf(c.charAt(i));
+      alto /= 5; ancho /= 4;
+      lat += Math.floor(d / 4) * alto; lng += (d % 4) * ancho;
+    }
+    return { lat: lat, lng: lng, alto: alto, ancho: ancho };
+  }
+  /* El punto de un código plus. A uno corto le falta el principio: se completa con el de un punto cercano
+     (la población que lo acompaña) y se toma la casilla que queda más cerca de él. */
+  MR.puntoDeCodigoPlus = function (codigo, cerca) {
+    var leido = MR.leerCodigoPlus(codigo);
+    if (!leido) return null;
+    var c = leido.codigo, faltan = 8 - c.indexOf("+");
+    if (!faltan) { var e = casillaPlus(c); return MR.puntoLimpio({ lat: e.lat + e.alto / 2, lng: e.lng + e.ancho / 2 }); }
+    if (!MR.puntoValido(cerca)) return null;
+    var la = Math.min(cerca.lat + 90, 180 - 1e-9), lo = ((cerca.lng + 180) % 360 + 360) % 360, paso = 400, antes = "", i;
+    for (i = 0; i < faltan; i += 2) {
+      paso /= 20;
+      antes += ALFA_PLUS.charAt(Math.floor(la / paso) % 20) + ALFA_PLUS.charAt(Math.floor(lo / paso) % 20);
+    }
+    var k = casillaPlus(antes + c), lat = k.lat + k.alto / 2, lng = k.lng + k.ancho / 2;
+    if (cerca.lat + paso / 2 < lat && lat - paso >= -90) lat -= paso;
+    else if (cerca.lat - paso / 2 > lat && lat + paso <= 90) lat += paso;
+    if (cerca.lng + paso / 2 < lng) lng -= paso; else if (cerca.lng - paso / 2 > lng) lng += paso;
+    if (lng < -180) lng += 360; else if (lng > 180) lng -= 360;
+    return MR.puntoLimpio({ lat: lat, lng: lng });
   };
 
   /* Dónde abrir un sitio o un viaje en el mapa: el enlace pegado si lo hay; si no, el punto marcado; si no, una búsqueda. */
@@ -277,6 +334,20 @@
     x.con = (x.con || []).map(function (t) { return String(t).trim(); }).filter(Boolean);
     /* Portada: identificador de una imagen subida o dirección https de una imagen. */
     if (typeof x.portada !== "string" || !(/^[A-Za-z0-9_-]{6,80}$/.test(x.portada) || /^https:\/\/\S+$/.test(x.portada))) x.portada = null;
+    /* Lo que puso la última sugerencia elegida: se guarda solo lo que sigue tal cual en la ficha (lo que hayas
+       cambiado a mano ya es tuyo), para poder quitarlo si un día eliges otra obra. */
+    var s = x.sug, sug = null;
+    if (s && typeof s === "object" && !Array.isArray(s) && typeof s.clave === "string" && s.clave) {
+      sug = { clave: s.clave.slice(0, 120), fuente: typeof s.fuente === "string" ? s.fuente.slice(0, 60) : "", portada: null, det: {} };
+      if (typeof s.portada === "string" && s.portada === x.portada) sug.portada = s.portada;
+      var sd = s.det && typeof s.det === "object" && !Array.isArray(s.det) ? s.det : {};
+      /* (al preparar la ficha un «496» pasa a ser 496 y una opción suelta, una lista de una: eso no es haberlo cambiado) */
+      var llano = function (v) { return JSON.stringify(MR.listaDe(v).map(function (y) { return String(y).trim(); })); };
+      Object.keys(det).forEach(function (k) {
+        if (sd[k] !== undefined && sd[k] !== null && llano(sd[k]) === llano(det[k])) sug.det[k] = MR.clonar(det[k]);
+      });
+    }
+    if (sug) x.sug = sug; else delete x.sug;
     return x;
   };
 
@@ -312,6 +383,7 @@
     x.recomendado = texto(b.recomendado);
     x.motivo = texto(b.motivo);
     x.portada = typeof b.portada === "string" ? b.portada : null;
+    if (b.sug && typeof b.sug === "object" && !Array.isArray(b.sug)) x.sug = MR.clonar(b.sug);
     x = MR.prepararFicha(x);
     x.creado = num(b.creado) || Date.now();
     x.modificado = num(b.modificado) || x.creado;

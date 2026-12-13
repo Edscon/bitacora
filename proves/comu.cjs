@@ -56,6 +56,7 @@ const REGLES_TANCADES = "rules_version = '2';\nservice cloud.firestore { match /
 const FONTS_BUIDES = {
   "graphql.anilist.co": { data: { Page: { media: [] } } },
   "openlibrary.org": { numFound: 0, docs: [] },
+  "api.mangabaka.org": { status: 200, pagination: { count: 0 }, data: [] },
   "api.tvmaze.com": [],
   "en.wikipedia.org": { batchcomplete: true },
   "es.wikipedia.org": { batchcomplete: true },
@@ -81,6 +82,8 @@ async function dispositiu(navegador, mida, opcions) {
     if (ruta.request().method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: cap });
     return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(FONTS_BUIDES[new URL(ruta.request().url()).hostname]) });
   });
+  /* (ni tampoc cap imatge a Steam, d'on surten algunes caràtules de jocs) */
+  await ctx.route((url) => url.hostname === "shared.akamai.steamstatic.com", (ruta) => ruta.fulfill({ status: 404, contentType: "text/plain", body: "" }));
   const pagina = await ctx.newPage();
   const errors = [];
   pagina.on("console", (m) => { if (m.type() === "error") errors.push("consola: " + m.text().slice(0, 300)); });
@@ -114,7 +117,7 @@ async function desbordaments(pagina) {
     if (document.querySelector(".app") && document.documentElement.scrollHeight > window.innerHeight + 1) rars.push("la pàgina sencera es desplaça: " + document.documentElement.scrollHeight + " > " + window.innerHeight);
     document.querySelectorAll(".principal *, .hoja *, .entrada-pagina *").forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .tabla-caja, .solo-lector, .mapa-lienzo")) rars.push(el.className + " " + Math.round(r.right));
+      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .faceta-ops, .tabla-caja, .solo-lector, .mapa-lienzo")) rars.push(el.className + " " + Math.round(r.right));
     });
     return rars.slice(0, 5);
   });

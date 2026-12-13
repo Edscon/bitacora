@@ -1,7 +1,8 @@
-/* Suggeriments en escriure el títol: la llista, el que s'omple en triar-ne un, «Desfés», la portada
-   (enllaçada i copiada), el botó «Cerca una portada» i l'interruptor de Configuració.
-   Les fonts (Open Library, AniList, TVmaze i Wikipedia) estan simulades amb dades inventades que tenen
-   la mateixa forma que les respostes de debò. A mida de mòbil i d'ordinador. */
+/* Suggeriments en escriure el títol: la llista, el que s'omple en triar-ne un (i en triar-ne un altre
+   després), «Desfés», la portada (enllaçada i copiada, i només si és vertical), el botó «Cerca una portada»
+   i l'interruptor de Configuració.
+   Les fonts (Open Library, MangaBaka, AniList, TVmaze, Wikipedia i les caràtules de Steam) estan simulades amb dades
+   inventades que tenen la mateixa forma que les respostes de debò. A mida de mòbil i d'ordinador. */
 const c = require("./comu.cjs");
 const { ok } = c;
 const CLAU = "clau-de-prova-1";
@@ -13,6 +14,7 @@ const tancat = (p) => p.waitForFunction(() => !document.querySelector("#f-titulo
 const quiet = (p) => p.waitForFunction(() => MR.store.estado.sinSubir === 0 && MR.store.estado.guardando === 0, null, { timeout: 25000 });
 const filtreErrors = (e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_BLOCKED_BY_CLIENT|ERR_FAILED|CORS policy/.test(e);
 const esId = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{6,80}$/.test(x);
+const STEAM = "shared.akamai.steamstatic.com";
 
 /* ---- respostes inventades ---- */
 const persona = (rol, nom) => ({ role: rol, node: { name: { full: nom } } });
@@ -30,23 +32,43 @@ const AL_COMICS = { data: { Page: { media: [
     status: "RELEASING", chapters: null, volumes: null, startDate: { year: 2024 }, genres: ["Action"], tags: [],
     coverImage: { large: null, extraLarge: null }, staff: { edges: [] } }
 ] } } };
-const AL_NOVELES = { data: { Page: { media: [
-  { id: 9101, title: { romaji: "Kiri no Toudai", english: "El far de la boira: Crònica" }, synonyms: [], format: "NOVEL", countryOfOrigin: "JP",
-    status: "FINISHED", chapters: 88, volumes: 6, startDate: { year: 2016 }, genres: ["Fantasy", "Romance"], tags: [],
-    coverImage: { large: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx9101.jpg", extraLarge: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx9101.jpg" },
-    staff: { edges: [persona("Story", "Novel·lista Inventada")] } }
-] } } };
+/* MangaBaka: novel·les. La portada es demana a la mida que es vol (cdn.mangabaka.org, que no deixa copiar-la) i la
+   còpia surt d'un altre servidor seu (cdn.mangabaka.dev). */
+const mbPortada = (codi, ample, alt) => ({ url_template: "https://cdn.mangabaka.org/plain/w{width}/" + codi + ".{format}", raw: "https://images.mangabaka.dev/" + codi,
+  x150: "https://cdn.mangabaka.dev/imgproxy/plain/x150@1/" + codi, x250: "https://cdn.mangabaka.dev/imgproxy/plain/x250@1/" + codi, x350: "https://cdn.mangabaka.dev/imgproxy/plain/x350@1/" + codi, width: ample, height: alt });
+const MB_NOVELES = { status: 200, pagination: { count: 2, page: 1, limit: 8 }, data: [
+  { id: 9101, state: "active", merged_with: null, type: "novel", authors: ["Novel·lista Inventada"], artists: [], status: "completed", total_chapters: 1432, content_rating: "safe",
+    original_language: "zh-Hans-CN", published: { start_date: "2016-03-01", end_date: "2021-08-01" },
+    titles: [{ language: "zh-Latn", traits: ["native"], title: "Wu Zhi Dengta", is_primary: true }, { language: "en", traits: ["official"], title: "The Fog Lighthouse Chronicle", is_primary: true },
+      { language: "es", traits: [], title: "El far de la boira: Crònica", is_primary: true }],
+    cover: mbPortada("bm92ZWxsYTkxMDE", 1000, 1500) },
+  { id: 9102, state: "merged", merged_with: 9101, type: "novel", authors: [], total_chapters: null, titles: [{ language: "en", traits: [], title: "El far de la boira (duplicat)" }], cover: mbPortada("ZHVwbGljYXQ", 1000, 1500) }
+] };
+const MB_PAGODA = { status: 200, pagination: { count: 3, page: 1, limit: 8 }, data: [
+  { id: 9111, state: "active", merged_with: null, type: "novel", authors: ["Autor de la Pagoda", "Un Altre", "I un Tercer"], status: "releasing", total_chapters: "2341", content_rating: "safe",
+    published: { start_date: "2012-11-01" }, titles: [{ language: "en", traits: ["official"], title: "La pagoda dels mil graons" }], cover: mbPortada("cGFnb2RhLW5vLTI", 800, 1200) },
+  { id: 9112, state: "active", merged_with: null, type: "novel", authors: [], status: "completed", total_chapters: null, content_rating: "safe",
+    published: null, titles: [{ language: "ko", traits: ["native"], title: "천 계단의 탑" }, { language: "ko-Latn", traits: [], title: "La pagoda apaisada" }], cover: mbPortada("cGFnb2RhLWFwYWlzYWRh", 1500, 1000) },
+  { id: 9113, state: "active", merged_with: null, type: "novel", authors: null, status: "unknown", total_chapters: 0, content_rating: "safe",
+    published: { start_date: null }, titles: [{ language: "en", traits: [], title: "La pagoda sense res" }], cover: { url_template: null, raw: null, x150: null, x250: null, x350: null, width: null, height: null } }
+] };
 const OL_LLIBRES = { numFound: 2, docs: [
   { key: "/works/OL1W", title: "The Fog Lighthouse", author_name: ["Autora Inventada"], first_publish_year: 2019, cover_i: 111, number_of_pages_median: 412,
     subject: ["Fantasy fiction", "Fiction, fantasy, general", "Young adult fiction", "Lighthouses"],
     editions: { numFound: 3, docs: [{ title: "El far de la boira / The Fog Lighthouse", language: ["spa"], cover_i: 222 }] } },
-  { key: "/works/OL2W", title: "El far del nord", author_name: ["Un Altre Autor", "Coautora", "Tercer"], first_publish_year: 1998, subject: ["Biography"], editions: { numFound: 0, docs: [] } }
+  { key: "/works/OL2W", title: "El far del nord", author_name: ["Un Altre Autor", "Coautora", "Tercer"], first_publish_year: 1998, subject: ["Biography"], editions: { numFound: 0, docs: [] } },
+  /* la imatge 333 és apaïsada: no ha de fer de portada */
+  { key: "/works/OL3W", title: "El far de la boira il·lustrat", author_name: ["Il·lustradora Inventada"], first_publish_year: 2021, cover_i: 333, editions: { numFound: 0, docs: [] } }
 ] };
 const TV_SERIES = [
   { score: 0.9, show: { id: 501, name: "Boira baixa", type: "Scripted", genres: ["Drama", "Thriller", "Mystery"], status: "Ended", premiered: "2021-03-04",
     network: null, webChannel: { name: "Netflix" },
     image: { medium: "https://static.tvmaze.com/uploads/images/medium_portrait/1/501.jpg", original: "https://static.tvmaze.com/uploads/images/original_untouched/1/501.jpg" } } },
   { score: 0.6, show: { id: 502, name: "Boira", type: "Animation", genres: ["Anime"], status: "Running", premiered: "2024-01-08", network: { name: "Cadena Inventada" }, webChannel: null, image: null } }
+];
+const TV_TARDANA = [
+  { score: 1, show: { id: 503, name: "Tardana", type: "Scripted", genres: ["Comedy"], status: "Running", premiered: "2023-05-01", network: { name: "Cadena Inventada" }, webChannel: null,
+    image: { medium: "https://static.tvmaze.com/uploads/images/medium_portrait/1/503.jpg", original: "https://static.tvmaze.com/uploads/images/original_untouched/1/503.jpg" } } }
 ];
 const WP = {
   ca: [
@@ -69,17 +91,35 @@ const WP = {
     { pageid: 43, title: "Inception Test (film)", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/4/44/Inception_test.jpg", width: 258, height: 387 } }
   ] },
   jocs: [
-    { pageid: 32, title: "Hollow Prophet", index: 2, description: "2021 platform-adventure video game", pageprops: { wikibase_item: "Q9102" } },
+    /* a la Viquipèdia té caràtula vertical, però Steam no té la seva amb el nom de sempre: es fa servir la de la Viquipèdia */
+    { pageid: 32, title: "Hollow Prophet", index: 2, description: "2021 platform-adventure video game", pageprops: { wikibase_item: "Q9102" },
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/4/48/Hollow_prophet.jpg", width: 270, height: 360 } },
+    /* té caràtula vertical a la Viquipèdia i també a Steam: va primer la de Steam */
     { pageid: 31, title: "Hollow Proof (video game)", index: 1, description: "2017 video game", pageprops: { wikibase_item: "Q9101" },
-      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/3/33/Hollow_proof.jpg", width: 273, height: 365 } }
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/3/33/Hollow_proof.jpg", width: 273, height: 365 } },
+    /* a la Viquipèdia la caràtula és apaïsada (la capçalera de la botiga), però el joc és a Steam */
+    { pageid: 33, title: "Hollow Problem", index: 3, description: "2024 video game", pageprops: { wikibase_item: "Q9103" },
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/5/55/Hollow_problem_apaisada.jpg", width: 460, height: 215 } },
+    /* apaïsada, i Steam no té la vertical amb el nom de sempre */
+    { pageid: 34, title: "Hollow Promise", index: 4, description: "2025 video game", pageprops: { wikibase_item: "Q9104" },
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/6/66/Hollow_promise_apaisada.jpg", width: 460, height: 215 } },
+    /* quadrada, i el joc no és a Steam */
+    { pageid: 35, title: "Hollow Proverb", index: 5, description: "2019 video game", pageprops: { wikibase_item: "Q9105" },
+      thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/7/77/Hollow_proverb_quadrada.jpg", width: 316, height: 316 } }
   ],
+  /* el número de cada joc a Steam, com el dona Wikidata */
+  steam: { Q9101: "555003", Q9102: "555004", Q9103: "555001", Q9104: "555002" },
+  /* i els que Steam té amb la caràtula vertical de sempre */
+  caratules: ["555001", "555003"],
   categories: {
     "Inception Test (film)": ["2010 science fiction action films", "American heist films", "Films about dreams", "2010s English-language films", "Films directed by Cristina Inventada"],
-    "Hollow Proof (video game)": ["Metroidvania games", "Indie games", "Platformers", "Video games developed in Australia", "Video games about survival", "2017 video games", "Windows games"]
+    "Hollow Proof (video game)": ["Metroidvania games", "Indie games", "Platformers", "Video games developed in Australia", "Video games about survival", "2017 video games", "Windows games"],
+    "Hollow Problem": ["Roguelike deck-building games", "Indie games", "2024 video games", "Video games developed in Canada"]
   }
 };
 
-/* Simula les fonts en un context i apunta què s'hi demana. mode: be | res | falla | limit. imatges: be | lenta */
+/* Simula les fonts en un context i apunta què s'hi demana. mode: be | res | falla | limit. imatges: be | lenta.
+   imatge: { vertical, apaisada, steam, steam2 } (les de Steam són diferents de les altres, per poder-les distingir). */
 async function simular(ctx, imatge) {
   const vist = { peticions: [], altres: [], mode: "be", imatges: "be" };
   const json = (ruta, cos, estat, mes) => ruta.fulfill({ status: estat || 200, contentType: "application/json",
@@ -87,15 +127,24 @@ async function simular(ctx, imatge) {
   await ctx.route(/^https?:\/\//, async (ruta) => {
     const r = ruta.request(), u = new URL(r.url());
     if (u.hostname === "127.0.0.1" || u.hostname === "localhost") return ruta.continue();
-    const imatgeHost = ["s4.anilist.co", "covers.openlibrary.org", "static.tvmaze.com", "upload.wikimedia.org"].includes(u.hostname);
+    const imatgeHost = ["s4.anilist.co", "covers.openlibrary.org", "static.tvmaze.com", "upload.wikimedia.org", "cdn.mangabaka.org", "cdn.mangabaka.dev", STEAM].includes(u.hostname);
     if (imatgeHost) {
-      vist.peticions.push({ host: u.hostname, url: u.href, imatge: true });
+      vist.peticions.push({ host: u.hostname, url: u.href, imatge: true, copia: r.resourceType() === "fetch" });
       if (vist.imatges === "lenta") await new Promise((s) => setTimeout(s, 1200));
       /* Les d'Open Library fan de servidor que no deixa llegir la imatge des d'una altra web: es veu, però no es pot copiar. */
       if (u.hostname === "covers.openlibrary.org" && r.resourceType() === "fetch") return ruta.abort("failed");
-      return ruta.fulfill({ status: 200, contentType: "image/jpeg", headers: { "cache-control": "no-store", "access-control-allow-origin": "*" }, body: imatge });
+      /* Les de MangaBaka: el servidor de les mides tampoc no deixa copiar; l'altre sí, però no té la gran (@2) de totes. */
+      if (u.hostname === "cdn.mangabaka.org" && r.resourceType() === "fetch") return ruta.abort("failed");
+      if (u.hostname === "cdn.mangabaka.dev" && /@2\/cGFnb2RhLW5vLTI$/.test(u.pathname)) return ruta.fulfill({ status: 404, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "no hi es" });
+      const de = { status: 200, contentType: "image/jpeg", headers: { "cache-control": "no-store", "access-control-allow-origin": "*" } };
+      if (u.hostname === STEAM) {
+        const joc = (/\/apps\/(\d+)\/library_600x900(_2x)?\.jpg$/.exec(u.pathname) || [])[1];
+        if (!WP.caratules.includes(joc)) return ruta.fulfill({ status: 404, contentType: "text/html", body: "no hi es" });
+        return ruta.fulfill(Object.assign(de, { body: joc === "555003" ? imatge.steam2 : imatge.steam }));
+      }
+      return ruta.fulfill(Object.assign(de, { body: /apaisada|quadrada|\/id\/333-/.test(u.href) ? imatge.apaisada : imatge.vertical }));
     }
-    const fonts = ["graphql.anilist.co", "openlibrary.org", "api.tvmaze.com", "en.wikipedia.org", "es.wikipedia.org", "ca.wikipedia.org"];
+    const fonts = ["graphql.anilist.co", "openlibrary.org", "api.mangabaka.org", "api.tvmaze.com", "en.wikipedia.org", "es.wikipedia.org", "ca.wikipedia.org"];
     /* (www.google.com: la comprovació de xarxa que fa Firebase quan es queda sense connexió) */
     if (!fonts.includes(u.hostname)) { if (u.hostname !== "www.google.com") vist.altres.push(u.hostname); return ruta.abort("blockedbyclient"); }
     if (r.method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,accept", "access-control-allow-methods": "GET, POST, OPTIONS" } });
@@ -104,14 +153,17 @@ async function simular(ctx, imatge) {
     if (vist.mode === "falla") return ruta.abort("internetdisconnected");
     if (vist.mode === "limit") return ruta.fulfill({ status: 429, contentType: "text/plain", headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After", "retry-after": "60" }, body: "massa peticions" });
     const res = vist.mode === "res";
-    if (u.hostname === "graphql.anilist.co") {
-      const novela = JSON.parse(cos).variables.f.includes("NOVEL");
-      return json(ruta, res ? { data: { Page: { media: [] } } } : novela ? AL_NOVELES : AL_COMICS);
-    }
+    if (u.hostname === "graphql.anilist.co") return json(ruta, res ? { data: { Page: { media: [] } } } : AL_COMICS);
+    if (u.hostname === "api.mangabaka.org") return json(ruta, res ? { status: 200, pagination: { count: 0 }, data: [] } : /pagoda/i.test(u.searchParams.get("q")) ? MB_PAGODA : MB_NOVELES);
     if (u.hostname === "openlibrary.org") return json(ruta, res ? { numFound: 0, docs: [] } : OL_LLIBRES);
-    if (u.hostname === "api.tvmaze.com") return json(ruta, res || /\s/.test(u.searchParams.get("q").trim()) ? [] : TV_SERIES);
+    if (u.hostname === "api.tvmaze.com") return json(ruta, res || /\s/.test(u.searchParams.get("q").trim()) ? [] : u.searchParams.get("q") === "tardana" ? TV_TARDANA : TV_SERIES);
     /* Wikipedia */
     const wiki = u.hostname.split(".")[0], q = u.searchParams;
+    if (q.get("action") === "expandtemplates") {
+      /* «Q1={{#property:P1733|from=Q1}};Q2=…» torna «Q1=número;Q2=» (buit si el joc no és a Steam) */
+      const text = (q.get("text").match(/Q\d+(?==)/g) || []).map((k) => k + "=" + (WP.steam[k] || "")).join(";");
+      return json(ruta, { expandtemplates: { wikitext: text } });
+    }
     if (q.get("generator") === "search") {
       const joc = /Infobox video game/.test(q.get("gsrsearch"));
       return json(ruta, { batchcomplete: true, query: { pages: res ? [] : joc ? WP.jocs : WP[wiki] } });
@@ -124,13 +176,28 @@ async function simular(ctx, imatge) {
   });
   return vist;
 }
-const llista = (p) => p.evaluate(() => Array.from(document.querySelectorAll("[data-sugerencias] .sug")).map((el) => ({
-  titol: el.querySelector("b").textContent, linia: (el.querySelector(".sug-texto span") || {}).textContent || "", img: (el.querySelector("img") || {}).src || "" })));
+/* (img: la miniatura que es veu; si la imatge no ha carregat o no és vertical, s'amaga i queda la icona) */
+const llista = (p) => p.evaluate(() => Array.from(document.querySelectorAll("[data-sugerencias] .sug")).map((el) => {
+  const i = el.querySelector("img");
+  return { titol: el.querySelector("b").textContent, linia: (el.querySelector(".sug-texto span") || {}).textContent || "", img: i && i.style.display !== "none" ? i.src : "" };
+}));
 const escriu = async (p, text) => { await p.click("#f-titulo"); await p.fill("#f-titulo", ""); await p.type("#f-titulo", text, { delay: 25 }); };
-const oberta = (p) => p.waitForSelector("[data-sugerencias] .sug", { timeout: 8000 });
+const surt = (p) => p.waitForSelector("[data-sugerencias] .sug", { timeout: 8000 });
+/* La llista, amb les miniatures ja carregades (o fallades): és com la veu qui tria. */
+const oberta = async (p) => {
+  await surt(p);
+  /* (dues passades: si una imatge no hi és, se'n prova una altra, que també ha de carregar) */
+  for (let i = 0; i < 2; i++) {
+    await p.waitForFunction(() => Array.from(document.querySelectorAll("[data-sugerencias] .sug img")).every((i) => i.complete), null, { timeout: 8000 });
+    await p.waitForTimeout(80);
+  }
+};
+const galeriaDe = (p, n) => p.waitForFunction((n) => document.querySelectorAll(".galeria .galeria-una").length === n, n, { timeout: 8000 }).then(() => true, () => false);
 const deFont = (vist, host) => vist.peticions.filter((x) => x.host === host && !x.imatge);
 const omplert = (p) => p.evaluate(() => { const el = document.querySelector("[data-relleno] span"); return el ? el.textContent.trim() : ""; });
 const valors = (p) => p.evaluate(() => { const o = {}; document.querySelectorAll(".hoja input[id^='campo-']").forEach((i) => { o[i.id.slice(6)] = i.value; }); return o; });
+const copiada = (p, altra) => p.waitForFunction((a) => { const i = document.querySelector(".portada-muestra img"), s = i ? i.getAttribute("src") : ""; return /^data:image\//.test(s) && s !== a; }, altra || "", { timeout: 8000 });
+const fins = async (fn) => { for (let i = 0; i < 30; i++) { if (await fn()) return true; await new Promise((s) => setTimeout(s, 200)); } return false; };
 const premuts = (p, llegenda) => p.evaluate((l) => {
   const fs = Array.from(document.querySelectorAll(".hoja fieldset")).find((x) => x.querySelector("legend") && x.querySelector("legend").textContent.trim().startsWith(l));
   return fs ? Array.from(fs.querySelectorAll(".opcion[aria-pressed='true']")).map((b) => b.textContent.trim()) : null;
@@ -144,8 +211,14 @@ async function recorregut(navegador, nom, mida) {
   const D = await c.dispositiu(navegador, mida);
   const p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  const vist = await simular(D.ctx, await c.imatgeDeProva(p, 300, 420));
+  const imatge = { vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215), steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480) };
+  const vist = await simular(D.ctx, imatge);
   await p.evaluate(() => { MR.faltan = new Set(); });
+  const portades = async () => ((await c.peticio(BASE + "usuarios/" + usuari.uid + "/portadas", { headers: ADMIN })).documents || []).length;
+  const titol = () => p.inputValue("#f-titulo");
+  const tria = (clau) => p.click("[data-sug='" + clau + "']");
+  const ambGenere = () => p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
+  const aDalt = async () => { await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" })); await p.waitForTimeout(120); };
   const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); };
   const obrirDetalls = async () => { if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary"); };
   const estat = () => p.evaluate(() => { const b = document.querySelector(".cat-opcion[aria-pressed='true']"); return b ? b.dataset.cat : ""; });
@@ -212,24 +285,36 @@ async function recorregut(navegador, nom, mida) {
   ok("manga: es queda a Manga, amb «12 toms», demografia i «En publicació»", (await estat()) === "manga" && v.total === "12 toms" && JSON.stringify(await premuts(p, "Demografia")) === JSON.stringify(["Shonen"])
     && JSON.stringify(await premuts(p, "Publicació")) === JSON.stringify(["En publicació"]) && !(await omplert(p)).includes("passada"), JSON.stringify(v) + " " + (await omplert(p)));
 
-  /* --- no trepitja el que has escrit, i «Desfés» només treu el que ha posat --- */
+  /* --- triar-ne un altre: la fitxa passa a ser aquella obra; «Desfés» torna a la d'abans --- */
+  await copiada(p);
   await p.fill("#campo-autor", "L'autor que jo sé");
+  await p.fill("#f-opinion", "Una opinió meva.");
+  const copies9001 = () => vist.peticions.filter((x) => x.imatge && /cover\/large\/bx9001\.jpg$/.test(x.url)).length;
+  const abans9001 = copies9001();
   await escriu(p, "torre de p");
   await oberta(p);
-  await p.click("[data-sug='al:9001']");
+  await tria("al:9001");
   await p.waitForFunction(() => document.querySelector("[data-relleno] span").textContent.includes("passada"));
   v = await valors(p);
-  ok("en triar-ne un altre, treu el que havia posat l'anterior i deixa el que has escrit tu", v.autor === "L'autor que jo sé" && v.total === "179" && (await estat()) === "manhwa" && !(await omplert(p)).includes("autor"), JSON.stringify(v) + " " + (await omplert(p)));
+  ok("en triar-ne un altre, la fitxa passa a ser aquella obra: el títol, la categoria i les dades de la font en lloc de les que hi havia",
+    (await titol()) === "Torre de prova" && (await estat()) === "manhwa" && v.autor === "Guionista Inventat, Dibuixant Inventada" && v.total === "179"
+    && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Acció", "Aventura", "Fantasia", "Isekai"]) && JSON.stringify(await premuts(p, "Publicació")) === JSON.stringify(["Finalitzat"]),
+    (await titol()) + " " + (await estat()) + " " + JSON.stringify(v) + JSON.stringify(await premuts(p, "Gènere")));
+  ok("la portada també: es torna a demanar la de l'obra nova", await fins(() => copies9001() > abans9001));
+  ok("la nota, l'opinió i el que la font no sap no es toquen", (await p.inputValue("#f-opinion")) === "Una opinió meva.");
+  await copiada(p);
   await p.fill("#f-opinion", "Això ho he escrit després de triar.");
   await p.click("[data-accion='deshacer-sugerencia']");
   await p.waitForFunction(() => !document.querySelector("[data-relleno]"));
   v = await valors(p);
-  ok("«Desfés»: torna el títol que escrivies, la categoria i els camps d'abans", (await p.inputValue("#f-titulo")) === "torre de p" && (await estat()) === "manga" && v.total === "" && (await portadaForm()) === "" && JSON.stringify(await premuts(p, "Gènere")) === "[]",
-    (await p.inputValue("#f-titulo")) + " " + (await estat()) + " " + JSON.stringify(v));
-  ok("i no toca res del que has escrit tu", v.autor === "L'autor que jo sé" && (await p.inputValue("#f-opinion")) === "Això ho he escrit després de triar.");
+  ok("«Desfés»: torna el títol que escrivies, la categoria, la portada i les dades que hi havia abans de triar", (await titol()) === "torre de p" && (await estat()) === "manga" && v.total === "12 toms" && v.autor === "L'autor que jo sé"
+    && /^data:image\//.test(await portadaForm()) && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Drama", "Ciència-ficció"]) && JSON.stringify(await premuts(p, "Demografia")) === JSON.stringify(["Shonen"]),
+    (await titol()) + " " + (await estat()) + " " + JSON.stringify(v) + JSON.stringify(await premuts(p, "Gènere")) + (await portadaForm()).slice(0, 30));
+  ok("i no toca el que has escrit després", (await p.inputValue("#f-opinion")) === "Això ho he escrit després de triar.");
   await p.waitForTimeout(900);
   ok("després de desfer no torna a obrir la llista tota sola", (await p.locator("[data-sugerencias]").count()) === 0);
   await descartar();
+  ok("en descartar el formulari, les portades que s'hi havien copiat s'esborren", await fins(async () => (await portades()) === 1), String(await portades()));
 
   /* --- canviar de categoria amb el títol ja escrit --- */
   await afegir();
@@ -264,20 +349,33 @@ async function recorregut(navegador, nom, mida) {
   }
   await descartar();
 
-  /* --- llibres: Open Library i AniList alhora --- */
+  /* --- llibres: Open Library i MangaBaka alhora --- */
   await afegir();
   await p.click("[data-cat='libros']");
   await escriu(p, "El far de la boir");
   await oberta(p);
-  await p.waitForFunction(() => document.querySelectorAll("[data-sugerencias] .sug").length === 3);
+  await p.waitForFunction(() => document.querySelectorAll("[data-sugerencias] .sug").length === 4);
+  await oberta(p);
   l = await llista(p);
-  ok("llibres: barreja Open Library i AniList i ordena per semblança", l[0].titol === "El far de la boira" && l[1].titol === "El far de la boira: Crònica" && l[2].titol === "El far del nord"
-    && (await p.textContent(".sug-pie span")) === "Font: Open Library, AniList", JSON.stringify(l.map((x) => x.titol)));
-  ok("el títol és el de l'edició en la teva llengua, amb autor i any", l[0].linia === "Autora Inventada · 2019" && /\/b\/id\/222-M\.jpg$/.test(l[0].img) && l[1].linia === "Novel·la · 2016 · Novel·lista Inventada", l[0].linia + " | " + l[0].img + " | " + l[1].linia);
+  ok("llibres: barreja Open Library i MangaBaka i ordena per semblança (el registre fusionat amb un altre no surt)", l[0].titol === "El far de la boira" && l[1].titol === "El far de la boira: Crònica" && l[2].titol === "El far de la boira il·lustrat" && l[3].titol === "El far del nord"
+    && (await p.textContent(".sug-pie span")) === "Font: Open Library, MangaBaka", JSON.stringify(l.map((x) => x.titol)));
+  ok("una coberta apaïsada no surt de miniatura: queda la icona", l[2].img === "" && (await p.locator("[data-sugerencias] .sug:nth-child(3) .sug-mini svg").count()) === 1, l[2].img);
+  ok("el títol és el de l'edició en la teva llengua, amb autor i any", l[0].linia === "Autora Inventada · 2019" && /\/b\/id\/222-M\.jpg$/.test(l[0].img) && l[1].linia === "Novel·la · 2016 · Novel·lista Inventada · 1432 capítols" && l[1].img === "https://cdn.mangabaka.org/plain/w120/bm92ZWxsYTkxMDE.jpg", l[0].linia + " | " + l[0].img + " | " + l[1].linia + " | " + l[1].img);
+  const mbp = deFont(vist, "api.mangabaka.org").pop();
+  ok("a MangaBaka hi va el títol i que es busquen novel·les (res més, ni galetes ni d'on vens)", mbp && mbp.params.q === "El far de la boir" && mbp.params.type === "novel" && mbp.params.limit === "8"
+    && JSON.stringify(new URL(mbp.url).searchParams.getAll("content_rating")) === JSON.stringify(["safe", "suggestive"]) && Object.keys(mbp.params).sort().join() === "content_rating,limit,q,type"
+    && !mbp.capcaleres.referer && !mbp.capcaleres.cookie && !mbp.capcaleres.authorization, mbp && mbp.url);
+  ok("de cada novel·la tria el títol que s'assembla al que escrius, encara que no sigui l'anglès", l[1].titol === "El far de la boira: Crònica");
   const olp = deFont(vist, "openlibrary.org").pop();
   ok("a Open Library hi va el títol (l'última paraula pot estar a mitges) i la llengua", olp && olp.params.q === "title:(El far de la (boir OR boir*))" && olp.params.lang === "ca", olp && JSON.stringify(olp.params));
-  await p.click("[data-sug='ol:/works/OL1W']");
+  await tria("ol:/works/OL3W");
   await p.waitForSelector("[data-relleno]");
+  ok("un llibre amb la coberta apaïsada: omple les dades, no posa la portada i ho diu", (await portadaForm()) === ""
+    && (await omplert(p)) === "Omplert amb Open Library: autor. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await portadaForm()) + " | " + (await omplert(p)));
+  await escriu(p, "El far de la boir");
+  await oberta(p);
+  await tria("ol:/works/OL1W");
+  await p.waitForFunction(() => document.querySelector("[data-relleno] span").textContent.includes("pàgines"));
   await obrirDetalls();
   v = await valors(p);
   ok("llibre: autor, pàgines i gèneres", v.autor === "Autora Inventada" && v.paginas === "412" && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Fantasia", "Juvenil"])
@@ -287,6 +385,85 @@ async function recorregut(navegador, nom, mida) {
   await p.click("[data-guardar]"); await tancat(p);
   f = await fitxa(p, "El far de la boira");
   ok("i es desa igualment, amb l'enllaç de la portada", f && f.portada === "https://covers.openlibrary.org/b/id/222-L.jpg" && f.det.paginas === 412, JSON.stringify(f && [f.portada, f.det]));
+
+  /* --- una novel·la web (MangaBaka): capítols totals i portada copiada d'on es deixa --- */
+  await afegir();
+  await p.click("[data-cat='libros']");
+  await escriu(p, "El far de la boir");
+  await oberta(p);
+  abans = vist.peticions.length;
+  await tria("mb:9101");
+  await p.waitForSelector("[data-relleno]");
+  await copiada(p);
+  await obrirDetalls();
+  v = await valors(p);
+  ok("novel·la: títol, autor, capítols totals i gènere", (await titol()) === "El far de la boira: Crònica" && v.autor === "Novel·lista Inventada" && v.capitulos === "1432" && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Novel·la"])
+    && (await omplert(p)) === "Omplert amb MangaBaka: portada, autor, capítols totals, gènere.", (await titol()) + " " + JSON.stringify(v) + " " + (await omplert(p)));
+  let copies = vist.peticions.slice(abans).filter((x) => x.copia).map((x) => x.url);
+  ok("la portada es copia de la versió gran del servidor que ho permet, d'un sol intent", JSON.stringify(copies) === JSON.stringify(["https://cdn.mangabaka.dev/imgproxy/plain/x350@2/bm92ZWxsYTkxMDE"]), JSON.stringify(copies));
+  /* (amb un altre títol, perquè no es confongui amb la fitxa «El far de la boira» que es fa servir més avall) */
+  await p.fill("#f-titulo", "Crònica de la boira");
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Crònica de la boira");
+  ok("i es desa amb la portada copiada (no enllaçada) i d'on ve apuntat", f && f.portada && !/^https:/.test(f.portada) && f.det.capitulos === 1432 && f.sug && f.sug.clave === "mb:9101" && f.sug.fuente === "MangaBaka", JSON.stringify(f && [f.portada, f.det, f.sug]));
+  await afegir();
+  await p.click("[data-cat='libros']");
+  await escriu(p, "La pagoda");
+  await oberta(p);
+  l = await llista(p);
+  const pag = (t) => l.find((x) => x.titol === t) || {};
+  ok("novel·les: fins a dos autors, capítols encara que arribin com a text, i la transcripció si no hi ha títol en anglès", pag("La pagoda dels mil graons").linia === "Novel·la · 2012 · Autor de la Pagoda, Un Altre · 2341 capítols"
+    && pag("La pagoda apaisada").linia === "Novel·la" && pag("La pagoda sense res").linia === "Novel·la", JSON.stringify(l.map((x) => x.titol + " | " + x.linia)));
+  ok("una coberta que la font diu que és apaïsada no es demana ni s'ensenya; sense coberta, la icona", pag("La pagoda apaisada").img === "" && pag("La pagoda sense res").img === ""
+    && !vist.peticions.some((x) => x.imatge && /cGFnb2RhLWFwYWlzYWRh/.test(x.url)), JSON.stringify(vist.peticions.filter((x) => x.imatge && /pagoda|cGFnb2Rh/.test(x.url)).map((x) => x.url)));
+  abans = vist.peticions.length;
+  await tria("mb:9111");
+  await p.waitForSelector("[data-relleno]");
+  await copiada(p);
+  copies = vist.peticions.slice(abans).filter((x) => x.copia).map((x) => x.url.split("/plain/")[1].split("/")[0]);
+  ok("si la versió gran no hi és, es copia la normal", JSON.stringify(copies) === JSON.stringify(["x350@2", "x350@1"]), JSON.stringify(copies));
+  await escriu(p, "La pagoda");
+  await oberta(p);
+  await tria("mb:9112");
+  await p.waitForSelector("[data-relleno]");
+  await p.waitForTimeout(400);
+  ok("triar després la de coberta apaïsada treu la portada de l'anterior i avisa que no n'hi ha de vertical", (await portadaForm()) === "" && (await titol()) === "La pagoda apaisada"
+    && (await omplert(p)) === "Omplert amb MangaBaka: gènere. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await portadaForm()) + " | " + (await omplert(p)));
+  await descartar();
+
+  /* --- l'enllaç de wtr-lab: el títol i el capítol surten de l'adreça --- */
+  await afegir();
+  await p.click("[data-cat='libros']");
+  await p.click("[data-estado='en_curso']");
+  await obrirDetalls();
+  const WTR = "https://wtr-lab.com/en/novel/8683/my-girlfriend-is-a-cello-player/chapter-245";
+  abans = vist.peticions.length;
+  await p.fill("#campo-enlace", WTR);
+  await p.waitForSelector("[data-nota-enlace]");
+  v = await valors(p);
+  ok("enganxar l'enllaç d'un capítol de wtr-lab posa el títol, el capítol i «A la web» (que eren buits)", (await titol()) === "My girlfriend is a cello player" && v.voy === "245" && v.enlace === WTR
+    && (await p.evaluate(() => { const b = Array.from(document.querySelectorAll(".hoja .opcion[aria-pressed='true']")).map((x) => x.textContent.trim()); return b.includes("A la web") && b.includes("Capítol"); })),
+    (await titol()) + " " + JSON.stringify(v));
+  ok("i ho diu sota l'enllaç", (await p.textContent("[data-nota-enlace]")) === "He llegit de l'enllaç el títol i per on vas (capítol 245). El títol surt de l'adreça: revisa'l.", await p.textContent("[data-nota-enlace]"));
+  ok("sense demanar res a wtr-lab", !vist.altres.includes("wtr-lab.com") && vist.peticions.slice(abans).every((x) => x.host !== "wtr-lab.com"));
+  await p.fill("#f-titulo", "La meva nòvia toca el violoncel");
+  await p.fill("#campo-voy", "250");
+  await p.fill("#campo-enlace", "");
+  await p.fill("#campo-enlace", "https://wtr-lab.com/es/serie-8683/my-girlfriend-is-a-cello-player/chapter-251?service=google");
+  await p.waitForTimeout(200);
+  ok("el que ja has escrit (títol, capítol) no es trepitja en enganxar un altre enllaç", (await titol()) === "La meva nòvia toca el violoncel" && (await valors(p)).voy === "250" && (await p.locator("[data-nota-enlace]").count()) === 0, (await titol()) + " " + (await valors(p)).voy);
+  ok("es llegeixen les adreces de wtr-lab i només aquestes", await p.evaluate(() => {
+    const l = MR.leerEnlaceLectura;
+    return JSON.stringify(l("https://wtr-lab.com/en/novel/60709/i-logged-in-ten-thousand-years-early")) === JSON.stringify({ titulo: "I logged in ten thousand years early", capitulo: null })
+      && l("https://wtr-lab.com/en/novel/8683/abc/chapter-12?x=1").capitulo === 12 && l("https://www.wtr-lab.com/serie-12/a-b/old/chapter-3").capitulo === 3
+      && l("https://wtr-lab.com/en/novel-finder?text=x") === null && l("https://wtr-lab.com.example.org/en/novel/1/a-b") === null && l("https://example.org/en/novel/1/a-b/chapter-2") === null
+      && l("http://wtr-lab.com/en/novel/1/a-b") === null && l("wtr-lab.com/en/novel/1/a-b") === null && l(null) === null;
+  }));
+  await p.locator("#campo-enlace").scrollIntoViewIfNeeded();
+  await c.captura(p, "suggeriments-" + nom + "-05-wtr-lab");
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "La meva nòvia toca el violoncel");
+  ok("es desa amb l'enllaç, el capítol i el format", f && /chapter-251/.test(f.det.enlace) && f.det.voy.n === 250 && f.det.voy.u === "capitulo" && f.det.formato === "online", JSON.stringify(f && f.det));
 
   /* --- sèries (TVmaze): desar de seguida mentre la portada encara es copia --- */
   await afegir();
@@ -307,6 +484,20 @@ async function recorregut(navegador, nom, mida) {
   ok("en desar de seguida, espera que s'acabi de copiar i la desa com a imatge teva", f && esId(f.portada) && JSON.stringify(f.det.genero) === JSON.stringify(["Drama", "Suspense", "Misterio"]) && f.det.emision === "finalizada" && f.det.plataforma === "Netflix",
     JSON.stringify(f && [f.portada, f.det]));
   ok("la còpia surt de la imatge gran", vist.peticions.some((x) => x.imatge && /original_untouched\/1\/501\.jpg$/.test(x.url)));
+
+  /* --- triar abans que la miniatura hagi carregat: la portada espera a saber quina forma té --- */
+  await afegir();
+  await p.click("[data-cat='series']");
+  vist.imatges = "lenta";
+  await escriu(p, "tardana");
+  await surt(p);
+  await tria("tv:503");
+  await p.waitForSelector("[data-relleno]");
+  ok("si tries abans que la miniatura hagi carregat, de moment no posa cap portada", (await portadaForm()) === "" && (await omplert(p)) === "Omplert amb TVmaze: gènere, emissió.", (await portadaForm()) + " | " + (await omplert(p)));
+  await p.click("[data-guardar]"); await tancat(p);
+  vist.imatges = "be";
+  f = await fitxa(p, "Tardana");
+  ok("i en desar de seguida, espera a veure que és vertical, la copia i la desa amb la portada", f && esId(f.portada) && !!f.sug && f.sug.clave === "tv:503" && f.sug.portada === f.portada, JSON.stringify(f && [f.portada, f.sug]));
 
   /* --- pel·lícules (Wikipedia en català, castellà i anglès) --- */
   await afegir();
@@ -341,8 +532,24 @@ async function recorregut(navegador, nom, mida) {
   await oberta(p);
   l = await llista(p);
   const wj = vist.peticions.slice(abans).filter((x) => !x.imatge);
-  ok("videojocs: una sola petició, a la Viquipèdia en anglès", wj.length === 1 && wj[0].host === "en.wikipedia.org" && wj[0].params.gsrsearch === "hollow pro* hastemplate:\"Infobox video game\"" && !/langlinks/.test(wj[0].params.prop), JSON.stringify(wj.map((x) => x.params)));
-  ok("amb el nom sense el parèntesi i l'any", l[0].titol === "Hollow Proof" && l[0].linia === "2017" && l[1].titol === "Hollow Prophet" && l[1].linia === "2021", JSON.stringify(l));
+  ok("videojocs: una petició a la Viquipèdia en anglès", wj[0] && wj[0].host === "en.wikipedia.org" && wj[0].params.gsrsearch === "hollow pro* hastemplate:\"Infobox video game\"" && !/langlinks/.test(wj[0].params.prop), JSON.stringify(wj.map((x) => x.params)));
+  ok("i una altra, per a tots alhora, per saber quin número té cada joc a Steam", wj.length === 2 && wj[1].host === "en.wikipedia.org" && wj[1].params.action === "expandtemplates"
+    && wj[1].params.text === ["Q9101", "Q9102", "Q9103", "Q9104", "Q9105"].map((k) => k + "={{#property:P1733|from=" + k + "}}").join(";"), JSON.stringify(wj.map((x) => x.params.text || x.params.action)));
+  ok("amb el nom sense el parèntesi i l'any", l.length === 5 && l[0].titol === "Hollow Proof" && l[0].linia === "2017" && l[1].titol === "Hollow Prophet" && l[1].linia === "2021", JSON.stringify(l));
+  ok("la caràtula surt primer de Steam, encara que la Viquipèdia en tingui una; si Steam no la té, la de la Viquipèdia", /apps\/555003\/library_600x900\.jpg$/.test(l[0].img) && /Hollow_prophet\.jpg$/.test(l[1].img)
+    && /apps\/555001\/library_600x900\.jpg$/.test(l[2].img), JSON.stringify(l.map((x) => x.img)));
+  ok("i la de la Viquipèdia només si és vertical: amb una d'apaïsada o quadrada queda la icona", l[3].img === "" && l[4].img === "" && (await p.locator("[data-sugerencias] .sug:nth-child(4) .sug-mini svg").count()) === 1, JSON.stringify(l.map((x) => x.img)));
+  ok("les imatges que no farien de portada ni tan sols es demanen", !vist.peticions.some((x) => /apaisada|quadrada/.test(x.url)));
+  ok("al peu diu que surten de Wikipedia i de Steam", (await p.textContent(".sug-pie span")) === "Font: Wikipedia, Steam", await p.textContent(".sug-pie span"));
+  await p.click("[data-accion='cerrar-sugerencias']");
+  await obrirDetalls();
+  await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
+  await p.click("[data-accion='buscar-portada']");
+  ok("«Cerca una portada» d'un joc només ensenya les verticals que carreguen: dues de Steam i una de la Viquipèdia", (await galeriaDe(p, 3)) && (await p.textContent(".portada-acciones")).includes("Font: Wikipedia, Steam"),
+    String(await p.locator(".galeria .galeria-una").count()));
+  await aDalt();
+  await escriu(p, "hollow pro");
+  await oberta(p);
   await p.click("[data-sug='wp:Q9101']");
   await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
   await obrirDetalls();
@@ -351,6 +558,103 @@ async function recorregut(navegador, nom, mida) {
   await p.click("[data-guardar]"); await tancat(p);
   f = await fitxa(p, "Hollow Proof");
   ok("es desa amb la caràtula copiada", f && esId(f.portada) && JSON.stringify(f.det.genero) === JSON.stringify(["Metroidvania", "Indie", "Plataformas"]), JSON.stringify(f && [f.portada, f.det]));
+  ok("i la que s'ha copiat és la gran de Steam, no la de la Viquipèdia", vist.peticions.some((x) => x.copia && /apps\/555003\/library_600x900_2x\.jpg$/.test(x.url)) && !vist.peticions.some((x) => x.copia && /Hollow_proof\.jpg$/.test(x.url)));
+
+  /* --- un joc i després un altre al mateix formulari: ha de canviar tot, la caràtula també --- */
+  await quiet(p);
+  const desades = await portades();
+  await afegir();
+  await p.click("[data-cat='videojuegos']");
+  await escriu(p, "hollow pro");
+  await oberta(p);
+  await tria("wp:Q9101");
+  await ambGenere();
+  await copiada(p);
+  const caratulaA = await portadaForm();
+  await obrirDetalls();
+  await p.fill("#f-opinion", "M'està agradant molt.");
+  await aDalt();
+  abans = vist.peticions.length;
+  await escriu(p, "hollow prob");
+  await oberta(p);
+  await tria("wp:Q9103");
+  await ambGenere();
+  await copiada(p, caratulaA);
+  ok("en triar un altre joc canvia tot: el títol, els gèneres i la caràtula", (await titol()) === "Hollow Problem" && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Roguelike", "Indie"])
+    && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere." && (await portadaForm()) !== caratulaA, (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")) + " " + (await omplert(p)));
+  ok("la caràtula nova és la vertical de Steam: enllaçada la petita i copiada la gran", vist.peticions.some((x) => x.copia && /apps\/555001\/library_600x900_2x\.jpg$/.test(x.url)));
+  ok("el número de Steam ja se sabia: no es torna a demanar", !vist.peticions.slice(abans).some((x) => x.params && x.params.action === "expandtemplates"));
+  ok("l'opinió segueix sent la teva", (await p.inputValue("#f-opinion")) === "M'està agradant molt.");
+  await p.click("[data-accion='deshacer-sugerencia']");
+  await p.waitForFunction(() => !document.querySelector("[data-relleno]"));
+  ok("«Desfés» torna al joc d'abans, amb la seva caràtula i els seus gèneres", (await portadaForm()) === caratulaA && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Plataformes", "Metroidvania", "Indie"]) && (await titol()) === "hollow prob",
+    (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")));
+  await escriu(p, "hollow prom");
+  await oberta(p);
+  await tria("wp:Q9104");
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
+  ok("un joc que no té caràtula vertical enlloc es queda sense portada (la de l'anterior es treu, i els seus gèneres) i ho diu", (await titol()) === "Hollow Promise" && (await portadaForm()) === "" && JSON.stringify(await premuts(p, "Gènere")) === "[]"
+    && (await omplert(p)) === "Títol posat amb Wikipedia. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await titol()) + " | " + (await portadaForm()).slice(0, 60) + " | " + (await omplert(p)));
+  await escriu(p, "hollow prov");
+  await oberta(p);
+  await tria("wp:Q9105");
+  await p.waitForFunction(() => document.querySelector("#f-titulo").value === "Hollow Proverb");
+  ok("ni amb una de quadrada: no la posa, i ho diu", (await portadaForm()) === "" && (await omplert(p)).includes("No he trobat cap portada vertical"), await omplert(p));
+  await escriu(p, "hollow proph");
+  await oberta(p);
+  await tria("wp:Q9102");
+  await copiada(p);
+  ok("si Steam no té la caràtula d'un joc, es posa i es copia la de la Viquipèdia", (await titol()) === "Hollow Prophet" && (await omplert(p)) === "Omplert amb Wikipedia: portada."
+    && vist.peticions.some((x) => x.copia && /Hollow_prophet\.jpg$/.test(x.url)), (await titol()) + " | " + (await omplert(p)));
+  await aDalt();
+  await c.captura(p, "suggeriments-" + nom + "-05-sense-vertical");
+  await descartar();
+  ok("en descartar, de les caràtules copiades pel camí no en queda cap", await fins(async () => (await portades()) === desades), (await portades()) + " / " + desades);
+
+  /* --- una fitxa feta a mà, amb una imatge teva apaïsada: editar-la i triar-hi un suggeriment --- */
+  await afegir();
+  await p.click("[data-cat='videojuegos']");
+  vist.mode = "res";
+  await p.fill("#f-titulo", "El meu joc");
+  await obrirDetalls();
+  await p.setInputFiles("#f-portada", { name: "meva.jpg", mimeType: "image/jpeg", buffer: imatge.apaisada });
+  await copiada(p);
+  await p.evaluate(() => {
+    const fs = Array.from(document.querySelectorAll(".hoja fieldset")).find((x) => x.querySelector("legend") && x.querySelector("legend").textContent.trim().startsWith("Gènere"));
+    Array.from(fs.querySelectorAll(".opcion")).find((b) => b.textContent.trim() === "Plataformes").click();
+  });
+  await p.fill("#f-opinion", "El vaig trobar per casualitat.");
+  await p.click("[data-guardar]"); await tancat(p);
+  await quiet(p);
+  vist.mode = "be";
+  const abansEdicio = await portades();
+  await anar(p, "videojuegos");
+  await p.click(".tarjeta[aria-label^=\"El meu joc\"]"); await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click("[data-accion='editar']"); await p.waitForSelector("#f-titulo");
+  const meva = await portadaForm();
+  await escriu(p, "hollow prom");
+  await oberta(p);
+  await tria("wp:Q9104");
+  await p.waitForFunction(() => document.querySelector("#f-titulo").value === "Hollow Promise");
+  await p.waitForTimeout(700);
+  ok("en una fitxa amb una imatge teva, un joc sense caràtula vertical no te la treu (ni diu que en falti)", /^data:image\//.test(meva) && (await portadaForm()) === meva && !(await omplert(p)).includes("portada vertical"), await omplert(p));
+  await escriu(p, "hollow prob");
+  await oberta(p);
+  await tria("wp:Q9103");
+  await ambGenere();
+  await copiada(p, meva);
+  ok("i un joc que sí que en té: el títol, la caràtula i els gèneres passen a ser els seus, en lloc dels que hi havia posat a mà", (await titol()) === "Hollow Problem" && (await portadaForm()) !== meva
+    && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Roguelike", "Indie"]) && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere.", (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")) + " " + (await omplert(p)));
+  ok("l'opinió que hi tenies no es toca", (await p.inputValue("#f-opinion")) === "El vaig trobar per casualitat.");
+  await aDalt();
+  await c.captura(p, "suggeriments-" + nom + "-06-segon-joc");
+  await p.click("[data-guardar]"); await tancat(p);
+  f = await fitxa(p, "Hollow Problem");
+  ok("es desa així, apuntant de quin suggeriment ve cada cosa", f && esId(f.portada) && !!f.sug && f.sug.clave === "wp:Q9103" && f.sug.portada === f.portada && JSON.stringify(f.sug.det) === JSON.stringify({ genero: ["Roguelike", "Indie"] })
+    && JSON.stringify(f.det.genero) === JSON.stringify(["Roguelike", "Indie"]) && f.opinion === "El vaig trobar per casualitat.", JSON.stringify(f && [f.portada, f.sug, f.det, f.opinion]));
+  await quiet(p);
+  ok("i la imatge d'abans s'esborra: no en queda cap de sobrera", await fins(async () => (await portades()) === abansEdicio), (await portades()) + " / " + abansEdicio);
+  await p.click(".hoja-cab button[aria-label='Tanca']"); await p.waitForFunction(() => !document.querySelector(".hoja"));
 
   /* --- editar una fitxa que ja existeix: res fins que no toques el títol; «Cerca una portada» --- */
   await quiet(p);
@@ -364,7 +668,7 @@ async function recorregut(navegador, nom, mida) {
   await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
   await p.click("[data-accion='buscar-portada']");
   await p.waitForSelector(".galeria .galeria-una");
-  ok("«Cerca una portada» ensenya les imatges trobades amb el títol que hi ha", (await p.locator(".galeria .galeria-una").count()) === 2 && (await p.textContent(".portada-acciones")).includes("Toca la que vulguis. Font: Open Library, AniList"),
+  ok("«Cerca una portada» ensenya les imatges verticals trobades amb el títol que hi ha (l'apaïsada, no)", (await galeriaDe(p, 2)) && (await p.textContent(".portada-acciones")).includes("Toca la que vulguis. Font: Open Library, MangaBaka"),
     String(await p.locator(".galeria .galeria-una").count()));
   await p.waitForTimeout(200);
   await c.captura(p, "suggeriments-" + nom + "-03-portades");
@@ -411,8 +715,9 @@ async function recorregut(navegador, nom, mida) {
   await quiet(p);
   await anar(p, "ajustes");
   await p.waitForSelector("[data-panel='sugerencias']");
-  ok("a Configuració s'explica què s'envia i a qui", (await p.textContent("[data-panel='sugerencias']")).includes("el que escrius al títol s'envia a Open Library, AniList, TVmaze, Wikipedia")
+  ok("a Configuració s'explica què s'envia i a qui", (await p.textContent("[data-panel='sugerencias']")).includes("el que escrius al títol s'envia a Open Library, MangaBaka, AniList, TVmaze, Wikipedia")
     && (await p.getAttribute("[data-ajuste-sug='si']", "aria-pressed")) === "true");
+  ok("i que només es posen portades verticals, i que les dels jocs es demanen primer a Steam", (await p.textContent("[data-panel='sugerencias']")).includes("Només es posen portades verticals. La caràtula dels videojocs es demana primer a Steam"));
   await p.evaluate(() => document.querySelector("[data-panel='sugerencias']").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
   await c.captura(p, "suggeriments-" + nom + "-04-configuracio");
   await p.click("[data-ajuste-sug='no']");
@@ -431,7 +736,7 @@ async function recorregut(navegador, nom, mida) {
   await obrirDetalls();
   await p.click("[data-accion='buscar-portada']");
   await p.waitForSelector(".galeria .galeria-una");
-  ok("però el botó «Cerca una portada» segueix funcionant, perquè el prems tu", (await p.locator(".galeria .galeria-una").count()) === 2);
+  ok("però el botó «Cerca una portada» segueix funcionant, perquè el prems tu", await galeriaDe(p, 2));
   await descartar();
   await anar(p, "ajustes");
   await p.click("[data-ajuste-sug='si']");
@@ -466,7 +771,7 @@ async function foscICastella(navegador) {
   const D = await c.dispositiu(navegador, c.MOBIL, { tema: "dark", idioma: "es" });
   const p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  const vist = await simular(D.ctx, await c.imatgeDeProva(p, 300, 420));
+  const vist = await simular(D.ctx, { vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215), steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480) });
   await p.evaluate(() => { MR.faltan = new Set(); });
   await p.click(".nav-mas"); await p.waitForSelector("#f-titulo");
   await p.click("[data-cat='peliculas']");

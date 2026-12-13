@@ -51,6 +51,8 @@ async function simular(ctx) {
       if (u.pathname === "/reverse") { vist.inversos.push(u); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(INVERS) }); }
       vist.cerques.push(u);
       if (vist.mode === "falla") return ruta.abort("internetdisconnected");
+      const propi = vist.perText ? vist.perText(u.searchParams.get("q")) : null;
+      if (propi) return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(propi) });
       return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(vist.mode === "res" ? [] : TROBATS) });
     }
     vist.altres.push(u.hostname);
@@ -383,7 +385,7 @@ async function perEnllac(navegador, nom, mida) {
   });
   ok("el bloc «Ubicació» comença per l'enllaç de Google Maps, un sol cop", ordre.dins && ordre.quants === 1 && ordre.abansDelBoto && ordre.etiqueta === "Enllaç de Google Maps / Enganxa l'enllaç de Google Maps", JSON.stringify(ordre));
   ok("i va abans de la ciutat i l'adreça, que pot omplir ell", ordre.abansDeCiutat);
-  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("A Google Maps, obre el lloc, prem Comparteix, copia l'enllaç i enganxa'l aquí. També valen unes coordenades."));
+  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("A Google Maps, obre el lloc, prem Comparteix, copia l'enllaç i enganxa'l aquí. També valen unes coordenades o el seu codi plus."));
   ok("fins que no s'enganxa res, no es carrega el mapa ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0 && vist.inversos.length === 0);
   await aLaVista();
   await c.captura(p, "enllac-" + nom + "-01-buit");
@@ -515,6 +517,158 @@ async function perEnllac(navegador, nom, mida) {
   await D.ctx.close();
 }
 
+/* Quan el lloc no surt pel nom: el cercador prova sense el nom, es pot enganxar el text que comparteix el mòbil
+   (nom i enllaç) i es pot posar el punt amb el «codi plus» de Google Maps. */
+const CIUTAT = [{ place_id: 21, lat: "41.3828939", lon: "2.1774322", name: "Barcelona", display_name: "Barcelona, Barcelonès, Catalunya, Espanya", addresstype: "city",
+  boundingbox: ["41.3170353", "41.4679135", "2.0524977", "2.2283555"], address: { city: "Barcelona", country: "Espanya" } }];
+const ADRECA = [{ place_id: 22, lat: "41.3912", lon: "2.1649", name: "", display_name: "12, Carrer de Mostra, l'Eixample, Barcelona, Catalunya, 08007, Espanya",
+  boundingbox: ["41.3911", "41.3913", "2.1648", "2.1650"], address: { house_number: "12", road: "Carrer de Mostra", city: "Barcelona" } }];
+const CARRER = [{ place_id: 23, lat: "41.3915", lon: "2.1655", name: "Carrer de Mostra", display_name: "Carrer de Mostra, l'Eixample, Barcelona, Catalunya, 08007, Espanya",
+  boundingbox: ["41.3900", "41.3930", "2.1630", "2.1680"], address: { road: "Carrer de Mostra", city: "Barcelona" } }];
+const ZURIC = [{ place_id: 24, lat: "47.3744489", lon: "8.5410422", name: "Zúric", display_name: "Zúric, Suïssa", boundingbox: ["47.32", "47.43", "8.44", "8.62"], address: { city: "Zúric" } }];
+async function cercaDificil(navegador, nom, mida) {
+  console.log("\n== mapa · quan no surt pel nom · " + nom + " " + mida.width + "x" + mida.height);
+  const mobil = mida.width < 900;
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida);
+  const p = D.pagina;
+  const vist = await simular(D.ctx);
+  vist.perText = (q) => /fondeta|inexistent/i.test(q) ? [] : /^Carrer de Mostra, 12, Barcelona$/.test(q) ? ADRECA : /^Carrer de Mostra, Barcelona$/.test(q) ? CARRER
+    : /^Barcelona$/.test(q) ? CIUTAT : /^Z[uú]ric$/i.test(q) ? ZURIC : /^Enlloc$/.test(q) ? [] : null;
+  const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); await p.click(".cat-opcion.c7"); };
+  const obrirDetalls = async () => { if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary"); };
+  const avis = () => p.textContent("[data-aviso-mapa]").catch(() => "");
+  const esperaAvis = (text) => p.waitForFunction((x) => { const a = document.querySelector("[data-aviso-mapa]"); return a && a.textContent.includes(x); }, text, { timeout: 20000 });
+  const centre = (lat, lng, marge) => p.evaluate(([a, b, m]) => { const ce = MR.mapa.ultimo.getCenter(); return Math.abs(ce.lat - a) < m && Math.abs(ce.lng - b) < m; }, [lat, lng, marge || 0.0002]);
+  const punt = () => p.evaluate(() => { const m = document.querySelector(".hoja .mapa-pin"); return !!m; });
+  const qs = (des) => vist.cerques.slice(des).map((u) => u.searchParams.get("q"));
+  const enganxa = (text) => p.evaluate((t) => {
+    const camp = document.querySelector("#campo-mapa"), dades = new DataTransfer();
+    dades.setData("text/plain", t);
+    camp.focus();
+    return !camp.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dades, bubbles: true, cancelable: true }));
+  }, text);
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); });
+
+  /* --- el que comparteix el mòbil: el nom a dalt i l'enllaç a sota --- */
+  await afegir();
+  await obrirDetalls();
+  const aturat = await enganxa("Fondeta\nCasa de menjars\n" + CURT);
+  await p.waitForSelector("[data-pista='sin-punto']");
+  ok("enganxar «nom + enllaç»: l'enllaç va al seu camp i el nom, al títol que era buit", aturat && (await p.inputValue("#campo-mapa")) === CURT && (await p.inputValue("#f-titulo")) === "Fondeta", (await p.inputValue("#campo-mapa")) + " / " + (await p.inputValue("#f-titulo")));
+  ok("la pista de l'enllaç curt parla també del codi plus", (await p.textContent("[data-pista='sin-punto']")).includes("enganxa el seu codi plus"));
+  await p.fill("#campo-mapa", "");
+  await p.fill("#campo-mapa", "Un altre nom " + CURT);
+  ok("si la fitxa ja té títol, el nom enganxat no el trepitja", (await p.inputValue("#f-titulo")) === "Fondeta" && (await p.inputValue("#campo-mapa")) === CURT);
+  await p.fill("#f-titulo", "");
+  await p.fill("#campo-mapa", "");
+  await p.fill("#campo-mapa", "Fondeta: " + CURT);
+  ok("també quan arriba tot en una línia (teclats que enganxen sense avisar)", (await p.inputValue("#f-titulo")) === "Fondeta" && (await p.inputValue("#campo-mapa")) === CURT, await p.inputValue("#f-titulo"));
+  ok("només l'enllaç, sense nom: el pegat segueix el seu curs", (await enganxa(CURT)) === false);
+
+  /* --- el nom no hi és: prova sense el nom i ensenya el que surt --- */
+  await p.fill("#campo-ciudad", "Barcelona");
+  let des = vist.cerques.length;
+  await p.click("[data-accion='buscar-nombre']");
+  await p.waitForSelector(".mapa-resultados button", { timeout: 20000 });
+  ok("«Fondeta, Barcelona» no surt: cerca tot seguit només «Barcelona»", JSON.stringify(qs(des)) === JSON.stringify(["Fondeta, Barcelona", "Barcelona"]), JSON.stringify(qs(des)));
+  ok("sense cap punt marcat abans, no es dona preferència a cap zona", vist.cerques[des].searchParams.get("viewbox") === null);
+  ok("ho explica: el nom no hi és i això és el que surt amb la resta", (await avis()).includes("No trobo «Fondeta» en aquest mapa") && (await avis()).includes("amb «Barcelona»") && (await p.getAttribute("[data-aviso-mapa]", "data-aviso-mapa")) === "bien", await avis());
+  await p.locator("[data-campo='punto']").scrollIntoViewIfNeeded();
+  await c.captura(p, "dificil-" + nom + "-01-sense-nom");
+  ok("sense desbordaments amb l'avís i els resultats", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.waitForSelector(".hoja .mapa[data-mapa='listo']", { timeout: 15000 });
+  await p.click(".mapa-resultados li:first-child button");
+  await esperaAvis("He portat el mapa a Barcelona");
+  ok("triar la població hi porta el mapa però no posa cap punt (no seria el del lloc)", !(await punt()) && (await centre(41.3925, 2.1404, 0.02)) && (await p.evaluate(() => MR.mapa.ultimo.getZoom() >= 10)) && (await p.locator(".mapa-resultados").count()) === 0,
+    JSON.stringify(await p.evaluate(() => ({ c: MR.mapa.ultimo.getCenter(), z: MR.mapa.ultimo.getZoom() }))));
+  /* amb l'adreça escrita, el segon intent és l'adreça i la ciutat */
+  await p.fill("#campo-direccion", "Carrer de Mostra, 12");
+  await p.fill("#campo-punto-buscar", "Fondeta, Carrer de Mostra, 12, Barcelona");
+  des = vist.cerques.length;
+  await p.click("[data-accion='buscar-mapa']");
+  await p.waitForSelector(".mapa-resultados button", { timeout: 20000 });
+  ok("amb adreça: després del text sencer prova «adreça, ciutat»", JSON.stringify(qs(des)) === JSON.stringify(["Fondeta, Carrer de Mostra, 12, Barcelona", "Carrer de Mostra, 12, Barcelona"]), JSON.stringify(qs(des)));
+  ok("ara que el mapa mira una zona, la cerca li dona preferència", (() => { const v = (vist.cerques[des].searchParams.get("viewbox") || "").split(",").map(Number); return v.length === 4 && v[0] < 2.14 && v[2] > 2.14 && v[1] > 41.39 && v[3] < 41.39 && vist.cerques[des].searchParams.get("bounded") === null; })(), vist.cerques[des].searchParams.get("viewbox"));
+  ok("la preferència és per al text sencer (el nom); el retall, que ja diu el carrer i la ciutat, es busca sense", vist.cerques[des + 1].searchParams.get("viewbox") === null, vist.cerques[des + 1].searchParams.get("viewbox"));
+  await p.click(".mapa-resultados li:first-child button");
+  await p.waitForSelector(".hoja .mapa-pin");
+  await p.waitForTimeout(500);
+  ok("un resultat amb número de carrer sí que posa el punt", (await centre(41.3912, 2.1649)) && (await avis()).includes("Punt posat"), await avis());
+  await p.click("[data-accion='quitar-punto']");
+  await p.waitForFunction(() => !document.querySelector(".hoja .mapa-pin"));
+  /* res de res: tres intents i un missatge que diu què més es pot fer */
+  await p.fill("#campo-punto-buscar", "Fondeta, Carrer inexistent, Enlloc");
+  des = vist.cerques.length;
+  await p.click("[data-accion='buscar-mapa']");
+  await p.waitForSelector("[data-aviso-mapa='error']", { timeout: 20000 });
+  ok("si cap intent troba res: tres consultes com a molt i ho diu", qs(des).length === 3 && qs(des)[2] === "Enlloc" && (await avis()).includes("No he trobat res amb aquest text") && (await avis()).includes("codi plus"), JSON.stringify(qs(des)) + " " + (await avis()));
+
+  /* --- el codi plus de Google Maps --- */
+  des = vist.cerques.length;
+  await p.fill("#campo-punto-buscar", "8FVC9G8F+6X");
+  await p.click("[data-accion='buscar-mapa']");
+  await esperaAvis("Punt posat amb el codi plus");
+  await p.waitForTimeout(500);
+  ok("un codi plus sencer posa el punt sense consultar res", (await centre(47.365562, 8.524813)) && vist.cerques.length === des && (await punt()));
+  await p.click("[data-accion='quitar-punto']");
+  await p.waitForFunction(() => !document.querySelector(".hoja .mapa-pin"));
+  await p.fill("#campo-mapa", "");
+  await p.fill("#campo-mapa", "C53F+CR Barcelona");
+  await esperaAvis("Punt posat amb el codi plus");
+  await p.waitForTimeout(500);
+  const curt = await p.evaluate(() => MR.store && document.querySelector("#campo-mapa").value);
+  ok("un codi curt amb la població, enganxat al camp de l'enllaç: una consulta per situar-lo i el camp queda buit", JSON.stringify(qs(des)) === JSON.stringify(["Barcelona"]) && curt === "" && (await p.inputValue("#campo-punto-buscar")) === "C53F+CR Barcelona"
+    && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0 && await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(); return Math.abs(ce.lat - 41.3828939) < 0.5 && Math.abs(ce.lng - 2.1774322) < 0.5; }),
+    JSON.stringify(qs(des)) + " / " + curt + " / " + JSON.stringify(await p.evaluate(() => MR.mapa.ultimo.getCenter())));
+  ok("i cau a la casella d'aquell codi més propera a la població", (await centre(41.4035625, 2.1745625, 2e-5)), JSON.stringify(await p.evaluate(() => MR.mapa.ultimo.getCenter())));
+  await p.click("[data-accion='quitar-punto']");
+  await p.waitForFunction(() => !document.querySelector(".hoja .mapa-pin"));
+  des = vist.cerques.length;
+  await p.fill("#campo-punto-buscar", "9G8F+6X Zúric");
+  await p.click("[data-accion='buscar-mapa']");
+  await esperaAvis("Punt posat amb el codi plus");
+  await p.waitForTimeout(500);
+  ok("un codi curt d'una altra població va allà, no a prop d'on mirava el mapa", (await centre(47.365562, 8.524813)) && JSON.stringify(qs(des)) === JSON.stringify(["Zúric"]), JSON.stringify(await p.evaluate(() => MR.mapa.ultimo.getCenter())));
+  ok("la població d'un codi plus es busca sense preferència per la zona del mapa (sortiria un carrer d'aquí amb aquell nom)", vist.cerques[des].searchParams.get("viewbox") === null, vist.cerques[des].searchParams.get("viewbox"));
+  des = vist.cerques.length;
+  await p.fill("#campo-punto-buscar", "9G8F+6X Enlloc");
+  await p.click("[data-accion='buscar-mapa']");
+  await p.waitForSelector("[data-aviso-mapa='error']", { timeout: 20000 });
+  ok("si no es troba la població del codi: ho diu i el punt no es mou", (await avis()).includes("No he trobat «Enlloc» per situar el codi plus") && (await centre(47.365562, 8.524813)));
+  await p.fill("#campo-punto-buscar", "9G8F+7X");
+  des = vist.cerques.length;
+  await p.click("[data-accion='buscar-mapa']");
+  await esperaAvis("comptant des de la zona que ensenya el mapa");
+  await p.waitForTimeout(500);
+  ok("un codi curt sense població compta des de la zona del mapa i demana que es comprovi", vist.cerques.length === des && await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), q = MR.puntoDeCodigoPlus("8FVC9G8F+7X"); return Math.abs(ce.lat - q.lat) < 2e-5 && Math.abs(ce.lng - q.lng) < 2e-5; }));
+  await p.fill("#campo-punto-buscar", "XXXXXXXX+XX");
+  await p.click("[data-accion='buscar-mapa']");
+  await p.waitForSelector("[data-aviso-mapa='error']", { timeout: 20000 });
+  ok("un codi que no és de cap lloc: s'avisa i el punt es queda on era", (await avis()).includes("no correspon a cap lloc") && await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), q = MR.puntoDeCodigoPlus("8FVC9G8F+7X"); return Math.abs(ce.lat - q.lat) < 2e-5; }));
+  await p.locator("[data-campo='punto']").scrollIntoViewIfNeeded();
+  await c.captura(p, "dificil-" + nom + "-02-codi-plus");
+  await p.click("[data-guardar]"); await tancat(p);
+  const f = await fitxa(p, "Fondeta");
+  ok("es desa amb l'enllaç... buit, la ciutat i el punt del codi plus", f && f.det.mapa === undefined && f.det.ciudad === "Barcelona" && f.det.punto && Math.abs(f.det.punto.lat - 47.3656875) < 2e-4, JSON.stringify(f && f.det));
+  /* una fitxa nova, amb el mapa encara tancat: l'últim punt marcat (Zúric) no serveix per endevinar un codi curt */
+  await afegir(); await p.fill("#f-titulo", "Sense població"); await obrirDetalls();
+  des = vist.cerques.length;
+  await p.fill("#campo-mapa", "C53F+CR");
+  await p.keyboard.press("Enter");
+  await p.waitForSelector("[data-aviso-mapa='error']", { timeout: 20000 });
+  ok("un codi curt sense població i amb el mapa tancat: demana la població i no posa cap punt (no compta des de l'últim lloc marcat)",
+    (await avis()).includes("li falta la població") && !(await punt()) && vist.cerques.length === des && (await p.inputValue("#campo-mapa")) === "", await avis());
+  await quiet(p);
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 8).join(" | "));
+  ok("res demanat a cap altre lloc que OpenStreetMap", vist.altres.length === 0, vist.altres.join(" "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 /* En castellà i en mode fosc, per veure els textos i els colors. */
 async function foscICastella(navegador) {
   console.log("\n== mapa · castellà i mode fosc");
@@ -561,6 +715,8 @@ async function foscICastella(navegador) {
   await perEnllac(navegador, "ordinador", c.ORDINADOR);
   await recorregut(navegador, "mobil", c.MOBIL);
   await recorregut(navegador, "ordinador", c.ORDINADOR);
+  await cercaDificil(navegador, "mobil", c.MOBIL);
+  await cercaDificil(navegador, "ordinador", c.ORDINADOR);
   await foscICastella(navegador);
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);

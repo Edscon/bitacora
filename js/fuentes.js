@@ -6,7 +6,7 @@
      manga, manhwa AniList
      series        TVmaze
      películas     Wikipedia (en tu idioma y en inglés, de donde sale el cartel)
-     videojuegos   Wikipedia en inglés */
+     videojuegos   Wikipedia en inglés (la carátula, primero la de Steam) */
 (function () {
   var MR = window.MR, t = MR.t;
 
@@ -94,6 +94,72 @@
       .slice(0, tope || 4).map(function (c) { return c.g; });
   }
 
+  /* ---------- las imágenes de una sugerencia ---------- */
+  /* El marco de las portadas es vertical (3:4). De una sugerencia solo se toma una imagen de esa forma: una apaisada
+     o cuadrada (la carátula de algunos juegos, una foto) se vería recortada, así que no se pone y se busca otra. */
+  function vertical(ancho, alto) { var r = ancho / alto; return ancho > 0 && alto > 0 && r >= 0.55 && r <= 0.85; }
+  var medidas = new Map();   /* dirección de una imagen → si es vertical (lo dice su fuente o ya se ha visto cargada) */
+  var rotas = new Map();     /* dirección → cuándo falló al cargar: se da por mala un par de minutos */
+  function recortar(mapa) { if (mapa.size > 400) mapa.delete(mapa.keys().next().value); }
+  function medida(url, ancho, alto) {
+    if (!url || !(ancho > 0) || !(alto > 0)) return null;
+    var v = vertical(ancho, alto);
+    medidas.set(url, v); rotas.delete(url); recortar(medidas);
+    return v;
+  }
+  function rota(url) { if (url) { rotas.set(url, Date.now()); recortar(rotas); } }
+  /* true: es vertical; false: no sirve (no lo es, o no carga); null: todavía no se sabe. */
+  function formaDe(url) {
+    if (!url) return false;
+    if (medidas.has(url)) return medidas.get(url);
+    var cuando = rotas.get(url);
+    if (cuando) { if (Date.now() - cuando < 120000) return false; rotas.delete(url); }
+    return null;
+  }
+  /* Las imágenes que una sugerencia puede dar de portada, de la que más se prefiere a la que menos. Cada una es
+     { mini, ligera, portada }: la que se enseña, la que se enlaza y la que se copia. Si la que se copia hay que
+     pedirla a otra dirección (o a varias, por orden), van en «copia». */
+  function imagenes(s) {
+    if (!s) return [];
+    if (s.imagenes) return s.imagenes;
+    return s.portada || s.ligera ? [{ mini: s.mini || "", ligera: s.ligera || "", portada: s.portada || "" }] : [];
+  }
+  /* La dirección por la que se conoce una imagen: la pequeña, que es la que se enseña. */
+  function muestra(im) { return (im && (im.mini || im.ligera || im.portada)) || ""; }
+  /* La que toca ahora: la primera que no se sabe mala. { imagen, vista } (vista: ya se sabe que es vertical) o null. */
+  function mejor(s) {
+    var l = imagenes(s);
+    for (var i = 0; i < l.length; i++) {
+      var f = formaDe(muestra(l[i]));
+      if (f !== false) return { imagen: l[i], vista: f === true };
+    }
+    return null;
+  }
+  /* Carga una imagen para saber su forma: true, false (no es vertical o no está) o null (no ha llegado a tiempo). */
+  function cargar(url) {
+    return new Promise(function (ok) {
+      var img = new Image(), hecho = false;
+      var reloj = setTimeout(function () { fin(null); }, 8000);
+      function fin(v) { if (hecho) return; hecho = true; clearTimeout(reloj); img.onload = img.onerror = null; ok(v); }
+      img.referrerPolicy = "no-referrer";
+      img.onload = function () { fin(medida(url, img.naturalWidth, img.naturalHeight)); };
+      img.onerror = function () { rota(url); fin(false); };
+      img.src = url;
+    });
+  }
+  /* Busca, por orden, la primera imagen de la sugerencia que carga y es vertical. Resuelve con ella o con null. */
+  function elegirImagen(s) {
+    var l = imagenes(s), i = 0;
+    function paso() {
+      if (i >= l.length) return Promise.resolve(null);
+      var im = l[i++], u = muestra(im), f = formaDe(u);
+      if (f === true) return Promise.resolve(im);
+      if (f === false) return paso();
+      return cargar(u).then(function (v) { return v === true ? im : paso(); });
+    }
+    return paso();
+  }
+
   /* ---------- Open Library: libros ---------- */
   var GEN_LIBRO = [
     [/science.?fiction|sci-?fi\b|ciencia.?ficci[oó]n|ci[eè]ncia.?ficci[oó]/i, "Ciencia ficción"],
@@ -157,17 +223,13 @@
     });
   }
 
-  /* ---------- AniList: manga, manhwa y novelas ligeras ---------- */
+  /* ---------- AniList: manga y manhwa ---------- */
   var GEN_COMIC = [
     [/^action$/i, "Acción"], [/^adventure$/i, "Aventura"], [/^comedy$/i, "Comedia"], [/^drama$/i, "Drama"],
     [/^fantasy$/i, "Fantasía"], [/^romance$/i, "Romance"], [/^sci-fi$/i, "Ciencia ficción"], [/^horror$/i, "Terror"],
     [/^mystery$/i, "Misterio"], [/^sports$/i, "Deportes"], [/^supernatural$/i, "Sobrenatural"],
     [/^psychological$/i, "Psicológico"], [/^slice of life$/i, "Vida cotidiana"],
     [/^isekai$/i, "Isekai"], [/^martial arts$/i, "Artes marciales"], [/^historical$/i, "Histórico"]
-  ];
-  var GEN_NOVELA = [
-    [/^fantasy$/i, "Fantasía"], [/^sci-fi$/i, "Ciencia ficción"], [/^mystery$/i, "Misterio"], [/^thriller$/i, "Suspense"],
-    [/^romance$/i, "Romántica"], [/^horror$/i, "Terror"], [/^historical$/i, "Histórica"]
   ];
   var DEMOGRAFIAS = { shounen: "Shonen", seinen: "Seinen", shoujo: "Shojo", josei: "Josei" };
   var PREGUNTA_ANILIST = "query($q:String,$f:[MediaFormat]){Page(perPage:8){media(search:$q,type:MANGA,format_in:$f,isAdult:false," +
@@ -184,9 +246,8 @@
           var ti = m.title || {};
           var titulo = mejorTitulo(texto, [ti.english, ti.romaji].concat(m.synonyms || []));
           if (!titulo) return null;
-          var novela = m.format === "NOVEL";
-          var destino = novela ? "libros" : m.countryOfOrigin === "JP" ? "manga" : "manhwa";
-          var tipo = novela ? t("Novela") : m.countryOfOrigin === "JP" ? t("Manga") : m.countryOfOrigin === "KR" ? t("Manhwa") : t("Manhua");
+          var destino = m.countryOfOrigin === "JP" ? "manga" : "manhwa";
+          var tipo = m.countryOfOrigin === "JP" ? t("Manga") : m.countryOfOrigin === "KR" ? t("Manhwa") : t("Manhua");
           var nombres = [];
           ((m.staff && m.staff.edges) || []).forEach(function (e) {
             var n = e.node && e.node.name && e.node.name.full;
@@ -196,21 +257,17 @@
           var etiquetas = (m.tags || []).filter(function (x) { return x.rank >= 50; }).map(function (x) { return x.name; });
           var det = {};
           if (autores) det.autor = autores;
-          var g = novela ? ["Novela"].concat(generos((m.genres || []).concat(etiquetas), GEN_NOVELA, "generos_libro", 3))
-            : generos((m.genres || []).concat(etiquetas), GEN_COMIC, "generos_comic", 5);
+          var g = generos((m.genres || []).concat(etiquetas), GEN_COMIC, "generos_comic", 5);
           if (g.length) det.genero = g;
-          if (novela) { if (m.chapters > 0) det.capitulos = m.chapters; }
-          else {
-            if (destino === "manhwa") { if (m.chapters > 0) det.total = String(m.chapters); }
-            else if (m.chapters > 0 && m.volumes > 0) det.total = t("{c} capítulos, {v} tomos", { c: m.chapters, v: m.volumes });
-            else if (m.chapters > 0) det.total = t("{c} capítulos", { c: m.chapters });
-            else if (m.volumes > 0) det.total = t("{v} tomos", { v: m.volumes });
-            if (m.status === "FINISHED") det.publicacion = "finalizado";
-            else if (m.status === "RELEASING" || m.status === "HIATUS") det.publicacion = "en_publicacion";
-            if (destino === "manga") {
-              var demo = (m.tags || []).map(function (x) { return DEMOGRAFIAS[String(x.name).toLowerCase()]; }).filter(Boolean)[0];
-              if (demo) det.demografia = demo;
-            }
+          if (destino === "manhwa") { if (m.chapters > 0) det.total = String(m.chapters); }
+          else if (m.chapters > 0 && m.volumes > 0) det.total = t("{c} capítulos, {v} tomos", { c: m.chapters, v: m.volumes });
+          else if (m.chapters > 0) det.total = t("{c} capítulos", { c: m.chapters });
+          else if (m.volumes > 0) det.total = t("{v} tomos", { v: m.volumes });
+          if (m.status === "FINISHED") det.publicacion = "finalizado";
+          else if (m.status === "RELEASING" || m.status === "HIATUS") det.publicacion = "en_publicacion";
+          if (destino === "manga") {
+            var demo = (m.tags || []).map(function (x) { return DEMOGRAFIAS[String(x.name).toLowerCase()]; }).filter(Boolean)[0];
+            if (demo) det.demografia = demo;
           }
           var img = m.coverImage || {};
           return {
@@ -221,6 +278,59 @@
         }).filter(Boolean);
       });
     };
+  }
+
+  /* ---------- MangaBaka: novelas web y novelas ligeras ----------
+     Un catálogo abierto que junta los de MangaUpdates, MyAnimeList, AniList y Kitsu. Tiene las novelas web chinas,
+     coreanas y japonesas (las que se leen en webs como wtr-lab) con sus capítulos totales, que Open Library no lleva.
+     Es de uso libre para cosas personales, citándolo: https://mangabaka.org/developers/concepts/license-and-attribution */
+  function tituloMangaBaka(texto, titulos) {
+    /* Por orden de preferencia: el oficial en inglés, otros en inglés, el de tu idioma, la transcripción y el resto.
+       De todos se queda el que más se parece a lo escrito. */
+    var orden = [[], [], [], [], []];
+    (Array.isArray(titulos) ? titulos : []).forEach(function (x) {
+      if (!x || typeof x.title !== "string") return;
+      var l = String(x.language || "").toLowerCase(), oficial = Array.isArray(x.traits) && x.traits.indexOf("official") >= 0;
+      orden[l === "en" ? (oficial ? 0 : 1) : l.split("-")[0] === MR.idioma ? 2 : /-(latn|ro)$/.test(l) ? 3 : 4].push(x.title);
+    });
+    return mejorTitulo(texto, [].concat.apply([], orden));
+  }
+  function mangabaka(texto, senal) {
+    var url = "https://api.mangabaka.org/v2/series/search?" + consulta({ q: texto.trim(), type: "novel", limit: 8 })
+      + "&content_rating=safe&content_rating=suggestive";
+    return pedir("MangaBaka", url, null, senal).then(function (d) {
+      return ((d && Array.isArray(d.data) && d.data) || []).map(function (x) {
+        if (!x || typeof x !== "object" || x.merged_with) return null;
+        var titulo = tituloMangaBaka(texto, x.titles);
+        if (!titulo) return null;
+        var autores = (Array.isArray(x.authors) ? x.authors : []).filter(function (a) { return typeof a === "string" && a.trim(); }).slice(0, 2).join(", ");
+        var capitulos = Math.round(Number(x.total_chapters));
+        if (!(capitulos > 0 && capitulos < 100000)) capitulos = 0;
+        var det = {};
+        if (autores) det.autor = autores;
+        if (capitulos) det.capitulos = capitulos;
+        det.genero = ["Novela"];
+        var s = {
+          clave: "mb:" + x.id, fuente: "MangaBaka", titulo: titulo, categoria: "libros", det: det,
+          linea: unir([t("Novela"), anioDe([x.published && x.published.start_date]), autores, capitulos ? t("{c} capítulos", { c: capitulos }) : ""])
+        };
+        /* La portada se pide a la medida (el ancho va en la dirección) y la fuente dice lo que mide la original,
+           así que se sabe si es vertical sin cargarla. La copia sale de otro servidor suyo, que es el que deja leerla. */
+        var c = x.cover && typeof x.cover === "object" ? x.cover : {};
+        var plantilla = typeof c.url_template === "string" ? c.url_template : "";
+        function texto0(v) { return typeof v === "string" && /^https:\/\//.test(v) ? v : ""; }
+        function ancho(n) { return /^https:\/\//.test(plantilla) ? plantilla.replace("{width}", n).replace("{format}", "jpg") : ""; }
+        var mini = ancho(120) || texto0(c.x150), ligera = ancho(360) || texto0(c.x250) || texto0(c.x350);
+        if (mini || ligera) {
+          if (medida(mini || ligera, c.width, c.height) === false) s.sinVertical = true;
+          else {
+            var grande = texto0(c.x350), copia = grande ? [grande.replace("@1/", "@2/"), grande] : [];
+            s.imagenes = [{ mini: mini, ligera: ligera, portada: "", copia: copia.filter(function (u, i) { return copia.indexOf(u) === i; }) }];
+          }
+        }
+        return s;
+      }).filter(Boolean);
+    });
   }
 
   /* ---------- TVmaze: series ---------- */
@@ -305,6 +415,33 @@
        en castellano suele ser una foto cualquiera, así que no se usa. */
     return wiki === "en" || (wiki === "ca" && /\/wikipedia\/ca\//.test(url));
   }
+  /* La imagen de una página solo vale de portada si es vertical; si no, se apunta que la había y no servía. */
+  function tomarImagen(o, wiki, mini) {
+    if (medida(mini.source, mini.width, mini.height) === false) o.descartada = true;
+    else o.minis[wiki] = mini.source;
+  }
+  /* La carátula de un juego sale primero de Steam: la de su biblioteca (600×900), que siempre es vertical. El número
+     del juego en Steam lo tiene Wikidata, y la Wikipedia inglesa sabe leerlo: una sola petición para todos. */
+  var STEAM = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
+  var enSteam = {};   /* elemento de Wikidata → número en Steam ("" si no está) */
+  function caratulasDeSteam(obras, senal) {
+    var faltan = obras.filter(function (o) { return /^Q\d+$/.test(o.clave) && !(o.clave in enSteam); });
+    var listo = !faltan.length ? Promise.resolve() : pedir("Wikipedia", api("en") + consulta({
+      action: "expandtemplates", format: "json", formatversion: 2, origin: "*", prop: "wikitext",
+      text: faltan.map(function (o) { return o.clave + "={{#property:P1733|from=" + o.clave + "}}"; }).join(";")
+    }), null, senal).then(function (d) {
+      var texto = String((d && d.expandtemplates && d.expandtemplates.wikitext) || "");
+      faltan.forEach(function (o) { enSteam[o.clave] = ""; });
+      texto.split(";").forEach(function (par) {
+        var m = /^\s*(Q\d+)=\s*(\d{1,9})\b/.exec(par);
+        if (m && enSteam[m[1]] === "") enSteam[m[1]] = m[2];
+      });
+    }, function () {});
+    return listo.then(function () {
+      obras.forEach(function (o) { if (enSteam[o.clave]) o.steam = enSteam[o.clave]; });
+      return obras;
+    });
+  }
   function wikipedia(categoria) {
     var conf = WIKI[categoria];
     return function (texto, senal) {
@@ -335,7 +472,7 @@
             o.titulos[parte.w] = sinParentesis(p.title);
             o.paginas[parte.w] = p.title;
             if (p.description) o.descs[parte.w] = p.description;
-            if (p.thumbnail && p.thumbnail.source && esCartel(parte.w, p.thumbnail.source)) o.minis[parte.w] = p.thumbnail.source;
+            if (p.thumbnail && p.thumbnail.source && esCartel(parte.w, p.thumbnail.source)) tomarImagen(o, parte.w, p.thumbnail);
             (p.langlinks || []).forEach(function (l) {
               if (!o.paginas[l.lang]) o.paginas[l.lang] = l.title;
               if (!o.enlazados[l.lang]) o.enlazados[l.lang] = sinParentesis(l.title);
@@ -368,10 +505,12 @@
             var nombre = o.paginas.en;
             for (var i = 0; i < 3 && paso[nombre]; i++) nombre = paso[nombre];
             var p = (qy.pages || []).find(function (x) { return x.title === nombre; });
-            if (p && p.thumbnail && p.thumbnail.source) o.minis.en = p.thumbnail.source;
+            if (p && p.thumbnail && p.thumbnail.source) tomarImagen(o, "en", p.thumbnail);
           });
           return obras;
         }, function () { return obras; });
+      }).then(function (obras) {
+        return categoria === "videojuegos" ? caratulasDeSteam(obras, senal) : obras;
       }).then(function (obras) {
         return obras.map(function (o) {
           var descs = deAqui.concat(["en"]).map(function (w) { return o.descs[w]; }).filter(Boolean);
@@ -388,6 +527,15 @@
             clave: "wp:" + o.clave, fuente: "Wikipedia", titulo: o.titulo,
             linea: unir([anio, director]) || descs[0] || "", mini: img, portada: img, det: det
           };
+          if (o.steam) {
+            /* Primero la de Steam (se enlaza la de 300×450 y se copia la de 600×900). Algún juego reciente no la
+               tiene con este nombre: si no carga, se pasa a la de Wikipedia, cuando la hay y es vertical. */
+            var deSteam = { mini: STEAM + o.steam + "/library_600x900.jpg", ligera: STEAM + o.steam + "/library_600x900.jpg",
+              portada: STEAM + o.steam + "/library_600x900_2x.jpg" };
+            s.imagenes = img ? [deSteam, { mini: img, ligera: "", portada: img }] : [deSteam];
+          }
+          /* Había imagen, pero no vertical, y no hay otra: se dice al elegirla. */
+          if (!img && !o.steam && o.descartada) s.sinVertical = true;
           if (o.paginas.en) {
             /* Los géneros salen de las categorías de la página inglesa y se piden solo al elegirla. */
             s.completar = function (senal2) {
@@ -409,12 +557,12 @@
   }
 
   var FUENTES = {
-    libros: [{ nombre: "Open Library", buscar: openLibrary }, { nombre: "AniList", buscar: anilist(["NOVEL"]) }],
+    libros: [{ nombre: "Open Library", buscar: openLibrary }, { nombre: "MangaBaka", buscar: mangabaka }],
     manga: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     manhwa: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     series: [{ nombre: "TVmaze", buscar: tvmaze }],
     peliculas: [{ nombre: "Wikipedia", buscar: wikipedia("peliculas") }],
-    videojuegos: [{ nombre: "Wikipedia", buscar: wikipedia("videojuegos") }]
+    videojuegos: [{ nombre: "Wikipedia", buscar: wikipedia("videojuegos"), imagenes: ["Steam"] }]
   };
 
   /* Junta lo de varias fuentes alternándolas, quita repetidos y sube lo que más se parece a lo escrito. */
@@ -464,24 +612,33 @@
 
   /* ---------- pasar una sugerencia a la ficha ---------- */
   function vacio(v) { return v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length); }
-  function igual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-  /* Pone en x.det lo de «det» que cabe en la categoría, sin pisar nada escrito a mano: solo donde está vacío.
-     Apunta lo puesto en «puestos» y en «campos». */
-  function ponerDet(x, det, puestos, campos) {
-    var cat = MR.cat(x.categoria);
-    Object.keys(det || {}).forEach(function (k) {
-      var campo = cat.campos.find(function (c) { return c.id === k; });
-      if (!campo || vacio(det[k]) || !vacio(x.det[k])) return;
-      x.det[k] = MR.clonar(det[k]);
-      puestos.det[k] = MR.clonar(det[k]);
-      if (campos.indexOf(campo.etiqueta) < 0) campos.push(campo.etiqueta);
-    });
+  function igual(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+  /* Lo que una sugerencia pone en la ficha queda apuntado en ficha.sug = { clave, fuente, portada, det }, y se guarda
+     con ella. Así, al elegir otra obra (ahora o dentro de un mes) se sabe qué era de la anterior y se puede quitar. */
+  function apuntado(sug) {
+    if (!sug || typeof sug !== "object" || typeof sug.clave !== "string") return null;
+    return {
+      clave: sug.clave, fuente: typeof sug.fuente === "string" ? sug.fuente : "",
+      portada: typeof sug.portada === "string" ? sug.portada : null,
+      det: sug.det && typeof sug.det === "object" && !Array.isArray(sug.det) ? MR.clonar(sug.det) : {}
+    };
   }
-  /* Devuelve { ficha, puestos, campos }: la ficha con la sugerencia aplicada, lo que se ha puesto (para poder
-     deshacerlo) y las etiquetas de los campos rellenados. */
+  function campoDe(x, k) { return MR.cat(x.categoria).campos.find(function (c) { return c.id === k; }); }
+  /* Elegir una sugerencia deja la ficha como esa obra: su título, su portada (si la trae y es vertical) y los datos
+     que da la fuente, en lugar de los que hubiera. Lo que puso la sugerencia anterior y esta no trae, se quita. La
+     nota, la opinión, las fechas, las etiquetas y los campos que la fuente no conoce no se tocan.
+     Devuelve { ficha, campos, categoria, portada, imagen }: la ficha nueva, las etiquetas de lo rellenado, la
+     categoría si ha cambiado y qué ha pasado con la portada: "puesta" (con «imagen»); "pendiente" (hay imagen, pero
+     falta verla cargar para saber su forma: se busca con elegirImagen y se pone con ponerPortada); "falta" (las que
+     hay no son verticales o no cargan) o "no" (la fuente no trae ninguna). */
   function aplicar(f, s) {
-    var x = MR.clonar(f), puestos = { titulo: s.titulo, portada: null, det: {} }, campos = [];
+    var x = MR.clonar(f), previa = apuntado(f.sug), campos = [], cambio = null;
+    var sug = { clave: s.clave, fuente: s.fuente, portada: null, det: {} };
     x.det = x.det || {};
+    if (previa) {
+      if (previa.portada && x.portada === previa.portada) x.portada = null;
+      Object.keys(previa.det).forEach(function (k) { if (igual(x.det[k], previa.det[k])) delete x.det[k]; });
+    }
     x.titulo = s.titulo;
     /* Un manhwa apuntado como manga (o al revés) se cambia de categoría; entre las demás no se toca. */
     var comics = ["manga", "manhwa"];
@@ -489,63 +646,116 @@
       var c = MR.cat(s.categoria);
       x.categoria = c.id;
       x = MR.alCambiarEstado(x, MR.estadoCompatible(c, x.estado));
-      puestos.categoria = c.id;
+      x.det = x.det || {};
+      cambio = c.id;
     }
-    var enlace = s.ligera || s.portada;
-    if (enlace && !x.portada) {
-      x.portada = enlace;
-      puestos.portada = enlace;
-      campos.push("Portada");
-    }
-    ponerDet(x, s.det, puestos, campos);
-    return { ficha: x, puestos: puestos, campos: campos };
-  }
-  /* Quita lo que puso una sugerencia y deja lo que había antes, sin tocar nada de lo escrito después. */
-  function deshacer(f, antes, puestos) {
-    var x = MR.clonar(f);
-    x.det = x.det || {};
-    if (x.titulo === puestos.titulo) x.titulo = antes.titulo;
-    if (puestos.portada && x.portada === puestos.portada) x.portada = antes.portada || null;
-    Object.keys(puestos.det || {}).forEach(function (k) {
-      if (!igual(x.det[k], puestos.det[k])) return;
-      var viejo = antes.det ? antes.det[k] : undefined;
-      if (vacio(viejo)) delete x.det[k]; else x.det[k] = MR.clonar(viejo);
+    var m = mejor(s), enlace = m && m.vista ? (m.imagen.ligera || m.imagen.portada) : "";
+    var portada = enlace ? "puesta" : m ? "pendiente" : imagenes(s).length || s.sinVertical ? "falta" : "no";
+    if (enlace) { x.portada = enlace; sug.portada = enlace; campos.push("Portada"); }
+    Object.keys(s.det || {}).forEach(function (k) {
+      var campo = campoDe(x, k);
+      if (!campo || vacio(s.det[k])) return;
+      x.det[k] = MR.clonar(s.det[k]);
+      sug.det[k] = MR.clonar(s.det[k]);
+      if (campos.indexOf(campo.etiqueta) < 0) campos.push(campo.etiqueta);
     });
-    if (puestos.categoria && x.categoria === puestos.categoria) {
+    x.sug = sug;
+    return { ficha: x, campos: campos, categoria: cambio, portada: portada, imagen: enlace ? m.imagen : null };
+  }
+  /* La imagen que estaba pendiente ya se ha visto cargar y es vertical: entra si la ficha sigue siendo de esa
+     sugerencia y su portada está como se dejó al elegirla. Devuelve { ficha, despues } o null si ya no toca. */
+  function ponerPortada(f, s, imagen, despues) {
+    var enlace = imagen.ligera || imagen.portada, sug = apuntado(f.sug);
+    if (!enlace || !sug || sug.clave !== s.clave || !igual(f.portada, despues.portada)) return null;
+    var x = MR.clonar(f), d2 = MR.clonar(despues);
+    sug.portada = enlace;
+    x.portada = enlace; x.sug = sug;
+    d2.portada = enlace; d2.sug = Object.assign(apuntado(d2.sug) || { clave: s.clave, fuente: s.fuente, det: {} }, { portada: enlace });
+    return { ficha: x, despues: d2 };
+  }
+  /* Deshace una sugerencia: «antes» es la ficha como estaba al elegirla y «despues» como la dejó. Vuelve a lo de
+     antes solo lo que sigue como lo dejó la sugerencia; lo que hayas cambiado después a mano se queda. */
+  function deshacer(f, antes, despues) {
+    var x = MR.clonar(f), da = antes.det || {}, dd = despues.det || {};
+    x.det = x.det || {};
+    if (x.titulo === despues.titulo) x.titulo = antes.titulo;
+    if (igual(x.portada, despues.portada)) x.portada = antes.portada || null;
+    if (despues.categoria !== antes.categoria && x.categoria === despues.categoria) {
       x.categoria = antes.categoria; x.estado = antes.estado; x.inicio = antes.inicio; x.fin = antes.fin;
     }
+    Object.keys(da).concat(Object.keys(dd)).forEach(function (k) {
+      if (igual(da[k], dd[k]) || !igual(x.det[k], dd[k])) return;
+      if (vacio(da[k])) delete x.det[k]; else x.det[k] = MR.clonar(da[k]);
+    });
+    if (antes.sug) x.sug = MR.clonar(antes.sug); else delete x.sug;
     return x;
   }
-  /* Lo que llega un momento después de elegir (los géneros de Wikipedia). */
-  function anadir(f, det, puestos) {
-    var x = MR.clonar(f), nuevos = { titulo: puestos.titulo, portada: puestos.portada, categoria: puestos.categoria, det: MR.clonar(puestos.det) }, campos = [];
-    x.det = x.det || {};
-    ponerDet(x, det, nuevos, campos);
-    return { ficha: x, puestos: nuevos, campos: campos };
+  /* Lo que llega un momento después de elegir (los géneros de Wikipedia). Solo entra donde la ficha sigue como la
+     dejó la sugerencia: si entretanto has tocado ese campo, se queda lo tuyo. Devuelve { ficha, campos, despues }. */
+  function anadir(f, det, despues) {
+    var x = MR.clonar(f), d2 = MR.clonar(despues), campos = [];
+    var sug = apuntado(x.sug) || { clave: "", fuente: "", portada: null, det: {} };
+    x.det = x.det || {}; d2.det = d2.det || {};
+    Object.keys(det || {}).forEach(function (k) {
+      var campo = campoDe(x, k);
+      if (!campo || vacio(det[k]) || !igual(x.det[k], d2.det[k])) return;
+      x.det[k] = MR.clonar(det[k]); d2.det[k] = MR.clonar(det[k]); sug.det[k] = MR.clonar(det[k]);
+      if (campos.indexOf(campo.etiqueta) < 0) campos.push(campo.etiqueta);
+    });
+    if (campos.length) { x.sug = sug; d2.sug = MR.clonar(sug); }
+    return { ficha: x, campos: campos, despues: d2 };
+  }
+  /* La portada de la sugerencia ya está copiada con las tuyas: en la ficha (y en lo apuntado) pasa a ser esa copia. */
+  function portadaCopiada(f, puesta, id) {
+    if (!f || f.portada !== puesta) return f;
+    var x = Object.assign({}, f, { portada: id });
+    if (f.sug && f.sug.portada === puesta) x.sug = Object.assign({}, f.sug, { portada: id });
+    return x;
   }
 
-  /* Trae una imagen de fuera para guardarla reducida con las tuyas. Falla si su servidor no deja leerla desde otra web. */
+  /* De dónde se copia una imagen: sus direcciones para copiar o, si no dice nada, la grande (o la que se enlaza). */
+  function paraCopiar(imagen) {
+    if (!imagen) return [];
+    return imagen.copia && imagen.copia.length ? imagen.copia.slice() : [imagen.portada || imagen.ligera].filter(Boolean);
+  }
+  /* Trae una imagen de fuera para guardarla reducida con las tuyas. Falla si su servidor no deja leerla desde otra
+     web. url: una dirección o varias; se prueban por orden hasta que una sirve. */
   function traerImagen(url, senal) {
-    return fetch(url, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal: senal }).then(function (r) {
-      if (!r.ok) throw new Error("imagen " + r.status);
-      return r.blob();
-    }).then(function (b) {
-      if (!/^image\//.test(b.type)) throw new Error("no es una imagen");
-      return b;
-    });
+    var lista = [].concat(url).filter(Boolean), i = 0;
+    function paso() {
+      return fetch(lista[i], { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal: senal }).then(function (r) {
+        if (!r.ok) throw new Error("imagen " + r.status);
+        return r.blob();
+      }).then(function (b) {
+        if (!/^image\//.test(b.type)) throw new Error("no es una imagen");
+        return b;
+      }).catch(function (e) {
+        if ((e && e.name === "AbortError") || ++i >= lista.length) throw e;
+        return paso();
+      });
+    }
+    return lista.length ? paso() : Promise.reject(new Error("sin imagen"));
   }
 
   MR.sugerencias = {
     MIN: MIN,
     hay: function (categoria) { return !!FUENTES[categoria]; },
     activas: function () { var a = MR.store && MR.store.estado.ajustes; return !(a && a.sugerencias === false); },
-    nombres: function (categoria) { return (FUENTES[categoria] || []).map(function (f) { return f.nombre; }); },
+    /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes) */
+    nombres: function (categoria) {
+      var n = [];
+      (FUENTES[categoria] || []).forEach(function (f) { [f.nombre].concat(f.imagenes || []).forEach(function (x) { if (n.indexOf(x) < 0) n.push(x); }); });
+      return n;
+    },
+    /* a quién se le envía lo que se escribe en el título */
     todas: function () {
       var n = [];
       Object.keys(FUENTES).forEach(function (k) { FUENTES[k].forEach(function (f) { if (n.indexOf(f.nombre) < 0) n.push(f.nombre); }); });
       return n;
     },
-    buscar: buscar, aplicar: aplicar, anadir: anadir, deshacer: deshacer, traerImagen: traerImagen,
+    buscar: buscar, aplicar: aplicar, anadir: anadir, deshacer: deshacer, portadaCopiada: portadaCopiada, apuntado: apuntado,
+    ponerPortada: ponerPortada, imagenes: imagenes, muestra: muestra, mejor: mejor, medida: medida, rota: rota, elegirImagen: elegirImagen,
+    traerImagen: traerImagen, paraCopiar: paraCopiar,
     parecido: parecido
   };
 })();

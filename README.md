@@ -19,7 +19,8 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
 | `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i porta les versions noves: si l'app s'acaba d'obrir i no s'ha tocat res, es posa al dia sola; si s'està fent servir, surt un avís que es queda fins que es prem. |
 | OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per ensenyar on és un lloc per menjar. |
-| Open Library, AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
+| Open Library, [MangaBaka](https://mangabaka.org), AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
+| Steam | Només la imatge de la caràtula dels videojocs. |
 
 ```
 index.html              la pàgina
@@ -41,19 +42,21 @@ A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i
 
 ## Suggeriments en escriure el títol
 
-En una fitxa nova, mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una s'omple el que la font sap (portada, gèneres, autor o director, any, capítols…), només als camps que estiguin buits, i es pot desfer. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
+Mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una, la fitxa passa a ser aquella obra: s'hi posen el títol, la portada i el que la font sap (gèneres, autor o director, any, capítols…), en lloc del que hi hagués; la nota, l'opinió, les dates, les etiquetes i els camps que la font no coneix no es toquen. «Desfés» torna la fitxa a com estava. El que ha posat un suggeriment queda apuntat a la fitxa (`sug`), de manera que si un dia se'n tria una altra obra es treu el que era de l'anterior. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
 
 | Categoria | D'on surt | Què omple |
 |---|---|---|
-| Llibres | Open Library (i AniList per a novel·les lleugeres) | portada, autor, pàgines, gènere |
+| Llibres | Open Library, i [MangaBaka](https://mangabaka.org) per a novel·les web i novel·les lleugeres | portada, autor, pàgines o capítols totals, gènere |
 | Manga i manhwa | AniList | portada, autor, gènere, capítols o toms, publicació, demografia; i canvia sola entre manga i manhwa |
 | Sèries | TVmaze | portada, gènere, emissió, plataforma |
 | Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
-| Videojocs | Wikipedia en anglès | caràtula, gènere |
+| Videojocs | Wikipedia en anglès; la caràtula, primer la de Steam | caràtula, gènere |
 
 Els llocs per menjar i els viatges no en tenen.
 
 - **Què s'envia.** Només el text que escrius al camp del títol, al servei de la categoria triada, i no abans de tres lletres. No s'hi envia cap altra dada de les fitxes, ni galetes, ni l'adreça de la pàgina. Com amb qualsevol web, el servei veu l'adreça IP de qui pregunta. Es poden desactivar a *Configuració → Suggeriments en escriure el títol*; el botó *Cerca una portada* del formulari continua funcionant perquè només busca quan el prems.
+- **Només es posen portades verticals.** El marc de les portades és vertical, i una imatge apaïsada o quadrada s'hi veuria retallada: si la del suggeriment no ho és, es prova la següent que tingui i, si no n'hi ha cap, la fitxa es queda sense i ho diu. La caràtula dels jocs es demana primer a Steam (la de la biblioteca, que sempre és vertical; el número del joc a Steam el diu la Wikipedia) i, si Steam no la té, es fa servir la de la Wikipedia quan és vertical. A Steam només hi arriba la petició de la imatge.
+- **Novel·les web.** MangaBaka és un catàleg obert que ajunta els de MangaUpdates, MyAnimeList, AniList i Kitsu; hi ha les novel·les web xineses, coreanes i japoneses més conegudes, amb els capítols totals. Les seves dades són d'ús lliure per a coses personals, citant-lo ([condicions](https://mangabaka.org/developers/concepts/license-and-attribution)). Les novel·les que només existeixen en webs de traducció automàtica com wtr-lab no hi són, i aquestes webs no deixen que una altra web les consulti. Per a aquestes, en enganxar l'enllaç de wtr-lab a «Enllaç per llegir-lo», el títol i el capítol es llegeixen de la mateixa adreça (sense demanar res a wtr-lab) i s'omplen si eren buits.
 - **Les portades** es copien a la base de dades pròpia (reduïdes) quan el servei ho permet; si no, es desa l'adreça de la imatge i, si mai deixa de carregar, es veu la portada de color.
 - **Si un servei no respon** o demana anar més a poc a poc, se'l deixa tranquil una estona i el formulari funciona com sempre, escrivint-ho a mà.
 - Els cartells de pel·lícules i les caràtules de jocs que ofereix la Wikipedia hi són sota ús legítim, no amb llicència lliure. Per a un registre privat no és cap problema, però no s'haurien de fer servir en una web pública.
@@ -68,9 +71,12 @@ Els llocs per menjar i els viatges no en tenen.
 
 La configuració de Firebase que hi ha a `js/firebase-config.js` no és cap secret: identifica el projecte, però no dona accés a les dades. L'accés el decideixen l'inici de sessió i les regles de Firestore.
 
-Els mapes són l'única cosa que surt cap a un tercer: quan es veu un mapa, el navegador demana les imatges a `tile.openstreetmap.org`; quan hi cerques un lloc, el text de la cerca va a `nominatim.openstreetmap.org`; i quan el punt arriba d'un enllaç, d'unes coordenades o de la ubicació del mòbil i encara falta la ciutat o l'adreça, hi van les coordenades per saber quina adreça hi correspon. Fins que no hi ha un mapa a la vista no es demana res.
+A part dels suggeriments, els mapes són l'única cosa que surt cap a un tercer: quan es veu un mapa, el navegador demana les imatges a `tile.openstreetmap.org`; quan hi cerques un lloc, el text de la cerca (i, si n'hi ha, la zona que ensenya el mapa, perquè surti primer el que és a prop) va a `nominatim.openstreetmap.org`; i quan el punt arriba d'un enllaç, d'unes coordenades o de la ubicació del mòbil i encara falta la ciutat o l'adreça, hi van les coordenades per saber quina adreça hi correspon. Fins que no hi ha un mapa a la vista no es demana res.
 
-L'enllaç de Google Maps que enganxes es desa tal qual i a Google no se li demana res: si l'enllaç porta les coordenades escrites (els llargs, els de la barra d'adreces), la web les llegeix del mateix text. Els enllaços curts (`maps.app.goo.gl/…`) no les porten, i una web sense servidor no pot seguir-los per saber on van.
+L'enllaç de Google Maps que enganxes es desa tal qual i a Google no se li demana res: si l'enllaç porta les coordenades escrites (els llargs, els de la barra d'adreces), la web les llegeix del mateix text. Els enllaços curts (`maps.app.goo.gl/…`) no les porten, i una web sense servidor no pot seguir-los per saber on van. Per posar igualment el punt:
+
+- **El codi plus.** A Google Maps, la fitxa de cada lloc porta un «codi plus» (`C5M2+2G Barcelona`). Enganxat al camp de l'enllaç o al cercador del mapa, posa el punt exacte: el codi sencer es calcula sense demanar res, i al curt només li cal saber on és la població (una consulta a OpenStreetMap). Un codi curt sense població només es compta des de la zona que ensenya el mapa obert, i avisa que ho comprovis; amb el mapa tancat, demana la població.
+- **El nom.** Si amb l'enllaç s'enganxa també el nom del lloc (com ho comparteix el mòbil), el nom va al títol si era buit. La cerca dona preferència a la zona que ensenya el mapa o a l'últim punt marcat. OpenStreetMap no té tots els llocs: si el nom no hi surt, es torna a provar sense el nom (l'adreça i la ciutat, i després només la ciutat) i el mapa hi va perquè hi toquis el lloc; en aquest cas no es posa cap punt sol, per no desar-ne un que no és.
 
 La web no té pantalla de registre. Si vols que només hi pugui entrar una persona, a la consola de Firebase es pot desactivar la creació de comptes nous (*Authentication → Settings → User actions*) un cop creat el teu.
 

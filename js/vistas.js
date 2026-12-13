@@ -129,7 +129,8 @@
   };
 
   /* ---------------- Listas ---------------- */
-  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false };
+  /* (faceta: el valor elegido en el filtro propio de una categoría, y facetaDe, de qué categoría es) */
+  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "" };
   var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), orden: "fecha_desc", verFiltros: false };
   var ORDENES = [
     ["fecha_desc", "Más recientes primero"], ["fecha_asc", "Más antiguas primero"],
@@ -173,6 +174,10 @@
     var todas = p.fichas;
     var cuentas = useMemo(function () { return contar(todas); }, [todas]);
     var base = useMemo(function () { return cat ? todas.filter(function (f) { return f.categoria === cat.id; }) : todas; }, [todas, p.categoria]);
+    /* El filtro propio de la categoría (el tipo de cocina en los sitios de comer): solo cuenta dentro de ella. */
+    var campoFaceta = cat && cat.faceta ? cat.campos.find(function (c) { return c.id === cat.faceta; }) || null : null;
+    var faceta = campoFaceta && filtros.facetaDe === cat.id ? filtros.faceta : "";
+    function deFaceta(f) { return campoFaceta ? MR.listaDe(f.det && f.det[campoFaceta.id]) : []; }
 
     var opciones = useMemo(function () {
       var anios = new Set(), etiquetas = new Map(), personas = new Map(), estados = new Set();
@@ -183,11 +188,21 @@
         estados.add(f.estado);
       });
       function al(m) { return Array.from(m.values()).sort(MR.comparar); }
+      /* los valores del filtro propio que se usan de verdad, primero los que más */
+      var usados = new Map();
+      base.forEach(function (f) {
+        deFaceta(f).forEach(function (v) {
+          var k = MR.normalizar(v), o = usados.get(k);
+          if (o) o.n++; else usados.set(k, { valor: v, n: 1 });
+        });
+      });
+      if (faceta && !usados.has(MR.normalizar(faceta))) usados.set(MR.normalizar(faceta), { valor: faceta, n: 0 });
       return {
         anios: Array.from(anios).sort().reverse(), etiquetas: al(etiquetas), personas: al(personas),
-        estados: Object.keys(MR.ESTADOS).filter(function (e) { return estados.has(e); })
+        estados: Object.keys(MR.ESTADOS).filter(function (e) { return estados.has(e); }),
+        faceta: Array.from(usados.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(MR.tOp(a.valor), MR.tOp(b.valor)); })
       };
-    }, [base]);
+    }, [base, faceta]);
 
     var q = MR.normalizar(p.busqueda).trim();
     var lista = useMemo(function () {
@@ -199,6 +214,7 @@
         if (filtros.anio && MR.anioDe(MR.fechaPrincipal(f)) !== filtros.anio) return false;
         if (filtros.etiqueta && !(f.etiquetas || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.etiqueta); })) return false;
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
+        if (faceta && !deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); })) return false;
         if (palabras.length) {
           var texto = MR.textoBusqueda(f);
           for (var i = 0; i < palabras.length; i++) if (texto.indexOf(palabras[i]) < 0) return false;
@@ -206,9 +222,9 @@
         return true;
       });
       return ordenar(r, orden);
-    }, [base, filtros, orden, q]);
+    }, [base, filtros, faceta, orden, q]);
 
-    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0);
+    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
 
     /* Se pintan de 60 en 60 para que vaya fluida con miles de fichas. */
     useEffect(function () { setTope(60); }, [p.categoria, q]);
@@ -256,6 +272,18 @@
             <button type="button" data-vista="tabla" aria-pressed=${vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
           </div>
         </div>
+
+        ${campoFaceta && opciones.faceta.length > 0 && html`<div class="faceta" role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
+          <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
+          <div class="faceta-ops">
+            <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!faceta} onClick=${function () { setFiltros({ faceta: "", facetaDe: "" }); }}>${t("Todas")}</button>
+            ${opciones.faceta.map(function (o) {
+              var puesta = !!faceta && MR.normalizar(o.valor) === MR.normalizar(faceta);
+              return html`<button type="button" class="opcion" key=${MR.normalizar(o.valor)} data-faceta-valor=${o.valor} aria-pressed=${puesta}
+                onClick=${function () { setFiltros(puesta ? { faceta: "", facetaDe: "" } : { faceta: o.valor, facetaDe: cat.id }); }}>${MR.tOp(o.valor)} <span class="cuenta">${o.n}</span></button>`;
+            })}
+          </div>
+        </div>`}
 
         ${verFiltros && html`<div class="filtros">
           <div class="campo"><label for="fl-orden">${t("Orden")}</label>
@@ -779,8 +807,9 @@
 
       <section class="panel" data-panel="sugerencias">
         <h3>${t("Sugerencias al escribir el título")}</h3>
-        <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una se rellenan solos la portada, los géneros y otros datos, sin tocar lo que ya hayas escrito.")}</p>
+        <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
         <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
+        <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide primero a Steam, que solo recibe la petición de la imagen.")}</p>
         <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
           <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
           <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
