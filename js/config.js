@@ -22,11 +22,14 @@ MR.VEREDICTOS = [
   { id: "no",      nombre: "No me gustó",  presente: "No me está gustando", icono: "pulgar_abajo" }
 ];
 
-/* En qué se cuenta por dónde vas de una lectura. Los textos van enteros para que se puedan traducir bien. */
+/* En qué se cuenta por dónde vas. Los textos van enteros para que se puedan traducir bien.
+   suma: lo que pone el botón de avanzar uno desde Inicio; tope: el máximo (un porcentaje no pasa de 100). */
 MR.UNIDADES = {
-  capitulo: { nombre: "Capítulo", en: "Capítulo {n}", de: "Capítulo {n} de {total}", corto: "Cap. {n}", mas: "Un capítulo más", menos: "Un capítulo menos" },
-  pagina:   { nombre: "Página",   en: "Página {n}",   de: "Página {n} de {total}",   corto: "Pág. {n}", mas: "Una página más",  menos: "Una página menos" },
-  tomo:     { nombre: "Tomo",     en: "Tomo {n}",     de: "Tomo {n} de {total}",     corto: "Tomo {n}", mas: "Un tomo más",     menos: "Un tomo menos" }
+  capitulo:   { nombre: "Capítulo",   en: "Capítulo {n}", de: "Capítulo {n} de {total}", corto: "Cap. {n}", mas: "Un capítulo más", menos: "Un capítulo menos", suma: "+1 cap." },
+  pagina:     { nombre: "Página",     en: "Página {n}",   de: "Página {n} de {total}",   corto: "Pág. {n}", mas: "Una página más",  menos: "Una página menos",  suma: "+1 pág." },
+  tomo:       { nombre: "Tomo",       en: "Tomo {n}",     de: "Tomo {n} de {total}",     corto: "Tomo {n}", mas: "Un tomo más",     menos: "Un tomo menos",     suma: "+1 tomo" },
+  porcentaje: { nombre: "Porcentaje", en: "{n} %",        de: "{n} %",                   corto: "{n} %",    mas: "Un 1 % más",      menos: "Un 1 % menos",      suma: "+1 %", tope: 100 },
+  hora:       { nombre: "Horas",      en: "{n} h",        de: "{n} h",                   corto: "{n} h",    mas: "Una hora más",    menos: "Una hora menos",    suma: "+1 h" }
 };
 
 MR.LEYENDA_DEFECTO = {
@@ -72,24 +75,29 @@ MR.NOMBRES_LISTA = {
 };
 
 /* tipo de campo: texto | largo | numero | opcion | si_no | eleccion | enlace | punto (un sitio marcado en el mapa)
-     | progreso (por dónde vas: un número y su unidad; totales dice qué otro campo guarda el total de cada unidad)
+     | progreso (por dónde vas: un número y su unidad; totales dice qué otro campo guarda el total de cada unidad;
+       temporada: lleva además el número de temporada)
+   progreso (en un campo numérico): ese número es el avance de la ficha mientras está en curso, contado en esa unidad
    sugerir: ofrece los valores que ya has usado en otras fichas
    lectura: el enlace es el de la página donde se lee; la ficha lo abre con un botón
-   eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias */
+   eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias
+   repetir (en la categoría): cómo se dice que se ha repetido (vuelto a jugar, a ver, a leer o a ir) */
 MR.CATEGORIAS = [
   {
     id: "videojuegos", ruta: "videojuegos", nombre: "Videojuegos", singular: "Videojuego", slot: 1, icono: "juegos",
+    repetir: "Lo he vuelto a jugar",
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
     campos: [
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "consolas" },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_juego", varias: true },
-      { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h" },
+      { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h", progreso: "hora" },
       { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no" }
     ],
     subnotas: ["historia", "jugabilidad", "graficos", "musica"]
   },
   {
     id: "peliculas", ruta: "peliculas", nombre: "Películas", singular: "Película", slot: 2, icono: "pelis",
+    repetir: "La he vuelto a ver",
     estados: ["pendiente", "terminado", "abandonado"], fechaUnica: true,
     nombresEstado: { terminado: "Vista", abandonado: "Abandonada" },
     campos: [
@@ -102,9 +110,11 @@ MR.CATEGORIAS = [
   },
   {
     id: "series", ruta: "series", nombre: "Series", singular: "Serie", slot: 3, icono: "series",
+    repetir: "La he vuelto a ver",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     nombresEstado: { terminado: "Terminada", abandonado: "Abandonada" },
     campos: [
+      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], temporada: true },
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "video" },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true },
       { id: "emision", etiqueta: "Emisión", tipo: "opcion", opciones: [["finalizada", "Finalizada"], ["en_emision", "En emisión"]] },
@@ -114,9 +124,10 @@ MR.CATEGORIAS = [
   },
   {
     id: "libros", ruta: "libros", nombre: "Libros", singular: "Libro", slot: 4, icono: "libros",
+    repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
     campos: [
-      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina"], totales: { capitulo: "capitulos", pagina: "paginas" } },
+      { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina", "porcentaje"], totales: { capitulo: "capitulos", pagina: "paginas" } },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
         ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
@@ -129,6 +140,7 @@ MR.CATEGORIAS = [
   },
   {
     id: "manga", ruta: "manga", nombre: "Manga", singular: "Manga", slot: 5, icono: "manga",
+    repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "tomo"] },
@@ -144,6 +156,7 @@ MR.CATEGORIAS = [
   },
   {
     id: "manhwa", ruta: "manhwa", nombre: "Manhwa", singular: "Manhwa", slot: 6, icono: "manhwa",
+    repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], totales: { capitulo: "total" } },
@@ -158,6 +171,7 @@ MR.CATEGORIAS = [
   },
   {
     id: "comer", ruta: "sitios-de-comer", nombre: "Sitios de comer", singular: "Sitio de comer", slot: 7, icono: "comer",
+    repetir: "He vuelto",
     estados: ["pendiente", "terminado"], fechaUnica: true,
     nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },
     /* el campo por el que se filtra a un toque en la lista de la categoría */
@@ -178,6 +192,7 @@ MR.CATEGORIAS = [
   },
   {
     id: "viajes", ruta: "viajes", nombre: "Viajes", singular: "Viaje", slot: 8, icono: "viajes",
+    repetir: "He vuelto",
     estados: ["pendiente", "en_curso", "terminado"],
     nombresEstado: { pendiente: "Quiero ir", en_curso: "De viaje", terminado: "Visitado" },
     campos: [

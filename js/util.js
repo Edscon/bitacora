@@ -74,7 +74,7 @@
 
   /* Texto que se busca de una ficha (título, opinión, etiquetas, personas y datos propios). */
   MR.textoBusqueda = function (f) {
-    var partes = [f.titulo, f.opinion].concat(f.etiquetas || [], f.con || []);
+    var partes = [f.titulo, f.opinion].concat(f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }));
     var det = f.det || {};
     for (var k in det) {
       MR.listaDe(det[k]).forEach(function (v) {
@@ -117,28 +117,46 @@
     return String(v);
   };
 
-  /* Por dónde va una lectura: { n, u } con el número y la unidad (capítulo, página, tomo). */
+  /* Por dónde vas: { n, u } con el número y la unidad (capítulo, página, tomo, porcentaje) y, en las series, además
+     «t», la temporada. En los videojuegos el avance son las horas jugadas, que se guardan como un número suelto. */
   MR.fmtNumero = function (n) { return String(n).replace(".", ","); };
+  function numeroDe(v) {
+    var n = typeof v === "string" ? (v.trim() === "" ? NaN : Number(v.trim().replace(",", "."))) : v;
+    return typeof n === "number" && isFinite(n) && n >= 0 && n <= 999999 ? Math.round(n * 10) / 10 : null;
+  }
   MR.progresoLimpio = function (campo, v) {
+    if (campo.progreso) return numeroDe(v);
     if (!v || typeof v !== "object") return null;
-    var n = typeof v.n === "string" ? (v.n.trim() === "" ? NaN : Number(v.n.trim().replace(",", "."))) : v.n;
-    if (typeof n !== "number" || !isFinite(n) || n < 0 || n > 999999) return null;
-    var us = campo.unidades || [];
-    return { n: Math.round(n * 10) / 10, u: us.indexOf(v.u) >= 0 ? v.u : us[0] };
+    var us = campo.unidades || [], u = us.indexOf(v.u) >= 0 ? v.u : us[0];
+    var n = numeroDe(v.n), t = campo.temporada ? numeroDe(v.t) : null;
+    if (t !== null) t = Math.min(999, Math.round(t));
+    if (n === null) {
+      if (t === null) return null;
+      n = 1;   /* solo se ha dicho la temporada: se empieza por su primer capítulo */
+    }
+    var tope = (MR.UNIDADES[u] || {}).tope;
+    if (tope && n > tope) n = tope;
+    var limpio = { n: n, u: u };
+    if (t !== null) limpio.t = t;
+    return limpio;
   };
   MR.campoProgreso = function (categoria) {
-    return MR.cat(categoria).campos.find(function (c) { return c.tipo === "progreso"; }) || null;
+    return MR.cat(categoria).campos.find(function (c) { return c.tipo === "progreso" || !!c.progreso; }) || null;
   };
   /* La unidad con la que se empieza: la última que usaste en esa categoría en este dispositivo. */
   MR.unidadPorDefecto = function (categoria, campo) {
     var u = MR.local.leer("unidad-" + categoria, null);
     return campo.unidades.indexOf(u) >= 0 ? u : campo.unidades[0];
   };
-  /* Lo que hace falta para enseñarlo: { campo, n (o null), u, total (o null), unidad }. null si la categoría no lleva la cuenta. */
+  /* Lo que hace falta para enseñarlo: { campo, n (o null), u, t (temporada, o null), total (o null), unidad, llano }.
+     null si la categoría no lleva la cuenta. */
   MR.progreso = function (f) {
     var campo = MR.campoProgreso(f.categoria);
     if (!campo) return null;
     var bruto = f.det ? f.det[campo.id] : null;
+    if (campo.progreso) {
+      return { campo: campo, n: MR.progresoLimpio(campo, bruto), u: campo.progreso, t: null, total: null, unidad: MR.UNIDADES[campo.progreso], llano: true };
+    }
     var v = MR.progresoLimpio(campo, bruto);
     var u = v ? v.u : (bruto && campo.unidades.indexOf(bruto.u) >= 0 ? bruto.u : MR.unidadPorDefecto(f.categoria, campo));
     var total = null, deTotal = campo.totales ? campo.totales[u] : null;
@@ -147,14 +165,40 @@
       if (typeof x === "string" && /^\s*\d+(?:[.,]\d+)?(?:\s+\D.*)?$/.test(x)) x = Number(x.trim().split(/\s/)[0].replace(",", "."));
       if (typeof x === "number" && isFinite(x) && x > 0) total = x;
     }
-    return { campo: campo, n: v ? v.n : null, u: u, total: total, unidad: MR.UNIDADES[u] };
+    if (MR.UNIDADES[u].tope) total = MR.UNIDADES[u].tope;
+    return { campo: campo, n: v ? v.n : null, u: u, t: v && v.t !== undefined ? v.t : null, total: total, unidad: MR.UNIDADES[u], llano: false };
   };
-  /* «Capítulo 245 de 1200», «Capítulo 245» o, en corto, «Cap. 245». Vacío si todavía no hay número. */
+  /* «Capítulo 245 de 1200», «Capítulo 245», «Temporada 2, capítulo 5» o, en corto, «Cap. 245» y «T2 · Cap. 5».
+     Vacío si todavía no hay número. */
   MR.textoProgreso = function (pr, corto) {
     if (!pr || pr.n === null) return "";
-    var n = MR.fmtNumero(pr.n);
-    if (corto) return MR.t(pr.unidad.corto, { n: n });
-    return pr.total !== null && pr.n <= pr.total ? MR.t(pr.unidad.de, { n: n, total: MR.fmtNumero(pr.total) }) : MR.t(pr.unidad.en, { n: n });
+    var n = MR.fmtNumero(pr.n), base;
+    if (corto) base = MR.t(pr.unidad.corto, { n: n });
+    else base = pr.total !== null && !pr.unidad.tope && pr.n <= pr.total ? MR.t(pr.unidad.de, { n: n, total: MR.fmtNumero(pr.total) }) : MR.t(pr.unidad.en, { n: n });
+    if (pr.t === null || pr.t === undefined) return base;
+    return corto ? MR.t("T{t} · {resto}", { t: pr.t, resto: base }) : MR.t("Temporada {t}, {resto}", { t: pr.t, resto: MR.minus(base) });
+  };
+  /* El número que toca al sumar (o restar) uno. */
+  MR.pasoProgreso = function (pr, n, d) {
+    var x = Math.max(0, Math.round(((n === null || n === undefined ? 0 : n) + d) * 10) / 10);
+    return pr.unidad.tope ? Math.min(pr.unidad.tope, x) : x;
+  };
+  /* La ficha con el avance cambiado, lista para guardar. cambio: { n, t } (lo que no se dé se queda como está;
+     n a null lo quita). null si la categoría no lleva la cuenta. */
+  MR.conProgreso = function (f, cambio) {
+    var pr = MR.progreso(f);
+    if (!pr) return null;
+    var x = MR.clonar(f);
+    x.det = x.det || {};
+    var n = cambio.n !== undefined ? cambio.n : pr.n, t = cambio.t !== undefined ? cambio.t : pr.t;
+    if (pr.llano) { if (n === null) delete x.det[pr.campo.id]; else x.det[pr.campo.id] = n; }
+    else if (n === null && (t === null || t === undefined)) delete x.det[pr.campo.id];
+    else {
+      var v = { n: n, u: pr.u };
+      if (t !== null && t !== undefined) v.t = t;
+      x.det[pr.campo.id] = v;
+    }
+    return MR.prepararFicha(x);
   };
   /* Lo que dice la dirección de la página donde se lee. De momento, las de wtr-lab, que llevan la novela y el capítulo:
      https://wtr-lab.com/en/novel/8683/my-girlfriend-is-a-cello-player/chapter-12 (o, en las antiguas, …/serie-8683/…).
@@ -277,6 +321,78 @@
     return { url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(partes.join(", ")), exacto: false };
   };
 
+  /* Repeticiones: las veces que se ha vuelto a jugar, ver, leer o ir. La primera vez es la propia ficha (su fecha,
+     su nota y su opinión); cada una de las demás es { id, fecha, nota, comentario } en ficha.veces, de la más
+     antigua a la más reciente. Así no hay que duplicar la ficha. */
+  MR.vecesLimpias = function (lista) {
+    if (!Array.isArray(lista)) return [];
+    var vistos = {};
+    return lista.slice(0, 200).map(function (v, i) {
+      if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+      var id = typeof v.id === "string" && /^[A-Za-z0-9_-]{4,64}$/.test(v.id) && !vistos[v.id] ? v.id : MR.nuevoId();
+      vistos[id] = true;
+      return {
+        id: id, fecha: MR.fechaValida(v.fecha) ? v.fecha : null,
+        nota: typeof v.nota === "number" && v.nota >= 0 && v.nota <= 10 ? Math.round(v.nota * 2) / 2 : null,
+        comentario: typeof v.comentario === "string" ? v.comentario.trim().slice(0, 5000) : "", i: i
+      };
+    }).filter(Boolean).sort(function (a, b) {
+      return MR.claveFecha(a.fecha).localeCompare(MR.claveFecha(b.fecha)) || a.i - b.i;
+    }).map(function (v) { delete v.i; return v; });
+  };
+  MR.vecesDe = function (f) { return f && Array.isArray(f.veces) ? f.veces : []; };
+  /* Todas las veces, la de la ficha incluida, de la más reciente a la más antigua:
+     { id (null: la de la ficha), fecha, nota, comentario, primera (es la más antigua) }. */
+  MR.historial = function (f) {
+    var todas = [{ id: null, fecha: MR.fechaPrincipal(f) || null, nota: f.nota === undefined ? null : f.nota, comentario: "" }]
+      .concat(MR.vecesDe(f)).map(function (v, i) { return { v: v, i: i }; })
+      .sort(function (a, b) { return MR.claveFecha(a.v.fecha).localeCompare(MR.claveFecha(b.v.fecha)) || a.i - b.i; })
+      .map(function (x, i) { return Object.assign({}, x.v, { primera: i === 0 }); });
+    return todas.reverse();
+  };
+  /* La nota que vale hoy: la de la última vez que se puntuó. { nota, fecha, propia (es la de la ficha) } */
+  MR.ultimaNota = function (f) {
+    if (!MR.vecesDe(f).length) return { nota: f.nota === undefined ? null : f.nota, fecha: MR.fechaPrincipal(f) || null, propia: true };
+    var h = MR.historial(f);
+    for (var i = 0; i < h.length; i++) if (h[i].nota !== null && h[i].nota !== undefined) return { nota: h[i].nota, fecha: h[i].fecha, propia: h[i].id === null };
+    return { nota: null, fecha: null, propia: true };
+  };
+  MR.notaDe = function (f) { return MR.ultimaNota(f).nota; };
+  /* Todas las fechas en que pasó: la de la ficha y las de sus repeticiones. */
+  MR.fechasDe = function (f) {
+    return [MR.fechaPrincipal(f)].concat(MR.vecesDe(f).map(function (v) { return v.fecha || ""; })).filter(Boolean);
+  };
+  /* La última vez: la más reciente de todas (la de la ficha, si no se ha repetido). Es la que cuenta al ordenar. */
+  MR.ultimaFecha = function (f) {
+    if (!MR.vecesDe(f).length) return MR.fechaPrincipal(f);
+    return MR.fechasDe(f).reduce(function (m, x) { return MR.claveFecha(x) > MR.claveFecha(m) ? x : m; }, "");
+  };
+  /* Y el veredicto que la acompaña: el de la ficha si la nota es la suya; si es de una repetición, el que toca a esa nota. */
+  MR.veredictoDe = function (f) {
+    var u = MR.ultimaNota(f);
+    return u.propia ? (f.veredicto || null) : MR.veredictoDeNota(u.nota);
+  };
+  /* La ficha con una repetición añadida o cambiada (la que tenga su mismo id), lista para guardar. */
+  MR.conVez = function (f, vez) {
+    var x = MR.clonar(f);
+    var resto = MR.vecesDe(x).filter(function (v) { return v.id !== vez.id; });
+    x.veces = resto.concat([vez]);
+    return MR.prepararFicha(x);
+  };
+  MR.sinVez = function (f, id) {
+    var x = MR.clonar(f);
+    x.veces = MR.vecesDe(x).filter(function (v) { return v.id !== id; });
+    return MR.prepararFicha(x);
+  };
+  /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). */
+  MR.mismoTitulo = function (fichas, titulo, categoria, menosId) {
+    var k = MR.normalizar(String(titulo || "")).replace(/\s+/g, " ").trim();
+    if (k.length < 2) return [];
+    return fichas.filter(function (f) {
+      return f.id !== menosId && f.categoria === categoria && !f.borrado && MR.normalizar(f.titulo).replace(/\s+/g, " ").trim() === k;
+    });
+  };
+
   /* Ficha vacía con valores por defecto para una categoría. */
   MR.fichaNueva = function (categoria) {
     var c = MR.cat(categoria);
@@ -332,6 +448,9 @@
     x.subnotas = sub;
     x.etiquetas = (x.etiquetas || []).map(function (t) { return String(t).trim(); }).filter(Boolean);
     x.con = (x.con || []).map(function (t) { return String(t).trim(); }).filter(Boolean);
+    /* Las repeticiones se conservan siempre, aunque la ficha cambie de estado: no se pierde nada. */
+    var veces = MR.vecesLimpias(x.veces);
+    if (veces.length) x.veces = veces; else delete x.veces;
     /* Portada: identificador de una imagen subida o dirección https de una imagen. */
     if (typeof x.portada !== "string" || !(/^[A-Za-z0-9_-]{6,80}$/.test(x.portada) || /^https:\/\/\S+$/.test(x.portada))) x.portada = null;
     /* Lo que puso la última sugerencia elegida: se guarda solo lo que sigue tal cual en la ficha (lo que hayas
@@ -384,6 +503,7 @@
     x.motivo = texto(b.motivo);
     x.portada = typeof b.portada === "string" ? b.portada : null;
     if (b.sug && typeof b.sug === "object" && !Array.isArray(b.sug)) x.sug = MR.clonar(b.sug);
+    if (Array.isArray(b.veces)) x.veces = MR.clonar(b.veces);
     x = MR.prepararFicha(x);
     x.creado = num(b.creado) || Date.now();
     x.modificado = num(b.modificado) || x.creado;

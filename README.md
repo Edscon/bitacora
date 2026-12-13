@@ -42,6 +42,12 @@ proves/                 proves automàtiques (no se serveixen)
 
 A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i `portadas`.
 
+## Per on vaig i repeticions
+
+- **Per on vaig.** Mentre una fitxa està en curs porta el compte d'on ets: les sèries, la temporada i el capítol; el manga i el manhwa, el capítol o el tom; els llibres, el capítol, la pàgina o el percentatge; i els videojocs, les hores jugades. A l'inici, cada targeta d'«En curs» té un botó «+1» que avança sense obrir la fitxa, i a la fitxa hi ha els botons de sumar i restar. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són el número de sempre, `det.horas`.
+- **Repeticions.** Tornar a jugar, veure o llegir una cosa, o tornar a un lloc, no duplica la fitxa: s'hi afegeix una vegada més amb la seva data, nota i comentari. Es desen a `veces`, una llista de `{ id, fecha, nota, comentario }`; la primera vegada és la mateixa fitxa (la seva data, nota i opinió). La fitxa i les targetes ensenyen l'última nota i la data de l'última vegada, que són també les que compten en ordenar i filtrar; l'historial complet és a la fitxa.
+- **Títol repetit.** En apuntar una fitxa nova, si ja n'hi ha una amb el mateix títol a la mateixa categoria, el formulari ho avisa i ofereix afegir-hi una repetició (amb la data, la nota i l'opinió ja escrites) o obrir-la. Si és una altra cosa que es diu igual, es pot desar igualment.
+
 ## Suggeriments en escriure el títol
 
 Mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una, la fitxa passa a ser aquella obra: s'hi posen el títol, la portada i el que la font sap (gèneres, autor o director, any, capítols…), en lloc del que hi hagués; la nota, l'opinió, les dates, les etiquetes i els camps que la font no coneix no es toquen. «Desfés» torna la fitxa a com estava. El que ha posat un suggeriment queda apuntat a la fitxa (`sug`), de manera que si un dia se'n tria una altra obra es treu el que era de l'anterior. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
@@ -110,6 +116,7 @@ node proves/general.cjs    # recorregut per totes les pantalles, en castellà i 
 node proves/mapa.cjs       # la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat)
 node proves/lectura.cjs    # lectures: enllaç d'on es llegeix, per on vas i veredicte en present
 node proves/suggeriments.cjs  # suggeriments en escriure el títol (amb els serveis simulats)
+node proves/fase2.cjs      # per on vas (sèries, llibres, jocs) i el «+1» de l'inici, repeticions i títol repetit
 ```
 
 Cap prova pregunta res als serveis de suggeriments de debò: `proves/comu.cjs` els respon «cap resultat» i `proves/suggeriments.cjs` hi posa respostes inventades.

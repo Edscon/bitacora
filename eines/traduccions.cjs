@@ -28,6 +28,7 @@ MR.PRIORIDADES.forEach(v => suma(v.nombre, "config prioridades"));
 suma("Sí", "config"); suma("No", "config");
 MR.CATEGORIAS.forEach(c => {
   suma(c.nombre, "config categoría"); suma(c.singular, "config categoría");
+  if (c.repetir) suma(c.repetir, "config categoría");
   Object.values(c.nombresEstado || {}).forEach(v => suma(v, "config estado de " + c.id));
   c.campos.forEach(k => {
     suma(k.etiqueta, "config campo"); if (k.ayuda) suma(k.ayuda, "config ayuda");

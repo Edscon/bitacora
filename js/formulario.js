@@ -123,16 +123,27 @@
     </div>`;
   }
 
-  /* Por dónde vas de una lectura: en qué se cuenta (si se puede elegir) y el número. */
+  /* Por dónde vas: en qué se cuenta (si se puede elegir), el número y, en las series, la temporada. */
   function CampoProgreso(p) {
     var c = p.campo, f = p.ficha;
     var bruto = (f.det && f.det[c.id] && typeof f.det[c.id] === "object") ? f.det[c.id] : {};
     var pr = MR.progreso(f), u = pr.u;
-    var escrito = bruto.n === null || bruto.n === undefined ? "" : String(bruto.n);
-    function poner(n, unidad) { p.alCambiar(c.id, { n: n, u: unidad }); }
+    function texto(v) { return v === null || v === undefined ? "" : String(v); }
+    var escrito = texto(bruto.n);
+    function poner(n, unidad, temporada) {
+      var v = { n: n, u: unidad };
+      if (c.temporada) v.t = temporada === undefined ? (bruto.t === undefined ? null : bruto.t) : temporada;
+      p.alCambiar(c.id, v);
+    }
     return html`<fieldset class="campo" data-campo=${c.id}>
       <legend>${f.estado === "abandonado" ? t("Hasta dónde llegué") : t(c.etiqueta)}</legend>
       <div class="progreso-form">
+        ${c.temporada && html`<div class="con-sufijo">
+          <span>${t("Temporada")}</span>
+          <input class="entrada" id=${"campo-" + c.id + "-t"} type="number" inputmode="numeric" min="0" step="1" value=${texto(bruto.t)}
+            aria-label=${t("Temporada")} placeholder=${t("Número")}
+            onInput=${function (e) { poner(bruto.n === undefined ? null : bruto.n, u, e.target.value === "" ? null : e.target.value); }} />
+        </div>`}
         ${c.unidades.length > 1 && html`<div class="opciones">
           ${c.unidades.map(function (x) {
             return html`<button type="button" class="opcion" key=${x} data-unidad=${x} aria-pressed=${u === x}
@@ -144,7 +155,7 @@
           <input class="entrada" id=${"campo-" + c.id} type="number" inputmode="decimal" min="0" step="any" value=${escrito}
             aria-label=${t(pr.unidad.nombre)} placeholder=${t("Número")}
             onInput=${function (e) { poner(e.target.value === "" ? null : e.target.value, u); }} />
-          ${pr.total !== null && html`<span>${t("de {total}", { total: MR.fmtNumero(pr.total) })}</span>`}
+          ${pr.total !== null && !pr.unidad.tope && html`<span>${t("de {total}", { total: MR.fmtNumero(pr.total) })}</span>`}
         </div>
       </div>
     </fieldset>`;
@@ -432,7 +443,7 @@
         if (leido) {
           var pr = MR.campoProgreso(base.categoria), cap = 0;
           if (!String(base.titulo || "").trim()) titulo = leido.titulo;
-          if (pr && leido.capitulo && pr.unidades.indexOf("capitulo") >= 0 && (MR.enMarcha(base.estado) || base.estado === "abandonado")
+          if (pr && pr.unidades && leido.capitulo && pr.unidades.indexOf("capitulo") >= 0 && (MR.enMarcha(base.estado) || base.estado === "abandonado")
             && !MR.progresoLimpio(pr, (base.det || {})[pr.id])) { mas[pr.id] = { n: leido.capitulo, u: "capitulo" }; cap = leido.capitulo; }
           var formato = MR.cat(base.categoria).campos.find(function (c) { return c.id === "formato" && c.tipo === "opcion"; });
           if (formato && !(base.det || {}).formato && formato.opciones.some(function (o) { return o[0] === "online"; })) mas.formato = "online";
@@ -571,6 +582,21 @@
       p.alCerrar();
     }
 
+    /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
+       añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
+    var repetida = p.esNueva ? MR.mismoTitulo(MR.store.activas(), f.titulo, f.categoria, f.id)[0] || null : null;
+    async function irARepetida(conVez) {
+      if (guardando) return;
+      /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */
+      if (!conVez && (String(f.opinion || "").trim() || (f.nota !== null && f.nota !== undefined))) {
+        var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
+        if (!ok) return;
+      }
+      MR.local.quitar("borrador");
+      subidas.current.forEach(function (id) { MR.store.borrarPortada(id); });
+      p.alIrA(repetida.id, conVez ? { fecha: MR.fechaValida(f.fin) ? f.fin : MR.hoy(), nota: f.nota === undefined ? null : f.nota, comentario: String(f.opinion || "") } : null);
+    }
+
     var sinNota = f.estado === "pendiente";
     var verInicio = !cat.fechaUnica && f.estado !== "pendiente";
     var verFin = f.estado === "terminado" || f.estado === "abandonado";
@@ -626,6 +652,17 @@
             ? " " + t("No he encontrado una portada vertical: puedes poner una tuya en «Más detalles».") : ""}</span>
           <button type="button" class="enlace" data-accion="deshacer-sugerencia" onClick=${deshacerSugerencia}>${t("Deshacer")}</button>
         </p>`}
+        ${repetida && html`<div class="banda duplicado" role="status" data-duplicado=${repetida.id}>
+          <p>${t("Ya tienes «{titulo}» en {categoria} ({detalle}).", { titulo: repetida.titulo, categoria: t(cat.nombre),
+            detalle: [MR.minus(MR.nombreEstado(repetida.categoria, repetida.estado)), MR.ultimaFecha(repetida) ? MR.fmtFecha(MR.ultimaFecha(repetida)) : "",
+              MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}
+            ${" "}${repetida.estado === "terminado" ? t("¿Es otra vez lo mismo? Añádele una repetición en vez de crear otra ficha: se lleva la fecha, la nota y la opinión que pongas aquí.") : t("Puedes abrirla en vez de crear otra.")}</p>
+          <div class="acciones">
+            ${repetida.estado === "terminado" && html`<button type="button" class="boton pequeno" data-accion="duplicado-repetir" onClick=${function () { irARepetida(true); }}><${Icono} n="repetir" t=${15} />${t("Añadir una repetición")}</button>`}
+            <button type="button" class="boton secundario pequeno" data-accion="duplicado-abrir" onClick=${function () { irARepetida(false); }}>${t("Abrir su ficha")}</button>
+          </div>
+          <span class="ayuda">${t("Si es otra cosa que se llama igual, sigue: se guardará como una ficha nueva.")}</span>
+        </div>`}
       </div>
 
       <fieldset class="campo">
@@ -674,7 +711,10 @@
         ${verFin && html`<${U.EntradaFecha} id="f-fin" etiqueta=${etqFin} valor=${f.fin} opcional=${true} alCambiar=${function (v) { cambiar({ fin: v }); }} />`}
       </div>`}
 
-      ${verVoy && html`<${CampoProgreso} campo=${campoVoy} ficha=${f} alCambiar=${cambiarDet} />`}
+      ${verVoy && (campoVoy.progreso
+        /* (las horas de un juego: el mismo campo de siempre, pero aquí arriba mientras se está jugando) */
+        ? html`<${Campo} key=${cat.id + campoVoy.id} campo=${campoVoy} valor=${f.det ? f.det[campoVoy.id] : null} alCambiar=${cambiarDet} />`
+        : html`<${CampoProgreso} campo=${campoVoy} ficha=${f} alCambiar=${cambiarDet} />`)}
 
       ${f.estado === "pendiente" && html`<div class="dos-col">
         <fieldset class="campo">
@@ -708,7 +748,7 @@
                 var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
                 return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
               }
-              if (c.tipo === "progreso") return null;   /* va arriba, junto a las fechas, mientras se está en ello */
+              if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
               return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet}

@@ -38,8 +38,8 @@ async function recorregut(navegador, nom, mida) {
   ok("acabat (per defecte): el veredicte va en passat", (await veredictes(p)).join(" | ") === "M'ha encantat | M'ha agradat | Ni fu ni fa | No m'ha agradat" && (await p.locator("[data-campo='voy']").count()) === 0, (await veredictes(p)).join(" | "));
   await p.click("[data-estado='en_curso']");
   ok("en curs: el veredicte passa a present", (await veredictes(p)).join(" | ") === "M'està encantant | M'està agradant | Ni fu ni fa | No m'està agradant", (await veredictes(p)).join(" | "));
-  ok("i surt «Per on vaig», a la vista sense obrir «Més detalls», amb capítol o pàgina per triar", (await p.textContent("[data-campo='voy'] > legend")) === "Per on vaig"
-    && (await p.evaluate(() => Array.from(document.querySelectorAll("[data-unidad]")).map((b) => b.textContent.trim()).join(" | "))) === "Capítol | Pàgina"
+  ok("i surt «Per on vaig», a la vista sense obrir «Més detalls», amb capítol, pàgina o percentatge per triar", (await p.textContent("[data-campo='voy'] > legend")) === "Per on vaig"
+    && (await p.evaluate(() => Array.from(document.querySelectorAll("[data-unidad]")).map((b) => b.textContent.trim()).join(" | "))) === "Capítol | Pàgina | Percentatge"
     && (await premut(p, "[data-unidad='capitulo']")) && (await p.evaluate(() => !document.querySelector("[data-campo='voy']").closest("details"))));
   await p.fill("#campo-voy", "245");
   await posaNota(p, 8);
@@ -287,7 +287,7 @@ async function foscICastella(navegador) {
   await p.waitForFunction(() => MR.store.activas().length === 23, null, { timeout: 20000 });
   await quiet(p);
   const targetes = await p.evaluate(() => Array.from(document.querySelectorAll(".carril .tarjeta")).map((t) => { const v = t.querySelector("[data-voy]"); return v ? v.textContent : ""; }).filter(Boolean).sort().join(" | "));
-  ok("les lectures d'exemple en curs diuen per on van: capítol, pàgina i tom", targetes === "Cap. 245 | Pág. 212 | Tomo 28", targetes);
+  ok("els exemples en curs diuen per on van: hores, capítol, pàgina i tom", targetes === "30 h | Cap. 245 | Pág. 212 | Tomo 28", targetes);
   await p.waitForTimeout(300);
   await c.captura(p, "lectura-mobil-fosc-01-inici");
   await p.evaluate(() => { location.hash = "manhwa"; });

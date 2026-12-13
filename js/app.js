@@ -139,6 +139,8 @@
     var e0 = useState(0), tick = e0[1];
     var e1 = useState(leerRuta()), ruta = e1[0], setRuta = e1[1];
     var e2 = useState(null), abierta = e2[0], setAbierta = e2[1];
+    /* { id, vez }: la ficha que se abre con una repetición ya empezada (viene del aviso de título repetido) */
+    var eR = useState(null), repetir = eR[0], setRepetir = eR[1];
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var S = MR.store.estado;
@@ -290,9 +292,11 @@
         <button type="button" aria-current=${ruta === "ajustes" || ruta === "papelera" ? "page" : undefined} onClick=${function () { ir("ajustes"); }}><${Icono} n="ajustes" t=${22} />${t("Ajustes")}</button>
       </nav>
 
-      ${fichaAbierta && !form && html`<${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${function () { setAbierta(null); }} editar=${editar} />`}
+      ${fichaAbierta && !form && html`<${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${function () { setAbierta(null); setRepetir(null); }} editar=${editar}
+        repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} />`}
       ${form && html`<${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada}
         alCerrar=${function () { setForm(null); }}
+        alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
         alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} />`}
       <${U.Avisos} />
       <${U.Dialogo} />

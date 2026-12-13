@@ -46,7 +46,7 @@
       </span>`;
     }
     var h = MR.hash(f.titulo);
-    var anio = MR.anioDe(MR.fechaPrincipal(f));
+    var anio = MR.anioDe(MR.ultimaFecha(f));
     return html`<span class=${"portada c" + c.slot + " m" + (h % 5)} style=${"--giro:" + (45 + (h >> 3) % 4 * 90) + "deg"}>
       <span class="portada-int">
         <span class="portada-arriba">
@@ -97,11 +97,12 @@
     return html`<span class=${"sello c" + c.slot + (p.grande ? " grande" : "")}><${Icono} n=${c.icono} t=${p.grande ? 20 : 15} /></span>`;
   };
 
+  /* (la nota que se enseña es la de la última vez: si se ha repetido y vuelto a puntuar, esa) */
   U.Nota = function (p) {
-    var f = p.ficha;
-    if (f.nota === null || f.nota === undefined) return null;
-    var v = MR.veredicto(f.veredicto);
-    return html`<span class="nota" title=${MR.nombreVeredicto(v, f.estado)}>${MR.fmtNota(f.nota)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
+    var f = p.ficha, n = MR.notaDe(f);
+    if (n === null || n === undefined) return null;
+    var v = MR.veredicto(MR.veredictoDe(f));
+    return html`<span class="nota" title=${MR.nombreVeredicto(v, f.estado)}>${MR.fmtNota(n)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
   };
 
   U.Estado = function (p) {
@@ -111,21 +112,21 @@
   };
 
   U.Tarjeta = function (p) {
-    var f = p.ficha;
-    var nota = f.nota !== null && f.nota !== undefined;
-    /* mientras se está leyendo, por dónde vas: «Cap. 245» */
+    var f = p.ficha, laNota = MR.notaDe(f);
+    var nota = laNota !== null && laNota !== undefined;
+    /* mientras se está en ello, por dónde vas: «Cap. 245», «T2 · Cap. 5», «12 h» */
     var pr = MR.enMarcha(f.estado) ? MR.progreso(f) : null;
     var voy = MR.textoProgreso(pr, true);
-    var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(f.nota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado)
+    var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(laNota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado)
       + (voy ? ", " + MR.minus(MR.textoProgreso(pr)) : "");
     return html`<button type="button" class="tarjeta" onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}>
       <${U.Portada} ficha=${f} />
       ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
       <span class="tarjeta-pie">
         ${nota && html`<${U.Nota} ficha=${f} />`}
-        ${(f.estado !== "terminado" || !nota) && !(nota && voy) && html`<${U.Estado} ficha=${f} />`}
+        ${(f.estado !== "terminado" || !nota) && !(voy && (nota || p.sinEstado)) && html`<${U.Estado} ficha=${f} />`}
         ${voy && html`<span class="voy" data-voy="1">${voy}</span>`}
-        ${f.estado === "terminado" && html`<span class="fecha">${MR.fmtFecha(MR.fechaPrincipal(f))}</span>`}
+        ${f.estado === "terminado" && html`<span class="fecha">${MR.fmtFecha(MR.ultimaFecha(f))}</span>`}
       </span>
     </button>`;
   };

@@ -29,6 +29,8 @@
   var bajas = [];
   var temporizador = null;
   var delServidor = new Map();   // id → modificado, según la última foto de la base de datos
+  var fotoFichas = new Map();    // id → ficha, tal cual venía en esa foto
+  var ultimaEscrita = new Map(); // id → lo último que se ha mandado guardar de esa ficha y todavía no ha acabado
   var esperas = [];
   var enVuelo = 0, pendientesFoto = 0, pendientesAjustes = false;
   var purgado = false;
@@ -91,6 +93,7 @@
     clearTimeout(temporizador);
     bajas.forEach(function (b) { try { b(); } catch (e) {} });
     bajas = []; refs = null; purgado = false;
+    ultimaEscrita.clear(); fotoFichas = new Map();
     pendientesFoto = 0; pendientesAjustes = false; recontar();
   }
 
@@ -106,7 +109,15 @@
         mapa.set(d.id, x); vistos.set(d.id, x.modificado || 0);
         if (d.metadata.hasPendingWrites) pendientes++;
       });
-      S.fichas = mapa; delServidor = vistos;
+      /* Una foto puede llegar un instante después de haber guardado algo aquí y no traerlo todavía (la base de
+         datos apunta las escrituras por turnos). Mientras ese guardado no acabe manda lo último que se escribió:
+         si no, al pulsar varias veces seguidas el número volvería atrás un momento y se podría perder un toque. */
+      var visibles = new Map(mapa);
+      ultimaEscrita.forEach(function (doc, id) {
+        var x = mapa.get(id);
+        if (!x || (x.modificado || 0) < doc.modificado) visibles.set(id, doc);
+      });
+      S.fichas = visibles; fotoFichas = mapa; delServidor = vistos;
       pendientesFoto = pendientes; recontar();
       S.provisional = !!foto.metadata.fromCache;
       if (S.fase !== "listo") { S.fase = "listo"; S.lento = false; clearTimeout(temporizador); }
@@ -202,7 +213,7 @@
     doc.modificado = ahora;
     var anterior = S.fichas.get(doc.id) || null;
     S.guardando++;
-    if (refs) S.fichas.set(doc.id, doc);
+    if (refs) { S.fichas.set(doc.id, doc); ultimaEscrita.set(doc.id, doc); }
     emitir();
     try {
       var como = await escribir(
@@ -222,12 +233,15 @@
       /* Si la base de datos sigue teniéndola apuntada (sin respuesta todavía), se deja como está.
          Y si mientras tanto se ha guardado otra versión más nueva de la misma ficha, esa no se toca. */
       if (delServidor.get(doc.id) !== doc.modificado && S.fichas.get(doc.id) === doc) {
-        if (anterior) S.fichas.set(doc.id, anterior); else S.fichas.delete(doc.id);
+        /* se vuelve a lo que dice la base de datos; si aún no ha dicho nada de esta ficha, a lo que había aquí */
+        var real = fotoFichas.get(doc.id);
+        if (real) S.fichas.set(doc.id, real); else if (anterior) S.fichas.set(doc.id, anterior); else S.fichas.delete(doc.id);
       }
       e.mensaje = mensajeError(e);
       S.errorGuardado = e.mensaje;
       throw e;
     } finally {
+      if (ultimaEscrita.get(doc.id) === doc) ultimaEscrita.delete(doc.id);
       S.guardando--;
       emitir();
     }

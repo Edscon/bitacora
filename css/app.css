@@ -283,6 +283,7 @@ img { max-width: 100%; }
 .tarjeta-pie { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; color: var(--tinta-2); }
 .tarjeta-pie .fecha { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tarjeta-pie .voy { margin-left: auto; white-space: nowrap; font-weight: 600; color: var(--tinta); }
+.tarjeta-pie .voy:first-child { margin-left: 0; }   /* sin nota ni estado delante, a la izquierda */
 .nota { display: inline-flex; align-items: center; gap: 5px; font-family: var(--fuente-titulo); font-weight: 800; font-size: 21px; line-height: 1; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .nota .icono { color: var(--tinta-2); }
 .pildora {
@@ -293,7 +294,16 @@ img { max-width: 100%; }
 .pildora.llena { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
 .pildora.ejemplo { border-style: dashed; }
 
-.carril { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.carril { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 14px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+/* en curso, en Inicio: la tarjeta y, debajo, el botón de avanzar uno */
+.en-curso-una { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mas-uno {
+  min-height: var(--toque); border: 1px solid var(--linea); border-radius: 999px; background: var(--superficie); color: var(--tinta);
+  font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.mas-uno:hover { border-color: var(--tinta); }
+.mas-uno:active { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+.mas-uno[disabled] { opacity: 0.4; cursor: default; }
 @media (min-width: 900px) { .carril { grid-auto-columns: 172px; gap: 18px; } }
 
 /* categorías en Inicio */
@@ -629,8 +639,19 @@ a.boton { text-decoration: none; }
 .mapa-resultados span { display: block; font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ayuda.fuerte { color: var(--tinta); font-weight: 600; }
 
+/* ---------- repeticiones: el formulario de «otra vez» y el historial ---------- */
+.vez-form { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.veces { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
+.veces li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); }
+.veces li:last-child { border-bottom: 0; }
+.vez-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: var(--toque); }
+.vez-cab b { font-variant-numeric: tabular-nums; }
+.vez-acciones { margin-left: auto; display: flex; gap: 2px; }
+.veces .opinion { margin: 0; }
+
 /* ---------- por dónde voy (lecturas) ---------- */
-.progreso { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.progreso { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px; }
+.progreso-grupo { display: flex; align-items: flex-end; gap: 8px; }
 .progreso .paso {
   width: var(--toque); height: var(--toque); flex: none; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--linea); background: transparent; color: var(--tinta);
@@ -644,6 +665,7 @@ a.boton { text-decoration: none; }
 [data-bloque="progreso"] .pista { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; }
 [data-bloque="progreso"] .pista i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
 .progreso-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.progreso-form .con-sufijo > span:first-child { min-width: 86px; }   /* «Temporada» y «Capítulo», una encima de otra y alineadas */
 .progreso-form .entrada { width: 120px; }
 
 /* ---------- sugerencias al escribir el título ---------- */
@@ -680,3 +702,7 @@ a.boton { text-decoration: none; }
 .galeria-una { width: 64px; height: 90px; padding: 0; border: 1px solid var(--linea); border-radius: var(--radio-s); overflow: hidden; background: var(--superficie-2); cursor: pointer; }
 .galeria-una:hover { border-color: var(--tinta); }
 .galeria-una img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* aviso de título repetido, en el formulario de ficha nueva */
+.banda.duplicado { flex-direction: column; align-items: stretch; gap: 10px; border-style: solid; }
+.banda.duplicado p { flex: none; margin: 0; color: var(--tinta); }
