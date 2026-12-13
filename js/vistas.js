@@ -45,6 +45,8 @@
     </div>`;
   }
 
+  V.Vacio = Vacio;
+
   /* ---------------- Inicio ---------------- */
   V.Inicio = function (p) {
     var fichas = p.fichas;

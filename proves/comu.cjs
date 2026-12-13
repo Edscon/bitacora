@@ -124,7 +124,7 @@ async function desbordaments(pagina) {
     if (document.querySelector(".app") && document.documentElement.scrollHeight > window.innerHeight + 1) rars.push("la pàgina sencera es desplaça: " + document.documentElement.scrollHeight + " > " + window.innerHeight);
     document.querySelectorAll(".principal *, .hoja *, .entrada-pagina *").forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .faceta-ops, .tabla-caja, .solo-lector, .mapa-lienzo")) rars.push(el.className + " " + Math.round(r.right));
+      if (r.width && r.right > amplada + 1 && !el.closest(".carril, .fichas-cats, .faceta-ops, .tabla-caja, .solo-lector, .mapa-lienzo, .lt-vista")) rars.push(el.className + " " + Math.round(r.right));
     });
     return rars.slice(0, 5);
   });

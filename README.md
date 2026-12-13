@@ -32,6 +32,7 @@ js/                     el codi de la web (identificadors en castellà)
   nube.js, store.js     sessió i dades
   mapa.js               la ubicació d'un lloc: l'enllaç de Google Maps i el mapa
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
+  tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   idioma.js, ca.js      textos i traducció al català
 vendor/                 biblioteques de tercers, incloses al repositori
 fonts/, icones/         tipografies i icones de l'app
@@ -47,6 +48,18 @@ A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i
 - **Per on vaig.** Mentre una fitxa està en curs porta el compte d'on ets: les sèries, la temporada i el capítol; el manga i el manhwa, el capítol o el tom; els llibres, el capítol, la pàgina o el percentatge; i els videojocs, les hores jugades. Les targetes (a l'inici i a les llistes) diuen per on vas, i a la fitxa hi ha els botons de sumar i restar un. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són el número de sempre, `det.horas`.
 - **Repeticions.** Tornar a jugar, veure o llegir una cosa, o tornar a un lloc, no duplica la fitxa: s'hi afegeix una vegada més amb la seva data, nota i comentari. Es desen a `veces`, una llista de `{ id, fecha, nota, comentario }`; la primera vegada és la mateixa fitxa (la seva data, nota i opinió). La fitxa i les targetes ensenyen l'última nota i la data de l'última vegada, que són també les que compten en ordenar i filtrar; l'historial complet és a la fitxa.
 - **Títol repetit.** En apuntar una fitxa nova, si ja n'hi ha una amb el mateix títol a la mateixa categoria, el formulari ho avisa i ofereix afegir-hi una repetició (amb la data, la nota i l'opinió ja escrites) o obrir-la. Si és una altra cosa que es diu igual, es pot desar igualment.
+
+## Línia temporal
+
+Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pendent, no.
+
+- **A l'ordinador, un gràfic.** Un carril per categoria, amb el seu color i el nom escrit. El que dura (un joc, una sèrie, un viatge) és una barra de l'inici a la fi; el que és d'un dia (una pel·lícula, un sopar), un punt; el que encara està en curs, una barra oberta fins avui; i cada repetició, un punt buit el dia que es va repetir. Els punts que cauen junts es fan un de sol amb el comptador, que en prémer-lo desplega la llista.
+- **Dates aproximades.** Si només se sap el mes o l'any, la fitxa ocupa tot aquell mes o any amb la vora de ratlles (i, si el període queda massa estret per al zoom, és un punt buit de puntets).
+- **Viatges.** A més de la seva barra, són una franja de fons que creua tots els carrils. Només fan de franja els que tenen dies concrets (o, com a molt, un mes): un viatge del qual només se sap l'any taparia l'any sencer.
+- **Moure's.** Zoom de tot, d'un any (el de sortida) i d'un mes; fletxes, arrossegar amb el ratolí o la barra de desplaçament; salt a un any; i el botó «Avui». A la vista de tot, prémer un any s'hi acosta; a la d'un any, prémer un mes.
+- **Al mòbil, una llista.** Per sota de 900 px d'amplada no hi ha gràfic: surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates). A l'ordinador també es pot triar la llista.
+
+Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR.tiempo`, sense pantalla, i es proven a part.
 
 ## Suggeriments en escriure el títol
 
@@ -117,6 +130,7 @@ node proves/mapa.cjs       # la ubicació dels llocs per menjar: enllaç i mapa 
 node proves/lectura.cjs    # lectures: enllaç d'on es llegeix, per on vas i veredicte en present
 node proves/suggeriments.cjs  # suggeriments en escriure el títol (amb els serveis simulats)
 node proves/fase2.cjs      # per on vas (sèries, llibres, jocs), repeticions i títol repetit
+node proves/temps.cjs      # la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil
 ```
 
 Cap prova pregunta res als serveis de suggeriments de debò: `proves/comu.cjs` els respon «cap resultat» i `proves/suggeriments.cjs` hi posa respostes inventades.

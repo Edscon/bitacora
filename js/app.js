@@ -5,7 +5,7 @@
   var Icono = U.Icono;
   var t = MR.t;
 
-  var RUTAS_FIJAS = ["inicio", "fichas", "pendientes", "ajustes", "papelera"];
+  var RUTAS_FIJAS = ["inicio", "fichas", "pendientes", "tiempo", "mas", "ajustes", "papelera"];
   /* #nueva es el atajo «Añadir una ficha» del icono de la app: abre el formulario directamente. */
   var atajoNueva = (window.location.hash || "") === "#nueva";
   function leerRuta() {
@@ -237,6 +237,8 @@
     else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} />`;
     else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
+    else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
+    else if (ruta === "mas") vista = html`<${V.Mas} ...${comun} />`;
     else vista = html`<${V.Fichas} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} />`;
 
     function NavItem(n) {
@@ -254,6 +256,7 @@
           ${NavItem({ ruta: "inicio", icono: "inicio", texto: t("Inicio"), activo: ruta === "inicio" })}
           ${NavItem({ ruta: "fichas", icono: "fichas", texto: t("Todas las fichas"), activo: ruta === "fichas", cuenta: fichas.length })}
           ${NavItem({ ruta: "pendientes", icono: "pendiente", texto: t("Pendientes"), activo: ruta === "pendientes", cuenta: nPendientes })}
+          ${NavItem({ ruta: "tiempo", icono: "tiempo", texto: t("Línea temporal"), activo: ruta === "tiempo" })}
         </nav>
         <nav class="nav-lista" aria-label=${t("Categorías")}>
           <span class="nav-titulo">${t("Categorías")}</span>
@@ -288,8 +291,8 @@
         <button type="button" aria-current=${ruta === "inicio" ? "page" : undefined} onClick=${function () { ir("inicio"); }}><${Icono} n="inicio" t=${22} />${t("Inicio")}</button>
         <button type="button" aria-current=${esLista(ruta) ? "page" : undefined} onClick=${function () { ir("fichas"); }}><${Icono} n="fichas" t=${22} />${t("Fichas")}</button>
         <button type="button" class="nav-mas" aria-label=${t("Añadir ficha")} onClick=${function () { anadir(); }}><span class="redondo"><${Icono} n="mas" t=${24} /></span></button>
-        <button type="button" aria-current=${ruta === "pendientes" ? "page" : undefined} onClick=${function () { ir("pendientes"); }}><${Icono} n="pendiente" t=${22} />${t("Pendientes")}</button>
-        <button type="button" aria-current=${ruta === "ajustes" || ruta === "papelera" ? "page" : undefined} onClick=${function () { ir("ajustes"); }}><${Icono} n="ajustes" t=${22} />${t("Ajustes")}</button>
+        <button type="button" data-nav="tiempo" aria-current=${ruta === "tiempo" ? "page" : undefined} onClick=${function () { ir("tiempo"); }}><${Icono} n="tiempo" t=${22} />${t("Línea")}</button>
+        <button type="button" data-nav="mas" aria-current=${["mas", "pendientes", "ajustes", "papelera"].indexOf(ruta) >= 0 ? "page" : undefined} onClick=${function () { ir("mas"); }}><${Icono} n="puntos" t=${22} />${t("Más")}</button>
       </nav>
 
       ${fichaAbierta && !form && html`<${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${function () { setAbierta(null); setRepetir(null); }} editar=${editar}
