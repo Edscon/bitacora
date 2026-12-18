@@ -105,11 +105,17 @@ La web no té pantalla de registre. Si vols que només hi pugui entrar una perso
 
 ## Desenvolupament
 
-Cal Node 20 o posterior (i Java per als emuladors de Firebase).
+Cal Node 20 o posterior (i Java per als emuladors de Firebase). Les ordres d'aquest apartat s'executen des de la carpeta `eines/`.
 
 ```bash
-cd eines && npm install
+npm install
 ```
+
+```bash
+npx playwright install chromium   # el navegador de les proves; només el primer cop
+```
+
+### Veure la web a l'ordinador
 
 ```bash
 npm run emuladors      # emuladors locals d'Authentication i Firestore
@@ -119,31 +125,53 @@ npm run emuladors      # emuladors locals d'Authentication i Firestore
 npm run servidor       # serveix la web a http://localhost:8765
 ```
 
-Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinador (1366×860) contra els emuladors, amb dades inventades. Necessiten [Playwright](https://playwright.dev/) i que els emuladors i el servidor estiguin engegats:
+### Proves
 
 ```bash
-node proves/sessio.cjs     # inici de sessió, privacitat i comptes
-node proves/dades.cjs      # desar, sincronitzar, sense connexió, portades, còpies de seguretat
-node proves/pwa.cjs        # instal·lació, ús sense connexió i versions noves
-node proves/general.cjs    # recorregut per totes les pantalles, en castellà i en català
-node proves/mapa.cjs       # la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat)
-node proves/lectura.cjs    # lectures: enllaç d'on es llegeix, per on vas i veredicte en present
-node proves/suggeriments.cjs  # suggeriments en escriure el títol (amb els serveis simulats)
-node proves/fase2.cjs      # per on vas (sèries, llibres, jocs), repeticions i títol repetit
-node proves/temps.cjs      # la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil
+npm test               # totes les proves (uns 8 minuts)
 ```
+
+```bash
+npm test -- sessio pwa # només algunes
+```
+
+`npm test` engega els emuladors i el servidor, executa les proves una darrere l'altra, en fa el resum i ho atura tot. Si ja els tens engegats, fa servir els teus. Surt amb error si alguna prova falla.
+
+Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinador (1366×860) contra els emuladors, amb dades inventades. Fan servir [Playwright](https://playwright.dev/): el que ja tingui l'ordinador o, si no, el d'`eines/`.
+
+| Prova | Què comprova |
+|---|---|
+| `sessio` | inici de sessió, privacitat i comptes |
+| `dades` | desar, sincronitzar, sense connexió, portades, còpies de seguretat |
+| `pwa` | instal·lació, ús sense connexió i versions noves |
+| `general` | recorregut per totes les pantalles, en castellà i en català |
+| `mapa` | la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat) |
+| `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
+| `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |
+| `fase2` | per on vas (sèries, llibres, jocs), repeticions i títol repetit |
+| `temps` | la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil |
+
+Cada prova és un fitxer de `proves/` i també es pot executar sola, amb els emuladors i el servidor engegats: `node ../proves/sessio.cjs`.
 
 Cap prova pregunta res als serveis de suggeriments de debò: `proves/comu.cjs` els respon «cap resultat» i `proves/suggeriments.cjs` hi posa respostes inventades.
 
-**Abans de publicar qualsevol canvi**, executa:
+### Abans de publicar qualsevol canvi
 
 ```bash
-node eines/preparar.mjs
+node preparar.mjs
 ```
 
-Actualitza a `sw.js` la llista de fitxers i la versió; sense això, qui ja té la web oberta o instal·lada no rebria els canvis. `node eines/preparar.mjs --comprova` diu si està al dia.
+Actualitza a `sw.js` la llista de fitxers i la versió; sense això, qui ja té la web oberta o instal·lada no rebria els canvis. `node preparar.mjs --comprova` diu si està al dia.
 
-Altres eines: `eines/construir-firebase.mjs` torna a generar `vendor/firebase.js`, `eines/icones.cjs` torna a dibuixar les icones i `eines/traduccions.cjs faltan` llista els textos sense traducció.
+```bash
+node traduccions.cjs faltan
+```
+
+Llista els textos de la web sense traducció al català.
+
+### Altres eines
+
+`construir-firebase.mjs` torna a generar `vendor/firebase.js` i `icones.cjs` torna a dibuixar les icones.
 
 ## Còpies de seguretat
 
