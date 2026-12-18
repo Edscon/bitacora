@@ -167,7 +167,7 @@ Actualitza a `sw.js` la llista de fitxers i la versió; sense això, qui ja té 
 node traduccions.cjs faltan
 ```
 
-Llista els textos de la web sense traducció al català.
+Comprova que cap text de la web s'hagi quedat sense traducció al català. Ha de sortir a zero; els textos que s'escriuen igual en els dos idiomes (noms propis, «Drama», «Sushi»…) s'apunten a la llista `IGUALS` del mateix fitxer.
 
 ### Altres eines
 
