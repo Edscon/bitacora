@@ -1,0 +1,50 @@
+# A cada canvi: que sw.js estigui al dia, que no falti cap traducció i totes les proves de proves/.
+name: Proves
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proves-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proves:
+    # Un «pull request» fet des d'una branca d'aquest mateix repositori ja es prova amb el «push».
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: eines
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: eines/package-lock.json
+      # Els emuladors de Firebase necessiten Java (firebase-tools 16 demanarà la versió 25).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Emuladors de Firebase (es desen entre execucions)
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emuladors-${{ hashFiles('eines/package-lock.json') }}
+      - name: Eines
+        run: npm ci
+      - name: Navegador de les proves
+        run: npx playwright install --with-deps chromium
+      - name: sw.js al dia
+        run: node preparar.mjs --comprova
+      - name: Traduccions
+        run: node traduccions.cjs faltan
+      - name: Proves
+        run: npm test

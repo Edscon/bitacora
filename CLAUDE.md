@@ -35,3 +35,5 @@ Des d'`eines/`:
 3. `node traduccions.cjs faltan` a zero.
 4. `node preparar.mjs` executat: sense això, qui té la web instal·lada no rep la versió nova.
 5. `README.md` al dia amb el que canviï per a qui fa servir o desenvolupa la web.
+
+A cada `push`, GitHub Actions (`.github/workflows/proves.yml`) repeteix els punts 2, 3 i 4.

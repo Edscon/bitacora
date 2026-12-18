@@ -169,6 +169,10 @@ node traduccions.cjs faltan
 
 Comprova que cap text de la web s'hagi quedat sense traducció al català. Ha de sortir a zero; els textos que s'escriuen igual en els dos idiomes (noms propis, «Drama», «Sushi»…) s'apunten a la llista `IGUALS` del mateix fitxer.
 
+### Proves automàtiques a GitHub
+
+A cada `push`, GitHub Actions ([`.github/workflows/proves.yml`](.github/workflows/proves.yml)) repeteix aquestes tres comprovacions: `sw.js` al dia, traduccions a zero i totes les proves. El resultat surt a la pestanya *Actions* del repositori i al costat de cada commit.
+
 ### Altres eines
 
 `construir-firebase.mjs` torna a generar `vendor/firebase.js` i `icones.cjs` torna a dibuixar les icones.
