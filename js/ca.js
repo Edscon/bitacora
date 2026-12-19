@@ -788,6 +788,8 @@
     "La web puede verse clara, oscura o como tengas puesto el dispositivo. Se guarda solo en este dispositivo.": "La web es pot veure clara, fosca o com tinguis posat el dispositiu. Es desa només en aquest dispositiu.",
     "Sistema": "Sistema",
     "Clara": "Clara",
-    "Oscura": "Fosca"
+    "Oscura": "Fosca",
+    "La copia de este dispositivo está protegida: el navegador no la borrará para hacer sitio.": "La còpia d'aquest dispositiu està protegida: el navegador no l'esborrarà per fer lloc.",
+    "El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.": "El navegador podria esborrar la còpia d'aquest dispositiu si es queda sense lloc. El que ja s'ha pujat no es perd, i instal·lar la web com a app ajuda a protegir-la."
   };
 })();

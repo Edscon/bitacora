@@ -1,5 +1,6 @@
 /* El que és de cada dispositiu: l'aparença (clara, fosca o la del sistema), que es tria a Configuració, es desa al
-   dispositiu i es posa abans de pintar res. A mida de mòbil i d'ordinador, amb dades inventades. */
+   dispositiu i es posa abans de pintar res; i la protecció de la còpia local, que es demana al navegador en entrar
+   i es diu a Configuració → Les teves dades. A mida de mòbil i d'ordinador, amb dades inventades. */
 const c = require("./comu.cjs");
 const { ok } = c;
 const CLAU = "clau-de-prova-1";
@@ -90,10 +91,60 @@ async function aparenca(navegador, nom, mida) {
   await D.ctx.close();
 }
 
+/* La còpia local protegida: què respon el navegador quan se li demana que no l'esborri (se simula: de debò depèn
+   de cada navegador i de si la web està instal·lada). */
+async function copiaProtegida(navegador, nom, mida, resposta, opcions) {
+  console.log("\n== dispositiu · còpia local · " + nom + " · el navegador respon " + resposta);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions);
+  const p = D.pagina;
+  await D.ctx.addInitScript((r) => {
+    window.__demanades = 0;
+    if (r === "sense") { try { Object.defineProperty(navigator, "storage", { value: undefined, configurable: true }); } catch (e) {} return; }
+    const ja = r === "ja";
+    navigator.storage.persisted = () => Promise.resolve(ja || window.__concedida === true);
+    navigator.storage.persist = () => { window.__demanades++; window.__concedida = r === "si"; return Promise.resolve(r === "si"); };
+  }, resposta);
+  await p.goto(c.WEB);
+  await p.waitForSelector("#e-correo");
+  ok("abans d'entrar no es demana res al navegador", (await p.evaluate(() => window.__demanades)) === 0);
+  await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); });
+  await p.evaluate((x) => { location.hash = x; }, "ajustes");
+  await p.waitForSelector("[data-panel='datos']");
+  await p.waitForTimeout(400);
+  const demanades = await p.evaluate(() => window.__demanades);
+  const linia = await p.evaluate(() => { const el = document.querySelector("[data-copia-protegida]"); return el ? { estat: el.getAttribute("data-copia-protegida"), text: el.textContent.replace(/\s+/g, " ").trim() } : null; });
+  if (resposta === "si") {
+    ok("un cop dins, es demana al navegador que no esborri la còpia (una vegada)", demanades === 1, String(demanades));
+    ok("i «Les teves dades» diu que està protegida", !!linia && linia.estat === "si" && linia.text.indexOf("La còpia d'aquest dispositiu està protegida") === 0, JSON.stringify(linia));
+  } else if (resposta === "no") {
+    ok("un cop dins, es demana al navegador que no esborri la còpia (una vegada)", demanades === 1, String(demanades));
+    ok("si el navegador no ho concedeix, «Les teves dades» ho explica", !!linia && linia.estat === "no" && linia.text.indexOf("El navegador podria esborrar la còpia d'aquest dispositiu") === 0, JSON.stringify(linia));
+  } else if (resposta === "ja") {
+    ok("si ja estava protegida, no es torna a demanar", demanades === 0, String(demanades));
+    ok("i «Les teves dades» diu que està protegida", !!linia && linia.estat === "si", JSON.stringify(linia));
+  } else {
+    ok("en un navegador que no ho sap fer, no es diu res i res no falla", linia === null && (await p.locator("[data-panel='datos'] [data-resumen]").count()) === 1, JSON.stringify(linia));
+  }
+  await p.locator("[data-panel='datos']").scrollIntoViewIfNeeded();
+  await c.captura(p, "dispositiu-" + nom + "-copia-" + resposta);
+  ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   await aparenca(navegador, "mobil", c.MOBIL);
   await aparenca(navegador, "ordinador", c.ORDINADOR);
+  await copiaProtegida(navegador, "mobil", c.MOBIL, "si");
+  await copiaProtegida(navegador, "ordinador", c.ORDINADOR, "no");
+  await copiaProtegida(navegador, "mobil-fosc", c.MOBIL, "ja", { tema: "dark" });
+  await copiaProtegida(navegador, "ordinador", c.ORDINADOR, "sense");
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

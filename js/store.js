@@ -22,6 +22,7 @@
     ajustes: null,
     guardando: 0,
     errorGuardado: "",
+    protegida: null,      // el navegador se ha comprometido a no borrar la copia de este dispositivo (null: no se sabe)
     version: 0
   };
   var oyentes = new Set();
@@ -81,10 +82,21 @@
       }
       ponerUsuario(u);
       escuchar(u.uid);
+      protegerCopia();
     }, function (e) {
       console.error(e);
       S.fase = "error"; S.detalle = t("No se ha podido comprobar tu sesión."); emitir();
     });
+  }
+  /* Con la sesión iniciada se pide al navegador que no borre la copia de este dispositivo cuando le falte sitio.
+     Lo concede o no según sus reglas (suele bastar con tener la web instalada); Ajustes dice cómo ha quedado. */
+  var pedida = false;
+  function protegerCopia() {
+    var almacen = window.navigator.storage;
+    if (pedida || !MR.nube.persistente || !almacen || !almacen.persist || !almacen.persisted) return;
+    pedida = true;
+    almacen.persisted().then(function (ya) { return ya || almacen.persist(); })
+      .then(function (si) { S.protegida = !!si; emitir(); }, function (e) { console.warn("copia protegida", e); });
   }
   function ponerUsuario(u) {
     S.usuario = { uid: u.uid, correo: u.email || "", nombre: u.displayName || "", conClave: MR.nube.tieneClave(), conGoogle: MR.nube.tieneGoogle() };

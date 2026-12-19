@@ -828,6 +828,9 @@
       ${MR.nube.persistente
         ? html`<p>${t("Cada dispositivo guarda además una copia para abrir la web y apuntar cosas sin conexión. Lo apuntado se sube solo cuando la conexión vuelve.")}</p>`
         : html`<div class="banda aviso"><${Icono} n="aviso" /><p>${t("Este navegador no deja guardar una copia en el dispositivo (suele pasar en modo privado). Sin conexión no se podrá apuntar nada.")}</p></div>`}
+      ${MR.nube.persistente && S.protegida !== null && html`<p data-copia-protegida=${S.protegida ? "si" : "no"}>${S.protegida
+        ? t("La copia de este dispositivo está protegida: el navegador no la borrará para hacer sitio.")
+        : t("El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.")}</p>`}
       <p class="ayuda" data-resumen="1">${MR.plural(p.fichas.length, "ficha guardada", "fichas guardadas")} · ${t("formato de datos versión {v}", { v: MR.VERSION_ESQUEMA })}${S.sinSubir > 0 ? " · " + MR.plural(S.sinSubir, "cambio sin subir", "cambios sin subir") : ""}${S.provisional ? " · " + t("pendiente de confirmar con el servidor") : ""}</p>
       <h3>${t("Copia de seguridad")}</h3>
       <p>${t("Descarga un archivo con todas tus fichas, tus ajustes y las portadas que has subido. Sirve para recuperarlo todo o para llevarlo a otra cuenta. Al importar una copia no se duplica nada: solo se añade lo que falta o lo que es más reciente.")}</p>

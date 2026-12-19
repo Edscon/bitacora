@@ -132,7 +132,7 @@ npm run servidor       # serveix la web a http://localhost:8765
 ### Proves
 
 ```bash
-npm test               # totes les proves (uns 8 minuts)
+npm test               # totes les proves (uns 9 minuts)
 ```
 
 ```bash
@@ -151,7 +151,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `general` | recorregut per totes les pantalles, en castellà i en català |
 | `fulls` | el que s'obre a sobre de la pàgina (fitxa, formulari, preguntes): el botó enrere, Escape i el focus del teclat |
 | `imprevistos` | fitxes amb valors que aquesta versió no coneix i pantalles que fallen en pintar-se: res no es bloqueja |
-| `dispositiu` | el que és de cada dispositiu: l'aparença clara, fosca o la del sistema |
+| `dispositiu` | el que és de cada dispositiu: l'aparença (clara, fosca o la del sistema) i la protecció de la còpia local |
 | `mapa` | la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat) |
 | `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |
@@ -187,6 +187,8 @@ A cada `push`, GitHub Actions ([`.github/workflows/proves.yml`](.github/workflow
 ## Còpies de seguretat
 
 A *Configuració → Les teves dades* es pot baixar una còpia de totes les fitxes i portades en un fitxer i tornar-la a importar (també en un altre compte).
+
+La còpia que cada dispositiu desa per treballar sense connexió és una altra cosa: en entrar, la web demana al navegador que no l'esborri quan li falti lloc, i el mateix tauler diu si ha quedat protegida.
 
 ## Programari de tercers
 
