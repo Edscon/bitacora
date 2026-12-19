@@ -90,6 +90,17 @@ async function recorregut(navegador, nom, mida) {
   await enrere();
   ok("i des d'allà, enrere torna a la llista", (await seccio()) === "fichas" && (await fulls()) === 0, await seccio());
 
+  /* ...i també si la secció es canvia escrivint l'adreça, just quan l'historial s'està posant al seu lloc */
+  await obrir("Llibre 23");
+  await p.evaluate(() => {
+    document.querySelector(".hoja-cab button[aria-label='Tanca']").click();
+    setTimeout(() => setTimeout(() => { location.hash = "tiempo"; }, 0), 0);
+  });
+  await p.waitForTimeout(600); await assentat();
+  ok("canviar l'adreça a mà just després de tancar també porta on s'ha demanat", (await seccio()) === "tiempo" && (await fulls()) === 0, await seccio());
+  await enrere();
+  ok("i enrere torna a la llista, d'un sol cop", (await seccio()) === "fichas" && (await fulls()) === 0, await seccio());
+
   /* ================= el formulari ================= */
   await afegir();
   await enrere();

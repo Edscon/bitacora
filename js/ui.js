@@ -255,7 +255,7 @@
      Para que «atrás» no cambie de sección, mientras hay algo abierto el historial lleva una entrada de más con la
      misma dirección, que es la que se gasta al ir atrás. Si se cierra de otra manera (la X, Escape, al guardar),
      esa entrada se retira sola: así el siguiente «atrás» lleva a la sección anterior y no reabre nada. */
-  var capas = [], retirando = false, cita = 0, reloj = 0, enEspera = [];
+  var capas = [], retirando = false, cita = 0, reloj = 0, enEspera = [], desde = "", destino = null;
   function hayEntrada() { var s = window.history.state; return !!(s && s.capa); }
   function ajustar() {
     clearTimeout(cita); cita = 0;
@@ -263,13 +263,14 @@
     try {
       if (capas.length && !hayEntrada()) window.history.pushState({ capa: true }, "");
       else if (!capas.length && hayEntrada()) {
-        retirando = true;
+        retirando = true; desde = window.location.hash;
         window.history.back();
         /* (si el navegador no llegara a ir atrás, no se queda esperando) */
         reloj = setTimeout(function () { try { window.history.replaceState(null, ""); } catch (e) {} retirada(); }, 1000);
         return;
       }
     } catch (e) { console.warn("historial", e); }
+    if (destino !== null) { var d = destino; destino = null; if (window.location.hash !== d) window.location.hash = d; }
     var lista = enEspera; enEspera = [];
     lista.forEach(function (fn) { fn(); });
   }
@@ -286,7 +287,12 @@
     });
   }
   window.addEventListener("popstate", function () {
-    if (retirando) { retirada(); return; }
+    if (retirando) {
+      /* Mientras la entrada se retira, la dirección puede cambiar por otro lado (escrita a mano, sin pasar por
+         MR.capas.despues). El navegador deshace ese cambio al completar el «atrás»: se apunta y se rehace después. */
+      if (window.location.hash !== desde) destino = window.location.hash; else retirada();
+      return;
+    }
     cerrarLaDeArriba();
     citar();   /* si sigue abierta (pregunta antes de descartar), la entrada vuelve a ponerse */
   });
