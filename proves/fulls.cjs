@@ -1,6 +1,8 @@
 /* Fulls i diàlegs (el que s'obre a sobre de la pàgina: una fitxa, el formulari, una pregunta de confirmació):
    el botó enrere tanca el de més amunt en lloc de canviar de secció, Escape fa el mateix,
-   i en tancar no queda cap entrada de més a l'historial. A mida de mòbil i d'ordinador, amb dades inventades. */
+   i en tancar no queda cap entrada de més a l'historial.
+   I el focus del teclat: mentre n'hi ha un d'obert, el de darrere no es pot enfocar (els avisos, sí).
+   A mida de mòbil i d'ordinador, amb dades inventades. */
 const c = require("./comu.cjs");
 const { ok } = c;
 const CLAU = "clau-de-prova-1";
@@ -150,12 +152,80 @@ async function recorregut(navegador, nom, mida) {
   await enrere();
   ok("i enrere la tanca sense canviar de secció", (await fulls()) === 0 && (await seccio()) === "fichas");
 
+  /* ================= el focus del teclat ================= */
+  /* On és el focus: "full", "dialeg", "avis" o "fora" (qualsevol cosa de darrere). */
+  const onEsElFocus = () => p.evaluate(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) return "enlloc";
+    return a.closest(".dialogo-fondo") ? "dialeg" : a.closest(".hoja-fondo") ? "full" : a.closest(".avisos") ? "avis" : "fora";
+  });
+  /* (en acabar la volta el focus passa un moment per la barra del navegador: «enlloc» de la pàgina, i no es compta) */
+  const tabuladors = async (n) => { const llocs = new Set(); for (let i = 0; i < n; i++) { await p.keyboard.press("Tab"); llocs.add(await onEsElFocus()); } llocs.delete("enlloc"); return Array.from(llocs).sort().join(","); };
+  /* Què hi ha de darrere que no es pot enfocar: totes les peces de la pàgina, i mai els avisos. */
+  const aillat = () => p.evaluate(() => {
+    const peces = Array.from(document.querySelectorAll(".app > .lateral, .app > .barra, .app > .principal, .app > .navinf"));
+    return { darrere: peces.length > 0 && peces.every((el) => el.inert), algun: peces.some((el) => el.inert), avisos: document.querySelector(".avisos").inert,
+      full: document.querySelector(".hoja-fondo") ? document.querySelector(".hoja-fondo").inert : null };
+  });
+
+  await p.evaluate(async () => {
+    const f = MR.store.activas().find((x) => x.titulo === "Joc de prova");
+    await MR.store.guardar(MR.conVez(f, { id: MR.nuevoId(), fecha: MR.hoy(), nota: 8, comentario: "Segona vegada" }));
+  });
+  ok("sense res obert, tot es pot enfocar", !(await aillat()).algun);
+  await obrir("Joc de prova");
+  ok("en obrir una fitxa el focus hi entra", (await onEsElFocus()) === "full");
+  let a = await aillat();
+  ok("amb la fitxa oberta, el de darrere no es pot enfocar; els avisos, sí", a.darrere && a.avisos === false && a.full === false, JSON.stringify(a));
+  const llocs = await tabuladors(40);
+  ok("40 tabuladors: el focus no surt de la fitxa", llocs === "full", llocs);
+  ok("i el de darrere no rep tocs", await p.evaluate(() => {
+    const el = document.querySelector(".principal"), r = el.getBoundingClientRect();
+    const tocat = document.elementFromPoint(r.left + 8, r.top + 8);
+    return !tocat || !el.contains(tocat);
+  }));
+
+  /* un avís amb botó, amb la fitxa oberta: s'ha de poder prémer */
+  await p.click("[data-accion='quitar-vez']");
+  await p.waitForSelector(".aviso [data-aviso-accion]");
+  ok("treta del historial: surt l'avís amb «Desfés» i la fitxa segueix oberta", (await fulls()) === 1 && (await p.evaluate(() => (MR.store.activas().find((x) => x.titulo === "Joc de prova").veces || []).length)) === 0);
+  await p.click(".aviso [data-aviso-accion]");
+  await p.waitForFunction(() => (MR.store.activas().find((x) => x.titulo === "Joc de prova").veces || []).length === 1);
+  ok("el botó «Desfés» de l'avís es pot prémer amb la fitxa oberta", true);
+  await p.evaluate(() => MR.avisar("Avís de prova", { fijo: true, clave: "prova", accion: { texto: "Fes-ho", hacer: function () { window.__fet = true; } } }));
+  await p.waitForSelector("[data-aviso='prova']");
+  ok("amb el teclat també s'hi arriba: el focus passa per la fitxa i per l'avís, i per res més", (await tabuladors(40)) === "avis,full");
+  await p.click("[data-aviso='prova'] [data-aviso-accion]");
+  ok("i fa el que diu", await p.evaluate(() => window.__fet === true));
+
+  /* la pregunta mana sobre el full */
+  await p.click("[data-accion='editar']"); await p.waitForSelector("#f-titulo"); await assentat();
+  await p.fill("#f-titulo", "Joc de prova canviat");
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+  await p.waitForSelector(".dialogo"); await assentat();
+  a = await aillat();
+  ok("amb la pregunta oberta, el formulari de sota tampoc es pot enfocar", a.darrere && a.full === true && a.avisos === false && (await p.evaluate(() => !document.querySelector(".dialogo-fondo").inert)), JSON.stringify(a));
+  ok("i el focus és a la pregunta", (await onEsElFocus()) === "dialeg");
+  const llocs2 = await tabuladors(12);
+  ok("12 tabuladors: el focus no surt de la pregunta", llocs2 === "dialeg", llocs2);
+  await p.click(".dialogo button:has-text('Continua editant')"); await assentat();
+  a = await aillat();
+  ok("tancada la pregunta, el formulari torna a ser el de dalt i recupera el focus", a.darrere && a.full === false && (await onEsElFocus()) === "full", JSON.stringify(a));
+  await p.click(".hoja-cab button[aria-label='Tanca']"); await p.waitForSelector(".dialogo");
+  await p.click(".dialogo button:has-text('Descarta')");
+  await p.waitForSelector(".hoja .ficha-cabeza"); await assentat();
+  await tancarAmbX();
+  ok("tancat tot, es torna a poder enfocar tot", !(await aillat()).algun);
+  ok("i el focus torna a la targeta que havia obert la fitxa", await p.evaluate(() => { const e = document.activeElement; return !!e && e.classList.contains("tarjeta") && e.getAttribute("aria-label").indexOf("Joc de prova,") === 0; }),
+    await p.evaluate(() => document.activeElement && (document.activeElement.className + " " + document.activeElement.getAttribute("aria-label"))));
+
   /* ================= una pregunta sense cap full a sota ================= */
   await p.evaluate(async () => { const f = MR.store.activas().find((x) => x.titulo === "Llibre 01"); await MR.store.aPapelera(f.id); });
   await anar(mobil ? "mas" : "papelera");
   if (mobil) { await p.click(".principal button:has-text('Paperera')"); await p.waitForFunction(() => location.hash === "#papelera"); }
   await p.click(".principal button:has-text('Buida la paperera')");
   await p.waitForSelector(".dialogo"); await assentat();
+  ok("la pregunta sola també deixa el de darrere sense focus", (await aillat()).darrere && (await onEsElFocus()) === "dialeg");
   await enrere();
   ok("enrere tanca la pregunta de buidar la paperera sense buidar-la ni canviar de secció", (await dialegs()) === 0 && (await seccio()) === "papelera"
     && (await p.evaluate(() => MR.store.papelera().length)) === 1);

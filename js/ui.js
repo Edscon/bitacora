@@ -277,6 +277,14 @@
   /* (se mira un instante después: al pasar de la ficha a su formulario una capa se va y otra llega a la vez) */
   function citar() { if (!cita) cita = setTimeout(ajustar, 0); }
   function cerrarLaDeArriba() { if (capas.length) capas[capas.length - 1].cerrar(); }
+  /* Mientras hay una capa abierta, lo de detrás no se puede enfocar ni tocar, ni lo lee un lector de pantalla.
+     Los avisos se libran: sus botones («Deshacer», «Actualizar») se tienen que poder pulsar siempre. */
+  function aislar() {
+    var arriba = capas.length ? capas[capas.length - 1].el : null;
+    Array.prototype.forEach.call(document.querySelectorAll(".app > *"), function (el) {
+      el.inert = !!arriba && el !== arriba && !el.classList.contains("avisos");
+    });
+  }
   window.addEventListener("popstate", function () {
     if (retirando) { retirada(); return; }
     cerrarLaDeArriba();
@@ -284,10 +292,10 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarLaDeArriba(); });
   MR.capas = {
-    /* capa: { cerrar }. Devuelve la función que la quita. */
+    /* capa: { cerrar, el } (el: su elemento, hijo directo de .app). Devuelve la función que la quita. */
     poner: function (capa) {
-      capas.push(capa); citar();
-      return function () { capas = capas.filter(function (x) { return x !== capa; }); citar(); };
+      capas.push(capa); aislar(); citar();
+      return function () { capas = capas.filter(function (x) { return x !== capa; }); aislar(); citar(); };
     },
     /* Cambiar de sección espera a que el historial esté en su sitio (retirar la entrada tarda un instante). */
     despues: function (fn) {
@@ -305,8 +313,8 @@
     cerrar.current = p.alCerrar;
     useLayoutEffect(function () {
       var previo = document.activeElement;
-      var quitar = MR.capas.poner({ cerrar: function () { cerrar.current(); } });
-      if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
+      var quitar = MR.capas.poner({ cerrar: function () { cerrar.current(); }, el: ref.current.parentNode });
+      if (!ref.current.contains(document.activeElement)) ref.current.focus();
       return function () {
         quitar();
         if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
@@ -376,8 +384,8 @@
     useLayoutEffect(function () {
       if (!d) return;
       var previo = document.activeElement;
-      var quitar = MR.capas.poner({ cerrar: function () { cerrar(false); } });
-      if (ref.current) ref.current.focus();
+      var quitar = MR.capas.poner({ cerrar: function () { cerrar(false); }, el: ref.current.closest(".dialogo-fondo") });
+      ref.current.focus();
       return function () {
         quitar();
         if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
