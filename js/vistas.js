@@ -879,6 +879,7 @@
     var actual = MR.store.leyenda();
     var e1 = useState(null), borrador = e1[0], setBorrador = e1[1];
     var e2 = useState(false), ocupado = e2[0], setOcupado = e2[1];
+    var e3 = useState(MR.tema), tema = e3[0], setTema = e3[1];
     var leyenda = borrador || actual;
     var ejemplos = p.fichas.filter(function (f) { return f.ejemplo; }).length;
     var papelera = MR.store.papelera().length;
@@ -929,6 +930,16 @@
         <div class="opciones" role="group" aria-label=${t("Idioma")}>
           ${MR.IDIOMAS.map(function (x) {
             return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
+          })}
+        </div>
+      </section>
+
+      <section class="panel" data-panel="apariencia">
+        <h3>${t("Apariencia")}</h3>
+        <p>${t("La web puede verse clara, oscura o como tengas puesto el dispositivo. Se guarda solo en este dispositivo.")}</p>
+        <div class="opciones" role="group" aria-label=${t("Apariencia")}>
+          ${[["sistema", t("Sistema")], ["claro", t("Clara")], ["oscuro", t("Oscura")]].map(function (x) {
+            return html`<button type="button" class="opcion" key=${x[0]} data-tema=${x[0]} aria-pressed=${tema === x[0]} onClick=${function () { MR.ponerTema(x[0]); setTema(MR.tema); }}>${x[1]}</button>`;
           })}
         </div>
       </section>

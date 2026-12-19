@@ -7,6 +7,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 - **Funciona sense connexió.** El que apuntes sense cobertura es desa al dispositiu i es puja sol quan torna la connexió.
 - **Instal·lable** com una app al mòbil i a l'ordinador.
 - En català (per defecte) o en castellà.
+- **Clara o fosca.** Segueix el dispositiu, o es tria a *Configuració → Aparença*.
 
 ## Com està feta
 
@@ -34,6 +35,7 @@ js/                     el codi de la web (identificadors en castellà)
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   idioma.js, ca.js      textos i traducció al català
+  tema.js               l'aparença triada; es carrega a la capçalera, abans de pintar res
 vendor/                 biblioteques de tercers, incloses al repositori
 fonts/, icones/         tipografies i icones de l'app
 firestore.rules         regles de seguretat de la base de dades
@@ -149,6 +151,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `general` | recorregut per totes les pantalles, en castellà i en català |
 | `fulls` | el que s'obre a sobre de la pàgina (fitxa, formulari, preguntes): el botó enrere, Escape i el focus del teclat |
 | `imprevistos` | fitxes amb valors que aquesta versió no coneix i pantalles que fallen en pintar-se: res no es bloqueja |
+| `dispositiu` | el que és de cada dispositiu: l'aparença clara, fosca o la del sistema |
 | `mapa` | la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat) |
 | `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |

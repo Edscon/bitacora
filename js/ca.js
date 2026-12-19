@@ -781,6 +781,13 @@
     "Esto no se ha podido enseñar. El resto de la web sigue funcionando; si vuelve a pasar, recarga la página.": "Això no s'ha pogut ensenyar. La resta de la web continua funcionant; si torna a passar, recarrega la pàgina.",
     "Recargar": "Recarrega",
     "Esta ficha tiene algo que esta versión de la web no entiende. Aquí se puede ver, pero no cambiar: si hay una versión más nueva de la web, actualízala.": "Aquesta fitxa té alguna cosa que aquesta versió de la web no entén. Aquí es pot veure, però no canviar: si hi ha una versió més nova de la web, actualitza-la.",
-    "Esta ficha tiene algo que esta versión de la web no entiende y aquí no se puede cambiar.": "Aquesta fitxa té alguna cosa que aquesta versió de la web no entén i aquí no es pot canviar."
+    "Esta ficha tiene algo que esta versión de la web no entiende y aquí no se puede cambiar.": "Aquesta fitxa té alguna cosa que aquesta versió de la web no entén i aquí no es pot canviar.",
+
+    /* el que és de cada dispositiu */
+    "Apariencia": "Aparença",
+    "La web puede verse clara, oscura o como tengas puesto el dispositivo. Se guarda solo en este dispositivo.": "La web es pot veure clara, fosca o com tinguis posat el dispositiu. Es desa només en aquest dispositiu.",
+    "Sistema": "Sistema",
+    "Clara": "Clara",
+    "Oscura": "Fosca"
   };
 })();
