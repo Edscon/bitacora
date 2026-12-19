@@ -2,7 +2,7 @@
 (function () {
   var MR = window.MR;
   var P = window.htmPreact;
-  var html = P.html, useState = P.useState, useEffect = P.useEffect, useRef = P.useRef;
+  var html = P.html, useState = P.useState, useEffect = P.useEffect, useLayoutEffect = P.useLayoutEffect, useRef = P.useRef;
   MR.P = P;
   var U = MR.ui = {};
   var t = MR.t;
@@ -250,16 +250,65 @@
     </div>`;
   };
 
+  /* Capas: lo que está abierto encima de la página (una hoja o un diálogo), de abajo arriba.
+     El botón atrás (del navegador o del móvil) y la tecla Escape cierran la de más arriba, con su «cerrar» de siempre.
+     Para que «atrás» no cambie de sección, mientras hay algo abierto el historial lleva una entrada de más con la
+     misma dirección, que es la que se gasta al ir atrás. Si se cierra de otra manera (la X, Escape, al guardar),
+     esa entrada se retira sola: así el siguiente «atrás» lleva a la sección anterior y no reabre nada. */
+  var capas = [], retirando = false, cita = 0, reloj = 0, enEspera = [];
+  function hayEntrada() { var s = window.history.state; return !!(s && s.capa); }
+  function ajustar() {
+    clearTimeout(cita); cita = 0;
+    if (retirando) return;   /* se ajusta cuando la entrada acabe de retirarse */
+    try {
+      if (capas.length && !hayEntrada()) window.history.pushState({ capa: true }, "");
+      else if (!capas.length && hayEntrada()) {
+        retirando = true;
+        window.history.back();
+        /* (si el navegador no llegara a ir atrás, no se queda esperando) */
+        reloj = setTimeout(function () { try { window.history.replaceState(null, ""); } catch (e) {} retirada(); }, 1000);
+        return;
+      }
+    } catch (e) { console.warn("historial", e); }
+    var lista = enEspera; enEspera = [];
+    lista.forEach(function (fn) { fn(); });
+  }
+  function retirada() { clearTimeout(reloj); retirando = false; ajustar(); }
+  /* (se mira un instante después: al pasar de la ficha a su formulario una capa se va y otra llega a la vez) */
+  function citar() { if (!cita) cita = setTimeout(ajustar, 0); }
+  function cerrarLaDeArriba() { if (capas.length) capas[capas.length - 1].cerrar(); }
+  window.addEventListener("popstate", function () {
+    if (retirando) { retirada(); return; }
+    cerrarLaDeArriba();
+    citar();   /* si sigue abierta (pregunta antes de descartar), la entrada vuelve a ponerse */
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarLaDeArriba(); });
+  MR.capas = {
+    /* capa: { cerrar }. Devuelve la función que la quita. */
+    poner: function (capa) {
+      capas.push(capa); citar();
+      return function () { capas = capas.filter(function (x) { return x !== capa; }); citar(); };
+    },
+    /* Cambiar de sección espera a que el historial esté en su sitio (retirar la entrada tarda un instante). */
+    despues: function (fn) {
+      if (cita) ajustar();
+      if (retirando) enEspera.push(fn); else fn();
+    }
+  };
+  citar();   /* (una recarga con algo abierto deja la entrada de más: se retira) */
+
   /* Hoja: pantalla completa en móvil, ventana centrada en ordenador. */
   U.Hoja = function (p) {
     var ref = useRef(null);
-    useEffect(function () {
+    /* siempre el «cerrar» del último pintado, que es el que sabe si hay algo escrito */
+    var cerrar = useRef(null);
+    cerrar.current = p.alCerrar;
+    useLayoutEffect(function () {
       var previo = document.activeElement;
+      var quitar = MR.capas.poner({ cerrar: function () { cerrar.current(); } });
       if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
-      function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); p.alCerrar(); } }
-      document.addEventListener("keydown", tecla);
       return function () {
-        document.removeEventListener("keydown", tecla);
+        quitar();
         if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
       };
     }, []);
@@ -323,10 +372,19 @@
     var est = useState(null), d = est[0], setD = est[1];
     var ref = useRef(null);
     useEffect(function () { oyenteDialogo = setD; return function () { oyenteDialogo = null; }; }, []);
-    useEffect(function () { if (d && ref.current) ref.current.focus(); }, [d]);
-    if (!d) return null;
     function cerrar(valor) { setD(null); d.resolver(valor); }
-    return html`<div class="dialogo-fondo" onKeyDown=${function (e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(false); } }}>
+    useLayoutEffect(function () {
+      if (!d) return;
+      var previo = document.activeElement;
+      var quitar = MR.capas.poner({ cerrar: function () { cerrar(false); } });
+      if (ref.current) ref.current.focus();
+      return function () {
+        quitar();
+        if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
+      };
+    }, [d]);
+    if (!d) return null;
+    return html`<div class="dialogo-fondo">
       <div class="dialogo" role="alertdialog" aria-modal="true" aria-label=${d.titulo}>
         <h2>${d.titulo}</h2>
         ${d.texto && html`<p>${d.texto}</p>`}

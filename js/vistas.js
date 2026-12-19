@@ -475,8 +475,7 @@
        ficha nueva, cuando avisa de que el título ya existe. */
     var eV = useState(function () { return p.repetir && puedeRepetir ? Object.assign(vezNueva(), p.repetir) : null; }), vezForm = eV[0], setVezForm = eV[1];
     var eG = useState(false), guardandoVez = eG[0], setGuardandoVez = eG[1];
-    /* lo que hay escrito en ese formulario, para no cerrarlo sin preguntar (va en un ref: la tecla Escape de la hoja
-       se queda con la función «cerrar» del primer pintado) */
+    /* lo que hay escrito en ese formulario, para no cerrarlo sin preguntar */
     var escrito = useRef(p.repetir && puedeRepetir ? Object.assign({ nota: null, comentario: "" }, p.repetir) : null);
     function vezNueva() { return { id: MR.nuevoId(), fecha: MR.hoy(), nota: null, comentario: "" }; }
     function abrirVez(v) { escrito.current = null; setVezForm(v ? MR.clonar(v) : vezNueva()); }

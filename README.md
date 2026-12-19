@@ -145,6 +145,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `dades` | desar, sincronitzar, sense connexió, portades, còpies de seguretat |
 | `pwa` | instal·lació, ús sense connexió i versions noves |
 | `general` | recorregut per totes les pantalles, en castellà i en català |
+| `fulls` | el que s'obre a sobre de la pàgina (fitxa, formulari, preguntes): el botó enrere i Escape |
 | `mapa` | la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat) |
 | `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |

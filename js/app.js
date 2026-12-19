@@ -206,7 +206,7 @@
 
     function ir(r) {
       if (leerRuta() === r) { var el = document.getElementById("principal"); if (el) el.scrollTop = 0; return; }
-      window.location.hash = r;
+      MR.capas.despues(function () { window.location.hash = r; });
     }
     function anadir(categoria, estado) {
       var catRuta = MR.catPorRuta(ruta);
