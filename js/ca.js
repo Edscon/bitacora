@@ -774,6 +774,13 @@
     "Idioma, escala de notas, copias de seguridad y cuenta": "Idioma, escala de notes, còpies de seguretat i compte",
     "Lo borrado, durante {n} días": "El que has esborrat, durant {n} dies",
     "Línea": "Línia",
-    "Todo": "Tot"
+    "Todo": "Tot",
+
+    /* quan alguna cosa falla o no s'entén */
+    "Algo ha fallado": "Alguna cosa ha fallat",
+    "Esto no se ha podido enseñar. El resto de la web sigue funcionando; si vuelve a pasar, recarga la página.": "Això no s'ha pogut ensenyar. La resta de la web continua funcionant; si torna a passar, recarrega la pàgina.",
+    "Recargar": "Recarrega",
+    "Esta ficha tiene algo que esta versión de la web no entiende. Aquí se puede ver, pero no cambiar: si hay una versión más nueva de la web, actualízala.": "Aquesta fitxa té alguna cosa que aquesta versió de la web no entén. Aquí es pot veure, però no canviar: si hi ha una versió més nova de la web, actualitza-la.",
+    "Esta ficha tiene algo que esta versión de la web no entiende y aquí no se puede cambiar.": "Aquesta fitxa té alguna cosa que aquesta versió de la web no entén i aquí no es pot canviar."
   };
 })();

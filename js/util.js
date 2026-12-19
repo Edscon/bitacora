@@ -513,6 +513,34 @@
     return x;
   };
 
+  /* Una ficha recién leída de la base de datos, con la forma que espera la web. No cambia nada de lo guardado:
+     solo suple aquí, en memoria, lo que falte o venga con otra forma, para que nada falle al pintarla.
+     El estado y la categoría se dejan como vengan: si esta versión no los conoce, lo dice MR.entendida. */
+  MR.leerFicha = function (datos, id) {
+    var x = datos && typeof datos === "object" ? datos : {};
+    function texto(v) { return typeof v === "string" ? v : v === null || v === undefined ? "" : String(v); }
+    function lista(v) { return Array.isArray(v) ? v.filter(function (y) { return typeof y === "string"; }) : []; }
+    function objeto(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+    x.id = id;
+    ["titulo", "categoria", "estado", "opinion", "motivo", "recomendado"].forEach(function (k) { x[k] = texto(x[k]); });
+    if (!MR.fechaValida(x.inicio)) x.inicio = null;
+    if (!MR.fechaValida(x.fin)) x.fin = null;
+    if (!(typeof x.nota === "number" && x.nota >= 0 && x.nota <= 10)) x.nota = null;
+    if (!objeto(x.subnotas)) x.subnotas = {};
+    if (!objeto(x.det)) x.det = {};
+    x.etiquetas = lista(x.etiquetas);
+    x.con = lista(x.con);
+    if (Array.isArray(x.veces)) x.veces = x.veces.filter(objeto); else delete x.veces;
+    if (typeof x.portada !== "string") x.portada = null;
+    if (!(typeof x.borrado === "number" && x.borrado > 0)) delete x.borrado;
+    return x;
+  };
+  /* ¿Entiende esta versión la ficha? No, si trae un estado o una categoría que aquí no existen o la guardó un formato
+     de datos más nuevo. Esas fichas se enseñan, pero no se cambian: guardarlas desde aquí les quitaría lo que no se conoce. */
+  MR.entendida = function (f) {
+    return !!MR.ESTADOS[f.estado] && MR.CATEGORIAS.some(function (c) { return c.id === f.categoria; }) && !(f.v > MR.VERSION_ESQUEMA);
+  };
+
   /* Fechas que tocan al cambiar de estado: rellena solo lo que esté vacío. */
   MR.alCambiarEstado = function (f, estado) {
     var x = Object.assign({}, f, { estado: estado });

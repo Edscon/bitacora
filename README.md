@@ -43,6 +43,8 @@ proves/                 proves automàtiques (no se serveixen)
 
 A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i `portadas`.
 
+Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió oberta no coneix es pot veure, però no canviar: així una versió antiga de la web, encara guardada en algun dispositiu, no fa malbé el que ha desat una de més nova.
+
 ## Per on vaig i repeticions
 
 - **Per on vaig.** Mentre una fitxa està en curs porta el compte d'on ets: les sèries, la temporada i el capítol; el manga i el manhwa, el capítol o el tom; els llibres, el capítol, la pàgina o el percentatge; i els videojocs, les hores jugades. Les targetes (a l'inici i a les llistes) diuen per on vas, i a la fitxa hi ha els botons de sumar i restar un. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són el número de sempre, `det.horas`.
@@ -146,6 +148,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `pwa` | instal·lació, ús sense connexió i versions noves |
 | `general` | recorregut per totes les pantalles, en castellà i en català |
 | `fulls` | el que s'obre a sobre de la pàgina (fitxa, formulari, preguntes): el botó enrere, Escape i el focus del teclat |
+| `imprevistos` | fitxes amb valors que aquesta versió no coneix i pantalles que fallen en pintar-se: res no es bloqueja |
 | `mapa` | la ubicació dels llocs per menjar: enllaç i mapa (amb OpenStreetMap simulat) |
 | `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |

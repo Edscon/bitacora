@@ -469,7 +469,9 @@
     var un = MR.ultimaNota(f);
     var ver = MR.veredicto(MR.veredictoDe(f));
     var tieneNota = un.nota !== null && un.nota !== undefined;
-    var puedeRepetir = f.estado === "terminado";
+    /* Una ficha que esta versión no entiende (la guardó una más nueva) se enseña, pero no se deja cambiar. */
+    var entendida = MR.entendida(f);
+    var puedeRepetir = entendida && f.estado === "terminado";
     var historial = MR.vecesDe(f).length ? MR.historial(f) : [];
     /* La repetición que se está apuntando o corrigiendo (null: ninguna). Puede venir ya empezada del formulario de
        ficha nueva, cuando avisa de que el título ya existe. */
@@ -538,22 +540,24 @@
     }
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
-    var puedeEmpezar = f.estado === "pendiente" && cat.estados.indexOf("en_curso") >= 0;
-    var puedeTerminar = f.estado !== "terminado";
-    var puedeAbandonar = (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
+    var puedeEmpezar = entendida && f.estado === "pendiente" && cat.estados.indexOf("en_curso") >= 0;
+    var puedeTerminar = entendida && f.estado !== "terminado";
+    var puedeAbandonar = entendida && (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
 
-    var acciones = html`
+    var acciones = entendida && html`
       <button type="button" class="boton-icono" aria-pressed=${!!f.favorito} data-accion="favorito" aria-label=${f.favorito ? t("Quitar de favoritos") : t("Marcar como favorito")} onClick=${favorito}><${Icono} n="estrella" /></button>
       <button type="button" class="boton-icono" data-accion="papelera" aria-label=${t("Enviar a la papelera")} onClick=${borrar}><${Icono} n="papelera" /></button>
       <button type="button" class="boton pequeno" data-accion="editar" onClick=${function () { p.editar(f); }}><${Icono} n="editar" t=${16} />${t("Editar")}</button>`;
 
     return html`<${U.Hoja} titulo=${t(cat.singular)} alCerrar=${cerrar} cierraFuera=${!vezForm} acciones=${acciones} id="ficha-cuerpo">
+      ${!entendida && html`<div class="banda aviso" data-no-entendida="1"><${Icono} n="aviso" />
+        <p>${t("Esta ficha tiene algo que esta versión de la web no entiende. Aquí se puede ver, pero no cambiar: si hay una versión más nueva de la web, actualízala.")}</p></div>`}
       <div class="ficha-cabeza">
         <${U.Portada} ficha=${f} sinRotulo=${true} />
         <div>
           <h3>${f.titulo}</h3>
           <div class="ficha-meta">
-            <span class="pildora llena"><${Icono} n=${MR.ESTADOS[f.estado].icono} t=${13} />${MR.nombreEstado(f.categoria, f.estado)}</span>
+            <span class="pildora llena">${MR.ESTADOS[f.estado] && html`<${Icono} n=${MR.ESTADOS[f.estado].icono} t=${13} />`}${MR.nombreEstado(f.categoria, f.estado)}</span>
             ${f.favorito && html`<span class="pildora"><${Icono} n="estrella" t=${13} />${t("Favorito")}</span>`}
             ${f.prioridad && html`<span class="pildora">${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
             ${f.ejemplo && html`<span class="pildora ejemplo">${t("Ejemplo")}</span>`}
@@ -594,7 +598,7 @@
       </div>`}
       ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
 
-      ${pr && enMarcha && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} />`}
+      ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} />`}
       ${pr && !pr.llano && pr.n !== null && f.estado === "abandonado" && html`<div class="bloque" data-bloque="progreso"><h4>${t("Hasta dónde llegué")}</h4><p class="opinion">${MR.textoProgreso(pr)}</p></div>`}
 
       ${subs.length > 0 && html`<div class="bloque"><h4>${t("Por apartado")}</h4>
@@ -618,7 +622,7 @@
                 <b>${v.fecha ? MR.fmtFecha(v.fecha) : t("Sin fecha")}</b>
                 ${v.primera && html`<span class="pildora">${t("Primera vez")}</span>`}
                 ${v.nota !== null && v.nota !== undefined && html`<span class="nota">${MR.fmtNota(v.nota)}${vv && html`<${Icono} n=${vv.icono} t=${15} />`}</span>`}
-                ${v.id && html`<span class="vez-acciones">
+                ${v.id && entendida && html`<span class="vez-acciones">
                   <button type="button" class="boton-icono" data-accion="editar-vez" aria-label=${t("Corregir esta vez")} disabled=${!!vezForm} onClick=${function () { abrirVez(v); }}><${Icono} n="editar" t=${16} /></button>
                   <button type="button" class="boton-icono" data-accion="quitar-vez" aria-label=${t("Quitar esta vez del historial")} disabled=${!!vezForm} onClick=${function () { quitarVez(v); }}><${Icono} n="papelera" t=${16} /></button>
                 </span>`}

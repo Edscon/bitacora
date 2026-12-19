@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const eines = dirname(fileURLToPath(import.meta.url));
 const arrel = join(eines, "..");
-const SUITES = ["sessio", "dades", "pwa", "general", "fulls", "mapa", "lectura", "suggeriments", "fase2", "temps"];
+const SUITES = ["sessio", "dades", "pwa", "general", "fulls", "imprevistos", "mapa", "lectura", "suggeriments", "fase2", "temps"];
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
 const EMULADORS = ["http://127.0.0.1:9099/", "http://127.0.0.1:8080/"];
 

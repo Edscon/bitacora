@@ -105,7 +105,7 @@
     bajas.push(FB.onSnapshot(refs.fichas, { includeMetadataChanges: true }, function (foto) {
       var mapa = new Map(), vistos = new Map(), pendientes = 0;
       foto.forEach(function (d) {
-        var x = d.data(); x.id = d.id;
+        var x = MR.leerFicha(d.data(), d.id);
         mapa.set(d.id, x); vistos.set(d.id, x.modificado || 0);
         if (d.metadata.hasPendingWrites) pendientes++;
       });
@@ -208,9 +208,12 @@
   async function guardar(ficha) {
     var ahora = Date.now();
     var doc = MR.clonar(ficha);
+    var anterior = S.fichas.get(doc.id) || null;
+    /* Lo que esta versión no entiende no se toca: al guardarlo desde aquí se perdería lo que no se conoce. */
+    if (!MR.entendida(doc) || (anterior && !MR.entendida(anterior)))
+      throw { mensaje: t("Esta ficha tiene algo que esta versión de la web no entiende y aquí no se puede cambiar.") };
     doc.v = MR.VERSION_ESQUEMA;
     doc.creado = doc.creado || ahora;
-    var anterior = S.fichas.get(doc.id) || null;
     /* siempre posterior a la versión que había: dos guardados en el mismo milisegundo no pueden confundirse */
     doc.modificado = anterior && anterior.modificado >= ahora ? anterior.modificado + 1 : ahora;
     S.guardando++;

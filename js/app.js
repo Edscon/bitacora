@@ -216,6 +216,7 @@
       setForm({ inicial: f, esNueva: true });
     }
     function editar(ficha, modificada) { setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
+    function cerrarFicha() { setAbierta(null); setRepetir(null); }
     function buscar(q) {
       setBusqueda(q);
       if (q && !esLista(ruta)) ir("fichas");
@@ -284,7 +285,7 @@
       <main class="principal" id="principal">
         ${S.errorGuardado && html`<div class="pagina" style="padding-bottom:0"><div class="banda aviso" role="alert">
           <${Icono} n="aviso" /><p>${S.errorGuardado}</p></div></div>`}
-        ${vista}
+        <${U.Red} de=${ruta}>${vista}</${U.Red}>
       </main>
 
       <nav class="navinf" aria-label=${t("Secciones")}>
@@ -295,12 +296,14 @@
         <button type="button" data-nav="mas" aria-current=${["mas", "pendientes", "ajustes", "papelera"].indexOf(ruta) >= 0 ? "page" : undefined} onClick=${function () { ir("mas"); }}><${Icono} n="puntos" t=${22} />${t("Más")}</button>
       </nav>
 
-      ${fichaAbierta && !form && html`<${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${function () { setAbierta(null); setRepetir(null); }} editar=${editar}
-        repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} />`}
-      ${form && html`<${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada}
-        alCerrar=${function () { setForm(null); }}
-        alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
-        alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} />`}
+      ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} editar=${editar}
+          repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
+      ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada}
+          alCerrar=${function () { setForm(null); }}
+          alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
+          alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
       <${U.Avisos} />
       <${U.Dialogo} />
     </div>`;

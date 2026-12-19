@@ -339,6 +339,21 @@
     </div>`;
   };
 
+  /* Red para los errores al pintar: si lo de dentro falla, en su sitio sale un mensaje con un botón para recargar
+     y el resto de la web sigue viva. de: qué se está enseñando (al cambiar, se vuelve a intentar).
+     Con alCerrar, el mensaje sale en una hoja que se puede cerrar. */
+  U.Red = function (p) {
+    var red = P.useErrorBoundary(function (e) { console.error("al pintar", e); }), fallo = red[0], reintentar = red[1];
+    useEffect(function () { if (fallo) reintentar(); }, [p.de]);
+    if (!fallo) return p.children;
+    var mensaje = html`<div class="vacio" role="alert" data-fallo="1">
+      ${!p.alCerrar && html`<h3>${t("Algo ha fallado")}</h3>`}
+      <p>${t("Esto no se ha podido enseñar. El resto de la web sigue funcionando; si vuelve a pasar, recarga la página.")}</p>
+      <button type="button" class="boton secundario" data-accion="recargar" onClick=${function () { window.location.reload(); }}><${Icono} n="recargar" t=${16} />${t("Recargar")}</button>
+    </div>`;
+    return p.alCerrar ? html`<${U.Hoja} titulo=${t("Algo ha fallado")} alCerrar=${p.alCerrar}>${mensaje}</${U.Hoja}>` : html`<div class="pagina">${mensaje}</div>`;
+  };
+
   /* Avisos breves y diálogo de confirmación (los del navegador no funcionan dentro de la página). */
   var avisos = [], oyenteAvisos = null, sig = 1;
   /* opciones.fijo: el aviso no se va solo, se queda hasta que se pulsa su botón o se cierra.

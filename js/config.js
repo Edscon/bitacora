@@ -220,5 +220,6 @@ MR.nombreVeredicto = function (v, estado) {
 };
 MR.nombreEstado = function (categoria, estado) {
   var c = MR.cat(categoria);
-  return MR.t((c.nombresEstado && c.nombresEstado[estado]) || (MR.ESTADOS[estado] ? MR.ESTADOS[estado].nombre : estado));
+  var nombre = (c.nombresEstado && c.nombresEstado[estado]) || (MR.ESTADOS[estado] && MR.ESTADOS[estado].nombre);
+  return nombre ? MR.t(nombre) : estado;   /* (un estado que esta versión no conoce se enseña tal como viene) */
 };
