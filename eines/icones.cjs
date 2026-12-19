@@ -1,6 +1,6 @@
 /* Dibuixa les icones de l'app (carpeta icones/) amb un navegador sense finestra.
    Només cal tornar-lo a executar si es canvia el dibuix:  node eines/icones.cjs
-   Necessita Playwright instal·lat (npm i -D playwright, o el que ja tingui l'ordinador). */
+   Necessita Playwright: el d'eines/ (cd eines && npm install). */
 const path = require("path");
 const { chromium } = require("playwright");
 

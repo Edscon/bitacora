@@ -2,9 +2,12 @@
    (mai el projecte de debò) i dades inventades. Abans d'executar-les:
        cd eines && npm run emuladors        (en una terminal)
        node eines/servidor.mjs              (en una altra)
-   Necessiten Playwright (npm i -D playwright, o el que ja tingui l'ordinador). */
-const { chromium } = require("playwright");
+   O tot de cop, sense engegar res a mà:  cd eines && npm test
+   Necessiten Playwright: el que ja tingui l'ordinador o, si no, el d'eines/ (cd eines && npm install). */
 const fs = require("fs"), path = require("path");
+let playwright;
+try { playwright = require("playwright"); } catch (e) { playwright = require(path.join(__dirname, "..", "eines", "node_modules", "playwright")); }
+const { chromium } = playwright;
 
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
 const AUTH = "http://127.0.0.1:9099";

@@ -6,11 +6,13 @@
     "firebase": "node construir-firebase.mjs",
     "preparar": "node preparar.mjs",
     "emuladors": "firebase emulators:start --project demo-bitacola --only auth,firestore",
-    "servidor": "node servidor.mjs"
+    "servidor": "node servidor.mjs",
+    "test": "node proves.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "firebase": "^13.5.0",
-    "firebase-tools": "^15.39.0"
+    "firebase-tools": "^15.39.0",
+    "playwright": "^1.63.0"
   }
 }

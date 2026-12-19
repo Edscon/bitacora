@@ -1,5 +1,6 @@
 /* Comprova que tots els textos de la web tenen traducció al català (js/ca.js).
-   Ús: node eines/traduccions.cjs faltan */
+   Ús: node eines/traduccions.cjs faltan
+   Ha de sortir a zero: si falta alguna traducció, en sobra alguna o les variables {x} no coincideixen, surt amb error. */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const DIR = path.join(__dirname, "..", "js");
 const claves = new Map(); // clave -> origen
@@ -46,18 +47,46 @@ base.forEach(f => {
   (f.etiquetas || []).concat(f.con || []).forEach(v => suma(v, "ejemplo"));
   MR.cat(f.categoria).campos.forEach(c => { if ((c.tipo === "texto" || c.tipo === "largo") && typeof f.det[c.id] === "string") suma(f.det[c.id], "ejemplo det"); });
 });
+/* Textos que s'escriuen igual en català i en castellà (noms propis, estrangerismes i paraules que coincideixen).
+   No cal traduir-los: s'apunten aquí perquè «faltan» només avisi del que falta de debò. */
+const IGUALS = [
+  // plataformes de joc i llocs on veure pel·lícules i sèries
+  "PC", "PS5", "PS4", "Switch", "Switch 2", "Xbox Series", "Xbox One", "Steam Deck",
+  "Netflix", "Prime Video", "Disney+", "HBO Max", "Apple TV+", "Movistar Plus+", "Filmin", "SkyShowtime", "Crunchyroll", "3Cat", "YouTube", "Blu-ray o DVD",
+  // gèneres i demografies
+  "Aventura", "Rol", "Metroidvania", "Soulslike", "Roguelike", "Shooter", "Puzles", "Terror", "Indie",
+  "Anime", "Documental", "Drama", "Musical", "Familiar", "Juvenil", "Sobrenatural", "Isekai", "Manhua",
+  "Shonen", "Seinen", "Shojo", "Josei",
+  // tipus de cuina i de viatge
+  "Catalana", "Italiana", "Japonesa", "Sushi", "Ramen", "Coreana", "Tailandesa", "Mexicana", "Peruana", "Kebab", "Vegetariana", "Brunch", "Postres", "Bar",
+  "Rural", "Escapada", "Festival",
+  // fitxes d'exemple: títols, persones, llocs i etiquetes
+  "The Legend of Zelda: Breath of the Wild", "Hollow Knight", "Elden Ring", "Breaking Bad", "The Bear", "Dune", "Fullmetal Alchemist", "One Piece",
+  "Berserk", "Solo Leveling", "Omniscient Reader", "Ramen Kumo", "Escapada a Lisboa",
+  "Denis Villeneuve", "Hayao Miyazaki", "Akira Kurosawa", "Patrick Rothfuss", "Andy Weir", "Frank Herbert", "Hiromu Arakawa", "Eiichiro Oda",
+  "Kentaro Miura", "Chugong", "Sing Shong", "Laura", "Pablo", "Madrid", "Calle del Pez, 12", "Lisboa", "Portugal",
+  "aventura", "metroidvania", "indie", "rol", "drama", "shonen", "seinen", "ramen"
+];
 module.exports = claves;
 if (require.main === module) {
   const modo = process.argv[2];
   if (modo === "faltan") {
     ctx.window.MR.CA = {};
     vm.runInContext("var MR = window.MR; " + fs.readFileSync(path.join(DIR, "ca.js"), "utf8"), ctx);
-    const CA = ctx.window.MR.CA; let n = 0;
-    for (const [k, o] of claves) if (CA[k] === undefined) { n++; console.log("FALTA [" + o + "] " + JSON.stringify(k)); }
+    const CA = ctx.window.MR.CA; let n = 0, errores = 0;
+    const iguales = new Set(IGUALS);
+    for (const [k, o] of claves) if (CA[k] === undefined && !iguales.has(k)) { n++; console.log("FALTA [" + o + "] " + JSON.stringify(k)); }
     const sobran = Object.keys(CA).filter(k => !claves.has(k));
-    console.log(claves.size + " claves, " + n + " sin traducir, " + sobran.length + " de más en el diccionario");
+    console.log(claves.size + " claves, " + n + " sin traducir, " + iguales.size + " iguales a propósito, " + sobran.length + " de más en el diccionario");
     sobran.slice(0, 40).forEach(k => console.log("  de más: " + JSON.stringify(k)));
+    errores += n + sobran.length;
+    // la lista de iguales, al día: sin textos que ya no existen ni textos que ahora sí tienen traducción
+    for (const k of iguales) {
+      if (!claves.has(k)) { errores++; console.log("IGUAL QUE YA NO EXISTE (quítalo de IGUALS) " + JSON.stringify(k)); }
+      else if (CA[k] !== undefined) { errores++; console.log("IGUAL QUE YA TIENE TRADUCCIÓN (quítalo de IGUALS) " + JSON.stringify(k)); }
+    }
     // variables {x} que no coinciden
-    for (const [k] of claves) { const a = (k.match(/\{\w+\}/g) || []).sort().join(), b = ((CA[k] || k).match(/\{\w+\}/g) || []).sort().join(); if (a !== b) console.log("VARIABLES DISTINTAS " + JSON.stringify(k)); }
+    for (const [k] of claves) { const a = (k.match(/\{\w+\}/g) || []).sort().join(), b = ((CA[k] || k).match(/\{\w+\}/g) || []).sort().join(); if (a !== b) { errores++; console.log("VARIABLES DISTINTAS " + JSON.stringify(k)); } }
+    if (errores) { console.error("Hay " + errores + " cosas que arreglar en las traducciones."); process.exit(1); }
   } else for (const [k, o] of claves) console.log(JSON.stringify(k) + "   // " + o);
 }
