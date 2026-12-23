@@ -337,7 +337,7 @@
         <label class="busqueda busqueda-ancha">
           <${Icono} n="buscar" t=${18} />
           <span class="solo-lector">${t("Buscar en todas las fichas")}</span>
-          <input type="search" id="buscar-global" aria-keyshortcuts="/" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${busqueda} onInput=${function (e) { buscar(e.target.value); }} />
+          <input type="search" id="buscar-global" aria-keyshortcuts="/" placeholder=${t("Buscar por título, etiqueta, persona, año…")} value=${busqueda} onInput=${function (e) { buscar(e.target.value); }} />
           ${!busqueda && html`<kbd aria-hidden="true">/</kbd>`}
           ${busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { setBusqueda(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
         </label>

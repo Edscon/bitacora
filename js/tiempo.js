@@ -471,8 +471,8 @@
           onPointerDown=${alBajar} onPointerMove=${alMover} onPointerUp=${alSoltar} onPointerCancel=${alSoltar}>
           <div class="lt-lienzo" style=${"width:" + total + "px;height:" + altoTotal + "px"}>
             ${ancho > 0 && html`
-              ${p.viajes.filter(function (v) { return x(v.hasta + 1) >= v1 && x(v.desde) <= v2; }).map(function (v) {
-                return html`<div class=${"lt-viaje" + (v.aprox ? " aprox" : "")} key=${"v" + v.clave} data-viaje=${v.clave} style=${"left:" + x(v.desde) + "px;width:" + Math.max(3, x(v.hasta + 1) - x(v.desde)) + "px;top:" + altoEje + "px;height:" + altoCarriles + "px"}></div>`; })}
+              ${p.viajes.filter(function (v) { return (v.hasta + 1 - v.desde) * ppd >= 3 && x(v.hasta + 1) >= v1 && x(v.desde) <= v2; /* (más estrecha sería solo una raya) */ }).map(function (v) {
+                return html`<div class=${"lt-viaje" + (v.aprox ? " aprox" : "")} key=${"v" + v.clave} data-viaje=${v.clave} style=${"left:" + x(v.desde) + "px;width:" + (x(v.hasta + 1) - x(v.desde)) + "px;top:" + altoEje + "px;height:" + altoCarriles + "px"}></div>`; })}
               ${anios.map(function (y) { return html`<div class=${"lt-linea" + (zoom === "todo" ? "" : " fuerte")} key=${"la" + y.a} style=${"left:" + y.x + "px"}></div>`; })}
               ${zoom !== "todo" && meses.filter(function (m) { return m.m > 1; }).map(function (m) { return html`<div class=${"lt-linea" + (zoom === "mes" ? " fuerte" : "")} key=${"lm" + m.a + "-" + m.m} style=${"left:" + m.x + "px;top:" + (zoom === "mes" ? 0 : 26) + "px"}></div>`; })}
               ${diasEje.filter(function (d) { return d.n > 1; }).map(function (d) { return html`<div class="lt-linea" key=${"ld" + d.d} style=${"left:" + d.x + "px;top:26px"}></div>`; })}

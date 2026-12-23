@@ -99,6 +99,9 @@ async function enCastella(navegador, nom, mida) {
     const lletra = () => p.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#principal .cifra-resumen span")).fontSize));
     const abans = await lletra(), estil = await p.addStyleTag({ content: "html { font-size: 150%; }" }), ara = await lletra(), fora = [];
     for (const h of ["resumen", "pendientes", "fichas", "ajustes", ""]) { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); fora.push(...await c.desbordaments(p)); }
+    await p.evaluate(() => { location.hash = "tiempo"; }); await p.waitForSelector("#lt-anio");
+    const anyGran = await p.evaluate(() => [document.querySelector("#lt-anio").getBoundingClientRect().right, document.querySelector(".lt-cuadro").getBoundingClientRect().right]);
+    ok("amb la lletra gran, el selector d'any no passa de la vora del gràfic", anyGran[0] <= anyGran[1] + 1, anyGran.join(" | "));
     await p.evaluate(() => { location.hash = "pendientes"; }); await p.waitForTimeout(250); await c.captura(p, "general-lletra-gran");
     ok("amb la lletra del navegador més gran, tot creix i no surt de la pantalla", Math.abs(ara / abans - 1.5) < 0.01 && !fora.length, ara / abans + " " + fora.join(" | "));
     await estil.evaluate((e) => e.remove());
@@ -136,6 +139,8 @@ async function enCastella(navegador, nom, mida) {
   ok("quan alguna cosa coincideix, no s'hi barreja el que s'assembla", (await troba("elden")) === "Elden Ring" && (await p.locator("[data-parecidas]").count()) === 0);
   for (const q of ["eldne", "elen", "eldden", "elten", "eldne ring"]) ok("amb una lletra malament, «" + q + "» troba el que s'hi assembla i ho diu", (await troba(q)) === "Elden Ring" && (await p.textContent("[data-parecidas]")).includes("«" + q + "»"), await troba(q));
   ok("i si no s'assembla a res, no s'inventa res", (await troba("zzzz")) === "" && (await troba("eld ngr")) === "" && (await p.locator("[data-parecidas]").count()) === 0);
+  ok("amb una paraula de més, troba la fitxa per les altres i ho diu", (await troba("zelda botw")) === await p.evaluate(() => MR.store.activas().find((f) => /Zelda/.test(f.titulo)).titulo) && (await p.locator("[data-parecidas]").count()) === 1, await troba("zelda botw"));
+  ok("i surten les que coincideixen en més paraules", (await troba("elden ring xyzz")) === "Elden Ring", await troba("elden ring xyzz"));
   /* el que es busca i no hi és es pot apuntar allà mateix */
   await troba("Obra que no tinc");
   ok("si no hi és, ofereix apuntar-ho", (await p.textContent("[data-accion='anadir-buscada']")).includes("Añadir «Obra que no tinc»") && (await c.desbordaments(p)).length === 0);

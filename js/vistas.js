@@ -386,6 +386,12 @@
       });
       /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
       var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
+      /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
+      if (!r.length && !parecidas.length && palabras.length > 1) {
+        var largas = palabras.filter(function (w) { return w.length >= 4; });
+        var salen = filtradas.map(function (f) { return largas.filter(function (w) { return MR.seParece(f, w); }).length; }), mas = Math.max.apply(null, [0].concat(salen));
+        if (mas) parecidas = filtradas.filter(function (f, i) { return salen[i] === mas; });
+      }
       var halladas = r.length ? r : parecidas;
       return { lista: ordenar(halladas.filter(deEsta), orden), parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
     }, [base, filtros, faceta, orden, q]);
@@ -431,13 +437,14 @@
         ${todas.length > 0 && html`<div class="herramientas">
           <label class="busqueda">
             <${Icono} n="buscar" t=${18} />
-            <span class="solo-lector">${t("Buscar en título, opinión y etiquetas")}</span>
+            <span class="solo-lector">${t("Buscar por título, etiqueta, persona, año…")}</span>
             <input type="search" id="buscar-lista" placeholder=${t("Buscar fichas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
             ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          <span class="hueco"></span>
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+            ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
             <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
@@ -493,8 +500,6 @@
           <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
 
         ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>${anadirBuscada("enlace")}`}
-        ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
-          ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>`}
 
         ${lista.length === 0 && (base.length === 0
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}

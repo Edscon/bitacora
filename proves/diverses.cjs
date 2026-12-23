@@ -27,7 +27,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   const desfer = async () => { await p.locator("[data-aviso-accion]").last().click(); };
   const quiet = () => p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0);
 
+  const dalt = () => p.evaluate(() => Math.round(document.querySelector("#principal .tarjeta").getBoundingClientRect().top)), dAbans = await dalt();
   await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]");
+  ok("en començar a triar, la llista no es mou de lloc", await dalt() === dAbans, dAbans + " | " + await dalt());
   ok("sense cap de triada no es pot fer res", await p.isDisabled("[data-accion='varias-papelera']") && await p.isDisabled("[data-accion='varias-etiqueta']"));
   await tria("Un"); await tria("Dos"); await tria("Tres"); await tria("Tres");
   ok("tocar una fitxa la tria o la deixa, i no l'obre", (await comptador()) === (es ? "2 elegidas" : "2 triades") && (await p.locator(".hoja").count()) === 0

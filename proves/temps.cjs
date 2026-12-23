@@ -291,6 +291,8 @@ async function ordinador(navegador) {
   g = await grafic(p);
   const ppdTot = g.ample / (dia(Y + "-12-31") - origen + 1);
   ok("«Tot» ensenya tota la història sense haver de desplaçar-se", prop(g.total, g.ample, 1) && (await p.evaluate(() => { const v = document.querySelector(".lt-vista"); return v.scrollWidth <= v.clientWidth + 1; })), JSON.stringify(g));
+  ok("un viatge d'una setmana no hi pinta franja (seria una ratlla), però segueix al seu carril", (await p.locator(".lt-viaje[data-viaje='" + ids["Viatge de prova"] + "']").count()) === (7 * ppdTot >= 3 ? 1 : 0)
+    && (await p.evaluate(() => Array.from(document.querySelectorAll(".lt-viaje")).every((e) => e.getBoundingClientRect().width >= 2.9))) && !!(await marca(p, ".lt-barra[data-suceso='" + ids["Viatge de prova"] + "']")), String(7 * ppdTot));
   const anys = await p.evaluate(() => Array.from(document.querySelectorAll(".lt-bloque-rotulo[data-anio]")).map((b) => b.dataset.anio));
   ok("amb tots els anys retolats", anys.join(",") === [C, B, A, Y].join(","), anys.join(","));
   const retolAvui = await p.evaluate(() => { const r = document.querySelector(".lt-hoy span").getBoundingClientRect(), v = document.querySelector(".lt-vista").getBoundingClientRect(); return { e: r.left - v.left, d: v.right - r.right }; });

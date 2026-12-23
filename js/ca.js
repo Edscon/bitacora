@@ -153,7 +153,7 @@
     "Todas las fichas": "Totes les fitxes",
     "Añadir {cosa}": "Afegeix {cosa}",
     "Todas": "Totes",
-    "Buscar en título, opinión y etiquetas": "Cerca al títol, l'opinió i les etiquetes",
+    "Buscar por título, etiqueta, persona, año…": "Cerca per títol, etiqueta, persona, any…",
     "Borrar búsqueda": "Esborra la cerca",
     "Filtros": "Filtres",
     "Forma de ver la lista": "Manera de veure la llista",

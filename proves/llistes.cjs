@@ -26,7 +26,7 @@ async function recorregut(navegador, nom, mida, opcions) {
     const t = await caixa(".tarjeta"), marcada = mobil ? await caixa(".fichas-cats [aria-pressed='true']") : await p.evaluate(() => { const r = document.querySelector(".lateral [aria-current='page']").getBoundingClientRect(); return { esq: r.left, dreta: r.right }; });
     if (mobil) {
       ok(h + ": la primera fitxa surt a la meitat de dalt", t && t.dalt < (h === "sitios-de-comer" ? 370 : 300), t && t.dalt + " px");
-      const files = await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".herramientas > *")).filter((e) => e.getBoundingClientRect().width).map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 / 6); })).size);
+      const files = await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".herramientas > :not(.cuenta-lista)")).filter((e) => e.getBoundingClientRect().width).map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 / 6); })).size);
       const f = await caixa("[data-filtros]"), b = await caixa(".herramientas .busqueda");
       ok(h + ": cerca, filtres i vista en una sola fila, i de bon prémer", files === 1 && f.ample >= 44 && b.ample >= 140, files + " files, cerca de " + Math.round(b.ample) + " px");
       ok(h + ": un sol botó per afegir, el de baix", (await caixa(".cabecera-pagina .boton")) === null);
@@ -87,6 +87,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* un filtre sense resultats parla dels filtres, i un toc en surt; la paperera buida s'explica una sola vegada */
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
   await vesA("fichas");
+  { const e = await caixa(".herramientas .conmutador"), n = await caixa(".cuenta-lista");
+    ok(mobil ? "quantes fitxes hi ha surt just a sota del cercador" : "quantes fitxes hi ha surt a la mateixa fila que els filtres", mobil ? n.dalt >= e.dalt + 20 && n.dalt < e.dalt + 70 : Math.abs(n.dalt + n.alt / 2 - e.dalt - e.alt / 2) < 4, JSON.stringify([e, n])); }
   if (!(await p.locator("#fl-nota").isVisible())) await p.click(".herramientas [aria-expanded='false']");
   if (mobil) {
     if (await p.locator(".filtros .enlace").count()) await p.click(".filtros .enlace");
