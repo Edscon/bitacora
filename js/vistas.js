@@ -85,11 +85,13 @@
 
   /* ---------------- Inicio ---------------- */
   V.Inicio = function (p) {
+    var estTal = useState(false), verTalDia = estTal[0], setVerTalDia = estTal[1];
     var fichas = p.fichas;
     var cuentas = contar(fichas);
     var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
       .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0); });
-    var recientes = fichas.slice().sort(porRecientes).slice(0, 12);
+    /* lo que está en curso ya sale arriba: aquí, el resto */
+    var recientes = fichas.filter(function (f) { return enCurso.indexOf(f) < 0; }).sort(porRecientes).slice(0, 12);
     var pendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
     var ejemplos = fichas.filter(function (f) { return f.ejemplo; }).length;
 
@@ -130,10 +132,16 @@
         <div class="carril">${enCurso.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} sinEstado=${true} />`; })}</div>
       </section>`}
 
+      ${recientes.length > 0 && html`<section class="seccion" data-seccion="recientes">
+        <div class="seccion-cab"><h2>${t("Lo último apuntado")}</h2>
+          <button type="button" class="enlace" onClick=${function () { p.ir("fichas"); }}>${t("Ver todas")}</button></div>
+        <div class="carril">${recientes.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}</div>
+      </section>`}
+
       ${talDia.length > 0 && html`<section class="seccion" data-seccion="tal-dia">
         <div class="seccion-cab"><h2>${t("Tal día como hoy")}</h2><span class="cuenta">${t("de otros años por estas fechas")}</span></div>
         <div class="lista">
-          ${talDia.map(function (f) {
+          ${talDia.slice(0, verTalDia ? talDia.length : 3).map(function (f) {
             var anios = hoy.getFullYear() - +MR.fechaPrincipal(f).slice(0, 4);
             return html`<div class="fila" key=${f.id}>
               <${U.Sello} categoria=${f.categoria} grande=${true} />
@@ -145,9 +153,11 @@
             </div>`;
           })}
         </div>
+        ${talDia.length > 3 && !verTalDia && html`<button type="button" class="enlace" data-accion="mas-tal-dia" onClick=${function () { setVerTalDia(true); }}>${t("Ver más ({n})", { n: talDia.length - 3 })}</button>`}
       </section>`}
 
-      <section class="seccion">
+      <!-- (en pantalla ancha ya están en la barra lateral) -->
+      <section class="seccion solo-movil" data-seccion="categorias">
         <div class="seccion-cab"><h2>${t("Categorías")}</h2></div>
         <div class="cats">
           ${MR.CATEGORIAS.map(function (c) {
@@ -156,12 +166,6 @@
             </button>`;
           })}
         </div>
-      </section>
-
-      <section class="seccion" data-seccion="recientes">
-        <div class="seccion-cab"><h2>${t("Lo último apuntado")}</h2>
-          <button type="button" class="enlace" onClick=${function () { p.ir("fichas"); }}>${t("Ver todas")}</button></div>
-        <div class="rejilla">${recientes.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}</div>
       </section>
     </div>`;
   };

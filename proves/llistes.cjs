@@ -43,8 +43,17 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("amb un filtre posat, tampoc no es desborda", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
   /* a l'inici, cap nom de categoria es parteix enmig d'una paraula */
-  await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForSelector(".cat-boton");
-  for (const ample of mobil ? [390, 360] : [1366, 1000, 740]) {
+  await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForSelector(".cat-boton", { state: "attached" });
+  ok(mobil ? "inici: al mòbil hi ha les categories" : "inici: a l'ordinador les categories no es repeteixen, ja són a la barra", (await p.isVisible(".cat-boton")) === mobil);
+  /* «Tal día como hoy»: en surten tres, i la resta en demanar-ho */
+  await p.evaluate(() => Promise.all([1, 2, 3, 4, 5].map((n) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("peliculas"), { titulo: "Record " + n, fin: (MR.hoy().slice(0, 4) - n) + MR.hoy().slice(4) })), true))));
+  await p.waitForSelector("[data-accion='mas-tal-dia']");
+  const dies = () => p.locator("[data-seccion='tal-dia'] .fila").count();
+  const pocs = await dies(), mes = await p.textContent("[data-accion='mas-tal-dia']");
+  await p.click("[data-accion='mas-tal-dia']");
+  const tots = await dies();
+  ok("inici: «Tal dia com avui» n'ensenya tres i diu quants en queden", pocs === 3 && tots >= 5 && mes.includes("(" + (tots - 3) + ")") && (await p.locator("[data-accion='mas-tal-dia']").count()) === 0, pocs + " → " + tots + " · " + mes);
+  for (const ample of mobil ? [390, 360] : [740]) {
     await p.setViewportSize({ width: ample, height: mida.height }); await p.waitForTimeout(120);
     const partits = await p.evaluate(() => Array.from(document.querySelectorAll(".cat-boton .nombre")).filter((e) => {
       const linies = e.getClientRects().length && Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));

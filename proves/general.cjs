@@ -46,7 +46,10 @@ async function enCastella(navegador, nom, mida) {
   await p.waitForTimeout(400);
   await c.captura(p, "general-" + nom + "-02-inici");
   ok("23 fitxes d'exemple creades", await p.evaluate(() => MR.store.activas().length === 23));
-  ok("secció «En curso» amb 6", (await p.locator(".carril .tarjeta").count()) === 6);
+  ok("secció «En curso» amb 6", (await p.locator(".carril").first().locator(".tarjeta").count()) === 6);
+  const inici = await p.evaluate(() => { const s = Array.from(document.querySelectorAll(".seccion")).filter((e) => e.offsetWidth), t = (e) => Array.from(e.querySelectorAll(".tarjeta")).map((x) => x.getAttribute("aria-label")); const a = t(s[0]); return { ordre: s.map((e) => e.querySelector("h2").textContent).join("|"), repe: t(s[1]).filter((x) => a.includes(x)).length, altura: document.querySelector(".pagina").offsetHeight }; });
+  ok("l'inici va per ordre d'ús, sense repetir a «Lo último» el que ja surt a «En curso»", inici.ordre === "En curso|Lo último apuntado|Tal día como hoy" + (mobil ? "|Categorías" : "") && inici.repe === 0, JSON.stringify(inici));
+  ok("i és curt: com a molt, dues pantalles", inici.altura < 2 * mida.height, inici.altura + " px");
   ok("«Tal día como hoy» en mostra 2", (await p.locator("[data-seccion='tal-dia'] .fila").count()) === 2);
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
