@@ -260,6 +260,9 @@
     var libres = (p.sugerencias || []).filter(function (s) {
       return !valores.some(function (x) { return MR.normalizar(x) === MR.normalizar(s); });
     });
+    /* las de siempre, a un toque; al escribir, las que casan */
+    var buscado = MR.normalizar(txt);
+    var aMano = libres.filter(function (s) { return MR.normalizar(s).indexOf(buscado) >= 0; }).slice(0, 5);
     return html`<div class="campo">
       <label for=${p.id}>${p.etiqueta}</label>
       <div class="chips">
@@ -275,6 +278,11 @@
           onBlur=${function () { anadir(txt); }} />
         <datalist id=${p.id + "-lista"}>${libres.slice(0, 40).map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
       </div>
+      ${aMano.length > 0 && html`<div class="opciones usadas" role="group" aria-label=${t("Las que más usas")}>
+        ${aMano.map(function (s) {   /* (sin quitar el foco del campo: lo que hubiera a medio escribir era para buscarla) */
+          return html`<button type="button" class="opcion" key=${s} data-usada=${s} onMouseDown=${function (e) { e.preventDefault(); }} onClick=${function () { anadir(s); }}><${Icono} n="mas" t=${13} />${s}</button>`;
+        })}
+      </div>`}
       ${p.ayuda && html`<span class="ayuda">${p.ayuda}</span>`}
     </div>`;
   };
@@ -426,6 +434,11 @@
       if (!oyenteDialogo) return resolver(false);
       oyenteDialogo(Object.assign({}, opciones, { resolver: resolver }));
     });
+  };
+  /* la pregunta de antes de cerrar algo a medio escribir */
+  MR.descartar = function (cambios) {
+    return MR.confirmar({ titulo: cambios ? t("¿Descartar los cambios?") : t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."),
+      aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
   };
   U.Dialogo = function () {
     var est = useState(null), d = est[0], setD = est[1];

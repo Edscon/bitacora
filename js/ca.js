@@ -89,6 +89,8 @@
     "Cambios guardados": "Canvis desats",
     "Lo que has escrito sigue aquí.": "El que has escrit continua aquí.",
     "¿Descartar lo que has escrito?": "Vols descartar el que has escrit?",
+    "¿Descartar los cambios?": "Vols descartar els canvis?",
+    "Las que más usas": "Les que més fas servir",
     "Si lo descartas no se puede recuperar.": "Si ho descartes, no es podrà recuperar.",
     "Descartar": "Descarta",
     "Seguir editando": "Continua editant",
@@ -515,7 +517,7 @@
     "En familia": "En família",
 
     /* --- Sessió --- */
-    "Tu registro de juegos, películas, series, libros, manga, sitios y viajes. Entra para ver tus fichas.": "El teu registre de jocs, pel·lícules, sèries, llibres, manga, llocs i viatges. Entra per veure les teves fitxes.",
+    "Tu registro de juegos, películas, series, libros, manga, sitios y viajes.": "El teu registre de jocs, pel·lícules, sèries, llibres, manga, llocs i viatges.",
     "Continuar con Google": "Continua amb Google",
     "Abriendo Google…": "S'està obrint Google…",
     "o con correo y contraseña": "o amb correu i contrasenya",

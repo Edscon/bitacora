@@ -55,6 +55,21 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.click(".hoja [data-persona='Pol']"); await p.waitForSelector("[role='alertdialog'], .dialogo");
   await p.getByRole("button", { name: es ? "Seguir editando" : "Continua editant" }).click();
   ok("si hi ha una repetició a mig escriure, no es perd sense preguntar", (await p.inputValue("[data-bloque='vez'] textarea")) === "a mitges");
+  /* al formulari, les que més es fan servir són a un toc, i en escriure només queden les que casen */
+  await p.keyboard.press("Escape"); await p.getByRole("button", { name: es ? "Descartar" : "Descarta", exact: true }).click(); await p.waitForFunction(() => !document.querySelector(".hoja"));
+  await p.evaluate(async () => { const posa = (t, e) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: t, etiquetas: e, fin: "2020-01-01" })));
+    for (let i = 0; i < 9; i++) await posa("Usada " + i, i < 1 ? ["zeta", "abans"] : ["zeta"]); });
+  await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta"); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("n"); await p.waitForSelector("#f-titulo");
+  if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
+  const aMa = () => p.evaluate(() => Array.from(document.querySelector("#f-etiquetas").closest(".campo").querySelectorAll("[data-usada]")).map((e) => e.dataset.usada));
+  const primeres = await aMa();
+  ok("les etiquetes que més es fan servir, primer i no més de cinc", primeres[0] === "zeta" && primeres.length <= 5, primeres.join());
+  await p.fill("#f-etiquetas", "aba"); const casen = await aMa();
+  ok("en escriure, només les que casen", casen.length >= 1 && casen.every((x) => x.includes("aba")), casen.join());
+  await p.click("[data-usada='abans']");
+  const posades = await p.evaluate(() => Array.from(document.querySelector("#f-etiquetas").closest(".chips").querySelectorAll(".chip")).map((e) => e.textContent));
+  ok("un toc la posa, i no deixa el que hi havia a mig escriure", posades.join() === "abans" && (await p.inputValue("#f-etiquetas")) === "" && !(await aMa()).includes("abans"), posades.join());
+  await c.captura(p, "etiquetes-" + nom + "-a-un-toc");
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   const errors = D.errors.filter((e) => !/Failed to load resource/.test(e));

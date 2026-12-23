@@ -8,7 +8,7 @@
   /* Valores ya usados, para sugerirlos. */
   function sugerencias(fichas, categoria) {
     var etiquetas = new Map(), personas = new Map(), campos = {}, uso = {};
-    function sumar(mapa, v) { if (!v) return; var k = MR.normalizar(v); if (!mapa.has(k)) mapa.set(k, String(v)); }
+    function sumar(mapa, v) { if (!v) return; var k = MR.normalizar(v), x = mapa.get(k); if (x) x.n++; else mapa.set(k, { v: String(v), n: 1 }); }
     fichas.forEach(function (f) {
       (f.etiquetas || []).forEach(function (x) { sumar(etiquetas, x); });
       (f.con || []).forEach(function (x) { sumar(personas, x); });
@@ -27,7 +27,8 @@
         });
       }
     });
-    function lista(m) { return Array.from(m.values()).sort(MR.comparar); }
+    /* las más usadas, primero */
+    function lista(m) { return Array.from(m.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(a.v, b.v); }).map(function (x) { return x.v; }); }
     var porCampo = {};
     MR.cat(categoria).campos.forEach(function (c) {
       if (!c.sugerir) return;
@@ -595,10 +596,14 @@
         setGuardando(false);
       }
     }
+    /* Solo se pregunta si hay algo que perder: en una ficha nueva, elegir categoría, estado o fechas no lo es. */
+    function firma() { return JSON.stringify(p.esNueva ? Object.assign({}, f, { categoria: "", estado: "", inicio: null, fin: null }) : f); }
+    var alAbrir = useRef(null);
+    if (alAbrir.current === null) alAbrir.current = firma();
     async function cerrar() {
       if (guardando) return;
-      if (tocado) {
-        var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
+      if (p.recuperado || firma() !== alAbrir.current) {
+        var ok = await MR.descartar(!p.esNueva);
         if (!ok) return;
       }
       MR.local.quitar("borrador");
@@ -613,7 +618,7 @@
       if (guardando) return;
       /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */
       if (!conVez && (String(f.opinion || "").trim() || (f.nota !== null && f.nota !== undefined))) {
-        var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
+        var ok = await MR.descartar();
         if (!ok) return;
       }
       MR.local.quitar("borrador");

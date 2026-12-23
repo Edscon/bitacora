@@ -107,6 +107,10 @@ async function recorregut(navegador, nom, mida) {
   ok("formulari sense res escrit: enrere el tanca sense preguntar", (await fulls()) === 0 && (await dialegs()) === 0 && (await seccio()) === "fichas");
 
   await afegir();
+  await p.locator(".cat-opcion").nth(2).click(); await enrere();
+  ok("i si només s'ha triat la categoria, tampoc: no hi ha res a perdre", (await fulls()) === 0 && (await dialegs()) === 0);
+
+  await afegir();
   await p.fill("#f-titulo", "Una cosa a mig escriure");
   await p.waitForFunction(() => !!localStorage.getItem("bitacora:borrador"));
   await enrere();

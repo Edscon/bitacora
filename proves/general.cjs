@@ -576,7 +576,7 @@ async function enCatala(navegador, nom, mida) {
     for (const e of await p.evaluate(() => Array.from(document.querySelectorAll("[data-estado]")).map((b) => b.dataset.estado))) await p.click("[data-estado='" + e + "']");
     if (cat === "libros") { await p.waitForTimeout(200); await c.captura(p, "general-" + nom + "-c09-formulari-llibre"); ok("sense desbordaments al formulari de llibres", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | ")); }
     await p.click(".hoja-pie .boton.secundario");
-    await p.click(".dialogo .boton.peligro");
+    await p.waitForTimeout(250); if (await p.locator(".dialogo").count()) await p.click(".dialogo .boton.peligro");   /* (si acaba amb el mateix estat que tenia, no hi ha res a descartar) */
     await p.waitForSelector(".hoja .ficha-cabeza");
     await p.click(".hoja-cab button[aria-label='Tanca']");
     await p.waitForTimeout(120);

@@ -101,7 +101,7 @@
       <div class="entrada-caja">
         <span class="logo"><${Icono} n="logo" t=${60} /></span>
         <span class="marca">${t("Bitácora")}</span>
-        <p class="entrada-lema">${t("Tu registro de juegos, películas, series, libros, manga, sitios y viajes. Entra para ver tus fichas.")}</p>
+        <p class="entrada-lema">${t("Tu registro de juegos, películas, series, libros, manga, sitios y viajes.")}</p>
         <button type="button" class="boton ancho" data-entrar="google" disabled=${!!ocupado} onClick=${google}>
           ${ocupado === "google" ? t("Abriendo Google…") : t("Continuar con Google")}</button>
         <div class="separador"><span>${t("o con correo y contraseña")}</span></div>

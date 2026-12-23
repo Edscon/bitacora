@@ -274,7 +274,7 @@ async function recorregut(navegador, nom, mida) {
   await obrirDetalls();
   ok("les altres categories no tenen camp de mapa", (await p.locator("[data-campo='punto']").count()) === 0);
   await p.click(".hoja-cab button[aria-label='Tanca']");
-  await p.click(".dialogo .boton.peligro");
+  await p.waitForFunction(() => !document.querySelector(".hoja"));   /* (només s'ha triat la categoria: no pregunta) */
   await p.waitForFunction(() => !document.querySelector("#f-titulo"));
   const copia = await p.evaluate(() => MR.store.exportar());
   ok("la còpia de seguretat porta els punts", copia.fichas.filter((x) => x.det && x.det.punto).length === 2);

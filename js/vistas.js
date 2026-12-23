@@ -682,7 +682,7 @@
     async function salir() {
       var e = escrito.current;
       if (e && (String(e.comentario || "").trim() || (e.nota !== null && e.nota !== undefined))) {
-        var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
+        var ok = await MR.descartar();
         if (!ok) return false;
       }
       return true;
