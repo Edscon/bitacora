@@ -83,6 +83,10 @@ Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seves fitxes, de qualsevol categoria. A sobre es veu què s'hi està filtrant, amb un botó per tornar-les a veure totes.
 
+## Opcions del formulari
+
+A les llistes llargues (gèneres, on ho has vist, tipus de cuina) es veuen primer les vuit que més fas servir i les que ja has triat; la resta és a «Mostra'n més».
+
 ## Teclat
 
 A l'ordinador, `/` porta al camp de cerca i `n` obre una fitxa nova. No fan res mentre s'escriu ni amb una fitxa oberta. El primer tabulador ensenya «Salta al contingut», per no passar per tot el menú.

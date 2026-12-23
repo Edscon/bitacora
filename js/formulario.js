@@ -7,12 +7,18 @@
 
   /* Valores ya usados, para sugerirlos. */
   function sugerencias(fichas, categoria) {
-    var etiquetas = new Map(), personas = new Map(), campos = {};
+    var etiquetas = new Map(), personas = new Map(), campos = {}, uso = {};
     function sumar(mapa, v) { if (!v) return; var k = MR.normalizar(v); if (!mapa.has(k)) mapa.set(k, String(v)); }
     fichas.forEach(function (f) {
       (f.etiquetas || []).forEach(function (x) { sumar(etiquetas, x); });
       (f.con || []).forEach(function (x) { sumar(personas, x); });
       if (f.recomendado) sumar(personas, f.recomendado);
+      /* cuántas veces se ha elegido cada opción, por lista (películas y series comparten la suya) */
+      MR.cat(f.categoria).campos.forEach(function (c) {
+        if (c.tipo !== "eleccion" || !f.det) return;
+        var u = uso[c.lista] = uso[c.lista] || {};
+        MR.listaDe(f.det[c.id]).forEach(function (x) { var k = MR.normalizar(x); u[k] = (u[k] || 0) + 1; });
+      });
       if (f.categoria === categoria && f.det) {
         Object.keys(f.det).forEach(function (k) {
           if (typeof f.det[k] !== "string") return;
@@ -27,10 +33,12 @@
       if (!c.sugerir) return;
       porCampo[c.id] = lista(campos[c.id] || new Map());
     });
-    return { etiquetas: lista(etiquetas), personas: lista(personas), campos: porCampo };
+    return { etiquetas: lista(etiquetas), personas: lista(personas), campos: porCampo, uso: uso };
   }
 
-  /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. */
+  /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. De las listas largas se ven
+     primero las que más usas (o, si aún no hay, las primeras) y las elegidas; el resto, en «Ver más». */
+  var A_LA_VISTA = 8;
   function Eleccion(p) {
     var c = p.campo;
     var e1 = useState(false), anadiendo = e1[0], setAnadiendo = e1[1];
@@ -38,6 +46,19 @@
     var refNueva = useRef(null);
     var elegidos = MR.listaDe(p.valor);
     var opciones = MR.opcionesDe(c, elegidos);
+    var e3 = useState(false), todas = e3[0], setTodas = e3[1];
+    /* se decide al abrir el formulario, para que nada cambie de sitio mientras se elige */
+    var primeras = useMemo(function () {
+      var uso = p.uso || {};
+      return opciones.map(function (o, i) { return { o: o, i: i, n: uso[MR.normalizar(o)] || 0 }; })
+        .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, A_LA_VISTA).map(function (x) { return x.o; });
+    }, []);
+    var larga = opciones.length > A_LA_VISTA + 2;
+    if (larga) {
+      var resto = opciones.filter(function (o) { return primeras.indexOf(o) < 0; });
+      opciones = primeras.concat(resto);
+    }
+    var visibles = larga && !todas ? opciones.filter(function (o) { return primeras.indexOf(o) >= 0 || esta(o); }) : opciones;
     function esta(o) { return elegidos.some(function (x) { return MR.mismoTexto(x, o); }); }
     function alternar(o) {
       if (c.varias) p.alCambiar(c.id, esta(o) ? elegidos.filter(function (x) { return !MR.mismoTexto(x, o); }) : elegidos.concat([o]));
@@ -57,10 +78,11 @@
     return html`<fieldset class="campo ancho">
       <legend>${t(c.etiqueta)}${c.varias && html` <span class="nota-legenda">${t("puedes elegir varias")}</span>`}</legend>
       <div class="opciones">
-        ${opciones.map(function (o) {
+        ${visibles.map(function (o) {
           return html`<button type="button" class="opcion" key=${o} aria-pressed=${esta(o)} onClick=${function () { alternar(o); }}>${MR.tOp(o)}</button>`;
         })}
-        ${!anadiendo && html`<button type="button" class="opcion nueva" data-anadir=${c.id} onClick=${function () { setAnadiendo(true); }}><${Icono} n="mas" t=${14} />${t("Otra")}</button>`}
+        ${larga && html`<button type="button" class="opcion nueva" key="_mas" data-ver-mas=${c.id} aria-expanded=${todas} onClick=${function () { setTodas(!todas); }}>${todas ? t("Ver menos") : t("Ver más ({n})", { n: opciones.length - visibles.length })}</button>`}
+        ${!anadiendo && html`<button type="button" class="opcion nueva" key="_otra" data-anadir=${c.id} onClick=${function () { setAnadiendo(true); }}><${Icono} n="mas" t=${14} />${t("Otra")}</button>`}
       </div>
       ${anadiendo && html`<div class="nueva-opcion">
         <input class="entrada" type="text" ref=${refNueva} value=${txt} maxlength="40" enterkeyhint="done" autocomplete="off"
@@ -79,7 +101,7 @@
   function Campo(p) {
     var c = p.campo, v = p.valor, id = "campo-" + c.id;
     function poner(x) { p.alCambiar(c.id, x); }
-    if (c.tipo === "eleccion") return html`<${Eleccion} campo=${c} valor=${v} alCambiar=${p.alCambiar} />`;
+    if (c.tipo === "eleccion") return html`<${Eleccion} campo=${c} valor=${v} uso=${p.uso} alCambiar=${p.alCambiar} />`;
     if (c.tipo === "opcion" || c.tipo === "si_no") {
       var ops = c.tipo === "si_no" ? [[true, "Sí"], [false, "No"]] : c.opciones;
       return html`<fieldset class="campo">
@@ -246,7 +268,7 @@
     var leyenda = MR.store.leyenda();
     var sug = useMemo(function () { return sugerencias(MR.store.activas(), f.categoria); }, [f.categoria, MR.store.estado.version]);
 
-    useEffect(function () {
+    P.useLayoutEffect(function () {   /* antes de pintar: si no, lo primero que se escribe se pierde */
       if (p.esNueva && refTitulo.current) refTitulo.current.focus();
     }, []);
     /* Borrador: lo escrito se conserva en este dispositivo hasta que se guarda o se descarta. */
@@ -752,7 +774,7 @@
               if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
-              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} alCambiar=${cambiarDet}
+              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} uso=${sug.uso[c.lista]} alCambiar=${cambiarDet}
                 nota=${c.lectura ? notaEnlace : ""} />`;
             })}
           </div>

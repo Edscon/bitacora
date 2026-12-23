@@ -791,6 +791,10 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* opcions del formulari */
+    "Ver más ({n})": "Mostra'n més ({n})",
+    "Ver menos": "Mostra'n menys",
+
     /* teclat */
     "Saltar al contenido": "Salta al contingut",
 
