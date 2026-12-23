@@ -870,3 +870,25 @@ button.fila:last-child { border-bottom: 0; }
 button.fila:hover { background: var(--superficie-2); }
 button.fila > .icono { flex: none; color: var(--tinta-3); }
 button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tinta-2); }
+
+/* ---------- resumen ---------- */
+.cifras-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cifra-resumen { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.cifra-resumen b { font-family: var(--fuente-titulo); font-weight: 900; font-size: 40px; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.principales .cifra-resumen b { font-size: 56px; }
+.cifra-resumen small { font-size: 13px; color: var(--tinta-2); }
+.resumen-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (min-width: 1000px) { .resumen-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 36px; } }
+.barras-resumen { display: flex; flex-direction: column; gap: 10px; }
+.barra-resumen { display: grid; grid-template-columns: auto 112px minmax(30px, 1fr) 30px 38px; gap: 10px; align-items: center; font-size: 14px; }
+.barra-resumen .pista { height: 12px; border-radius: 3px; background: var(--linea-suave); overflow: hidden; }
+.barra-resumen .pista i { display: block; height: 100%; min-width: 3px; background: var(--cat); border-radius: 3px; }
+.barra-resumen b, .barra-resumen .nota-media { text-align: right; font-variant-numeric: tabular-nums; }
+.barra-resumen .nota-media { color: var(--tinta-2); }
+.reparto { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; height: 190px; }
+.reparto li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.reparto i { flex: none; width: 100%; height: calc((100% - 48px) * var(--parte)); /* (lo demás es para los dos números) */ min-height: 2px; border-radius: 3px 3px 0 0; background: var(--tinta); }
+.reparto li[data-n="0"] i { background: var(--linea); }
+.reparto .cuantas { flex: none; font-weight: 700; }
+.reparto .cual { flex: none; width: 100%; text-align: center; color: var(--tinta-2); border-top: 1px solid var(--linea); padding-top: 4px; }
+.nota-resumen { font-family: var(--fuente-titulo); font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }

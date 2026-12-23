@@ -34,6 +34,7 @@ js/                     el codi de la web (identificadors en castellà)
   mapa.js               la ubicació d'un lloc: l'enllaç de Google Maps i el mapa
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
+  resumen.js            el resum per anys: les comptes i la pantalla
   idioma.js, ca.js      textos i traducció al català
   tema.js               l'aparença triada; es carrega a la capçalera, abans de pintar res
 vendor/                 biblioteques de tercers, incloses al repositori
@@ -64,6 +65,15 @@ Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pe
 - **Al mòbil, una llista.** Per sota de 900 px d'amplada no hi ha gràfic: surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates). A l'ordinador també es pot triar la llista.
 
 Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR.tiempo`, sense pantalla, i es proven a part.
+
+## Resum
+
+Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la seva nota mitjana, el repartiment de les notes, el més ben puntuat, amb qui, les hores jugades, les pàgines i els capítols llegits, i els llocs i els viatges amb els seus dies i la despesa. A l'ordinador és a la columna de l'esquerra; al mòbil, dins de *Més*.
+
+- **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; una data aproximada compta al seu any, i cada repetició, l'any en què va passar. El que està pendent no compta; el que està en curs i el que no té data només surt a «Tot».
+- **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat («27») no se suma, perquè no diu si són capítols o toms.
+
+Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 ## Suggeriments en escriure el títol
 
@@ -157,6 +167,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |
 | `fase2` | per on vas (sèries, llibres, jocs), repeticions i títol repetit |
 | `temps` | la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil |
+| `resum` | el resum per anys: les comptes, a part, i la pantalla |
 
 Cada prova és un fitxer de `proves/` i també es pot executar sola, amb els emuladors i el servidor engegats: `node ../proves/sessio.cjs`.
 
