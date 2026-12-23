@@ -26,6 +26,12 @@
   }
   function esLista(ruta) { return ruta === "fichas" || !!MR.catPorRuta(ruta); }
 
+  function enfocarBuscador() {
+    var caja = ["buscar-global", "buscar-lista"].map(function (id) { return document.getElementById(id); }).find(function (x) { return x && x.offsetParent; });
+    if (caja) { caja.focus(); caja.select(); }
+    return !!caja;
+  }
+
   function Sinc(p) {
     var S = p.S;
     var subiendo = S.guardando > 0;
@@ -187,8 +193,7 @@
       if (S.fase !== "listo" || e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || MR.capas.hay()) return;
       if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.key === "/") {
-        var caja = ["buscar-global", "buscar-lista"].map(function (id) { return document.getElementById(id); }).find(function (x) { return x && x.offsetParent; });
-        if (caja) { e.preventDefault(); caja.focus(); caja.select(); }
+        if (enfocarBuscador()) e.preventDefault();
       } else if (e.key === "n" || e.key === "N") { e.preventDefault(); anadir(); }
     };
     useEffect(function () {
@@ -277,6 +282,10 @@
     function cerrarFicha() { setPuntuando(null); setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
     useEffect(function () { if (!esLista(ruta)) setBusqueda(""); }, [ruta]);
+    /* La lupa del móvil: el buscador está en las listas; desde otra pantalla se va a Fichas y, al llegar, se enfoca. */
+    var vaABuscar = P.useRef(false);
+    useEffect(function () { if (vaABuscar.current) { vaABuscar.current = false; enfocarBuscador(); } }, [ruta]);
+    function irABuscar() { if (!enfocarBuscador() && !esLista(ruta)) { vaABuscar.current = true; ir("fichas"); } }
     function buscar(q) {
       setBusqueda(q);
       if (q && !esLista(ruta)) ir("fichas");
@@ -354,6 +363,7 @@
           ${!busqueda && html`<kbd aria-hidden="true">/</kbd>`}
           ${busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { setBusqueda(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
         </label>
+        ${MR.store.activas().length > 0 && html`<button type="button" class="boton-icono solo-movil" data-accion="buscar" aria-label=${t("Buscar en todas las fichas")} onClick=${irABuscar}><${Icono} n="buscar" /></button>`}
         <${Sinc} S=${S} />
       </header>
 

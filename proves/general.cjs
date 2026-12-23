@@ -599,6 +599,18 @@ async function enCatala(navegador, nom, mida) {
   ok("cerca pel gènere en català", nCa === 3 && nAccio >= 2, nCa + " / " + nAccio);
   await p.fill(cercador, "");
 
+  /* la lupa de dalt, al mòbil: un toc des de qualsevol pantalla i ja es pot escriure */
+  const lupa = p.locator("[data-accion='buscar']"), focus = () => p.evaluate(() => document.activeElement.id + " " + location.hash);
+  if (mobil) {
+    await anar(p, "inicio"); await lupa.click(); await p.waitForFunction(() => document.activeElement.id === "buscar-lista");
+    ok("la lupa porta de l'inici a la cerca de totes les fitxes", (await focus()) === "buscar-lista #fichas", await focus());
+    await p.keyboard.type("elden"); await p.waitForTimeout(250);
+    ok("i s'hi pot escriure tot seguit", (await p.locator(".rejilla .tarjeta").count()) === 1);
+    await p.fill(cercador, ""); await anar(p, "videojuegos"); await lupa.click();
+    ok("en una llista, cerca en aquella llista", (await focus()) === "buscar-lista #videojuegos", await focus());
+    ok("la lupa té nom i es pot tocar bé", (await lupa.getAttribute("aria-label")) === "Cerca a totes les fitxes" && (await lupa.boundingBox()).width >= 44, await lupa.getAttribute("aria-label"));
+  } else ok("a l'ordinador no cal la lupa: la cerca ja és a dalt", !(await lupa.isVisible()));
+
   /* passeig per totes les pantalles per caçar textos sense traduir */
   await anar(p, "inicio"); await p.waitForTimeout(200); await c.captura(p, "general-" + nom + "-c07-inici");
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
