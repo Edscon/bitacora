@@ -867,6 +867,7 @@
   function PanelDatos(p) {
     var S = MR.store.estado;
     var e1 = useState(""), ocupado = e1[0], setOcupado = e1[1];
+    var eI = useState(null), van = eI[0], setVan = eI[1];   /* por dónde va la importación */
     var e2 = useState(MR.local.leer("ultima-copia", 0)), ultima = e2[0], setUltima = e2[1];
     var archivo = useRef(null);
     async function descargar() {
@@ -883,11 +884,11 @@
       try {
         var copia;
         try { copia = JSON.parse(await f.text()); } catch (e) { throw { mensaje: t("Ese archivo no es una copia de Bitácora.") }; }
-        var r = await MR.store.importar(copia);
+        var r = await MR.store.importar(copia, function (n, total) { if (total > n) setVan({ n: n, total: total }); });
         MR.avisar(t("Copia importada: {nuevas} nuevas, {actualizadas} actualizadas y {iguales} que ya estaban.", { nuevas: r.nuevas, actualizadas: r.actualizadas, iguales: r.iguales })
           + (r.descartadas ? " " + t("{n} no se han podido leer.", { n: r.descartadas }) : ""));
       } catch (e) { console.warn(e); MR.avisar((e && e.mensaje) || t("No se ha podido importar la copia."), { error: true }); }
-      setOcupado("");
+      setOcupado(""); setVan(null);
     }
     return html`<section class="panel" data-panel="datos">
       <h3>${t("Tus datos")}</h3>
@@ -904,7 +905,7 @@
       <p class="ayuda" data-ultima-copia="1">${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) }) : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
       <div class="acciones">
         <button type="button" class="boton secundario" data-accion="descargar-copia" disabled=${!!ocupado} onClick=${descargar}><${Icono} n="descargar" t=${17} />${ocupado === "bajar" ? t("Preparando…") : t("Descargar copia")}</button>
-        <button type="button" class="boton secundario" data-accion="importar-copia" disabled=${!!ocupado} onClick=${function () { if (archivo.current) archivo.current.click(); }}><${Icono} n="subir" t=${17} />${ocupado === "subir" ? t("Importando…") : t("Importar copia")}</button>
+        <button type="button" class="boton secundario" data-accion="importar-copia" disabled=${!!ocupado} onClick=${function () { if (archivo.current) archivo.current.click(); }}><${Icono} n="subir" t=${17} />${ocupado === "subir" ? (van ? t("Importando… {n} de {total}", van) : t("Importando…")) : t("Importar copia")}</button>
         <input type="file" accept="application/json,.json" class="solo-lector" tabindex="-1" aria-hidden="true" data-archivo-copia="1" ref=${archivo} onChange=${importar} />
       </div>
     </section>`;

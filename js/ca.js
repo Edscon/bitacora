@@ -616,6 +616,7 @@
     "Preparando…": "S'està preparant…",
     "Importar copia": "Importa una còpia",
     "Importando…": "S'està important…",
+    "Importando… {n} de {total}": "S'està important… {n} de {total}",
     "Copia descargada con {fichas}.": "Còpia baixada amb {fichas}.",
     "No se ha podido preparar la copia.": "No s'ha pogut preparar la còpia.",
     "Copia importada: {nuevas} nuevas, {actualizadas} actualizadas y {iguales} que ya estaban.": "Còpia importada: {nuevas} de noves, {actualizadas} d'actualitzades i {iguales} que ja hi eren.",

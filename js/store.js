@@ -292,10 +292,72 @@
       throw e;
     } finally { borrandose.delete(id); S.guardando--; emitir(); }
   }
+  /* Muchos cambios de golpe (recuperar una copia, vaciar la papelera): van por grupos y un grupo detrás de otro.
+     De uno en uno, con unos cientos, los últimos no llegaban a tiempo y se daban por fallidos.
+     Cada cambio es { poner(lote), aplicar(), acabar(bien), id, modificado, peso }; id es el de la ficha, si lo es.
+     Al primer grupo que falla se para. Devuelve cuántos cambios se han guardado. */
+  var EN_GRUPO = 50, PESO_GRUPO = 4000000;
+  function cuantas(cambios) { return cambios.filter(function (c) { return c.id; }).length; }   /* las portadas no se cuentan */
+  async function porGrupos(cambios, alAvanzar) {
+    var mias = refs, hechos = 0;
+    while (hechos < cambios.length) {
+      var grupo = [], peso = 0;
+      while (hechos + grupo.length < cambios.length && grupo.length < EN_GRUPO) {
+        var c = cambios[hechos + grupo.length];
+        if (grupo.length && peso + (c.peso || 0) > PESO_GRUPO) break;
+        grupo.push(c); peso += c.peso || 0;
+      }
+      if (!refs || refs !== mias) return hechos;   /* se ha cerrado la sesión a medias */
+      var bien = await guardarGrupo(grupo);
+      if (!bien) return hechos;
+      hechos += grupo.length;
+      if (alAvanzar) alAvanzar(cuantas(cambios.slice(0, hechos)), cuantas(cambios));
+    }
+    return hechos;
+  }
+  async function guardarGrupo(grupo) {
+    var bien = false;
+    grupo.forEach(function (c) { if (c.aplicar) c.aplicar(); });
+    emitir();
+    try {
+      await escribir(function () {
+        var lote = FB.writeBatch(refs.fichas.firestore);
+        grupo.forEach(function (c) { c.poner(lote); });
+        return lote.commit();
+      }, function () {
+        return Promise.all(grupo.filter(function (c) { return c.id; }).map(function (c) { return eco(c.id, c.modificado); }));
+      });
+      bien = true;
+    } catch (e) { console.warn("grupo", e); }
+    grupo.forEach(function (c) { if (c.acabar) c.acabar(bien); });
+    emitir();
+    return bien;
+  }
+
   async function eliminarVarias(ids) {
-    var resultados = await Promise.all(ids.map(function (id) { return eliminar(id).then(function () { return true; }, function () { return false; }); }));
-    var fallos = resultados.filter(function (x) { return !x; }).length;
-    if (fallos) throw { mensaje: t("No se han podido borrar {n} fichas. Vuelve a intentarlo.", { n: fallos }) };
+    if (!ids.length) return;
+    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    var mias = refs, fuera = new Set(ids), usadas = new Set(), quitadas = new Set();
+    S.fichas.forEach(function (f) { if (!fuera.has(f.id)) usadas.add(f.portada); });
+    var cambios = ids.map(function (id) {
+      var anterior = S.fichas.get(id), portada = anterior && esIdPortada(anterior.portada) && !usadas.has(anterior.portada) && !quitadas.has(anterior.portada) ? anterior.portada : null;
+      if (portada) quitadas.add(portada);
+      return {
+        id: id, modificado: null,
+        poner: function (lote) { lote.delete(FB.doc(mias.fichas, id)); if (portada) lote.delete(FB.doc(mias.portadas, portada)); },
+        aplicar: function () { S.fichas.delete(id); ultimaEscrita.delete(id); borrandose.add(id); },
+        acabar: function (bien) {
+          borrandose.delete(id);
+          if (bien && portada) portadas.delete(portada);
+          if (!bien && refs === mias && anterior && delServidor.has(id)) S.fichas.set(id, anterior);
+        }
+      };
+    });
+    S.guardando++; emitir();
+    try {
+      var fallos = ids.length - await porGrupos(cambios);
+      if (fallos) throw { mensaje: t("No se han podido borrar {n} fichas. Vuelve a intentarlo.", { n: fallos }) };
+    } finally { S.guardando--; emitir(); }
   }
   /* Lo que lleva más de 30 días en la papelera se borra del todo. */
   function purgarPapelera() {
@@ -431,12 +493,12 @@
     return { app: "bitacola", formato: 1, exportado: new Date().toISOString(), fichas: fichas, ajustes: S.ajustes ? MR.clonar(S.ajustes) : null, portadas: imagenes };
   }
   /* Añade las fichas de una copia. Las que ya existen solo se cambian si las de la copia son más recientes. */
-  async function importar(copia) {
+  async function importar(copia, alAvanzar) {
     if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
     if (!copia || typeof copia !== "object" || !Array.isArray(copia.fichas)) throw { mensaje: t("Ese archivo no es una copia de Bitácora.") };
     var r = { nuevas: 0, actualizadas: 0, iguales: 0, descartadas: 0 };
     var imagenes = (copia.portadas && typeof copia.portadas === "object") ? copia.portadas : {};
-    var tareas = [];
+    var mias = refs, cambios = [], tareas = [];
     copia.fichas.forEach(function (bruta) {
       var f = MR.sanearFicha(bruta);
       if (!f) { r.descartadas++; return; }
@@ -447,13 +509,15 @@
         var img = imagenes[f.portada];
         if (typeof img === "string" && /^data:image\//.test(img) && img.length <= 950000) {
           portadas.set(f.portada, img);
-          tareas.push(escribir((function (id, datos) { return function () { return FB.setDoc(FB.doc(refs.portadas, id), { datos: datos, creado: Date.now() }); }; })(f.portada, img)));
+          cambios.push({ peso: img.length, poner: function (lote) { lote.set(FB.doc(mias.portadas, f.portada), { datos: img, creado: Date.now() }); } });
         } else if (!portadas.get(f.portada)) f.portada = null;
       }
-      S.fichas.set(f.id, f);
-      tareas.push(escribir(
-        (function (x) { return function () { return FB.setDoc(FB.doc(refs.fichas, x.id), MR.clonar(x)); }; })(f),
-        (function (x) { return function () { return eco(x.id, x.modificado || 0); }; })(f)));
+      cambios.push({
+        id: f.id, modificado: f.modificado || 0, peso: JSON.stringify(f).length,
+        poner: function (lote) { lote.set(FB.doc(mias.fichas, f.id), MR.clonar(f)); },
+        aplicar: function () { S.fichas.set(f.id, f); ultimaEscrita.set(f.id, f); borrandose.delete(f.id); },
+        acabar: function () { if (ultimaEscrita.get(f.id) === f) ultimaEscrita.delete(f.id); }
+      });
     });
     if (copia.ajustes && typeof copia.ajustes === "object" && !Array.isArray(copia.ajustes)
         && (!S.ajustes || (S.ajustes.modificado || 0) < (copia.ajustes.modificado || 0))) {
@@ -467,8 +531,7 @@
     S.guardando++; emitir();
     try {
       var hechos = await Promise.all(tareas.map(function (p) { return p.then(function () { return true; }, function (e) { console.warn("importar", e); return false; }); }));
-      var fallos = hechos.filter(function (x) { return !x; }).length;
-      if (fallos) throw { mensaje: t("No se ha podido guardar todo lo de la copia. Vuelve a importarla: no se duplicará nada.") };
+      if (await porGrupos(cambios, alAvanzar) < cambios.length || hechos.indexOf(false) >= 0) throw { mensaje: t("No se ha podido guardar todo lo de la copia. Vuelve a importarla: no se duplicará nada.") };
       return r;
     } finally { S.guardando--; emitir(); }
   }
