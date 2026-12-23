@@ -963,6 +963,7 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
   -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), rgba(0, 0, 0, 0.3) 100%);
   mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), rgba(0, 0, 0, 0.3) 100%);
 }
+.lt-barra.abierto:focus-visible { -webkit-mask-image: none; mask-image: none; }   /* (si no, también se come el borde) */
 .lt-periodo {
   border-radius: 9px; padding: 0 8px; line-height: 15px; color: var(--tinta);
   background: color-mix(in srgb, var(--cat) 14%, var(--superficie)); border: 1.5px dashed var(--cat);

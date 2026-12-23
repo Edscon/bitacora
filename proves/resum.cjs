@@ -70,7 +70,7 @@ async function pantalla(navegador, nom, mida, opcions) {
     await p.waitForSelector("h1:has-text('" + (es ? "Resumen" : "Resum") + "')");
   };
   await entra();
-  ok("sense res apuntat ho diu i ofereix afegir", (await p.locator(".vacio button").count()) === 1 && (await p.locator(".cifras-resumen").count()) === 0);
+  ok("sense res apuntat ho diu i ofereix afegir", (await p.locator(".vacio button").count()) === 2 && (await p.locator(".cifras-resumen").count()) === 0);
   await p.evaluate(async (Y) => {
     const posa = (o) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria), { fin: null }, o)));
     await posa({ categoria: "videojuegos", titulo: "Joc d'enguany", fin: Y + "-01-01", nota: 9, det: { horas: 1200 }, con: ["Biel"] });

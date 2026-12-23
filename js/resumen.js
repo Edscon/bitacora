@@ -135,7 +135,7 @@
       ${anio && html`<button type="button" class="boton secundario" data-accion="imagen" onClick=${function () { p.verImagen({ anio: anio, cuentas: r, cifras: cifras.filter(function (c) { return c.id !== "sitios" && c.id !== "viajes"; }) }); }}><${Icono} n="descargar" t=${16} />${t("Crear imagen")}</button>`}</div>`;
     if (!anios.length && !r.terminadas && !r.enCurso && !r.abandonadas) {
       return html`<div class="pagina">${cabecera}
-        <${V.Vacio} titulo=${t("Todavía no hay nada que resumir")} anadir=${p.anadir} texto=${t("Cuando apuntes algo terminado o visitado, aquí verás cuánto has hecho cada año y qué te ha gustado más.")} />
+        <${V.Vacio} titulo=${t("Todavía no hay nada que resumir")} anadir=${p.anadir} conEjemplos=${!p.fichas.length && !p.provisional} texto=${t("Cuando apuntes algo terminado o visitado, aquí verás cuánto has hecho cada año y qué te ha gustado más.")} />
       </div>`;
     }
     var maxCat = Math.max.apply(null, [1].concat(r.categorias.map(function (c) { return c.n + c.repeticiones; })));

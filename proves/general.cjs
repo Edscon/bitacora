@@ -42,6 +42,8 @@ async function enCastella(navegador, nom, mida) {
   if (!mobil) ok("sense cap fitxa, el menú no va ple de zeros", (await p.locator(".lateral .cuenta").count()) === 0);
   await anar(p, "fichas"); await p.waitForSelector(".vacio");
   ok("sense cap fitxa, la llista no ensenya ni cercador ni filtres", (await p.locator(".herramientas, .cuenta-lista, .fichas-cats").count()) === 0 && (await p.locator(".vacio .boton").count()) === 2);
+  await anar(p, "resumen"); await p.waitForSelector(".vacio");
+  ok("sense cap fitxa, el resum també ofereix veure-ho amb exemples", (await p.locator(".vacio [data-ejemplos]").count()) === 1);
   await anar(p, "inicio"); await p.waitForSelector("[data-ejemplos]");
   await p.click("[data-ejemplos]");
   await p.waitForFunction(() => MR.store.activas().length === 23, null, { timeout: 20000 });

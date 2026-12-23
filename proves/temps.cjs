@@ -284,6 +284,12 @@ async function ordinador(navegador) {
   avuiM = await marca(p, ".lt-hoy");
   ok("«Avui» torna a deixar el dia d'avui a la vista", avuiM.aLaVista && (await grafic(p)).any === String(Y), JSON.stringify(avuiM));
 
+  await p.focus("#lt-anio"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
+  ok("amb el teclat s'arriba a les fitxes sense passar per tots els mesos", await p.evaluate(() => !!document.activeElement.closest(".lt-carril, .lt-lienzo") && !document.activeElement.closest(".lt-tic")), await p.evaluate(() => document.activeElement.className));
+
+  { let vist = ""; for (let i = 0; i < 12 && !vist; i++) { await p.keyboard.press("Tab"); await p.waitForTimeout(120); vist = await p.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e); return e.matches(".lt-barra.abierto") ? [s.outlineStyle, s.maskImage, !!document.querySelector(".lt-resumen")].join() : ""; }); }
+    ok("una barra en curs triada amb el teclat té la vora sencera i el seu resum, encara que el gràfic es mogui", vist === "solid,none,true", vist); }
+
   /* --- zoom: tot --- */
   await p.click("[data-zoom='todo']");
   await p.waitForFunction(() => document.querySelector(".lt").dataset.zoom === "todo");

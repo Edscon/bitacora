@@ -318,6 +318,12 @@
     useLayoutEffect(colocar, [zoom, ancho, rango.desde, rango.hasta]);
 
     function cerrarTodo() { if (resumen) setResumen(null); if (lista) setLista(null); }
+    /* con el teclado, llegar a una ficha puede mover el gráfico: su resumen va con ella */
+    function alDesplazar() {
+      var el = resumen && resumen.foco;
+      if (el && el === document.activeElement && el.matches(":focus-visible")) setResumen({ marca: resumen.marca, sitio: sitio(el, null), foco: el });
+      else cerrarTodo();
+    }
     /* si hoy estaba a la vista, se sigue mirando hoy; si se miraba otra época, esa */
     function setZoom(z) {
       if (z !== zoom && memoria.conHoy) memoria.centro = null;
@@ -364,7 +370,7 @@
       return { x: cx - R.left, arriba: r.top - R.top, abajo: r.bottom - R.top, ancho: R.width, alto: R.height };
     }
     /* (con el dedo no hay «pasar por encima»: se abre la ficha directamente) */
-    function ver(m, e) { if (!lista && !p.dedo) setResumen({ marca: m, sitio: sitio(e.currentTarget, e) }); }
+    function ver(m, e) { if (!lista && !p.dedo) setResumen({ marca: m, sitio: sitio(e.currentTarget, e), foco: e.type === "focus" && e.currentTarget }); }
     function pulsar(m, e) {
       setResumen(null);
       if (m.sucesos.length === 1) { setLista(null); p.abrir(m.sucesos[0].ficha.id); }
@@ -467,7 +473,7 @@
           ${carriles.map(function (c) { return html`<div class="lt-nombre" key=${c.cat.id} data-carril=${c.cat.id} style=${"height:" + c.alto + "px"}><${U.Sello} categoria=${c.cat.id} /><span>${t(c.cat.nombre)}</span></div>`; })}
         </div>
         <div class="lt-vista" ref=${vista} tabindex="0" role="group" aria-label=${t("Línea temporal: desplázate hacia los lados para ver otras épocas")}
-          onScroll=${function (e) { apuntar(e.currentTarget.scrollLeft); cerrarTodo(); }}
+          onScroll=${function (e) { apuntar(e.currentTarget.scrollLeft); alDesplazar(); }}
           onPointerDown=${alBajar} onPointerMove=${alMover} onPointerUp=${alSoltar} onPointerCancel=${alSoltar}>
           <div class="lt-lienzo" style=${"width:" + total + "px;height:" + altoTotal + "px"}>
             ${ancho > 0 && html`
@@ -489,7 +495,7 @@
                   </div>`;
                 })}
                 ${zoom === "anio" && meses.map(function (m) {
-                  return html`<button type="button" class="lt-tic" key=${"m" + m.a + "-" + m.m} data-mes=${m.a + "-" + dos(m.m)} title=${t("Ver {mes}", { mes: T.nombreMes(m.a, m.m) })}
+                  return html`<button type="button" class="lt-tic" tabindex="-1" key=${"m" + m.a + "-" + m.m} data-mes=${m.a + "-" + dos(m.m)} title=${t("Ver {mes}", { mes: T.nombreMes(m.a, m.m) })}
                     style=${"left:" + m.x + "px;width:" + m.ancho + "px"} onClick=${function () { saltar(T.dia(m.a, m.m, 1), "izquierda", "mes"); }}>${p.dedo ? MR.meses()[m.m - 1].slice(0, 3) : MR.meses()[m.m - 1]}</button>`;
                 })}
                 ${diasEje.map(function (d) { return html`<span class=${"lt-tic" + (d.d === hoyN ? " es-hoy" : "")} key=${"d" + d.d} style=${"left:" + d.x + "px;width:" + ppd + "px"}>${d.n}</span>`; })}
