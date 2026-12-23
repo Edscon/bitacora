@@ -61,6 +61,7 @@ Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pe
 - **A l'ordinador, un gràfic.** Un carril per categoria, amb el seu color i el nom escrit. El que dura (un joc, una sèrie, un viatge) és una barra de l'inici a la fi; el que és d'un dia (una pel·lícula, un sopar), un punt; el que encara està en curs, una barra oberta fins avui; i cada repetició, un punt buit el dia que es va repetir. Els punts que cauen junts es fan un de sol amb el comptador, que en prémer-lo desplega la llista.
 - **Dates aproximades.** Si només se sap el mes o l'any, la fitxa ocupa tot aquell mes o any amb la vora de ratlles (i, si el període queda massa estret per al zoom, és un punt buit de puntets).
 - **Viatges.** A més de la seva barra, són una franja de fons que creua tots els carrils. Només fan de franja els que tenen dies concrets (o, com a molt, un mes): un viatge del qual només se sap l'any taparia l'any sencer.
+- **Dins d'un viatge.** La fitxa d'un viatge amb dies exactes llista el que s'hi va fer: el que té data d'un d'aquells dies (llocs, pel·lícules, llibres acabats, repeticions). Prémer-ne un l'obre, i en tancar-lo es torna al viatge.
 - **Moure's.** Zoom de tot, d'un any (el de sortida) i d'un mes; fletxes, arrossegar amb el ratolí o la barra de desplaçament; salt a un any; i el botó «Avui». A la vista de tot, prémer un any s'hi acosta; a la d'un any, prémer un mes.
 - **Al mòbil, una llista.** Per sota de 900 px d'amplada no hi ha gràfic: surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates). A l'ordinador també es pot triar la llista.
 
@@ -185,6 +186,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `temps` | la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil |
 | `llocs` | tots els llocs per menjar en un mapa |
 | `compartir` | el que arriba compartit des d'una altra app |
+| `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
 
 Cada prova és un fitxer de `proves/` i també es pot executar sola, amb els emuladors i el servidor engegats: `node ../proves/sessio.cjs`.

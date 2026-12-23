@@ -573,6 +573,7 @@
       }
       p.alCerrar();
     }
+    var durante = f.categoria === "viajes" ? MR.tiempo.duranteViaje(f, MR.store.activas(), MR.hoy()) : [];
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
     var mapa = MR.enlaceMapa(f);
     var enMarcha = MR.enMarcha(f.estado);
@@ -696,6 +697,16 @@
             </li>`;
           })}
         </ul>
+      </div>`}
+
+      ${durante.length > 0 && html`<div class="bloque" data-bloque="viaje">
+        <h4>${t("Durante este viaje")} · ${durante.length}</h4>
+        <div class="lista">${durante.map(function (x) {
+          return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id + x.fecha + x.repeticion} onClick=${function () { p.abrirOtra(x.ficha.id); }}>
+            <${U.Sello} categoria=${x.ficha.categoria} grande=${true} />
+            <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.fmtFecha(x.fecha)}${x.repeticion ? " · " + t("Repetición") : ""}</span></span>
+            ${x.nota !== null && html`<b class="nota-resumen">${MR.fmtNota(x.nota)}</b>`}</button>`;
+        })}</div>
       </div>`}
 
       ${mapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>

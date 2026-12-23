@@ -68,6 +68,23 @@
     return { desde: T.dia(a1, 1, 1), hasta: T.dia(a2, 12, 31), anioDesde: a1, anioHasta: a2 };
   };
 
+  /* Lo que se terminó, se vio o se visitó durante un viaje, por orden de día: [{ ficha, fecha, nota, repeticion }].
+     Solo con días exactos, los del viaje y los de cada cosa: con un mes no se sabe si cayó dentro. */
+  T.duranteViaje = function (viaje, fichas, hoy) {
+    function exacta(f) { return MR.fechaValida(f) && f.length === 10; }
+    var ini = viaje.inicio || viaje.fin, fin = MR.enMarcha(viaje.estado) ? hoy : viaje.fin || viaje.inicio, lista = [];
+    if (viaje.estado === "pendiente" || !exacta(ini) || !exacta(fin)) return lista;
+    function mirar(f, fecha, nota, repeticion) {
+      if (exacta(fecha) && fecha >= ini && fecha <= fin) lista.push({ ficha: f, fecha: fecha, nota: nota === undefined ? null : nota, repeticion: repeticion });
+    }
+    fichas.forEach(function (f) {
+      if (f.id === viaje.id || f.categoria === "viajes" || f.borrado || f.estado === "pendiente" || !MR.entendida(f)) return;
+      if (!MR.enMarcha(f.estado)) mirar(f, MR.fechaPrincipal(f), f.nota, false);
+      MR.vecesDe(f).forEach(function (v) { mirar(f, v.fecha, v.nota, true); });
+    });
+    return lista.sort(function (a, b) { return a.fecha.localeCompare(b.fecha) || MR.comparar(a.ficha.titulo, b.ficha.titulo); });
+  };
+
   /* Los viajes que hacen de franja de fondo: los que tienen días concretos (o, como mucho, un mes aproximado).
      Uno del que solo se sabe el año taparía el año entero sin decir nada. */
   T.viajes = function (sucesos) {

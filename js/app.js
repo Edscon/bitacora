@@ -152,6 +152,7 @@
     var e2 = useState(null), abierta = e2[0], setAbierta = e2[1];
     /* { id, vez }: la ficha que se abre con una repetición ya empezada (viene del aviso de título repetido) */
     var eR = useState(null), repetir = eR[0], setRepetir = eR[1];
+    var eU = useState(null), vuelta = eU[0], setVuelta = eU[1];
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var S = MR.store.estado;
@@ -236,7 +237,9 @@
       setForm({ inicial: f, esNueva: true });
     }
     function editar(ficha, modificada) { setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
-    function cerrarFicha() { setAbierta(null); setRepetir(null); }
+    /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
+    function abrirOtra(id) { setVuelta(abierta); setAbierta(id); }
+    function cerrarFicha() { setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     function buscar(q) {
       setBusqueda(q);
       if (q && !esLista(ruta)) ir("fichas");
@@ -322,7 +325,7 @@
       </nav>
 
       ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
-        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} editar=${editar}
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}

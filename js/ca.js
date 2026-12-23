@@ -795,6 +795,9 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* fitxa d'un viatge */
+    "Durante este viaje": "Durant aquest viatge",
+
     /* del resum a la llista */
     "Del resumen: {cuales}": "Del resum: {cuales}",
     "Con {quien}": "Amb {quien}",
