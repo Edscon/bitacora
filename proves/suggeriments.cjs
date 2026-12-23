@@ -982,6 +982,29 @@ async function ordre(navegador) {
   ok("una expansió va darrere del seu joc i diu que ho és", jo.join() === "Joc Provat 2,Joc Provat,Joc Provat: La gran ombra*", jo.join(" | "));
   const ge = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc prov", (r) => { if (!r.cargando) fet(r.lista.map((s) => (s.det.genero || []).join()).join("|")); })));
   ok("i en triar-la queda marcada amb el gènere «Expansión»", ge === "||Expansión", ge);
+  /* si la Viquipèdia no contesta, els jocs surten de la botiga de Microsoft, on hi ha de tot barrejat */
+  const venut = (id, nom, tipus, vots, any) => ({ ProductId: id, ProductKind: tipus, LocalizedProperties: [{ ProductTitle: nom, Images: [{ ImagePurpose: "Poster", Uri: "//store-images.s-microsoft.com/image/apps." + id, Width: 720, Height: 1080 }] }],
+    MarketProperties: [{ OriginalReleaseDate: any + "-01-01T00:00:00Z", UsageData: [{ RatingCount: 1 }, { RatingCount: vots }] }] });
+  let botiga = 0; const preguntes = [];
+  await p.route("https://displaycatalog.mp.microsoft.com/**", (r) => { const u = new URL(r.request().url()), q = u.searchParams.get("query");
+    if (u.searchParams.get("bigIds")) return json(r, { Products: [{ Properties: { Category: "Action & adventure", Categories: ["Action & adventure", "Role playing"] } }] });
+    botiga++; preguntes.push(q); json(r, { Products: /\bpro$/.test(q) ? [] : [venut("A1", "Una altra cosa", "Game", 90000, 2020), venut("A2", "Joc Provat: La gran ombra", "Durable", 5000, 2024), venut("A3", "JOC PROVAT™", "Game", 800, 2022),
+    venut("A4", "Joc Provat Deluxe Edition", "Game", 90, 2022), venut("A5", "Joc Provat: barret de festa", "Durable", 40, 2023), venut("A6", "Joc Provat 2: Gold Edition for PC", "Game", 700, 2025), venut("A7", "Joc Provat i Joc Provat 2 Bundle", "Game", 600, 2025)] }); });
+  await cerca("videojuegos", "joc prova");
+  ok("si la Viquipèdia contesta, a la botiga no se li pregunta res", botiga === 0, botiga);
+  await p.route(/^https:\/\/(en|es|ca)\.wikipedia\.org/, (r) => r.fulfill({ status: 429, headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After", "retry-after": "60" }, body: "massa" }));
+  const bo = await cerca("videojuegos", "joc");
+  ok("si no contesta, els jocs surten de la botiga: el joc, els altres i l'expansió, sense edicions ni complements", bo.join() === "Joc Provat,Joc Provat 2,Joc Provat: La gran ombra*" && botiga === 1, bo.join(" | "));
+  const gb = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc", (r) => { if (!r.cargando) Promise.all(r.lista.map((s) => s.completar())).then((d) => fet(d.map((x) => x.genero.join()).join(" | "))); })));
+  ok("en triar-ne un, la botiga en diu els gèneres", gb === "Rol,Acción,Aventura | Rol,Acción,Aventura | Expansión,Rol,Acción,Aventura" || gb === "Acción,Aventura,Rol | Acción,Aventura,Rol | Expansión,Acción,Aventura,Rol", gb);
+  preguntes.length = 0;
+  const mig = await cerca("videojuegos", "joc pro");
+  ok("amb l'última paraula a mitges, que la botiga no entén, es prova sense", mig[0] === "Joc Provat" && preguntes.join() === "joc pro,joc", mig.join(" | ") + " / " + preguntes.join());
+  const peu = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc", (r) => { if (!r.cargando) fet(MR.sugerencias.deDonde(r.lista, "videojuegos") + " / " + MR.sugerencias.deDonde([{}], "videojuegos")); })));
+  ok("i al peu de la llista es diu d'on surten de debò", peu === "Microsoft Store / Wikipedia, Steam, Twitch", peu);
+  await p.route("https://displaycatalog.mp.microsoft.com/**", (r) => r.abort());
+  const cap = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc p", (r) => { if (!r.cargando) fet(r.fallo + "/" + r.lista.length + "/" + (r.espera > 0)); })));
+  ok("i si tampoc no contesta la botiga, es diu i es torna a provar", cap === "true/0/true", cap);
   const rep = await p.evaluate(() => Object.keys(MR.FAMOSAS).filter((k) => new Set(MR.FAMOSAS[k]).size !== MR.FAMOSAS[k].length || !MR.CATEGORIAS.some((x) => x.id === k)));
   ok("la llista de títols coneguts no té repetits", rep.length === 0, rep.join());
   await D.ctx.close();

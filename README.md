@@ -24,6 +24,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | Wikidata | Diu quin número té un videojoc a Steam i com es diu a Twitch. Només rep els identificadors dels jocs suggerits. |
 | Steam, Twitch | Només la imatge de la caràtula dels videojocs: Steam rep el número del joc i Twitch, el seu nom. |
 | CheapShark, Microsoft Store, Apple Books | Més portades, només quan cap de les anteriors serveix o en prémer «Cerca una portada»: reben el títol d'aquella obra (i Apple Books, també l'autor). |
+| Microsoft Store | Els jocs suggerits, només quan la Wikipedia no contesta: rep el text escrit al títol. |
 
 ```
 index.html              la pàgina
@@ -63,7 +64,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
 - **Jocs de Steam** (*Ajustos → Porta els meus jocs*, o des de l'inici si encara no hi ha res). Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
-- **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol.
+- **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
 - **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. «Afegeix una expansió», a la fitxa del joc, l'obre amb el títol començat. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».

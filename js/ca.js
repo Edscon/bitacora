@@ -725,7 +725,7 @@
     "La he pasado a {categoria}.": "L'he passada a {categoria}.",
     "Sugerencias al escribir el título": "Suggeriments en escriure el títol",
     "Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.": "En triar un suggeriment s'hi posen el títol, la portada, els gèneres i altres dades d'aquella obra. La teva nota, la teva opinió, les dates i les etiquetes no es toquen, i es pot desfer.",
-    "Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.": "Per buscar-les, el que escrius al títol s'envia a {fuentes}. No s'envia res més de les teves fitxes; aquests serveis veuen la teva adreça IP, com qualsevol web que visites.",
+    "Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.": "Per buscar-les, el que escrius al títol s'envia a {fuentes}. Si la Viquipèdia no contesta, el d'un videojoc s'envia també a Microsoft Store. No s'envia res més de les teves fitxes; aquests serveis veuen la teva adreça IP, com qualsevol web que visites.",
     "Activadas": "Activats",
     "Desactivadas": "Desactivats",
     /* fase 2: avance de series y juegos, repeticiones y título repetido */

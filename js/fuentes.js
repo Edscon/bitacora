@@ -468,10 +468,10 @@
     [/horror|slasher/i, "Terror"], [/\bwar\b/i, "Bélico"], [/superhero/i, "Superhéroes"], [/children's|family/i, "Familiar"]
   ];
   var GEN_JUEGO = [
-    [/role-playing|\brpgs?\b/i, "Rol"], [/\baction\b/i, "Acción"], [/adventure/i, "Aventura"], [/platform/i, "Plataformas"],
+    [/role[- ]playing|\brpgs?\b/i, "Rol"], [/\baction\b/i, "Acción"], [/adventure/i, "Aventura"], [/platform/i, "Plataformas"],
     [/metroidvania/i, "Metroidvania"], [/soulslike/i, "Soulslike"], [/roguelike|roguelite/i, "Roguelike"], [/shooter/i, "Shooter"],
     [/strategy|tactic/i, "Estrategia"], [/puzzle/i, "Puzles"], [/simulat/i, "Simulación"], [/\bsports\b/i, "Deportes"],
-    [/racing/i, "Carreras"], [/fighting games|beat 'em up/i, "Lucha"], [/horror/i, "Terror"], [/survival/i, "Supervivencia"],
+    [/racing/i, "Carreras"], [/fighting games|^fighting$|beat 'em up/i, "Lucha"], [/horror/i, "Terror"], [/survival/i, "Supervivencia"],
     [/open-world|open world/i, "Mundo abierto"], [/stealth/i, "Sigilo"], [/visual novel/i, "Novela visual"], [/\bindie\b/i, "Indie"]
   ];
   var WIKI = {
@@ -579,21 +579,70 @@
     });
   }
   /* La tienda de Microsoft tiene un póster vertical (2:3) de los juegos que vende para Xbox y PC. */
+  function enXbox(texto, cuantos, senal) {
+    var url = "https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?" + consulta({ query: texto, market: "US", languages: "en-US", $top: cuantos });
+    return pedir("Microsoft Store", url, null, senal).then(function (d) {
+      return ((d && Array.isArray(d.Products) && d.Products) || []).filter(function (p) { return p && fichaXbox(p).ProductTitle; });
+    });
+  }
+  function fichaXbox(p) { return (Array.isArray(p.LocalizedProperties) && p.LocalizedProperties[0]) || {}; }
+  function posterXbox(p) {
+    var im = (fichaXbox(p).Images || []).find(function (i) {
+      return i && i.ImagePurpose === "Poster" && typeof i.Uri === "string" && vertical(i.Width, i.Height);
+    });
+    var u = im ? (/^\/\//.test(im.Uri) ? "https:" : "") + im.Uri : "";
+    if (!/^https:\/\/store-images\.s-microsoft\.com\/image\/[\w.\-]+$/.test(u)) return null;
+    medida(u + "?w=300&h=450", im.Width, im.Height);   /* la tienda dice lo que mide: no hace falta cargarla para saberlo */
+    return { mini: u + "?w=300&h=450", ligera: u + "?w=300&h=450", portada: u + "?w=600&h=900" };
+  }
   function postersDeXbox(titulo) {
-    var url = "https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?" + consulta({ query: titulo, market: "US", languages: "en-US", $top: 6 });
-    return pedir("Microsoft Store", url, null).then(function (d) {
-      function ficha(p) { return (p && Array.isArray(p.LocalizedProperties) && p.LocalizedProperties[0]) || {}; }
-      return ((d && Array.isArray(d.Products) && d.Products) || []).filter(function (p) {
-        return p && p.ProductKind === "Game" && mismoJuego(titulo, ficha(p).ProductTitle);
-      }).sort(primeroElIgual(titulo, function (p) { return ficha(p).ProductTitle; })).map(function (p) {
-        var im = (ficha(p).Images || []).find(function (i) {
-          return i && i.ImagePurpose === "Poster" && typeof i.Uri === "string" && vertical(i.Width, i.Height);
-        });
-        var u = im ? (/^\/\//.test(im.Uri) ? "https:" : "") + im.Uri : "";
-        if (!/^https:\/\/store-images\.s-microsoft\.com\/image\/[\w.\-]+$/.test(u)) return null;
-        medida(u + "?w=300&h=450", im.Width, im.Height);   /* la tienda dice lo que mide: no hace falta cargarla para saberlo */
-        return { mini: u + "?w=300&h=450", ligera: u + "?w=300&h=450", portada: u + "?w=600&h=900" };
-      }).filter(Boolean).slice(0, 2);
+    return enXbox(titulo, 6).then(function (l) {
+      return l.filter(function (p) { return p.ProductKind === "Game" && mismoJuego(titulo, fichaXbox(p).ProductTitle); })
+        .sort(primeroElIgual(titulo, function (p) { return fichaXbox(p).ProductTitle; })).map(posterXbox).filter(Boolean).slice(0, 2);
+    });
+  }
+  /* El nombre del juego, sin lo que le pone la tienda: la edición, la máquina y las mayúsculas («ELDEN RING»). */
+  function sinEdicion(nombre) {
+    var limpio = limpiarTitulo(String(nombre).replace(/[™®©]/g, "").replace(/(?:\s*[-–—:]\s*(?:\S+(?:\s*&\s*\S+)?\s+)?|\s+(?:(?:deluxe|premium|ultimate|standard|complete|definitive|gold|special|anniversary|legendary|enhanced|digital|launch|windows|goty)\s+)*)Edition\b.*$/i, "")
+      .replace(/\s*[-–—:(]\s*(?:remastered|(?:for )?(?:windows|pc|xbox))\b.*$/i, ""));
+    var gritos = limpio.match(/\b[A-Z]{3,}\b/g) || [];
+    return gritos.length < 2 ? limpio : limpio.replace(/\b[A-Z]{3,}\b/g, function (w) { return /^[IVX]+$/.test(w) ? w : w[0] + w.slice(1).toLowerCase(); });
+  }
+  /* La misma tienda, como repuesto cuando la Wikipedia no contesta: los juegos que casan con lo escrito, los más
+     valorados primero. Lo que se vende para otro juego («Durable») es una expansión, si la ha valorado bastante gente:
+     el resto son trajes, monedas y paquetes de idioma. Las ediciones de un mismo juego se quedan en una.
+     Busca por palabras enteras: si no sale nada, se prueba sin la última, que puede estar a medias. */
+  function juegosDeXbox(texto, senal) {
+    var ps = texto.trim().split(/\s+/);
+    return losDeXbox(texto, texto, senal).then(function (l) {
+      return l.length || ps.length < 2 ? l : losDeXbox(ps.slice(0, -1).join(" "), texto, senal);
+    });
+  }
+  function losDeXbox(pregunta, texto, senal) {
+    return enXbox(pregunta, 20, senal).then(function (l) {
+      var puestos = [];
+      return l.map(function (p) {
+        var m = (Array.isArray(p.MarketProperties) && p.MarketProperties[0]) || {}, uso = (Array.isArray(m.UsageData) && m.UsageData[m.UsageData.length - 1]) || {};
+        return { p: p, titulo: sinEdicion(fichaXbox(p).ProductTitle), deTienda: /\b(?:bundle|launcher|pre-?order|demo|pack|content|pass)\b/i.test(fichaXbox(p).ProductTitle), votos: Number(uso.RatingCount) || 0, anio: anioDe([m.OriginalReleaseDate]), expansion: p.ProductKind === "Durable" };
+      }).filter(function (x) {
+        return !x.deTienda && (x.expansion ? x.votos >= 1000 : x.p.ProductKind === "Game" && x.votos >= 50) && parecido(texto, x.titulo) < 3;
+      }).sort(function (a, b) { return b.votos - a.votos; }).filter(function (x) {
+        if (puestos.some(function (y) { return mismoJuego(y, x.titulo) || mismoJuego(x.titulo, y); })) return false;
+        puestos.push(x.titulo); return true;
+      }).map(function (x) {
+        var im = posterXbox(x.p) || { mini: "", ligera: "", portada: "" };
+        return { clave: "ms:" + x.p.ProductId, fuente: "Microsoft Store", deRepuesto: true, titulo: x.titulo, fama: x.votos * (x.expansion ? 0.1 : 1),
+          linea: unir([x.anio, x.expansion ? t("Expansión") : ""]), mini: im.mini, ligera: im.ligera, portada: im.portada, det: x.expansion ? { genero: ["Expansión"] } : {},
+          /* los géneros, solo al elegirla */
+          completar: function (senal2) {
+            return pedir("Microsoft Store", "https://displaycatalog.mp.microsoft.com/v7.0/products?" + consulta({ bigIds: x.p.ProductId, market: "US", languages: "en-US", fieldsTemplate: "Details" }), null, senal2).then(function (d) {
+              var de = (d && Array.isArray(d.Products) && d.Products[0] && d.Products[0].Properties) || {};
+              var g = generos([].concat(de.Categories || de.Category || []), GEN_JUEGO, "generos_juego", 4);
+              if (x.expansion) g.unshift("Expansión");
+              return g.length ? { genero: g } : {};
+            });
+          } };
+      });
     });
   }
   /* Las imágenes de más de un juego: la de Steam buscándolo por el nombre (si Wikidata no dio su número) y el póster
@@ -731,13 +780,14 @@
   var FUENTES = {
     /* imagenes: de dónde más salen imágenes (solo reciben la petición de la imagen);
        enteros: por cuántos títulos conocidos se le pregunta además de por lo escrito (ver «completar»);
+       repuesto: a quién se le pregunta lo mismo si no contesta ninguna;
        extra: a quién más se le pregunta por el título de una obra cuando hace falta otra portada */
     libros: [{ nombre: "Open Library", enteros: 1, buscar: openLibrary, extra: ["Apple Books"] }, { nombre: "MangaBaka", buscar: mangabaka }],
     manga: [{ nombre: "AniList", enteros: 2, buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     manhwa: [{ nombre: "AniList", enteros: 2, buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     series: [{ nombre: "TVmaze", enteros: 2, buscar: tvmaze }],
     peliculas: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("peliculas") }],
-    videojuegos: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"] }]
+    videojuegos: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"], repuesto: juegosDeXbox }]
   };
 
   /* Ordena lo de cada fuente por lo probable que es y lo junta alternándolas, porque cada una mide la fama a su manera.
@@ -812,7 +862,16 @@
             clearTimeout(reloj);
             if (!fallos) { memoria.set(clave, lista); if (memoria.size > 80) memoria.delete(memoria.keys().next().value); }
           }
-          var fallo = !faltan && fallos === fuentes.length;
+          var fallo = !faltan && fallos === fuentes.length, repuesto = fuentes[0].repuesto;
+          if (fallo && repuesto) {
+            control = new AbortController();   /* (si se ha acabado el tiempo, el de antes ya no sirve) */
+            reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
+            repuesto(limpio, control.signal).catch(function () { return []; }).then(function (otra) {
+              clearTimeout(reloj);
+              if (vivo) alLlegar({ lista: mezclar([otra], limpio, categoria), cargando: false, fallo: !otra.length, espera: otra.length ? 0 : espera(fuentes) });
+            });
+            return;
+          }
           alLlegar({ lista: lista, cargando: faltan > 0, fallo: fallo, espera: fallo ? espera(fuentes) : 0 });
         });
     });
@@ -1007,6 +1066,10 @@
       });
       detras.forEach(apuntar);
       return n;
+    },
+    /* lo que se dice al pie de una lista de sugerencias */
+    deDonde: function (lista, categoria) {
+      return lista.length && lista[0].deRepuesto ? lista[0].fuente : MR.sugerencias.nombres(categoria).join(", ");
     },
     /* a quién más se le envía el título de una obra cuando hace falta buscarle otra portada */
     deMas: function () {

@@ -690,7 +690,7 @@
               })}
             </div>
             <div class="sug-pie">
-              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.nombres(f.categoria).join(", ") })}</span>
+              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.deDonde(caja.lista, f.categoria) })}</span>
               <button type="button" class="enlace" data-accion="cerrar-sugerencias" onClick=${cerrarCaja}>${t("Cerrar")}</button>
             </div>
           </div>`}
