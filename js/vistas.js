@@ -203,21 +203,42 @@
     return l;
   }
 
+  /* Elegir varias fichas de una lista. elegidas: null, o { id: true }. Es una capa más: con «atrás» o Escape se deja de
+     elegir; y también al cambiar de lista (de). */
+  function usarVarias(de) {
+    var est = useState(null), elegidas = est[0], poner = est[1], eligiendo = !!elegidas;
+    function salir() { poner(null); }
+    useEffect(function () { return salir; }, [de]);
+    useEffect(function () { if (eligiendo) return MR.capas.poner({ cerrar: salir, el: null }); }, [eligiendo]);
+    return {
+      elegidas: elegidas, poner: poner, salir: salir,
+      alternar: function (id) { poner(function (e) { if (!e) return e; var n = Object.assign({}, e); if (n[id]) delete n[id]; else n[id] = true; return n; }); },
+      boton: html`<button type="button" class="enlace" data-accion="elegir" onClick=${function () { poner({}); }}>${t("Elegir varias")}</button>`,
+      marca: function (id) { return html`<span class="marca-elegir">${elegidas[id] && html`<${Icono} n="hecho" t=${16} />`}</span>`; }
+    };
+  }
+  /* Las etiquetas de unas fichas, sin repetir y con cuántas la llevan: [{ clave, texto, n }], por orden alfabético. */
+  function etiquetasDe(fichas) {
+    var m = new Map();
+    fichas.forEach(function (f) { (f.etiquetas || []).forEach(function (x) { var k = MR.normalizar(x), o = m.get(k); if (o) o.n++; else m.set(k, { clave: k, texto: x, n: 1 }); }); });
+    return Array.from(m.values()).sort(function (a, b) { return MR.comparar(a.texto, b.texto); });
+  }
   /* Lo que se puede hacer con las fichas elegidas. Solo cuentan las que se ven: si un filtro esconde una, no se toca. */
   function BarraVarias(p) {
     var e1 = useState(false), ocupado = e1[0], setOcupado = e1[1];
     var e2 = useState(null), texto = e2[0], setTexto = e2[1];   /* la etiqueta que se escribe (null: no se está poniendo) */
-    var campo = useRef(null);
-    var posibles = p.lista.filter(MR.entendida), suyas = posibles.filter(function (f) { return p.elegidas[f.id]; });
+    var campo = useRef(null), poniendo = texto !== null, elegidas = p.varias.elegidas, salir = p.varias.salir;
+    var posibles = p.lista.filter(MR.entendida), suyas = posibles.filter(function (f) { return elegidas[f.id]; });
+    var todasLasEtiquetas = useMemo(function () { return poniendo ? etiquetasDe(MR.store.activas()) : []; }, [poniendo]);
     var todas = suyas.length === posibles.length, nada = ocupado || !suyas.length;
     var yaFavoritas = suyas.length > 0 && suyas.every(function (f) { return f.favorito; });
-    useEffect(function () { if (texto !== null && campo.current) campo.current.focus(); }, [texto === null]);
+    useEffect(function () { if (poniendo && campo.current) campo.current.focus(); }, [poniendo]);
 
     /* cambiar(ficha) cambia la copia que recibe, o devuelve false si no hay nada que cambiar en ella */
     async function hacer(cambiar, aviso) {
       var antes = new Map(), nuevas = [];
       suyas.forEach(function (f) { var x = MR.clonar(f); if (cambiar(x) !== false) { antes.set(f.id, f); nuevas.push(x); } });
-      if (!nuevas.length) { p.salir(); return; }
+      if (!nuevas.length) { salir(); return; }
       setOcupado(true);
       var hechas;
       try { hechas = await MR.store.guardarVarias(nuevas); }
@@ -227,7 +248,7 @@
         var vuelta = hechas.filter(function (d) { var a = MR.store.ficha(d.id); return a && a.modificado === d.modificado; }).map(function (d) { return antes.get(d.id); });
         MR.store.guardarVarias(vuelta).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
       } } });
-      p.salir();
+      salir();
     }
     function cambiadas(n) { return MR.plural(n, "ficha cambiada", "fichas cambiadas"); }
     function favoritas() { hacer(function (x) { if (!!x.favorito === !yaFavoritas) return false; x.favorito = !yaFavoritas; }, cambiadas); }
@@ -237,25 +258,37 @@
       var nueva = (texto || "").trim();
       if (!nueva || nada) return;
       /* si ya existe con otras mayúsculas o acentos, se usa la que hay */
-      nueva = p.etiquetas.find(function (x) { return MR.normalizar(x) === MR.normalizar(nueva); }) || nueva;
+      var igual = todasLasEtiquetas.find(function (x) { return x.clave === MR.normalizar(nueva); });
+      if (igual) nueva = igual.texto;
       hacer(function (x) {
         if ((x.etiquetas || []).some(function (y) { return MR.normalizar(y) === MR.normalizar(nueva); })) return false;
         x.etiquetas = (x.etiquetas || []).concat([nueva]);
       }, cambiadas);
     }
+    function quitarEtiqueta(clave) {
+      hacer(function (x) {
+        var quedan = (x.etiquetas || []).filter(function (y) { return MR.normalizar(y) !== clave; });
+        if (quedan.length === (x.etiquetas || []).length) return false;
+        x.etiquetas = quedan;
+      }, cambiadas);
+    }
+    var puestas = poniendo ? etiquetasDe(suyas) : [];
     return html`<section class="barra-varias" aria-label=${t("Fichas elegidas")} data-varias="1">
       <div class="varias-cab">
         <b aria-live="polite">${MR.plural(suyas.length, "elegida", "elegidas")}</b>
-        <button type="button" class="enlace" data-accion="elegir-todas" onClick=${function () { var n = {}; if (!todas) posibles.forEach(function (f) { n[f.id] = true; }); p.poner(n); }}>${todas ? t("Ninguna") : t("Todas")}</button>
-        <button type="button" class="boton-icono" data-accion="dejar" aria-label=${t("Dejar de elegir")} onClick=${p.salir}><${Icono} n="cerrar" /></button>
+        <button type="button" class="enlace" data-accion="elegir-todas" onClick=${function () { var n = {}; if (!todas) posibles.forEach(function (f) { n[f.id] = true; }); p.varias.poner(n); }}>${todas ? t("Ninguna") : t("Todas")}</button>
+        <button type="button" class="boton-icono" data-accion="dejar" aria-label=${t("Dejar de elegir")} onClick=${salir}><${Icono} n="cerrar" /></button>
       </div>
-      ${texto === null ? html`<div class="acciones">
+      ${puestas.length > 0 && html`<div class="varias-puestas" role="group" aria-label=${t("Quitar una etiqueta")}>${puestas.map(function (x) {
+        return html`<button type="button" class="opcion" key=${x.clave} data-quitar=${x.texto} disabled=${ocupado} aria-label=${t("Quitar {cosa}", { cosa: x.texto }) + ", " + MR.plural(x.n, "ficha", "fichas")} onClick=${function () { quitarEtiqueta(x.clave); }}>${x.texto}<${Icono} n="cerrar" t=${14} /></button>`;
+      })}</div>`}
+      ${!poniendo ? html`<div class="acciones">
         <button type="button" class="boton secundario pequeno" data-accion="varias-favorito" disabled=${nada} onClick=${favoritas}><${Icono} n="estrella" t=${15} />${yaFavoritas ? t("Quitar") : t("Favorito")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="varias-etiqueta" disabled=${nada} onClick=${function () { setTexto(""); }}><${Icono} n="etiqueta" t=${15} />${t("Etiqueta")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="varias-papelera" disabled=${nada} onClick=${aPapelera}><${Icono} n="papelera" t=${15} />${t("Papelera")}</button>
       </div>` : html`<form class="acciones" onSubmit=${etiquetar}>
         <input class="entrada" ref=${campo} list="varias-etiquetas" maxlength="60" autocomplete="off" aria-label=${t("Etiqueta")} placeholder=${t("Etiqueta")} value=${texto} onInput=${function (e) { setTexto(e.target.value); }} />
-        <datalist id="varias-etiquetas">${p.etiquetas.map(function (x) { return html`<option key=${x} value=${x}></option>`; })}</datalist>
+        <datalist id="varias-etiquetas">${todasLasEtiquetas.map(function (x) { return html`<option key=${x.clave} value=${x.texto}></option>`; })}</datalist>
         <button type="submit" class="boton pequeno" data-accion="poner-etiqueta" disabled=${nada || !texto.trim()}>${t("Poner")}</button>
         <button type="button" class="boton-icono" aria-label=${t("Cancelar")} onClick=${function () { setTexto(null); }}><${Icono} n="atras" /></button>
       </form>`}
@@ -277,13 +310,7 @@
     useEffect(function () {
       return function () { if (memoria.filtros.grupo && memoria.filtros.grupo.ruta === ruta) { memoria.filtros = Object.assign({}, memoria.filtros, { grupo: null }); setFiltrosE(memoria.filtros); } };
     }, [ruta]);
-    /* Elegir varias: null, o { id: true }. Es una capa más: con «atrás» o Escape se deja de elegir. */
-    var e7 = useState(null), elegidas = e7[0], setElegidas = e7[1];
-    var eligiendo = !!elegidas;
-    function dejarDeElegir() { setElegidas(null); }
-    useEffect(function () { return dejarDeElegir; }, [ruta]);
-    useEffect(function () { if (eligiendo) return MR.capas.poner({ cerrar: dejarDeElegir, el: null }); }, [eligiendo]);
-    function alternar(id) { setElegidas(function (e) { if (!e) return e; var n = Object.assign({}, e); if (n[id]) delete n[id]; else n[id] = true; return n; }); }
+    var varias = usarVarias(ruta), elegidas = varias.elegidas, eligiendo = !!elegidas, dejarDeElegir = varias.salir, alternar = varias.alternar;
 
     /* En el móvil las categorías van en una fila que se desliza: la que se está viendo, siempre a la vista. */
     var tira = useRef(null);
@@ -456,7 +483,7 @@
           <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
 
         <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
-          ${lista.length > 1 && !enMapa && !eligiendo && html`<button type="button" class="enlace" data-accion="elegir" onClick=${function () { setElegidas({}); }}>${t("Elegir varias")}</button>`}</div>
+          ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>
 
         ${lista.length === 0 && (base.length === 0
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
@@ -480,7 +507,7 @@
               function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : p.abrir)(f.id); }
               return html`<tr key=${f.id} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
-                  ${eligiendo && html`<span class="marca-elegir">${esta && html`<${Icono} n="hecho" t=${16} />`}</span>`}<${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
+                  ${eligiendo && varias.marca(f.id)}<${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
                 <td><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
                 <td class="der"><${U.Nota} ficha=${f} /></td>
                 <td class="der">${MR.vecesDe(f).length ? MR.fmtFecha(MR.ultimaFecha(f)) : MR.textoFechas(f)}</td>
@@ -491,7 +518,7 @@
 
         ${lista.length > tope && !enMapa && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: lista.length - tope })}</button></div>`}
       </div>
-      ${eligiendo && html`<${BarraVarias} lista=${lista} elegidas=${elegidas} poner=${setElegidas} salir=${dejarDeElegir} etiquetas=${opciones.etiquetas} />`}
+      ${eligiendo && html`<${BarraVarias} lista=${lista} varias=${varias} />`}
     </div>`;
   };
 
@@ -837,6 +864,7 @@
       var grupo = otras.length ? otras : lista;
       setElegida(grupo[Math.floor(Math.random() * grupo.length)].id);
     }
+    var varias = usarVarias("pendientes"), eligiendo = !!varias.elegidas;
     var laElegida = elegida && lista.find(function (f) { return f.id === elegida; });
 
     V.pendientesDe = filtro;   /* el «+» de la barra del móvil añade en la categoría que se está mirando */
@@ -858,19 +886,23 @@
             })}
           </nav>
 
-          <div class="banda">
+          ${!eligiendo && html`<div class="banda">
             ${laElegida
               ? html`<${U.Sello} categoria=${laElegida.categoria} grande=${true} /><p><b>${laElegida.titulo}</b><br />${t("Te ha tocado esto.")}</p>
                   <button type="button" class="boton pequeno" onClick=${function () { p.abrir(laElegida.id); }}>${t("Abrir")}</button>`
               : html`<p>${filtro ? t("¿No sabes cuál elegir? Deja que decida el azar entre {cosas}.", { cosas: MR.minus(t(MR.cat(filtro).nombre)) }) : t("¿No sabes cuál elegir? Deja que decida el azar.")}</p>`}
             <button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Elige uno al azar")}</button>
-          </div>
+          </div>`}
+
+          <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>${lista.length > 1 && !eligiendo && varias.boton}</div>
 
           <div class="lista">
             ${lista.map(function (f) {
-              return html`<div class="fila" key=${f.id}>
+              var esta = eligiendo && !!varias.elegidas[f.id];
+              return html`<div class=${"fila" + (esta ? " elegida" : "")} key=${f.id} onClick=${eligiendo && MR.entendida(f) ? function () { varias.alternar(f.id); } : undefined}>
+                ${eligiendo && varias.marca(f.id)}
                 <${U.Sello} categoria=${f.categoria} grande=${true} />
-                <button type="button" class="fila-cuerpo" onClick=${function () { p.abrir(f.id); }}>
+                <button type="button" class="fila-cuerpo" aria-pressed=${eligiendo ? esta : undefined} disabled=${eligiendo && !MR.entendida(f)} onClick=${eligiendo ? undefined : function () { p.abrir(f.id); }}>
                   <span class="fila-titulo">${f.titulo}</span>
                   <span class="fila-sub">
                     <span>${t(MR.cat(f.categoria).singular)}</span>
@@ -880,7 +912,8 @@
                 </button>
               </div>`;
             })}
-          </div>`}
+          </div>
+          ${eligiendo && html`<${BarraVarias} lista=${lista} varias=${varias} />`}`}
     </div>`;
   };
 

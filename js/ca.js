@@ -799,6 +799,7 @@
     /* canviar diverses fitxes alhora */
     "Elegir varias": "Tria'n diverses",
     "Dejar de elegir": "Deixa de triar",
+    "Quitar una etiqueta": "Treu una etiqueta",
     "Fichas elegidas": "Fitxes triades",
     "elegida": "triada",
     "elegidas": "triades",

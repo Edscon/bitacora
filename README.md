@@ -85,7 +85,7 @@ A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seve
 
 ## Canviar diverses fitxes alhora
 
-A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los una etiqueta o enviar-les a la paperera d'una vegada. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.
+A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los o treure'ls una etiqueta o enviar-les a la paperera d'una vegada. A «Pendents» també es pot. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.
 
 ## Mapa dels llocs per menjar
 

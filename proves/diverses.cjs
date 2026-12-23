@@ -53,6 +53,18 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.type("classic"); await p.keyboard.press("Enter"); await tancada();
   ok("l'etiqueta no es repeteix ni es duplica amb una altra grafia", (await estat("etiquetas")) === "Dos:Clàssic|Un:Clàssic", await estat("etiquetas"));
 
+  /* treure una etiqueta a les triades */
+  await quiet(); await p.evaluate(() => { const f = MR.store.activas().find((x) => x.titulo === "Un"); return MR.store.guardar(Object.assign(MR.clonar(f), { etiquetas: ["CLASSIC", "Estiu"] })); });
+  await p.waitForTimeout(400); await p.click("[data-accion='elegir']"); await p.click("[data-accion='elegir-todas']"); await p.click("[data-accion='varias-etiqueta']");
+  const xips = await p.locator("[data-quitar]").allTextContents();
+  ok("surten les etiquetes de les triades, sense repetir-ne cap", xips.length === 2 && /cl[aà]ssic/i.test(xips[0]) && xips[1] === "Estiu", xips.join("|"));
+  ok("i caben a la barra", await dins() && (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "diverses-" + nom + "-03-treure");
+  await p.locator("[data-quitar]").first().click(); await tancada();
+  ok("es treu de totes les triades, i les altres etiquetes es queden", (await estat("etiquetas")) === "Un:Estiu", await estat("etiquetas"));
+  await desfer(); await p.waitForFunction(() => MR.store.activas().filter((f) => f.etiquetas.length).length === 2);
+  ok("«Desfés» la torna tal com estava escrita", (await estat("etiquetas")) === "Dos:Clàssic|Un:CLASSIC+Estiu", await estat("etiquetas"));
+
   /* amb un filtre, «Totes» són les que es veuen */
   await quiet(); await p.evaluate(() => { MR.local.guardar("vista", "tabla"); });
   await p.click("[data-vista='tabla']"); await p.click("[data-filtros]"); await p.selectOption("#fl-nota", "5");
@@ -74,6 +86,23 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("Escape deixa de triar", true);
   await p.waitForTimeout(300); await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]"); await p.waitForTimeout(200); await p.goBack(); await tancada();
   ok("i el botó d'enrere també, sense sortir de la llista", (await p.evaluate(() => location.hash)) === "#libros");
+
+  /* a «Pendents» també */
+  await p.evaluate(async () => { await Promise.all(["P1", "P2", "P3"].map((n, i) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(i ? "libros" : "peliculas"), { titulo: n, estado: "pendiente", fin: null }))))); location.hash = "pendientes"; });
+  await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 3); await quiet();
+  await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]");
+  await p.click(".fila-cuerpo:has-text('P2')");
+  ok("als pendents, tocar-ne un el tria i no l'obre", (await comptador()).startsWith("1 ") && (await p.locator(".hoja").count()) === 0 && (await p.locator(".fila.elegida").count()) === 1);
+  await p.locator(".ficha-cat").nth(1).click(); await p.waitForTimeout(150);
+  ok("si un filtre l'amaga, ja no compta", (await comptador()).startsWith("0 ") && await p.isDisabled("[data-accion='varias-papelera']"), await comptador());
+  await p.locator(".ficha-cat").first().click(); await p.click(".fila:has-text('P3') .marca-elegir");
+  ok("tocar el cercle també el tria", (await comptador()).startsWith("2 "), await comptador());
+  ok("els pendents, sense desbordaments i amb la barra sencera", (await c.desbordaments(p)).length === 0 && await dins(), (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "diverses-" + nom + "-04-pendents");
+  await p.click("[data-accion='varias-papelera']"); await tancada(); await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 1);
+  ok("i van a la paperera només els triats", (await p.textContent(".lista .fila-titulo")) === "P1");
+  await quiet(); await p.evaluate(async () => { const f = MR.store.activas().find((x) => x.titulo === "P1"); await MR.store.aPapelera(f.id); location.hash = "libros"; });
+  await p.waitForSelector(".tabla tbody tr"); await quiet();
 
   /* si el servidor no ho accepta */
   await p.waitForTimeout(300); await p.click("[data-accion='elegir']"); await p.click("[data-accion='elegir-todas']");
