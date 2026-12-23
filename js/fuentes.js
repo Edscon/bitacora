@@ -822,7 +822,7 @@
   function sitiosAMano(texto) {
     var z = MR.mapa.zona();
     return MR.mapa.buscar(texto, z ? { lat: Math.round(z.lat * 100) / 100, lng: Math.round(z.lng * 100) / 100 } : null).then(function (l) {
-      return l.map(function (x) {
+      return MR.mapa.primeroDeComer(l).map(function (x) {
         return {
           clave: "osm:" + (x.osm || x.punto.lat + "," + x.punto.lng), fuente: "OpenStreetMap", titulo: x.nombre, linea: unir([x.direccion, x.ciudad]) || x.resto, fama: 0, mini: "", portada: "",
           det: { punto: x.punto, ciudad: x.ciudad, direccion: x.direccion, cocina: deCocina(x.tipo, "") }, completar: x.osm ? cocinaDe(x.osm, x.tipo) : null

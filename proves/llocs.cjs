@@ -93,6 +93,40 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => !document.querySelector(".mapa.grande .quiero"));
   ok("quan un lloc passa a visitat canvia de color i el mapa no es mou", (await centre()) === c1, c1 + " / " + (await centre()));
 
+  /* --- posar al mapa els que no tenen punt --- */
+  const cerques = [];
+  await D.ctx.route("https://nominatim.openstreetmap.org/**", (r) => { const u = new URL(r.request().url()); cerques.push(u.searchParams.get("q"));
+    const troba = /^Sense punt/.test(cerques[cerques.length - 1]);
+    return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(troba ? [{ lat: "41.7", lon: "1.8", name: "Sense punt", type: "isolated_dwelling", display_name: "Sense punt, Manresa", address: { city: "Manresa" } }, { type: "restaurant", lat: "41.983", lon: "2.824", name: "Sense punt", display_name: "Sense punt, Carrer Nou, Girona", address: { road: "Carrer Nou", house_number: "4", city: "Girona" } }] : []) }); });
+  await p.evaluate(async () => { for (const [id, o] of [["cap", { titulo: "No hi és", det: {} }], ["ambenllac", { titulo: "Té enllaç", det: { mapa: "https://www.google.com/maps/place/X/@41.98,2.82,17z/data=!3d41.981!4d2.821" } }]]) await MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { id: id }, o))); });
+  await p.waitForSelector("[data-poner-puntos='3']");
+  ok("diu quants en falten i no busca res fins que es demana", cerques.length === 0);
+  await p.click("[data-accion='buscar-puntos']"); await p.waitForSelector("[data-nada='1']", { timeout: 15000 });
+  await p.waitForFunction(() => document.querySelectorAll("[data-duda]").length === 2 && !document.querySelector("[data-accion='buscar-puntos']"));
+  ok("un botó els busca tots, amb la ciutat; el que ja ho diu a l'enllaç no es pregunta", cerques.slice().sort().join("|") === "No hi és|Sense punt, Girona", cerques.join("|"));
+  ok("no en desa cap sense que diguis que sí", await p.evaluate(() => MR.store.activas().filter((f) => f.categoria === "comer" && !f.det.punto).length === 3));
+  ok("sense desbordaments, amb els resultats", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.evaluate(() => document.querySelector("[data-poner-puntos]").scrollIntoView({ block: "center" }));
+  await c.captura(p, "llocs-" + nom + "-05-posar");
+  ok("primer proposa el que és un lloc per menjar, no el poble que es diu igual", net(await p.innerText("[data-duda]:has-text('Sense punt')")).includes("Carrer Nou, 4 · Girona"));
+  await p.click("[data-duda]:has-text('Sense punt') [data-no]");
+  ok("«No» ensenya el següent que s'hi assembla", net(await p.innerText("[data-duda]:has-text('Sense punt')")).includes("Manresa"));
+  await p.click("[data-duda]:has-text('Sense punt') [data-no]");
+  ok("i quan no en queden, el deixa com a no trobat", (await p.locator("[data-duda]").count()) === 1 && (await p.locator("[data-nada='2']").count()) === 1);
+  const titolDuda = await p.innerText("[data-duda] b"); await p.click("[data-si]");
+  await p.waitForSelector("[data-poner-puntos='2']");
+  await p.click("[data-aviso-accion]"); await p.waitForSelector("[data-poner-puntos='3']");
+  /* de nou, i ara el bo */
+  await p.click("[data-vista='rejilla']"); await p.click("[data-vista='mapa']"); await p.click("[data-accion='buscar-puntos']"); await p.waitForSelector("[data-nada='1']", { timeout: 15000 });
+  const tots = net(await p.innerText("[data-accion='todos-puntos']")); await p.click("[data-accion='todos-puntos']"); await p.waitForSelector("[data-poner-puntos='1']");
+  ok("i es poden posar de cop els que coincideixen", tots.includes("2"), tots);
+  const posat = await p.evaluate((x) => MR.store.activas().find((f) => f.titulo === x).det, "Sense punt");
+  ok("«És aquest» el posa al mapa, amb el que en faltava", !!posat.punto && posat.direccion === "Carrer Nou, 4" && posat.ciudad === "Girona", JSON.stringify(posat));
+  await p.click("[data-aviso-accion]"); await p.waitForSelector("[data-poner-puntos='3']");
+  ok("i es pot desfer", await p.evaluate((x) => !MR.store.activas().find((f) => f.titulo === x).det.punto, titolDuda));
+  await p.evaluate(async () => { const s = MR.clonar(MR.store.activas().find((f) => f.titulo === "Sense punt")); s.det.punto = null; s.det.direccion = ""; await MR.store.guardar(MR.prepararFicha(s)); await MR.store.eliminar("cap"); await MR.store.eliminar("ambenllac"); });
+  await esperaPins("Bar Dos,Bar U,Vull anar-hi"); await p.evaluate(() => { document.getElementById("principal").scrollTop = 0; });
+
   /* --- a tota la pantalla, i del món al portal --- */
   await p.click("[data-accion='ampliar-mapa']"); await p.waitForTimeout(250);
   const ple = () => p.evaluate(() => { const r = document.querySelector(".mapa.grande").getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight && document.elementFromPoint(innerWidth / 2, innerHeight - 40).closest(".mapa.grande") !== null; });

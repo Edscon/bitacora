@@ -112,6 +112,13 @@
     return pedir(M.BUSCADOR + "/search?format=jsonv2&addressdetails=1&limit=5&accept-language=" + encodeURIComponent(MR.idioma)
       + zona + "&q=" + encodeURIComponent(texto)).then(function (d) { return (Array.isArray(d) ? d : []).map(lugar).filter(Boolean); });
   };
+  /* Con el mismo nombre salen también pueblos, casas y aparcamientos: primero, donde se come; y, entre ellos, los de esa ciudad. */
+  M.deComer = function (x) { return /^(restaurant|fast_food|food_court|cafe|bar|pub|biergarten|ice_cream)$/.test(x.tipo); };
+  M.primeroDeComer = function (lista, ciudad) {
+    var c = MR.normalizar(ciudad || "");
+    function peso(x) { return (M.deComer(x) ? 2 : 0) + (c && MR.normalizar(x.ciudad) === c ? 1 : 0); }
+    return lista.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return peso(b.x) - peso(a.x) || a.i - b.i; }).map(function (y) { return y.x; });
+  };
   M.direccionDe = function (punto) {
     return pedir(M.BUSCADOR + "/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=" + encodeURIComponent(MR.idioma)
       + "&lat=" + punto.lat + "&lon=" + punto.lng).then(lugar);
@@ -250,7 +257,70 @@
     return { lista: lista, lejos: lejos, primera: primera };
   }
 
-  /* El mapa de una ficha: solo enseña el punto. */
+  /* Los sitios guardados que no tienen punto: se buscan todos de una vez por su nombre, y se dice que sí o que no a
+     cada uno. Si el enlace guardado ya dice dónde está, no se pregunta a nadie. p: fichas (las que no tienen punto) */
+  function PonerPuntos(p) {
+    var e1 = useState({}), hallado = e1[0], setHallado = e1[1];   /* id → { sitio, otros } | { nada } | { fallo } */
+    var e2 = useState(false), buscando = e2[0], setBuscando = e2[1];
+    var vivo = useRef(true);
+    useEffect(function () { vivo.current = true; return function () { vivo.current = false; }; }, []);
+    function apuntar(id, r) { setHallado(function (h) { var n = Object.assign({}, h); n[id] = r; return n; }); }
+    /* seguro: es un sitio de comer y se ha buscado con su ciudad; solo esos se pueden poner todos de golpe */
+    function candidato(lista, ciudad) { return lista.length ? { sitio: lista[0], otros: lista.slice(1), ciudad: ciudad, seguro: !!ciudad && M.deComer(lista[0]) } : { nada: true }; }
+    function buscarUno(f) {
+      var d = f.det || {}, enlace = typeof d.mapa === "string" && MR.leerPunto(d.mapa.trim());
+      if (enlace) return Promise.resolve({ otros: [], seguro: true, sitio: { nombre: f.titulo, direccion: d.direccion || "", ciudad: d.ciudad || "", punto: enlace.punto } });
+      var ciudad = String(d.ciudad || "").trim();
+      return M.buscar(f.titulo + (ciudad ? ", " + ciudad : ""), ciudad ? null : M.zona()).then(function (l) { return candidato(M.primeroDeComer(l, ciudad), ciudad); });
+    }
+    function buscarTodos() {
+      var cola = p.fichas.filter(function (f) { return !hallado[f.id] || hallado[f.id].fallo; });
+      setBuscando(true);
+      (function sigue() {
+        var f = cola.shift();
+        if (!vivo.current) return;
+        if (!f) { setBuscando(false); return; }
+        /* (de uno en uno, como pide el buscador; si falla, no se insiste con los demás) */
+        buscarUno(f).then(function (r) { if (vivo.current) { apuntar(f.id, r); sigue(); } },
+          function () { if (vivo.current) { apuntar(f.id, { fallo: true }); setBuscando(false); } });
+      })();
+    }
+    function poner(fichas) {
+      fichas.reduce(function (antes, f) {
+        return antes.then(function () {
+          var s = hallado[f.id].sitio, n = MR.clonar(f);
+          n.det = Object.assign({}, n.det, { punto: s.punto });
+          if (!n.det.ciudad && s.ciudad) n.det.ciudad = s.ciudad;
+          if (!n.det.direccion && s.direccion) n.det.direccion = s.direccion;
+          return MR.store.guardar(MR.prepararFicha(n));
+        });
+      }, Promise.resolve()).then(function () {
+        MR.avisar(fichas.length === 1 ? t("«{titulo}» ya está en el mapa.", { titulo: fichas[0].titulo }) : t("{n} sitios más en el mapa.", { n: fichas.length }),
+          { accion: { texto: t("Deshacer"), hacer: function () { fichas.forEach(function (f) { MR.store.guardar(f); }); } } });
+      }, function () { MR.avisar(t("No se ha podido guardar. Vuelve a intentarlo."), { error: true }); });
+    }
+    var dudas = p.fichas.filter(function (f) { return hallado[f.id] && hallado[f.id].sitio; });
+    var seguras = dudas.filter(function (f) { return hallado[f.id].seguro; });
+    var nada = p.fichas.filter(function (f) { return hallado[f.id] && hallado[f.id].nada; });
+    var fallo = p.fichas.some(function (f) { return hallado[f.id] && hallado[f.id].fallo; });
+    var quedan = p.fichas.some(function (f) { return !hallado[f.id] || hallado[f.id].fallo; });
+    return html`<section class="poner-puntos" data-poner-puntos=${p.fichas.length}>
+      <p>${p.fichas.length === 1 ? t("Hay 1 sitio que no sale en el mapa.") : t("Hay {n} sitios que no salen en el mapa.", { n: p.fichas.length })}</p>
+      ${(quedan || buscando) && html`<button type="button" class="boton pequeno" data-accion="buscar-puntos" disabled=${buscando} onClick=${buscarTodos}>
+        <${Icono} n="buscar" t=${15} />${buscando ? t("Buscando…") : fallo ? t("No ha contestado: volver a buscar") : t("Buscar dónde están")}</button>`}
+      ${dudas.length > 0 && html`<ul class="puntos-dudas" aria-label=${t("Resultados de la búsqueda")}>
+        ${dudas.map(function (f) {
+          var s = hallado[f.id].sitio;
+          return html`<li key=${f.id} data-duda=${f.id}>
+            <div><b>${f.titulo}</b><span>${[s.nombre === f.titulo ? "" : s.nombre, s.direccion, s.ciudad].filter(Boolean).join(" · ") || s.resto || t("Lo dice su enlace")}</span></div>
+            <button type="button" class="boton pequeno" data-si=${f.id} aria-label=${t("Poner «{titulo}» en el mapa", { titulo: f.titulo })} onClick=${function () { poner([f]); }}>${t("Es este")}</button>
+            <button type="button" class="boton secundario pequeno" data-no=${f.id} aria-label=${t("No es «{titulo}»", { titulo: f.titulo })} onClick=${function () { apuntar(f.id, candidato(hallado[f.id].otros, hallado[f.id].ciudad)); }}>${t("No")}</button></li>`;
+        })}</ul>`}
+      ${seguras.length > 1 && !buscando && html`<button type="button" class="boton secundario pequeno" data-accion="todos-puntos" onClick=${function () { poner(seguras); }}>${t("Poner los {n} que coinciden en nombre y ciudad", { n: seguras.length })}</button>`}
+      ${nada.length > 0 && html`<p class="ayuda" role="status" data-nada=${nada.length}>${t("Sin encontrar: {sitios}. Ábrelos, pulsa Editar y márcalos en «Ubicación».", { sitios: nada.map(function (f) { return f.titulo; }).join(", ") })}</p>`}
+    </section>`;
+  }
+
   /* Todos los sitios de una lista en un solo mapa. Tocar un punto abre su ficha.
      p: fichas (las que pasan la búsqueda y los filtros), categoria, abrir(id) */
   U.MapaSitios = function (p) {
@@ -376,7 +446,8 @@
           return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
             <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.nombreEstado(x.ficha.categoria, x.ficha.estado)}</span></span><b class="distancia">${MR.fmtDistancia(x.metros)}</b></button>`;
         })}</div></section>`}`}
-      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3><p>${t("Abre una de estas fichas, pulsa Editar y marca su ubicación: aparecerá aquí.")}</p></div>`}
+      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3></div>`}
+      ${sin.length > 0 && html`<${PonerPuntos} key="poner" fichas=${sin} />`}
       ${sin.length > 0 && (hay ? html`<details class="mapa-sin" data-sin-punto=${sin.length}>
         <summary>${sin.length === 1 ? t("1 sitio sin punto en el mapa") : t("{n} sitios sin punto en el mapa", { n: sin.length })}</summary>
         ${listaSin}
@@ -384,6 +455,7 @@
     </div>`;
   };
 
+  /* El mapa de una ficha: solo enseña el punto. */
   U.MapaPunto = function (p) {
     var punto = MR.puntoLimpio(p.punto);
     if (!punto) return null;

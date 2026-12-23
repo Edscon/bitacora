@@ -806,6 +806,15 @@ a.boton { text-decoration: none; }
 .mapa-buscar .entrada { flex: 1 1 auto; min-width: 0; }
 .mapa-buscar .boton { flex: none; min-height: var(--toque); }
 .mapa-resultados { list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.poner-puntos { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.poner-puntos p { margin: 0; }
+.puntos-dudas { width: 100%; list-style: none; margin: 0; padding: 0; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.puntos-dudas li + li { border-top: 1px solid var(--linea-suave); }
+.puntos-dudas b { display: block; font-weight: 600; }
+.puntos-dudas span { display: block; font-size: 0.8125rem; color: var(--tinta-2); overflow-wrap: anywhere; }
+.puntos-dudas li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.puntos-dudas li div { flex: 1 1 auto; min-width: 0; }
+.puntos-dudas li .boton { flex: none; width: auto; min-height: var(--toque); }
 .mapa-resultados li + li { border-top: 1px solid var(--linea-suave); }
 .mapa-resultados button {
   display: block; width: 100%; min-height: var(--toque); padding: 8px 12px; border: 0; background: none;
