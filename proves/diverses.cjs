@@ -47,6 +47,17 @@ async function recorregut(navegador, nom, mida, opcions) {
   await desfer(); await p.waitForFunction(() => !MR.store.activas().some((f) => f.favorito)); await quiet();
   ok("«Desfés» ho torna com estava, i la resta de la fitxa és igual", await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Un")[0]; return f.opinion === "opinió Un" && f.nota === 8 && f.fin === "2024-05-09"; }));
 
+  /* l'estat */
+  const estats = () => p.evaluate(() => MR.store.activas().filter((f) => f.estado !== "terminado").map((f) => f.titulo + ":" + f.estado + ":" + f.fin + ":" + f.nota).sort().join("|"));
+  await p.click("[data-accion='elegir']"); await tria("Un"); await tria("Dos"); await p.click("[data-accion='varias-estado']");
+  ok("no ofereix els estats que esborrarien dates o notes, ni el que ja tenen", (await p.locator("[data-poner-estado]").evaluateAll((l) => l.map((e) => e.dataset.ponerEstado).join())) === "abandonado");
+  ok("els estats caben a la barra", await dins() && (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "diverses-" + nom + "-05-estat");
+  await p.click("[data-poner-estado='abandonado']"); await tancada();
+  ok("canvia l'estat de les triades i no en toca la data ni la nota", (await estats()) === "Dos:abandonado:2024-05-08:8|Un:abandonado:2024-05-09:8", await estats());
+  await desfer(); await p.waitForFunction(() => !MR.store.activas().some((f) => f.estado === "abandonado")); await quiet();
+  ok("«Desfés» també torna l'estat", (await estats()) === "", await estats());
+
   await p.click("[data-accion='elegir']"); await tria("Un"); await tria("Dos");
   const deSeguida = await p.evaluate(() => new Promise((ok) => {
     new MutationObserver((_, o) => { const i = document.querySelector("[data-varias] input"); if (i) { o.disconnect(); ok(document.activeElement === i); } }).observe(document.body, { childList: true, subtree: true });
@@ -105,6 +116,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("tocar el cercle també el tria", (await comptador()).startsWith("2 "), await comptador());
   ok("els pendents, sense desbordaments i amb la barra sencera", (await c.desbordaments(p)).length === 0 && await dins(), (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "diverses-" + nom + "-04-pendents");
+  const quins = () => p.locator("[data-poner-estado]").evaluateAll((l) => l.map((e) => e.dataset.ponerEstado).join());
+  await p.click("[data-accion='varias-estado']");
+  ok("uns llibres pendents també es poden posar en curs", (await quins()) === "en_curso,terminado,abandonado", await quins());
+  await p.click(".fila:has-text('P1') .marca-elegir");
+  ok("amb una pel·lícula entre els llibres, només els estats que valen per a tots", (await quins()) === "terminado,abandonado", await quins());
+  await p.click(".fila:has-text('P1') .marca-elegir");
+  await p.click(".varias-estados .boton-icono");
   await p.click("[data-accion='varias-papelera']"); await tancada(); await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 1);
   ok("i van a la paperera només els triats", (await p.textContent(".lista .fila-titulo")) === "P1");
   await quiet(); await p.evaluate(async () => { const f = MR.store.activas().find((x) => x.titulo === "P1"); await MR.store.aPapelera(f.id); location.hash = "libros"; });

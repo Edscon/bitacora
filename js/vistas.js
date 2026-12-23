@@ -239,6 +239,7 @@
   function BarraVarias(p) {
     var e1 = useState(false), ocupado = e1[0], setOcupado = e1[1];
     var e2 = useState(null), texto = e2[0], setTexto = e2[1];   /* la etiqueta que se escribe (null: no se está poniendo) */
+    var e3 = useState(false), conEstados = e3[0], setConEstados = e3[1];
     var campo = useRef(null), poniendo = texto !== null, elegidas = p.varias.elegidas, salir = p.varias.salir;
     var posibles = p.lista.filter(MR.entendida), suyas = posibles.filter(function (f) { return elegidas[f.id]; });
     var todasLasEtiquetas = useMemo(function () { return poniendo ? etiquetasDe(MR.store.activas()) : []; }, [poniendo]);
@@ -265,6 +266,17 @@
     function cambiadas(n) { return MR.plural(n, "ficha cambiada", "fichas cambiadas"); }
     function favoritas() { hacer(function (x) { if (!!x.favorito === !yaFavoritas) return false; x.favorito = !yaFavoritas; }, cambiadas); }
     function aPapelera() { var ahora = Date.now(); hacer(function (x) { x.borrado = ahora; }, function (n) { return MR.plural(n, "ficha enviada a la papelera", "fichas enviadas a la papelera"); }); }
+    /* Estados que cambian algo y valen para todas las elegidas sin borrarles nada: «pendiente» quitaría notas y fechas, y volver a
+       «en curso», la fecha de fin. No se pone la de hoy: serían muchas fichas acabadas el mismo día, y no es verdad. */
+    var categorias = Array.from(new Set(suyas.map(function (f) { return f.categoria; })));
+    var estados = Object.keys(MR.ESTADOS).filter(function (e) {
+      return e !== "pendiente" && !suyas.every(function (f) { return f.estado === e; }) && categorias.every(function (c) { return MR.cat(c).estados.indexOf(e) >= 0; })
+        && ((e !== "en_curso" && e !== "al_dia") || !suyas.some(function (f) { return f.fin; }));
+    });
+    function nombreDe(e) { return categorias.length === 1 ? MR.nombreEstado(categorias[0], e) : t(MR.ESTADOS[e].nombre); }
+    function ponerEstado(e) {
+      hacer(function (x) { if (x.estado === e) return false; x.estado = e; Object.assign(x, MR.prepararFicha(x)); }, cambiadas);
+    }
     function etiquetar(e) {
       e.preventDefault();
       var nueva = (texto || "").trim();
@@ -294,7 +306,12 @@
       ${puestas.length > 0 && html`<div class="varias-puestas" role="group" aria-label=${t("Quitar una etiqueta")}>${puestas.map(function (x) {
         return html`<button type="button" class="opcion" key=${x.clave} data-quitar=${x.texto} disabled=${ocupado} aria-label=${t("Quitar {cosa}", { cosa: x.texto }) + ", " + MR.plural(x.n, "ficha", "fichas")} onClick=${function () { quitarEtiqueta(x.clave); }}>${x.texto}<${Icono} n="cerrar" t=${14} /></button>`;
       })}</div>`}
-      ${!poniendo ? html`<div class="acciones">
+      ${conEstados && suyas.length > 0 ? html`<div class="varias-estados" role="group" aria-label=${t("Estado")}>
+        ${estados.map(function (e) { return html`<button type="button" class="opcion" key=${e} data-poner-estado=${e} disabled=${ocupado} onClick=${function () { ponerEstado(e); }}><${Icono} n=${MR.ESTADOS[e].icono} t=${15} />${nombreDe(e)}</button>`; })}
+        <button type="button" class="boton-icono" aria-label=${t("Cancelar")} onClick=${function () { setConEstados(false); }}><${Icono} n="atras" /></button>
+        <p class="ayuda">${t("La fecha no se toca: si quieres, ponla en cada ficha.")}</p>
+      </div>` : !poniendo ? html`<div class="acciones varias-acciones">
+        <button type="button" class="boton secundario pequeno" data-accion="varias-estado" disabled=${nada || !estados.length} onClick=${function () { setConEstados(true); }}><${Icono} n="hecho" t=${15} />${t("Estado")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="varias-favorito" disabled=${nada} onClick=${favoritas}><${Icono} n="estrella" t=${15} />${yaFavoritas ? t("Quitar") : t("Favorito")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="varias-etiqueta" disabled=${nada} onClick=${function () { setTexto(""); }}><${Icono} n="etiqueta" t=${15} />${t("Etiqueta")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="varias-papelera" disabled=${nada} onClick=${aPapelera}><${Icono} n="papelera" t=${15} />${t("Papelera")}</button>

@@ -333,6 +333,9 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .varias-cab .boton-icono { margin-left: auto; }
 .barra-varias .acciones { flex-wrap: nowrap; }
 .barra-varias .acciones .boton { flex: 1 1 auto; justify-content: center; padding: 0 10px; min-width: 0; }
+.varias-estados { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.varias-estados .boton-icono { margin-left: auto; }
+.varias-estados .ayuda { flex: 1 1 100%; }
 .barra-varias .entrada { flex: 1 1 0; min-width: 0; }
 .barra-varias form.acciones .boton { flex: none; padding: 0 18px; }
 .tarjeta-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 24px; font-size: 0.8125rem; color: var(--tinta-2); }
@@ -501,6 +504,7 @@ fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con l
   .borrada + .fila-acciones .boton .icono { display: none; }
   /* al elegir varias, la barra está abajo: los avisos, arriba */
   body:has(.barra-varias) .avisos { bottom: auto; top: 64px; }
+  .barra-varias .varias-acciones .boton { flex: 1 1 0; flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 2px; border-radius: var(--radio); font-size: 0.8125rem; line-height: 1.15; }
   .veredictos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .veredictos .opcion { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; border-radius: var(--radio); font-size: 0.8125rem; line-height: 1.15; text-align: center; white-space: normal; }
 }

@@ -640,6 +640,7 @@
     "Descargar copia": "Baixa una còpia",
     "Preparando…": "S'està preparant…",
     "Importar": "Importa",
+    "La fecha no se toca: si quieres, ponla en cada ficha.": "La data no es toca: si vols, posa-la a cada fitxa.",
     "¿Ya lo tienes en otro sitio?": "Ja ho tens en un altre lloc?",
     "Traer mis juegos de Steam": "Porta els meus jocs de Steam",
     "Importar una copia": "Importa una còpia",
