@@ -434,6 +434,7 @@
       return { lista: salida, parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
     }, [base, filtros, faceta, orden, q]);
     var lista = encontradas.lista;
+    var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(lista) : [];
 
     var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
 
@@ -481,8 +482,9 @@
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}${lista.length > 1 && " · " + MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
-            ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}</div>`}
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}${lista.length > 1 && html`<span class=${sinFoto.length ? "solo-ancho" : ""}>${" · " + MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</span>`}</p>
+            ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}
+            ${sinFoto.length > 0 && !encontradas.parecidas && !enMapa && !eligiendo && html`<button type="button" class="enlace" data-accion="portadas" onClick=${function () { p.verPortadas(sinFoto.map(function (f) { return f.id; })); }}>${t("Buscar portadas ({n})", { n: sinFoto.length })}</button>`}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
             <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>

@@ -137,7 +137,7 @@
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
     var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
-    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera }: ya guardado, con juegos por puntuar */
+    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera, sinFoto }: ya guardado, con juegos por puntuar o sin carátula */
     var buenas = /^[0-9a-f]{32}$/i.test(llave.trim()) && /^7656\d{13}$/.test(cuenta.trim());
     var enlace = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" + llave.trim() + "&steamid=" + cuenta.trim() + "&include_appinfo=1&include_played_free_games=1&format=json";
 
@@ -186,7 +186,8 @@
         };
         /* los terminados llegan sin nota: se ofrece ponérsela ya, empezando por el más reciente */
         var acabados = nuevas.filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
-        if (acabados.length) { setHecho({ texto: texto, deshacer: deshacer, primera: acabados[0].id }); return; }
+        var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(nuevas).map(function (f) { return f.id; }) : [];
+        if (acabados.length || sinFoto.length) { setHecho({ texto: texto, deshacer: deshacer, primera: acabados.length ? acabados[0].id : null, sinFoto: sinFoto }); return; }
         p.alCerrar();
         MR.avisar(texto, { accion: { texto: t("Deshacer"), hacer: deshacer } });
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
@@ -195,9 +196,11 @@
 
     if (hecho) return html`<${U.Hoja} titulo=${titulo} alCerrar=${p.alCerrar} id="steam-cuerpo"
       pie=${html`<button type="button" class="boton secundario" data-accion="steam-ahora-no" onClick=${p.alCerrar}>${t("Ahora no")}</button>
-        <button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}>
+        ${hecho.primera && html`<button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}`}>
       <div class="steam-pasos" data-steam="hecho"><h3 role="status">${hecho.texto}</h3>
-        <p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
+        ${hecho.primera && html`<p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>`}
+        ${hecho.sinFoto.length > 0 && html`<p>${t("Fuera de Steam llegan sin carátula: se pueden buscar todas de una vez.")}</p>
+          <div class="acciones"><button type="button" class="boton secundario" data-accion="steam-portadas" onClick=${function () { p.alCerrar(); p.verPortadas(hecho.sinFoto); }}><${Icono} n="buscar" t=${17} />${t("Buscar portadas ({n})", { n: hecho.sinFoto.length })}</button></div>`}
         <div class="acciones"><button type="button" class="enlace" data-accion="steam-deshacer" onClick=${function () { hecho.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
     </${U.Hoja}>`;
 

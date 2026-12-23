@@ -37,6 +37,7 @@ js/                     el codi de la web (identificadors en castellà)
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
+  portadas.js           buscar de cop les portades que falten
   steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
   resumen.js            el resum per anys: les comptes i la pantalla
   idioma.js, ca.js      textos i traducció al català
@@ -64,6 +65,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. Un botó per zona (els llocs a menys de 25 km l'un de l'altre) hi porta el mapa; si n'hi ha a més de 300 km, s'obre per la de l'últim punt marcat. Qualsevol mapa es pot veure a tota la pantalla i va del món sencer al portal. Els que no tenen punt es busquen tots amb un botó, pel nom i la ciutat, i dius que sí o que no a cada un. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
 - **Jocs de Steam** (*Ajustos → De Steam*, o des de l'inici si encara no hi ha res). Amb la peça de [Steam amb un botó](#steam-amb-un-botó), s'inicia sessió a Steam i la llista ve sola. Sense ella, Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Jocs d'altres botigues** (Epic, GOG, Rockstar, Ubisoft, EA, Xbox, PlayStation…). Cap no deixa que una altra web demani la teva llista. [Playnite](https://playnite.link), un programa gratuït per a Windows, les ajunta totes, i el seu complement *Playnite Library Exporter* en deixa un fitxer (`playnite-library.json`) que es tria aquí i es llegeix sense enviar-lo enlloc. El mateix joc a dues botigues és una sola fitxa. Els que no tenen hores, que moltes botigues no diuen, es demanen amb un botó.
+- **Portades que falten.** A cada llista, «Cerca portades» les busca totes d'una tirada, a les mateixes fonts que els suggeriments. Surten marcades les que es diuen igual i són úniques; les dubtoses, sense marcar. Només s'hi posa la portada, i es pot desfer.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Mentrestant surten els títols coneguts que ja porta la web (`js/famosas.js`), sense portada. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
@@ -207,6 +209,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `contrast` | que tots els textos es llegeixin bé (contrast de 4,5 a 1), en clar i en fosc |
 | `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
+| `portades` | buscar de cop les portades que falten (amb TVmaze simulat): què surt marcat, què es desa, desfer-ho i què passa si deixen de contestar |
 | `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el botó de connectar (amb el Worker de debò i Steam simulat), el text enganxat, el fitxer de Playnite, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
