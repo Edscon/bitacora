@@ -222,7 +222,7 @@
           </div>
           <span class="ayuda">${t("Toca la que quieras. Fuente: {fuentes}", { fuentes: p.fuentes })}</span>`}
           ${g && !g.cargando && !g.lista.length && html`<span class="ayuda fuerte" data-galeria="vacia">${t("No he encontrado ninguna portada con ese título.")}</span>`}
-          <span class="ayuda">${t("También puedes pegar aquí una imagen copiada o arrastrarla. Si no pones ninguna, se usa la portada de color con el título.")}</span>
+          <span class="ayuda solo-ancho">${t("También puedes pegarla o arrastrarla aquí.")}</span>
         </div>
       </div>
     </fieldset>`;

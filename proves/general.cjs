@@ -71,6 +71,19 @@ async function enCastella(navegador, nom, mida) {
   ok("«Tal día como hoy» en mostra 2", (await p.locator("[data-seccion='tal-dia'] .fila").count()) === 2);
   ok("cada una amb la portada i la icona de la categoria, i en dues línies", (await p.locator("[data-seccion='tal-dia'] .fila .portada").count()) === 2 && (await p.locator("[data-seccion='tal-dia'] .fila .lt-cat").count()) === 2
     && await p.evaluate(() => Array.from(document.querySelectorAll("[data-seccion='tal-dia'] .fila-sub")).every((e) => e.offsetHeight < 30)));
+  await p.click(".inicio-cuentas [data-ir='pendientes']"); await p.waitForSelector("h1:text('Pendientes')");
+  ok("des de l'inici s'arriba als pendents amb un toc, i són els que deia", (await p.locator(".lista .fila").count()) === 4);
+  await p.goBack(); await p.waitForSelector("[data-seccion='tal-dia']");
+  if (mobil) {   /* i en un mòbil dels petits, tot hi cap */
+    await p.setViewportSize({ width: 320, height: 640 });
+    const surt = () => p.evaluate(() => Array.from(document.querySelectorAll(".rejilla *, .cifras-resumen *, .hoja-cab *")).filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline" && !e.closest(".portada")).map((e) => e.className || e.tagName).join(" "));
+    await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".rejilla .tarjeta");
+    const cols = await p.evaluate(() => getComputedStyle(document.querySelector(".rejilla")).gridTemplateColumns.split(" ").length), f = await surt();
+    await p.evaluate(() => { location.hash = "resumen"; }); await p.waitForSelector(".cifras-resumen");
+    const r = await surt(); await c.captura(p, "general-petit-resum");
+    ok("a 320 punts: dues portades per fila i cap text fora del seu lloc", cols === 2 && !f && !r && (await c.desbordaments(p)).length === 0, cols + " | " + f + " | " + r);
+    await p.setViewportSize(mida); await p.evaluate(() => { location.hash = ""; }); await p.waitForSelector("[data-seccion='tal-dia']");
+  }
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
   await anar(p, "fichas");

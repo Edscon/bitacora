@@ -120,7 +120,9 @@
       <div class="cabecera-pagina">
         <div>
           <h1 class="titulo-pagina">${t("Tu bitácora")}</h1>
-          <p class="subtitulo">${t("Hoy es {fecha}.", { fecha: MR.fechaLargaHoy() })} ${t("{fichas}, {n} en curso y {pendientes}.", { fichas: MR.plural(fichas.length, "ficha", "fichas"), n: enCurso.length, pendientes: MR.plural(pendientes, "pendiente", "pendientes") })}</p>
+          <p class="subtitulo">${t("Hoy es {fecha}.", { fecha: MR.fechaLargaHoy() })}</p>
+          <p class="inicio-cuentas"><button type="button" class="enlace" data-ir="fichas" onClick=${function () { p.ir("fichas"); }}>${MR.plural(fichas.length, "ficha", "fichas")}</button>
+            ${pendientes > 0 && html`<button type="button" class="enlace" data-ir="pendientes" onClick=${function () { p.ir("pendientes"); }}>${MR.plural(pendientes, "pendiente", "pendientes")}</button>`}</p>
         </div>
       </div>
 
@@ -426,7 +428,7 @@
           <label class="busqueda">
             <${Icono} n="buscar" t=${18} />
             <span class="solo-lector">${t("Buscar en título, opinión y etiquetas")}</span>
-            <input type="search" id="buscar-lista" placeholder=${t("Buscar en tus fichas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
+            <input type="search" id="buscar-lista" placeholder=${t("Buscar fichas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
             ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
@@ -830,7 +832,7 @@
         </div>
         ${(mapa.enlace || mapa.punto || f.categoria === "comer") && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
           : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
-          : t("Lo busca por nombre y ciudad. Para guardar el sitio exacto, pega su enlace de Google Maps al editar la ficha.")}</span>`}
+          : t("Lo busca por nombre y ciudad.")}</span>`}
       </div>`}
 
       ${(datos.length > 0 || f.recomendado) && html`<div class="bloque"><h4>${t("Datos")}</h4>

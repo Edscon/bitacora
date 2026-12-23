@@ -808,7 +808,8 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForTimeout(200);
   await c.captura(p, "suggeriments-" + nom + "-03-portades");
   ok("sense desbordaments amb les portades trobades", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
-  await p.click(".galeria .galeria-una:nth-child(2)");
+  /* (surten a mesura que arriben: es toca una de concreta, la que es deixa copiar) */
+  await p.click(".galeria .galeria-una:has(img[src*='cdn.mangabaka.org'])");
   await p.waitForFunction(() => { const i = document.querySelector(".portada-muestra img"); return i && /^data:image\//.test(i.getAttribute("src")); }, null, { timeout: 8000 });
   ok("en tocar-ne una, es posa de portada (copiada) i la resta de la fitxa no canvia", (await p.inputValue("#f-titulo")) === "El far de la boira" && (await p.locator(".galeria").count()) === 0 && (await valors(p)).autor === "Autora Inventada");
   await p.click("[data-guardar]"); await tancat(p);
