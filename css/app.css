@@ -537,6 +537,8 @@ input[type="range"].deslizador {
 .fila-cuerpo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 0; text-align: left; }
 .fila-titulo { font-weight: 600; overflow-wrap: anywhere; }
 .fila-sub { font-size: 13px; color: var(--tinta-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.tocado { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--superficie); text-align: left; }
+.tocado .fila-titulo { font-size: 18px; }
 .fila-acciones { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 
 .panel { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }

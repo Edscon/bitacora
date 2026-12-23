@@ -879,26 +879,23 @@
           <${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
             elegidas=${filtro ? [filtro] : []} elegir=${setFiltro} />
 
-          ${!eligiendo && html`<div class="banda">
-            ${laElegida
-              ? html`<${U.Sello} categoria=${laElegida.categoria} grande=${true} /><p><b>${laElegida.titulo}</b><br />${t("Te ha tocado esto.")}</p>
-                  <button type="button" class="boton pequeno" onClick=${function () { p.abrir(laElegida.id); }}>${t("Abrir")}</button>`
-              : html`<p>${filtro ? t("¿No sabes cuál elegir? Deja que decida el azar entre {cosas}.", { cosas: MR.minus(t(MR.cat(filtro).nombre)) }) : t("¿No sabes cuál elegir? Deja que decida el azar.")}</p>`}
-            <button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Elige uno al azar")}</button>
-          </div>`}
+          <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>
+            ${lista.length > 1 && !eligiendo && html`<button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Uno al azar")}</button>${varias.boton}`}</div>
 
-          <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>${lista.length > 1 && !eligiendo && varias.boton}</div>
+          ${laElegida && !eligiendo && html`<button type="button" class="tocado" data-tocado=${laElegida.id} onClick=${function () { p.abrir(laElegida.id); }}>
+            <span class="lt-mini"><${U.Portada} ficha=${laElegida} sinRotulo=${true} /></span>
+            <span class="fila-cuerpo" role="status"><span class="fila-sub">${t("Te ha tocado esto.")}</span><span class="fila-titulo">${laElegida.titulo}</span></span><${Icono} n="derecha" t=${18} /></button>`}
 
           <div class="lista">
             ${lista.map(function (f) {
               var esta = eligiendo && !!varias.elegidas[f.id];
               return html`<div class=${"fila" + (esta ? " elegida" : "")} key=${f.id} onClick=${eligiendo && MR.entendida(f) ? function () { varias.alternar(f.id); } : undefined}>
                 ${eligiendo && varias.marca(f.id)}
-                <${U.Sello} categoria=${f.categoria} grande=${true} />
+                <span class="lt-mini"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>
                 <button type="button" class="fila-cuerpo" aria-pressed=${eligiendo ? esta : undefined} disabled=${eligiendo && !MR.entendida(f)} onClick=${eligiendo ? undefined : function () { p.abrir(f.id); }}>
                   <span class="fila-titulo">${f.titulo}</span>
                   <span class="fila-sub">
-                    <span>${t(MR.cat(f.categoria).singular)}</span>
+                    <span class=${"lt-cat c" + MR.cat(f.categoria).slot}><${Icono} n=${MR.cat(f.categoria).icono} t=${13} />${t(MR.cat(f.categoria).singular)}</span>
                     ${f.prioridad && html`<span class=${"pildora" + (f.prioridad === "alta" ? " llena" : "")}>${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
                     ${f.recomendado && html`<span>${t("Recomendado por {quien}", { quien: f.recomendado })}</span>`}
                   </span>

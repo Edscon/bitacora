@@ -210,7 +210,10 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-09-pendents");
   ok("pendents: 4, prioritat alta primer", (await p.locator(".lista .fila").count()) === 4 && (await p.locator(".lista .fila").first().textContent()).includes("Prioridad alta"));
   await p.click("[data-accion='azar']");
-  ok("l'atzar en tria un", (await p.textContent(".banda")).includes("Te ha tocado"));
+  ok("l'atzar en tria un", (await p.textContent("[data-tocado]")).includes("Te ha tocado"));
+  const tocat = await p.getAttribute("[data-tocado]", "data-tocado"); await p.click("[data-accion='azar']");
+  ok("en tornar-hi, en surt un altre", (await p.getAttribute("[data-tocado]", "data-tocado")) !== tocat);
+  ok("cada pendent porta la seva portada i la categoria escrita, i tot cap en una pantalla", (await p.locator(".lista .fila .portada").count()) === 4 && (await p.locator(".lista .fila .lt-cat").count()) === 4 && await p.evaluate(() => document.querySelector(".pagina .lista").getBoundingClientRect().bottom < innerHeight) && (await c.desbordaments(p)).length === 0);
   await p.click(".lista .fila-cuerpo:has-text('Los siete samuráis')");
   await p.waitForSelector(".hoja .ficha-cabeza");
   await p.click("[data-accion='terminar']");

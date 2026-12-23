@@ -66,7 +66,6 @@
     "Cancelar": "Cancel·la",
     "Aceptar": "D'acord",
     "Deshacer": "Desfés",
-    "Abrir": "Obre",
     "Editar": "Edita",
     "Sí": "Sí",
     "No": "No",
@@ -270,10 +269,8 @@
     "Añadir un pendiente": "Afegeix un pendent",
     "Apunta aquí lo que te recomienden o lo que quieras hacer más adelante, con su prioridad y quién te lo recomendó. Cuando no sepas qué elegir, hay un botón que escoge uno al azar.": "Apunta aquí el que et recomanin o el que vulguis fer més endavant, amb la prioritat i qui t'ho va recomanar. Quan no sàpigues què triar, hi ha un botó que en tria un a l'atzar.",
     "Te ha tocado esto.": "T'ha tocat això.",
-    "¿No sabes cuál elegir? Deja que decida el azar entre {cosas}.": "No saps què triar? Deixa que l'atzar decideixi entre els pendents de {cosas}.",
-    "¿No sabes cuál elegir? Deja que decida el azar.": "No saps què triar? Deixa que ho decideixi l'atzar.",
     "Otro": "Un altre",
-    "Elige uno al azar": "Tria'n un a l'atzar",
+    "Uno al azar": "Un a l'atzar",
     "Recomendado por {quien}": "Recomanat per {quien}",
 
     /* --- Configuració --- */
