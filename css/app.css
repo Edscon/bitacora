@@ -809,7 +809,9 @@ a.boton { text-decoration: none; }
 [data-bloque="progreso"] .pista { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; }
 [data-bloque="progreso"] .pista i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
 .progreso-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.progreso-form .con-sufijo > span:first-child { min-width: 86px; }   /* «Temporada» y «Capítulo», una encima de otra y alineadas */
+/* temporada y capítulo: en la misma fila mientras quepan */
+.progreso-form .con-sufijo:has(+ .con-sufijo), .progreso-form .con-sufijo + .con-sufijo { flex: 1 1 9.8rem; max-width: 210px; }
+.progreso-form .con-sufijo:has(+ .con-sufijo) .entrada, .progreso-form .con-sufijo + .con-sufijo .entrada { width: 100%; min-width: 0; padding-inline: 8px; }
 .progreso-form .entrada { width: 120px; }
 
 /* ---------- sugerencias al escribir el título ---------- */

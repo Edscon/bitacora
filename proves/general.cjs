@@ -39,6 +39,7 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-01-buit");
   ok("l'estat buit explica què hi va", (await p.textContent(".vacio")).includes("Con el título y la categoría basta"));
 
+  if (!mobil) ok("sense cap fitxa, el menú no va ple de zeros", (await p.locator(".lateral .cuenta").count()) === 0);
   await anar(p, "fichas"); await p.waitForSelector(".vacio");
   ok("sense cap fitxa, la llista no ensenya ni cercador ni filtres", (await p.locator(".herramientas, .cuenta-lista, .fichas-cats").count()) === 0 && (await p.locator(".vacio .boton").count()) === 2);
   await anar(p, "inicio"); await p.waitForSelector("[data-ejemplos]");
@@ -604,7 +605,7 @@ async function enCatala(navegador, nom, mida) {
   ok("sense desbordaments a la configuració", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir en tot el passeig", falten.length === 0, falten.slice(0, 12).join(" | "));
-  await p.click("[data-panel='idioma'] [data-idioma='es']");
+  await p.click("[data-panel='apariencia'] [data-idioma='es']");
   await p.waitForSelector(".titulo-pagina:text-is('Ajustes')");
   ok("canviar a castellà ho repinta tot", (await p.textContent("body")).includes("Videojuegos") && await p.evaluate(() => document.documentElement.lang === "es"));
   await p.waitForFunction(() => MR.store.estado.ajustes && MR.store.estado.ajustes.idioma === "es");

@@ -315,15 +315,15 @@
         <button type="button" class="boton ancho" aria-keyshortcuts="n" onClick=${function () { anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}<kbd aria-hidden="true">N</kbd></button>
         <nav class="nav-lista" aria-label=${t("Secciones")}>
           ${NavItem({ ruta: "inicio", icono: "inicio", texto: t("Inicio"), activo: ruta === "inicio" })}
-          ${NavItem({ ruta: "fichas", icono: "fichas", texto: t("Todas las fichas"), activo: ruta === "fichas", cuenta: fichas.length })}
-          ${NavItem({ ruta: "pendientes", icono: "pendiente", texto: t("Pendientes"), activo: ruta === "pendientes", cuenta: nPendientes })}
+          ${NavItem({ ruta: "fichas", icono: "fichas", texto: t("Todas las fichas"), activo: ruta === "fichas", cuenta: fichas.length || undefined })}
+          ${NavItem({ ruta: "pendientes", icono: "pendiente", texto: t("Pendientes"), activo: ruta === "pendientes", cuenta: nPendientes || undefined })}
           ${NavItem({ ruta: "tiempo", icono: "tiempo", texto: t("Línea temporal"), activo: ruta === "tiempo" })}
           ${NavItem({ ruta: "resumen", icono: "resumen", texto: t("Resumen"), activo: ruta === "resumen" })}
         </nav>
         <nav class="nav-lista" aria-label=${t("Categorías")}>
           <span class="nav-titulo">${t("Categorías")}</span>
           ${MR.CATEGORIAS.map(function (c) {
-            return NavItem({ ruta: c.ruta, sello: c.id, texto: t(c.nombre), activo: ruta === c.ruta, cuenta: cuentas[c.id] || 0 });
+            return NavItem({ ruta: c.ruta, sello: c.id, texto: t(c.nombre), activo: ruta === c.ruta, cuenta: cuentas[c.id] });
           })}
         </nav>
         <nav class="nav-lista" aria-label=${t("Otros")} style="margin-top:auto">

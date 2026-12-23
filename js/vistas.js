@@ -1136,9 +1136,6 @@
             return html`<button type="button" class="opcion" key=${x[0]} data-tema=${x[0]} aria-pressed=${tema === x[0]} onClick=${function () { MR.ponerTema(x[0]); setTema(MR.tema); }}>${x[1]}</button>`;
           })}
         </div>
-      </section>
-
-      <section class="panel" data-panel="idioma">
         <h3>${t("Idioma")}</h3>
         <p>${t("Lo que escribes tú no se traduce.")}</p>
         <div class="opciones" role="group" aria-label=${t("Idioma")}>

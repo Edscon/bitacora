@@ -246,11 +246,11 @@ async function principal(navegador) {
 
   /* --- configuració compartida --- */
   await d.evaluate(() => { location.hash = "ajustes"; });
-  await d.waitForSelector("[data-panel='idioma']");
-  await d.click("[data-panel='idioma'] [data-idioma='es']");
+  await d.waitForSelector("[data-panel='apariencia']");
+  await d.click("[data-panel='apariencia'] [data-idioma='es']");
   await m.waitForFunction(() => MR.idioma === "es", null, { timeout: 15000 });
   ok("l'idioma triat a l'ordinador canvia també al mòbil", (await m.textContent(".navinf")).includes("Inicio"));
-  await d.click("[data-panel='idioma'] [data-idioma='ca']");
+  await d.click("[data-panel='apariencia'] [data-idioma='ca']");
   await m.waitForFunction(() => MR.idioma === "ca", null, { timeout: 15000 });
   await m.evaluate(() => MR.store.anadirOpcion("plataforma", "Consola inventada"));
   await d.waitForFunction(() => MR.store.opcionesPropias("plataforma").includes("Consola inventada"), null, { timeout: 15000 });

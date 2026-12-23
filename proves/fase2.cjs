@@ -57,6 +57,8 @@ async function recorregut(navegador, nom, mida) {
     && (await p.locator("#campo-voy-t").count()) === 1 && (await p.locator("#campo-voy").count()) === 1 && (await p.locator("[data-unidad]").count()) === 0
     && net(await p.textContent("[data-campo='voy']")).includes("Temporada") && net(await p.textContent("[data-campo='voy']")).includes("Capítol")
     && (await p.evaluate(() => !document.querySelector("[data-campo='voy']").closest("details"))), net(await p.textContent("[data-campo='voy']")));
+  const filaForm = await p.evaluate(() => ["#campo-voy-t", "#campo-voy"].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
+  ok("al formulari, temporada i capítol també a la mateixa fila", filaForm[0][0] === filaForm[1][0] && filaForm.every((x) => x[1] >= 60), JSON.stringify(filaForm));
   await p.fill("#campo-voy-t", "2");
   await p.fill("#campo-voy", "5");
   await p.evaluate(() => document.querySelector("[data-campo='voy']").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
