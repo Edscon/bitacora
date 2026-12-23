@@ -50,6 +50,17 @@ async function enCastella(navegador, nom, mida) {
   const inici = await p.evaluate(() => { const s = Array.from(document.querySelectorAll(".seccion")).filter((e) => e.offsetWidth), t = (e) => Array.from(e.querySelectorAll(".tarjeta")).map((x) => x.getAttribute("aria-label")); const a = t(s[0]); return { ordre: s.map((e) => e.querySelector("h2").textContent).join("|"), repe: t(s[1]).filter((x) => a.includes(x)).length, altura: document.querySelector(".pagina").offsetHeight }; });
   ok("l'inici va per ordre d'ús, sense repetir a «Lo último» el que ja surt a «En curso»", inici.ordre === "En curso|Lo último apuntado|Tal día como hoy" + (mobil ? "|Categorías" : "") && inici.repe === 0, JSON.stringify(inici));
   ok("i és curt: com a molt, dues pantalles", inici.altura < 2 * mida.height, inici.altura + " px");
+  /* la fitxa: primer el que més es fa servir */
+  const obre = async (t) => { await p.evaluate((x) => Array.from(document.querySelectorAll(".carril .tarjeta")).find((e) => e.getAttribute("aria-label").startsWith(x)).click(), t); await p.waitForSelector(".hoja .ficha-cabeza"); await p.waitForTimeout(250); };
+  const tanca = async () => { await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); };
+  const dalt = (q) => p.evaluate((x) => Math.round(document.querySelector(".hoja " + x).getBoundingClientRect().top), q);
+  await obre("Berserk");
+  ok("fitxa en curs: el comptador de per on vas, abans dels botons, i els botons en una sola fila", (await dalt("[data-bloque='progreso']")) < (await dalt("[data-accion='terminar']")) && (await dalt("[data-accion='terminar']")) === (await dalt("[data-accion='abandonar']")));
+  await tanca(); await obre("Japón");
+  ok("fitxa acabada: la nota, abans dels botons; i preferit no es repeteix en una píndola", (await dalt(".ficha-nota")) < (await dalt("[data-accion='repetir']")) && !/Favorito/.test(await p.textContent(".ficha-meta")) && (await p.getAttribute("[data-accion='favorito']", "aria-pressed")) === "true");
+  await tanca(); await obre("Asador");
+  ok("fitxa pendent: el pas següent és el botó destacat", (await p.getAttribute("[data-accion='terminar']", "class")) === "boton pequeno");
+  await tanca();
   ok("«Tal día como hoy» en mostra 2", (await p.locator("[data-seccion='tal-dia'] .fila").count()) === 2);
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 

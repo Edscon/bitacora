@@ -201,7 +201,7 @@
     "(fecha aproximada)": "(data aproximada)",
     "Estoy de viaje": "Estic de viatge",
     "Empezar hoy": "Comença avui",
-    "Marcar como {estado} y puntuar": "Marca com a {estado} i puntua",
+    "Marcar como {estado}": "Marca com a {estado}",
     "Lo dejo": "Ho deixo",
     "Por apartado": "Per apartat",
     "Ubicación": "Ubicació",
