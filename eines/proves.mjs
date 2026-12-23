@@ -1,21 +1,23 @@
-/* Executa les proves automàtiques (proves/*.cjs), una darrere l'altra:
+/* Executa les proves automàtiques (proves/*.cjs), unes quantes alhora:
        cd eines && npm test                  (totes)
        cd eines && npm test -- sessio pwa    (només aquestes)
-   Engega el que falti i ho atura en acabar: els emuladors de Firebase i el servidor local.
-   Si ja els tens engegats, fa servir els teus i no els toca. Surt amb error si alguna prova falla. */
+       cd eines && npm test -- --carrils=1   (una darrere l'altra)
+   Cada carril té els seus emuladors de Firebase, en uns ports propis: les proves buiden la base de dades i no
+   es poden trepitjar (ni tocar els que tinguis engegats). El servidor de la web, que només llegeix, és per a tots:
+   si ja n'hi ha un d'engegat, es fa servir. En acabar s'atura tot. Surt amb error si alguna prova falla. */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, copyFileSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { tmpdir, cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const eines = dirname(fileURLToPath(import.meta.url));
 const arrel = join(eines, "..");
-const SUITES = ["sessio", "dades", "pwa", "general", "fulls", "imprevistos", "dispositiu", "mapa", "lectura", "suggeriments", "fase2", "temps"];
+/* De la més llarga a la més curta: així els carrils acaben gairebé alhora. */
+const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "pwa", "dispositiu", "sessio"];
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
-const EMULADORS = ["http://127.0.0.1:9099/", "http://127.0.0.1:8080/"];
 
 const args = process.argv.slice(2);
-const dins = args.includes("--dins");   /* ja som dins de «firebase emulators:exec» */
 const triades = args.filter((a) => !a.startsWith("--"));
 const desconegudes = triades.filter((s) => !SUITES.includes(s));
 if (desconegudes.length) {
@@ -23,12 +25,18 @@ if (desconegudes.length) {
   process.exit(2);
 }
 const suites = triades.length ? SUITES.filter((s) => triades.includes(s)) : SUITES;
+const demanats = Number((args.find((a) => a.startsWith("--carrils=")) || "").slice(10));
+const CARRILS = Math.min(suites.length, demanats > 0 ? demanats : Math.max(1, Math.min(4, cpus().length)));
 
 async function respon(url) {
   try { await fetch(url, { signal: AbortSignal.timeout(1500) }); return true; } catch (e) { return false; }
 }
-async function totsResponen(urls) {
-  for (const u of urls) if (!(await respon(u))) return false;
+async function espera(urls, limit, viu) {
+  const fi = Date.now() + limit;
+  for (const u of urls) while (!(await respon(u))) {
+    if (Date.now() > fi || !viu()) return false;
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
   return true;
 }
 function acabat(proces) { return new Promise((ok) => proces.on("close", (codi) => ok(codi === null ? 1 : codi))); }
@@ -37,51 +45,77 @@ function durada(ms) {
   return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s";
 }
 
-if (!dins && !(await totsResponen(EMULADORS))) {
-  /* Sense emuladors: «firebase emulators:exec» els engega, torna a cridar aquest fitxer i els atura. */
-  const firebase = join(eines, "node_modules", "firebase-tools", "lib", "bin", "firebase.js");
-  if (!existsSync(firebase)) { console.error("Falten les eines: executa «npm install» dins d'eines/."); process.exit(2); }
-  const ordre = ["node", "proves.mjs", "--dins"].concat(suites).join(" ");
-  const fb = spawn(process.execPath, [firebase, "emulators:exec", "--project", "demo-bitacola", "--only", "auth,firestore", ordre],
-    { cwd: eines, stdio: "inherit" });
-  process.exit(await acabat(fb));
+/* El que s'ha engegat aquí, per aturar-ho sempre en acabar. */
+const engegats = [], carpetes = [];
+async function aturar() {
+  await Promise.all(engegats.splice(0).map(async (p) => {
+    if (p.exitCode !== null || p.signalCode !== null) return;
+    const fi = acabat(p);
+    p.kill("SIGINT");   /* (amb SIGINT, firebase atura també els seus emuladors) */
+    await fi;
+  }));
+  carpetes.splice(0).forEach((c) => rmSync(c, { recursive: true, force: true }));
 }
+async function sortir(codi) { await aturar(); process.exit(codi); }
+process.on("SIGINT", () => sortir(130));
+process.on("SIGTERM", () => sortir(143));
 
-/* El servidor de la web, si no n'hi ha cap d'engegat. */
-let servidor = null;
-function aturar() { if (servidor) { servidor.kill(); servidor = null; } }
-process.on("exit", aturar);
-process.on("SIGINT", () => { aturar(); process.exit(130); });
-if (!(await respon(WEB))) {
-  servidor = spawn(process.execPath, [join(eines, "servidor.mjs"), new URL(WEB).port || "80"], { stdio: "ignore" });
-  const limit = Date.now() + 10000;
-  while (!(await respon(WEB))) {
-    if (Date.now() > limit) { console.error("El servidor local no respon a " + WEB); process.exit(2); }
-    await new Promise((ok) => setTimeout(ok, 200));
-  }
-}
+const firebase = join(eines, "node_modules", "firebase-tools", "lib", "bin", "firebase.js");
+if (!existsSync(firebase)) { console.error("Falten les eines: executa «npm install» dins d'eines/."); process.exit(2); }
 
-/* Cada prova escriu el seu resum («57 comprovacions, 0 fallades»): es deixa passar tot i se'n pren nota. */
-async function executa(suite) {
-  const proces = spawn(process.execPath, [join(arrel, "proves", suite + ".cjs")], { cwd: arrel, stdio: ["ignore", "pipe", "inherit"] });
+/* Els emuladors d'un carril. Torna els ports quan ja responen. */
+async function emuladors(n) {
+  const base = 9200 + n * 10, ports = { auth: base, firestore: base + 1 };
+  const urls = Object.values(ports).map((p) => "http://127.0.0.1:" + p + "/");
+  for (const u of urls) if (await respon(u)) throw new Error("El port de " + u + " ja està ocupat.");
+  const carpeta = mkdtempSync(join(tmpdir(), "bitacola-proves-"));
+  carpetes.push(carpeta);
+  copyFileSync(join(arrel, "firestore.rules"), join(carpeta, "firestore.rules"));
+  writeFileSync(join(carpeta, "firebase.json"), JSON.stringify({ firestore: { rules: "firestore.rules" }, emulators: {
+    auth: { host: "127.0.0.1", port: ports.auth }, firestore: { host: "127.0.0.1", port: ports.firestore, websocketPort: base + 2 },
+    hub: { host: "127.0.0.1", port: base + 3 }, logging: { host: "127.0.0.1", port: base + 4 }, ui: { enabled: false }, singleProjectMode: true } }));
+  const proces = spawn(process.execPath, [firebase, "emulators:start", "--project", "demo-bitacola", "--only", "auth,firestore"],
+    { cwd: carpeta, stdio: ["ignore", "pipe", "pipe"], detached: true });   /* (detached: un Ctrl+C el gestiona aquest fitxer) */
+  engegats.push(proces);
   let text = "";
-  proces.stdout.on("data", (tros) => { process.stdout.write(tros); text = (text + tros).slice(-4000); });
-  const codi = await acabat(proces);
-  const resums = [...text.matchAll(/(\d+) comprovacions, (\d+) fallades/g)].pop();
-  return { codi, comprovacions: resums ? Number(resums[1]) : 0, fallades: resums ? Number(resums[2]) : 0 };
+  for (const s of [proces.stdout, proces.stderr]) s.on("data", (t) => { text = (text + t).slice(-3000); });
+  if (!(await espera(urls, 120000, () => proces.exitCode === null))) throw new Error("Els emuladors no s'han engegat:\n" + text);
+  return ports;
 }
 
-const resultats = [];
-const inici = Date.now();
-for (const suite of suites) {
-  console.log("\n════ " + suite + " ════");
+/* Cada prova escriu el seu resum («57 comprovacions, 0 fallades»). El que diu surt de cop quan acaba, per no barrejar-ho. */
+async function executa(suite, ports) {
   const t0 = Date.now();
-  const r = await executa(suite);
-  resultats.push({ suite, ms: Date.now() - t0, ...r });
+  const proces = spawn(process.execPath, [join(arrel, "proves", suite + ".cjs")], { cwd: arrel, stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, BITACOLA_WEB: WEB, BITACOLA_AUTH: String(ports.auth), BITACOLA_FIRESTORE: String(ports.firestore) } });
+  engegats.push(proces);
+  let text = "";
+  for (const s of [proces.stdout, proces.stderr]) s.on("data", (t) => { text += t; });
+  const codi = await acabat(proces);
+  console.log("\n════ " + suite + " ════\n" + text.trimEnd());
+  const resums = [...text.matchAll(/(\d+) comprovacions, (\d+) fallades/g)].pop();
+  return { suite, ms: Date.now() - t0, codi, comprovacions: resums ? Number(resums[1]) : 0, fallades: resums ? Number(resums[2]) : 0 };
 }
-aturar();
+
+const inici = Date.now(), resultats = [], cua = suites.slice();
+try {
+  if (!(await respon(WEB))) {
+    const servidor = spawn(process.execPath, [join(eines, "servidor.mjs"), new URL(WEB).port || "80"], { stdio: "ignore" });
+    engegats.push(servidor);
+    if (!(await espera([WEB], 10000, () => servidor.exitCode === null))) throw new Error("El servidor local no respon a " + WEB);
+  }
+  await Promise.all(Array.from({ length: CARRILS }, async (_, n) => {
+    const ports = await emuladors(n);
+    while (cua.length) resultats.push(await executa(cua.shift(), ports));
+  }));
+} catch (e) {
+  console.error(e.message);
+  await sortir(2);
+}
+await aturar();
 
 console.log("\n════ Resum ════");
+resultats.sort((a, b) => SUITES.indexOf(a.suite) - SUITES.indexOf(b.suite));
 for (const r of resultats) {
   const be = r.codi === 0 && r.comprovacions > 0;
   console.log((be ? "  ok     " : "  FALLA  ") + r.suite.padEnd(14) + String(r.comprovacions).padStart(5) + " comprovacions"
@@ -90,5 +124,6 @@ for (const r of resultats) {
 const malament = resultats.filter((r) => r.codi !== 0 || !r.comprovacions);
 const total = resultats.reduce((n, r) => n + r.comprovacions, 0), fallades = resultats.reduce((n, r) => n + r.fallades, 0);
 console.log("\n" + resultats.length + (resultats.length === 1 ? " prova, " : " proves, ") + total + " comprovacions, " + fallades + " fallades"
-  + (malament.length ? " · amb problemes: " + malament.map((r) => r.suite).join(", ") : "") + "  (" + durada(Date.now() - inici) + ")");
+  + (malament.length ? " · amb problemes: " + malament.map((r) => r.suite).join(", ") : "")
+  + "  (" + durada(Date.now() - inici) + (CARRILS > 1 ? ", " + CARRILS + " alhora" : "") + ")");
 process.exit(malament.length ? 1 : 0);

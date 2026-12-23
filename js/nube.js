@@ -111,5 +111,4 @@
       portadas: FB.collection(db, "usuarios", uid, "portadas")
     };
   };
-  N.lote = function () { return FB.writeBatch(db); };
 })();

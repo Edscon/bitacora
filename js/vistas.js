@@ -521,7 +521,7 @@
 
     async function favorito() {
       var x = MR.clonar(f); x.favorito = !f.favorito;
-      try { await MR.store.guardar(x, { optimista: true }); }
+      try { await MR.store.guardar(x); }
       catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
     }
     async function borrar() {
@@ -535,7 +535,7 @@
     }
     async function empezar() {
       var x = MR.prepararFicha(MR.alCambiarEstado(f, "en_curso"));
-      try { await MR.store.guardar(x, { optimista: true }); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) })); }
+      try { await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) })); }
       catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
     }
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }

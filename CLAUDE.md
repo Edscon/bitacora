@@ -23,7 +23,7 @@ Des d'`eines/`:
 
 | Ordre | Què fa |
 |---|---|
-| `npm test` | totes les proves (uns 9 minuts); `npm test -- sessio pwa` per a algunes |
+| `npm test` | totes les proves (uns 4 minuts); `npm test -- sessio pwa` per a algunes |
 | `node preparar.mjs` | posa `sw.js` al dia |
 | `node traduccions.cjs faltan` | comprova les traduccions; ha de sortir a zero |
 | `npm run emuladors` i `npm run servidor` | la web a http://localhost:8765 amb dades de prova |

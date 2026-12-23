@@ -10,8 +10,12 @@ try { playwright = require("playwright"); } catch (e) { playwright = require(pat
 const { chromium } = playwright;
 
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
-const AUTH = "http://127.0.0.1:9099";
-const FIRESTORE = "http://127.0.0.1:8080";
+/* Els ports dels emuladors: els de sempre o els que digui «npm test», que n'engega uns quants jocs per anar més de pressa. */
+const PORTS = { auth: Number(process.env.BITACOLA_AUTH) || 9099, firestore: Number(process.env.BITACOLA_FIRESTORE) || 8080 };
+const AUTH = "http://127.0.0.1:" + PORTS.auth;
+const FIRESTORE = "http://127.0.0.1:" + PORTS.firestore;
+/* El que la web llegeix per connectar-s'hi (window.__BITACOLA_EMULADOR). */
+const EMULADOR = { auth: AUTH, firestore: ["127.0.0.1", PORTS.firestore] };
 const PROJECTE = "demo-bitacola";
 const CAPTURES = path.join(__dirname, "captures");
 const REGLES = fs.readFileSync(path.join(__dirname, "..", "firestore.rules"), "utf8");
@@ -81,10 +85,10 @@ async function dispositiu(navegador, mida, opcions) {
     hasTouch: mida.width < 600, isMobile: mida.width < 600, serviceWorkers: opcions.ambSW ? "allow" : "block"
   });
   await ctx.addInitScript((o) => {
-    window.__BITACOLA_EMULADOR = { auth: "http://127.0.0.1:9099", firestore: ["127.0.0.1", 8080] };
+    window.__BITACOLA_EMULADOR = o.emulador;
     if (!o.ambSW) window.__BITACOLA_SIN_SW = true;
     if (o.idioma) { try { if (!localStorage.getItem("bitacora:idioma")) localStorage.setItem("bitacora:idioma", JSON.stringify(o.idioma)); } catch (e) {} }
-  }, { ambSW: !!opcions.ambSW, idioma: opcions.idioma || "" });
+  }, { ambSW: !!opcions.ambSW, idioma: opcions.idioma || "", emulador: EMULADOR });
   /* Cap prova no pregunta res als serveis de suggeriments de debò: per defecte responen «cap resultat».
      (proves/suggeriments.cjs hi posa després les seves respostes inventades, que passen al davant.) */
   await ctx.route((url) => Object.prototype.hasOwnProperty.call(FONTS_BUIDES, url.hostname), (ruta) => {
@@ -145,5 +149,5 @@ async function imatgeDeProva(pagina, amplada, alcada) {
   return Buffer.from(dades, "base64");
 }
 
-module.exports = { chromium, WEB, AUTH, FIRESTORE, PROJECTE, CAPTURES, REGLES, REGLES_TANCADES, MOBIL, ORDINADOR,
+module.exports = { chromium, WEB, AUTH, FIRESTORE, EMULADOR, PROJECTE, CAPTURES, REGLES, REGLES_TANCADES, MOBIL, ORDINADOR,
   ok, resum, netejar, nouUsuari, posarRegles, dispositiu, entrar, finsARecarregar, captura, desbordaments, imatgeDeProva, peticio };
