@@ -116,9 +116,7 @@
           ? html`<div class="banda"><p>${t("Estoy comprobando si ya tienes fichas guardadas. Tarda unos segundos.")}</p></div>`
           : html`<${Vacio} titulo=${t("Aún no hay nada apuntado")} conEjemplos=${true} anadir=${p.anadir}
               texto=${t("Empieza con lo último que hayas jugado, visto, leído o visitado. Con el título y la categoría basta.")}
-              traer=${html`<p class="vacio-traer">${t("¿Ya lo tienes en otro sitio?")}
-                <button type="button" class="enlace" data-traer="steam" onClick=${p.verSteam}>${t("Traer mis juegos de Steam")}</button>
-                <button type="button" class="enlace" data-traer="copia" onClick=${function () { p.ir("ajustes"); }}>${t("Importar una copia")}</button></p>`} />`}
+              traer=${html`<${U.Traer} ver=${p.verSteam} copia=${function () { p.ir("ajustes"); }} />`} />`}
       </div>`;
     }
 
@@ -546,7 +544,7 @@
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
               boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
               texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes.", { cosa: cosa })
-                : t("Aquí aparecerá todo lo que apuntes.")} />`
+                : t("Aquí aparecerá todo lo que apuntes.")} traer=${cat && html`<${U.Traer} ver=${p.verSteam} categoria=${cat.id} />`} />`
           : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? (p.busqueda.trim() ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("Ninguna ficha cumple los filtros que has puesto.")) : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
               <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? (p.busqueda.trim() ? t("Quitar búsqueda y filtros") : t("Quitar los filtros")) : t("Borrar búsqueda")}</button></div></div>`)}
 
@@ -1287,10 +1285,9 @@
       </section>
 
       <section class="panel" data-panel="steam">
-        <h3>${t("Mis juegos de Steam y otras tiendas")}</h3>
-        <p>${t("Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.")}</p>
-        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("De Steam")}</button>
-          <button type="button" class="boton secundario" data-accion="playnite" onClick=${function () { p.verSteam("playnite"); }}><${Icono} n="descargar" t=${17} />${t("De otras tiendas")}</button></div>
+        <h3>${t("Traer lo que ya tienes")}</h3>
+        <p>${t("Eliges qué guardar antes de que entre nada. Si lo repites más adelante, pone al día las horas y los capítulos sin duplicar.")}</p>
+        <${U.Traer} botones=${true} ver=${p.verSteam} />
       </section>
 
       ${propias.length > 0 && html`<section class="panel" data-panel="opciones">
