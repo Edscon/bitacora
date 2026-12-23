@@ -314,7 +314,7 @@
 
     var comun = { fichas: fichas, abrir: setAbierta, anadir: anadir, ir: ir, provisional: S.provisional };
     var vista;
-    if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} />`;
+    if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verSteam=${function () { setSteam(true); }} />`;
     else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} />`;
     else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} verSteam=${function () { setSteam(true); }} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;

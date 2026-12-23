@@ -80,6 +80,7 @@
         <button type="button" class="boton" onClick=${function () { p.anadir(); }}><${Icono} n="mas" t=${18} />${p.boton || t("Añadir una ficha")}</button>
         ${p.conEjemplos && html`<button type="button" class="boton secundario" data-ejemplos="1" disabled=${ocupado} onClick=${ejemplos}>${ocupado ? t("Creando…") : t("Ver con fichas de ejemplo")}</button>`}
       </div>
+      ${p.traer}
     </div>`;
   }
 
@@ -114,7 +115,10 @@
         ${p.provisional
           ? html`<div class="banda"><p>${t("Estoy comprobando si ya tienes fichas guardadas. Tarda unos segundos.")}</p></div>`
           : html`<${Vacio} titulo=${t("Aún no hay nada apuntado")} conEjemplos=${true} anadir=${p.anadir}
-              texto=${t("Empieza con lo último que hayas jugado, visto, leído o visitado. Con el título y la categoría basta.")} />`}
+              texto=${t("Empieza con lo último que hayas jugado, visto, leído o visitado. Con el título y la categoría basta.")}
+              traer=${html`<p class="vacio-traer">${t("¿Ya lo tienes en otro sitio?")}
+                <button type="button" class="enlace" data-traer="steam" onClick=${p.verSteam}>${t("Traer mis juegos de Steam")}</button>
+                <button type="button" class="enlace" data-traer="copia" onClick=${function () { p.ir("ajustes"); }}>${t("Importar una copia")}</button></p>`} />`}
       </div>`;
     }
 
