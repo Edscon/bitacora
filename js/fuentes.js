@@ -878,6 +878,12 @@
     var los = (MR.FAMOSAS[categoria] || []).map(function (n) { return { n: n, k: palabras(n).join(" ") }; }).filter(function (x) { return x.k.indexOf(a) === 0; });
     return los.some(function (x) { return x.k === a; }) ? [] : los.map(function (x) { return x.n; });
   }
+  /* Si no contesta nadie, al menos los títulos conocidos que ya lleva la web: solo el nombre, sin datos ni portada. */
+  function sinNadie(categoria, texto) {
+    return completar(categoria, texto).slice(0, TOPE).map(function (n) {
+      return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, titulo: n, linea: "", fama: 0, mini: "", portada: "", det: {}, completar: null };
+    });
+  }
   /* Pregunta a una fuente por lo escrito y, a la vez, por esos títulos: los que encuentra van delante, en su orden. */
   function preguntar(fuente, texto, enteros, senal) {
     if (!enteros.length) return fuente.buscar(texto, senal);
@@ -926,11 +932,11 @@
             reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
             repuesto(limpio, control.signal).catch(function () { return []; }).then(function (otra) {
               clearTimeout(reloj);
-              if (vivo) alLlegar({ lista: mezclar([otra], limpio, categoria), cargando: false, fallo: !otra.length, espera: otra.length ? 0 : espera(fuentes) });
+              if (vivo) alLlegar({ lista: otra.length ? mezclar([otra], limpio, categoria) : sinNadie(categoria, limpio), cargando: false, fallo: !otra.length, espera: otra.length ? 0 : espera(fuentes) });
             });
             return;
           }
-          alLlegar({ lista: lista, cargando: faltan > 0, fallo: fallo, espera: fallo ? espera(fuentes) : 0 });
+          alLlegar({ lista: fallo ? sinNadie(categoria, limpio) : lista, cargando: faltan > 0, fallo: fallo, espera: fallo ? espera(fuentes) : 0 });
         });
     });
     return function () { vivo = false; clearTimeout(reloj); control.abort(); };

@@ -1008,6 +1008,8 @@ async function ordre(navegador) {
   await p.route("https://displaycatalog.mp.microsoft.com/**", (r) => r.abort());
   const cap = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc p", (r) => { if (!r.cargando) fet(r.fallo + "/" + r.lista.length + "/" + (r.espera > 0)); })));
   ok("i si tampoc no contesta la botiga, es diu i es torna a provar", cap === "true/0/true", cap);
+  const sols = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("peliculas", "el viaj", (r) => { if (!r.cargando) fet(r.fallo + "/" + r.lista.map((s) => s.titulo + s.mini).join() + "/" + MR.sugerencias.deDonde(r.lista, "peliculas")); })));
+  ok("si no contesta ningú, surten els títols coneguts que ja porta la web, i ho diu", sols === "true/El viaje de Chihiro/la propia web" || sols === "true/El viaje de Chihiro/la mateixa web", sols);
   const rep = await p.evaluate(() => Object.keys(MR.FAMOSAS).filter((k) => new Set(MR.FAMOSAS[k]).size !== MR.FAMOSAS[k].length || !MR.CATEGORIAS.some((x) => x.id === k)));
   ok("la llista de títols coneguts no té repetits", rep.length === 0, rep.join());
   await D.ctx.close();
