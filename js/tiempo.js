@@ -252,7 +252,7 @@
   }
 
   /* ======================= el gráfico ======================= */
-  var memoria = { zoom: "anio", ocultas: {}, vista: "grafico", centro: null };
+  var memoria = { zoom: "anio", elegidas: [], vista: "grafico", centro: null };
 
   function Grafico(p) {
     var eZ = useState(memoria.zoom), zoom = eZ[0], setZoomE = eZ[1];
@@ -570,7 +570,7 @@
 
   /* ======================= la pantalla ======================= */
   V.Tiempo = function (p) {
-    var e1 = useState(memoria.ocultas), ocultas = e1[0], setOcultasE = e1[1];
+    var e1 = useState(memoria.elegidas), pedidas = e1[0], setPedidas = e1[1];
     var e2 = useState(memoria.vista), vista = e2[0], setVistaE = e2[1];
     var e3 = useState(function () { return window.matchMedia("(min-width: 900px)").matches; }), ancha = e3[0], setAncha = e3[1];
     useEffect(function () {
@@ -579,22 +579,29 @@
       if (mq.addEventListener) mq.addEventListener("change", cambio); else mq.addListener(cambio);
       return function () { if (mq.removeEventListener) mq.removeEventListener("change", cambio); else mq.removeListener(cambio); };
     }, []);
-    function setOcultas(o) { memoria.ocultas = o; setOcultasE(o); }
     function setVista(v) { memoria.vista = v; setVistaE(v); }
 
     var hoy = MR.hoy();
     var todos = useMemo(function () { return T.sucesos(p.fichas, hoy); }, [p.fichas, hoy]);
     var rango = useMemo(function () { return T.rango(todos, hoy); }, [todos, hoy]);
     var cuentas = {};
-    todos.forEach(function (s) { if (!s.repeticion) cuentas[s.cat] = (cuentas[s.cat] || 0) + 1; });
+    var total = 0;
+    todos.forEach(function (s) { if (!s.repeticion) { cuentas[s.cat] = (cuentas[s.cat] || 0) + 1; total++; } });
     var cats = MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; });
-    var visibles = useMemo(function () { return cats.filter(function (c) { return !ocultas[c.id]; }); }, [cats.map(function (c) { return c.id; }).join(","), ocultas]);
-    var sucesos = useMemo(function () { return todos.filter(function (s) { return !ocultas[s.cat]; }); }, [todos, ocultas]);
+    /* Sin ninguna elegida se ven todas; la primera que se pulsa se queda sola y las siguientes se suman. */
+    var elegidas = pedidas.filter(function (id) { return cuentas[id]; });
+    var clave = cats.map(function (c) { return c.id; }).join(",") + "|" + elegidas.join(",");
+    function seVe(id) { return !elegidas.length || elegidas.indexOf(id) >= 0; }
+    var visibles = useMemo(function () { return cats.filter(function (c) { return seVe(c.id); }); }, [clave]);
+    var sucesos = useMemo(function () { return todos.filter(function (s) { return seVe(s.cat); }); }, [todos, clave]);
     var viajes = useMemo(function () { return T.viajes(sucesos); }, [sucesos]);
     var anios = [];
     for (var a = rango.anioHasta; a >= rango.anioDesde; a--) anios.push(String(a));
-    var algunaOculta = cats.some(function (c) { return ocultas[c.id]; });
-    function alternar(id) { var o = Object.assign({}, ocultas); if (o[id]) delete o[id]; else o[id] = true; setOcultas(o); }
+    function elegir(id) {
+      var n = !id ? [] : elegidas.indexOf(id) >= 0 ? elegidas.filter(function (x) { return x !== id; }) : elegidas.concat([id]);
+      if (n.length === cats.length) n = [];
+      memoria.elegidas = n; setPedidas(n);
+    }
 
     if (!todos.length) {
       return html`<div class="pagina">
@@ -611,16 +618,8 @@
 
     return html`<div class=${"pagina lt-pagina" + (enGrafico ? " ancha" : "")}>
       <h1 class="titulo-pagina">${t("Línea temporal")}</h1>
-      <nav class="fichas-cats" aria-label=${t("Categorías que se ven")}>
-        <button type="button" class="ficha-cat todas" data-cat-tiempo="todas" aria-pressed=${!algunaOculta} onClick=${function () { setOcultas({}); }}>${t("Todas")}</button>
-        ${cats.map(function (c) {
-          return html`<button type="button" class="ficha-cat" key=${c.id} data-cat-tiempo=${c.id} aria-pressed=${!ocultas[c.id]} onClick=${function () { alternar(c.id); }}>
-            <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${cuentas[c.id]}</span></button>`;
-        })}
-      </nav>
-      ${!visibles.length
-        ? html`<div class="banda"><p>${t("No hay ninguna categoría elegida. Pulsa una de arriba para verla.")}</p></div>`
-        : enGrafico
+      <${U.Categorias} cats=${cats} cuentas=${cuentas} total=${total} elegidas=${elegidas} elegir=${elegir} />
+      ${enGrafico
           ? html`<${Grafico} sucesos=${sucesos} cats=${visibles} viajes=${viajes} rango=${rango} anios=${anios} hoy=${hoy} abrir=${p.abrir} extra=${conmutador} />`
           : html`<${Lista} sucesos=${sucesos} viajes=${viajes} abrir=${p.abrir} extra=${conmutador} />`}
     </div>`;

@@ -346,26 +346,28 @@ async function ordinador(navegador) {
   /* --- filtre de categories --- */
   await p.selectOption("#lt-anio", String(A));
   await quieta(p);
-  await p.click("[data-cat-tiempo='peliculas']");
-  await p.waitForFunction(() => !document.querySelector(".lt-nombre[data-carril='peliculas']"));
-  ok("el filtre amaga una categoria: ni carril ni marques", (await p.locator(".lt-grupo[data-grupo='3']").count()) === 0 && (await p.locator(".lt-nombre[data-carril]").count()) === 6
-    && (await p.getAttribute("[data-cat-tiempo='peliculas']", "aria-pressed")) === "false" && (await p.getAttribute("[data-cat-tiempo='todas']", "aria-pressed")) === "false");
-  ok("i la resta segueix amb el seu color", (await p.evaluate((id) => getComputedStyle(document.querySelector(".lt-barra[data-suceso='" + id + "']")).backgroundColor, ids["Joc llarg"])) === colorBarra);
-  await p.click("[data-cat-tiempo='viajes']");
-  await p.waitForFunction(() => !document.querySelector(".lt-nombre[data-carril='viajes']"));
-  ok("en amagar els viatges també se'n va la franja de fons", (await p.locator(".lt-viaje").count()) === 0);
+  const visibles = () => p.evaluate(() => Array.from(document.querySelectorAll(".lt-nombre[data-carril]")).map((e) => e.dataset.carril).join(","));
+  const marcades = () => p.evaluate(() => Array.from(document.querySelectorAll(".fichas-cats [aria-pressed='true']")).map((e) => e.dataset.listaCat).join(","));
+  ok("sense triar res, només «Totes» surt marcada, com a la resta de llistes", (await marcades()) === "todas", await marcades());
+  await p.click("[data-lista-cat='videojuegos']");
+  await p.waitForFunction(() => document.querySelectorAll(".lt-nombre[data-carril]").length === 1);
+  ok("en triar una categoria es queda sola: ni carril ni marques de les altres", (await visibles()) === "videojuegos" && (await marcades()) === "videojuegos" && (await p.locator(".lt-grupo[data-grupo='3']").count()) === 0 && (await p.locator(".lt-viaje").count()) === 0, await visibles());
+  ok("i segueix amb el seu color", (await p.evaluate((id) => getComputedStyle(document.querySelector(".lt-barra[data-suceso='" + id + "']")).backgroundColor, ids["Joc llarg"])) === colorBarra);
+  await p.click("[data-lista-cat='viajes']");
+  await p.waitForFunction(() => document.querySelectorAll(".lt-nombre[data-carril]").length === 2);
+  ok("una altra s'hi suma, i amb els viatges torna la franja de fons", (await marcades()) === "videojuegos,viajes" && (await p.locator(".lt-viaje").count()) >= 1, await marcades());
   await anar(p, "inicio"); await anar(p, "tiempo");
   await p.waitForSelector(".lt-cuadro");
   await quieta(p);
   g = await grafic(p);
-  ok("en anar a una altra pantalla i tornar, recorda el filtre i on era", (await p.locator(".lt-nombre[data-carril]").count()) === 5 && g.any === String(A) && g.zoom === "anio", JSON.stringify(g));
-  await p.click("[data-cat-tiempo='todas']");
-  await p.waitForSelector(".lt-nombre[data-carril='peliculas']");
-  ok("«Totes» les torna a ensenyar", (await p.locator(".lt-nombre[data-carril]").count()) === 7 && (await p.locator(".lt-viaje").count()) >= 1);
-  for (const k of ["videojuegos", "peliculas", "series", "libros", "manga", "comer", "viajes"]) await p.click("[data-cat-tiempo='" + k + "']");
-  ok("si s'amaguen totes, ho diu en lloc de deixar un gràfic buit", (await p.locator(".lt-cuadro").count()) === 0 && /cap categoria/.test(await p.textContent(".lt-pagina .banda")));
-  await p.click("[data-cat-tiempo='todas']");
-  await p.waitForSelector(".lt-cuadro");
+  ok("en anar a una altra pantalla i tornar, recorda el filtre i on era", (await marcades()) === "videojuegos,viajes" && g.any === String(A) && g.zoom === "anio", JSON.stringify(g));
+  await p.click("[data-lista-cat='viajes']"); await p.click("[data-lista-cat='videojuegos']");
+  await p.waitForFunction(() => document.querySelectorAll(".lt-nombre[data-carril]").length === 7);
+  ok("en treure l'última es tornen a veure totes: el gràfic no queda mai buit", (await marcades()) === "todas");
+  for (const k of ["videojuegos", "peliculas", "series", "libros", "manga", "comer", "viajes"]) await p.click("[data-lista-cat='" + k + "']");
+  ok("si es trien totes, és «Totes»", (await marcades()) === "todas" && (await p.locator(".lt-nombre[data-carril]").count()) === 7, await marcades());
+  await p.click("[data-lista-cat='series']"); await p.click("[data-lista-cat='todas']");
+  ok("«Totes» les torna a ensenyar", (await marcades()) === "todas" && (await p.locator(".lt-nombre[data-carril]").count()) === 7 && (await p.locator(".lt-viaje").count()) >= 1);
 
   /* --- la llegenda i la llista com a alternativa --- */
   const llegenda = net(await p.textContent(".lt-leyenda"));
@@ -489,10 +491,10 @@ async function mobil(navegador) {
 
   /* --- filtre --- */
   await p.evaluate(() => { document.querySelector(".principal").scrollTop = 0; });
-  await p.click("[data-cat-tiempo='peliculas']");
+  await p.click("[data-lista-cat='videojuegos']"); await p.click("[data-lista-cat='libros']");
   await p.waitForFunction(() => !/Peli de viatge/.test(document.querySelector(".lt-listado").textContent));
   ok("el filtre de categories també val a la llista", !/Sessió|Peli u/.test(await p.textContent(".lt-listado")) && /Joc llarg|Llibre d'estiu/.test(await p.textContent(".lt-listado")));
-  await p.click("[data-cat-tiempo='todas']");
+  await p.click("[data-lista-cat='todas']");
   await p.waitForFunction(() => /Peli de viatge/.test(document.querySelector(".lt-listado").textContent));
 
   ok("res no surt de l'amplada de la pantalla", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));

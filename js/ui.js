@@ -105,6 +105,23 @@
     return html`<span class=${"sello c" + c.slot + (p.grande ? " grande" : "")}><${Icono} n=${c.icono} t=${p.grande ? 20 : 15} /></span>`;
   };
 
+  /* La fila para elegir categoría, igual en todas las listas. elegidas: ids marcadas (ninguna: todas); elegir(id), o "" para todas.
+     En el móvil se desliza: la marcada queda siempre a la vista. */
+  U.Categorias = function (p) {
+    var tira = useRef(null);
+    useEffect(function () {
+      var el = tira.current, b = el && el.querySelector("[aria-pressed='true']");
+      if (b && p.elegidas.length < 2) el.scrollLeft = b.offsetLeft - el.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
+    }, [p.elegidas.join(",")]);
+    return html`<nav class="fichas-cats" aria-label=${t("Categorías")} ref=${tira}>
+      <button type="button" class="ficha-cat todas" data-lista-cat="todas" aria-pressed=${!p.elegidas.length} onClick=${function () { p.elegir(""); }}>${p.todas || t("Todas")} <span class="cuenta">${p.total}</span></button>
+      ${p.cats.map(function (c) {
+        return html`<button type="button" class="ficha-cat" key=${c.id} data-lista-cat=${c.id} aria-pressed=${p.elegidas.indexOf(c.id) >= 0} onClick=${function () { p.elegir(c.id); }}>
+          <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${p.cuentas[c.id] || 0}</span></button>`;
+      })}
+    </nav>`;
+  };
+
   /* (la nota que se enseña es la de la última vez: si se ha repetido y vuelto a puntuar, esa) */
   U.Nota = function (p) {
     var f = p.ficha, n = MR.notaDe(f);

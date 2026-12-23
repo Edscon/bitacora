@@ -764,8 +764,6 @@
     "Cómo verla": "Com veure-la",
     "Gráfico": "Gràfic",
     "Lista por meses": "Llista per mesos",
-    "Categorías que se ven": "Categories que es veuen",
-    "No hay ninguna categoría elegida. Pulsa una de arriba para verla.": "No hi ha cap categoria triada. Prem-ne una de dalt per veure-la.",
     "Más": "Més",
     "Lo que quieres jugar, ver, leer o visitar": "El que vols jugar, veure, llegir o visitar",
     "Idioma, escala de notas, copias de seguridad y cuenta": "Idioma, escala de notes, còpies de seguretat i compte",

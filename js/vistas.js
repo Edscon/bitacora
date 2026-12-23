@@ -312,12 +312,6 @@
     }, [ruta]);
     var varias = usarVarias(ruta), elegidas = varias.elegidas, eligiendo = !!elegidas, dejarDeElegir = varias.salir, alternar = varias.alternar;
 
-    /* En el móvil las categorías van en una fila que se desliza: la que se está viendo, siempre a la vista. */
-    var tira = useRef(null);
-    useEffect(function () {
-      var el = tira.current, b = el && el.querySelector("[aria-pressed='true']");
-      if (b) el.scrollLeft = b.offsetLeft - el.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
-    }, [ruta]);
     function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
@@ -410,13 +404,8 @@
         ${cat && html`<button type="button" class="boton solo-ancho" onClick=${function () { p.anadir(cat.id); }}><${Icono} n="mas" t=${18} />${t("Añadir {cosa}", { cosa: cosa })}</button>`}
       </div>
 
-      <nav class="fichas-cats" aria-label=${t("Categorías")} ref=${tira}>
-        <button type="button" class="ficha-cat todas" aria-pressed=${!cat} onClick=${function () { p.ir("fichas"); }}>${t("Todas")} <span class="cuenta">${todas.length}</span></button>
-        ${MR.CATEGORIAS.map(function (c) {
-          return html`<button type="button" class="ficha-cat" key=${c.id} aria-pressed=${!!cat && cat.id === c.id} onClick=${function () { p.ir(c.ruta); }}>
-            <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${cuentas[c.id] || 0}</span></button>`;
-        })}
-      </nav>
+      <${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
+        elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} />
 
       <div class="seccion">
         <div class="herramientas">
@@ -883,13 +872,8 @@
         ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
             texto=${t("Apunta aquí lo que te recomienden o lo que quieras hacer más adelante, con su prioridad y quién te lo recomendó. Cuando no sepas qué elegir, hay un botón que escoge uno al azar.")} />`
         : html`
-          <nav class="fichas-cats" aria-label=${t("Categorías")}>
-            <button type="button" class="ficha-cat todas" aria-pressed=${!filtro} onClick=${function () { setFiltro(""); }}>${t("Todos")} <span class="cuenta">${pendientes.length}</span></button>
-            ${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; }).map(function (c) {
-              return html`<button type="button" class="ficha-cat" key=${c.id} aria-pressed=${filtro === c.id} onClick=${function () { setFiltro(c.id); }}>
-                <${U.Sello} categoria=${c.id} />${t(c.nombre)} <span class="cuenta">${cuentas[c.id]}</span></button>`;
-            })}
-          </nav>
+          <${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
+            elegidas=${filtro ? [filtro] : []} elegir=${setFiltro} />
 
           ${!eligiendo && html`<div class="banda">
             ${laElegida
