@@ -92,6 +92,14 @@
     });
   };
 
+  /* Baja un archivo hecho en el dispositivo */
+  MR.descargar = function (blob, nombre) {
+    var enlace = document.createElement("a"), dir = URL.createObjectURL(blob);
+    enlace.href = dir; enlace.download = nombre;
+    document.body.appendChild(enlace); enlace.click(); enlace.remove();
+    setTimeout(function () { URL.revokeObjectURL(dir); }, 60000);
+  };
+
   U.Sello = function (p) {
     var c = MR.cat(p.categoria);
     return html`<span class=${"sello c" + c.slot + (p.grande ? " grande" : "")}><${Icono} n=${c.icono} t=${p.grande ? 20 : 15} /></span>`;

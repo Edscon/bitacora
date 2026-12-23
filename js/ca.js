@@ -836,6 +836,15 @@
     "{n} sitios sin punto en el mapa": "{n} llocs sense punt al mapa",
 
     /* resum */
+    "Crear imagen": "Crea una imatge",
+    "{anio} en una imagen": "{anio} en una imatge",
+    "Preparando la imagen…": "S'està preparant la imatge…",
+    "No se ha podido crear la imagen.": "No s'ha pogut crear la imatge.",
+    "Lo que has hecho en {anio}: cuántas fichas por categoría, la nota media y lo mejor puntuado.": "El que has fet el {anio}: quantes fitxes per categoria, la nota mitjana i el més ben puntuat.",
+    "Se crea en tu dispositivo. No salen los gastos ni con quién has ido.": "Es crea al teu dispositiu. No hi surten les despeses ni amb qui hi has anat.",
+    "Descargar": "Baixa",
+    "Compartir": "Comparteix",
+    "No se ha podido compartir. Puedes descargar la imagen.": "No s'ha pogut compartir. Pots baixar la imatge.",
     "Resumen": "Resum",
     "Cuánto has hecho cada año y qué te ha gustado más": "Quant has fet cada any i què t'ha agradat més",
     "Todavía no hay nada que resumir": "Encara no hi ha res per resumir",

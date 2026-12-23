@@ -110,6 +110,40 @@ async function pantalla(navegador, nom, mida, opcions) {
   /* --- prémer una xifra obre la llista amb les fitxes que hi ha al darrere --- */
   const llista = async () => (await p.evaluate(() => Array.from(document.querySelectorAll(".rejilla .tarjeta")).map((x) => x.getAttribute("aria-label").split(",")[0]).sort().join("|")));
   const grup = async () => net(await p.textContent("[data-grupo] p").catch(() => ""));
+  /* l'any en una imatge */
+  await p.click("[data-anio='']");
+  ok("sense un any triat no s'ofereix la imatge", (await p.locator("[data-accion='imagen']").count()) === 0);
+  await p.click("[data-anio='" + Y + "']");
+  await p.evaluate(() => {
+    /* s'apunta tot el que s'hi escriu, i on */
+    window.escrit = []; const escriu = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (s, x, y) { const mt = this.measureText(s), w = mt.width, e = this.textAlign === "right" ? x - w : x; window.escrit.push({ s, e, d: e + w, a: y - mt.actualBoundingBoxAscent, b: y + mt.actualBoundingBoxDescent, H: this.canvas.height }); return escriu.apply(this, arguments); };
+    window.enviat = null; navigator.canShare = (o) => o.files.length === 1 && o.files[0].type === "image/png"; navigator.share = async (o) => { window.enviat = o.files[0].name; };
+  });
+  await p.click("[data-accion='imagen']"); await p.waitForSelector(".imagen-anio");
+  const im = await p.evaluate(async () => { const i = document.querySelector(".imagen-anio"); await i.decode(); const r = i.getBoundingClientRect(); return { w: i.naturalWidth, h: i.naturalHeight, prop: r.width / r.height, textos: window.escrit }; });
+  const tot = im.textos.map((x) => x.s).join(" | ");
+  ok("la imatge fa 1080 d'ample, entre quadrada i 1350 d'alt, i no es deforma", im.w === 1080 && im.h >= 1080 && im.h <= 1350 && Math.abs(im.prop - im.w / im.h) < 0.01, im.w + "x" + im.h);
+  ok("hi surt l'any, quantes, la mitjana i el més ben puntuat", [String(Y), "5", "7,5", "Bar", "Joc d'enguany"].every((x) => im.textos.some((y) => y.s === x)), tot);
+  ok("i ni les despeses ni les persones", !/€|Biel/.test(tot), tot);
+  const cap = (l) => l.every((x) => x.e >= 60 && x.d <= 1021 && x.a >= 60 && x.b <= x.H - 60) && l.every((x, i) => l.every((y, j) => i >= j || x.d <= y.e || y.d <= x.e || x.b <= y.a || y.b <= x.a));
+  ok("tots els textos hi caben i cap no en trepitja un altre", cap(im.textos));
+  /* el pitjor cas: les vuit categories, títols molt llargs i xifres grans */
+  const ple = await p.evaluate(async (Y) => {
+    window.escrit = [];
+    const fitxes = []; MR.CATEGORIAS.forEach((k, i) => { for (let n = 0; n < 130 + i; n++) fitxes.push(Object.assign(MR.prepararFicha(Object.assign(MR.fichaNueva(k.id), { titulo: "Un títol llarguíssim que no hi cap de cap manera, número " + n, fin: Y + "-01-01", nota: 10 })), {})); });
+    await MR.imagenDelAnio(String(Y), MR.resumen.cuentas(fitxes, String(Y)), [{ valor: "12.345", texto: "horas jugadas" }, { valor: "123.456", texto: "páginas leídas" }, { valor: "12.345", texto: "capítulos leídos" }, { valor: "1.234", texto: "tomos leídos" }]);
+    return window.escrit;
+  }, Y);
+  ok("tampoc amb les vuit categories i títols molt llargs", ple.length > 20 && cap(ple), ple.length + " textos");
+  ok("sense desbordaments amb la imatge oberta", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "resum-" + nom + "-04-imatge");
+  const [baixada] = await Promise.all([p.waitForEvent("download"), p.click("[data-accion='descargar-imagen']")]);
+  ok("es pot baixar", baixada.suggestedFilename() === "bitacola-" + Y + ".png", baixada.suggestedFilename());
+  await p.click("[data-accion='compartir-imagen']");
+  ok("i compartir, si el dispositiu ho permet", (await p.evaluate(() => window.enviat)) === "bitacola-" + Y + ".png");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".imagen-anio", { state: "detached" }); await p.waitForTimeout(300);
+
   const obreGrup = async (any, sel) => { await p.evaluate(() => { location.hash = "resumen"; }); await p.click("[data-anio='" + any + "']"); await p.click(sel); await p.waitForSelector("[data-grupo]"); };
   await obreGrup(Y, "[data-cat-resumen='peliculas']");
   ok("prémer una categoria obre la seva llista, només amb les d'aquell any", (await llista()) === "Peli d'enguany|Peli dos|Peli tres" && (await p.evaluate(() => location.hash)) === "#peliculas", await llista());

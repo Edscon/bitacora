@@ -34,6 +34,7 @@ js/                     el codi de la web (identificadors en castellà)
   mapa.js               la ubicació d'un lloc: l'enllaç de Google Maps i el mapa
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
+  imagen.js             el resum d'un any en una imatge
   resumen.js            el resum per anys: les comptes i la pantalla
   idioma.js, ca.js      textos i traducció al català
   tema.js               l'aparença triada; es carrega a la capçalera, abans de pintar res
@@ -73,6 +74,8 @@ Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la 
 
 - **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; una data aproximada compta al seu any, i cada repetició, l'any en què va passar. El que està pendent no compta; el que està en curs i el que no té data només surt a «Tot».
 - **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat («27») no se suma, perquè no diu si són capítols o toms.
+
+- **L'any en una imatge.** Amb un any triat, «Crea una imatge» en fa un PNG amb les categories, la nota mitjana i el més ben puntuat, per baixar-lo o compartir-lo. Es dibuixa al dispositiu i no s'envia enlloc. No hi surten ni les despeses ni les persones.
 
 Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 

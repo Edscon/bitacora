@@ -131,7 +131,8 @@
     /* Tocar una cifra abre la lista con las fichas que hay detrás. */
     function ver(ruta, cuales, ids) { p.verGrupo(ruta, { texto: cuales + " · " + (anio || t("Todo")), ids: ids }); }
 
-    var cabecera = html`<div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Resumen")}</h1></div></div>`;
+    var cabecera = html`<div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Resumen")}</h1></div>
+      ${anio && html`<button type="button" class="boton secundario" data-accion="imagen" onClick=${function () { p.verImagen({ anio: anio, cuentas: r, cifras: cifras.filter(function (c) { return c.id !== "sitios" && c.id !== "viajes"; }) }); }}><${Icono} n="descargar" t=${16} />${t("Crear imagen")}</button>`}</div>`;
     if (!anios.length && !r.terminadas && !r.enCurso && !r.abandonadas) {
       return html`<div class="pagina">${cabecera}
         <${V.Vacio} titulo=${t("Todavía no hay nada que resumir")} anadir=${p.anadir} texto=${t("Cuando apuntes algo terminado o visitado, aquí verás cuánto has hecho cada año, qué te ha gustado más y con quién.")} />

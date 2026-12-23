@@ -31,11 +31,7 @@
   async function descargarCopia() {
     try {
       var copia = await MR.store.exportar();
-      var enlace = document.createElement("a");
-      var dir = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }));
-      enlace.href = dir; enlace.download = "bitacola-" + MR.hoy() + ".json";
-      document.body.appendChild(enlace); enlace.click(); enlace.remove();
-      setTimeout(function () { URL.revokeObjectURL(dir); }, 60000);
+      MR.descargar(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }), "bitacola-" + MR.hoy() + ".json");
       var ahora = Date.now(); MR.local.guardar("ultima-copia", ahora);
       MR.avisar(t("Copia descargada con {fichas}.", { fichas: MR.plural(copia.fichas.length, "ficha", "fichas") }));
       return ahora;

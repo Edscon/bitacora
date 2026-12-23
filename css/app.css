@@ -916,6 +916,7 @@ button.fila > .icono { flex: none; color: var(--tinta-3); }
 button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tinta-2); }
 
 /* ---------- resumen ---------- */
+.imagen-anio { display: block; width: auto; max-width: 100%; height: auto; max-height: 62vh; margin: 0 auto 14px; border: 1px solid var(--linea); border-radius: var(--radio); }
 .cifras-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .cifra-resumen { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .cifra-resumen b { font-family: var(--fuente-titulo); font-weight: 900; font-size: 40px; line-height: 0.95; font-variant-numeric: tabular-nums; }
