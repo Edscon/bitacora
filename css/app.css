@@ -858,6 +858,8 @@ a.boton { text-decoration: none; }
 .sug-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sug-texto b { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .sug-texto span { font-size: 0.8125rem; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-texto .sug-ya { display: flex; align-items: center; gap: 4px; color: var(--tinta); font-weight: 600; }
+.sug-ya .icono { flex: none; color: var(--marca-verde); }
 .sug-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; min-height: 40px; border-top: 1px solid var(--linea); font-size: 0.75rem; color: var(--tinta-3); }
 .sug-pie .enlace { font-size: 0.8125rem; min-height: 40px; }
 .sug-hecho { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8125rem; color: var(--tinta-2); }

@@ -933,8 +933,11 @@ async function foscICastella(navegador) {
   await p.click(".hoja-cab button[aria-label='Cerrar']"); await p.click(".dialogo .boton.peligro"); await tancat(p);
   await p.click(".nav-mas"); await p.waitForSelector("#f-titulo");
   await p.click("[data-cat='manga']");
+  await p.evaluate(() => MR.store.guardar(Object.assign(MR.fichaNueva("manga"), { titulo: "TOU NO: TABI" })));
   await escriu(p, "tou no");
   await oberta(p);
+  const tinc = await p.$$eval("[data-sug]", (l) => l.filter((x) => x.querySelector("[data-ya]")).map((x) => x.dataset.sug + "/" + x.querySelector("[data-ya]").textContent.trim()));
+  ok("a la llista es veu quina ja tens, encara que l'hagis escrita amb majúscules o altres signes", tinc.join() === "al:9002/Ya está en tus fichas", tinc.join());
   await p.click("[data-sug='al:9002']");
   await p.waitForSelector("[data-relleno]");
   await p.click("details.plegable > summary");

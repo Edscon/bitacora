@@ -610,7 +610,8 @@
 
     /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
        añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
-    var repetida = p.esNueva ? MR.mismoTitulo(MR.store.activas().filter(function (x) { return !x.ejemplo; }), f.titulo, f.categoria, f.id)[0] || null : null;
+    function yaTengo(titulo) { return p.esNueva && MR.mismoTitulo(MR.store.activas().filter(function (x) { return !x.ejemplo; }), titulo, f.categoria, f.id)[0] || null; }
+    var repetida = yaTengo(f.titulo);
     async function irARepetida(conVez) {
       if (guardando) return;
       /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */
@@ -685,7 +686,8 @@
                 return html`<div class="sug" role="option" id=${"f-sug-" + i} key=${s.clave} aria-selected=${i === activo} data-sug=${s.clave}
                   onPointerDown=${function (e) { e.preventDefault(); }} onClick=${function () { elegirSugerencia(s, true); }}>
                   <span class="sug-mini"><${Icono} n=${cat.icono} t=${18} /><${Miniatura} sugerencia=${s} /></span>
-                  <span class="sug-texto"><b>${s.titulo}</b>${s.linea && html`<span>${s.linea}</span>`}</span>
+                  <span class="sug-texto"><b>${s.titulo}</b>${s.linea && html`<span>${s.linea}</span>`}
+                    ${yaTengo(s.titulo) && html`<span class="sug-ya" data-ya="1"><${Icono} n="hecho" t=${14} />${t("Ya está en tus fichas")}</span>`}</span>
                 </div>`;
               })}
             </div>

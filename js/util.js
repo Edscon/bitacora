@@ -452,12 +452,13 @@
     x.veces = MR.vecesDe(x).filter(function (v) { return v.id !== id; });
     return MR.prepararFicha(x);
   };
-  /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). */
+  /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). Ni las mayúsculas ni
+     los signos cuentan: «Elden Ring: Nightreign» es «ELDEN RING Nightreign». */
   MR.mismoTitulo = function (fichas, titulo, categoria, menosId) {
-    var k = MR.normalizar(String(titulo || "")).replace(/\s+/g, " ").trim();
+    var k = MR.claveTitulo(titulo);
     if (k.length < 2) return [];
     return fichas.filter(function (f) {
-      return f.id !== menosId && f.categoria === categoria && !f.borrado && MR.normalizar(f.titulo).replace(/\s+/g, " ").trim() === k;
+      return f.id !== menosId && f.categoria === categoria && !f.borrado && MR.claveTitulo(f.titulo) === k;
     });
   };
 

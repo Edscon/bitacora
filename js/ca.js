@@ -331,6 +331,7 @@
     "Desmarcar todos": "Desmarca'ls tots",
     "Steam no sabe si los has terminado: los jugados este último mes salen «En curso» y los demás, «Terminado». Cámbialo donde no sea así.": "Steam no sap si els has acabat: els jugats aquest últim mes surten «En curs» i els altres, «Acabat». Canvia-ho on no sigui així.",
     "Estado de {titulo}": "Estat de {titulo}",
+    "Ya está en tus fichas": "Ja és a les teves fitxes",
     "Ya está todo al día": "Ja està tot al dia",
     "No hay juegos nuevos ni horas que cambiar.": "No hi ha jocs nous ni hores per canviar.",
     "Ya apuntados y sin cambios: {n}.": "Ja apuntats i sense canvis: {n}.",
