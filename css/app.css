@@ -618,6 +618,11 @@ a.boton { text-decoration: none; }
 .mapa.grande { height: min(62vh, 620px); min-height: 320px; }
 .mapa-pin.quiero { color: var(--c2); }
 .mapa .mapa-pin:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; border-radius: 6px; }
+.mapa-yo { border-radius: 50%; background: var(--c1); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--c1), 0 1px 6px rgba(0,0,0,.5); }
+.mapa-leyenda { align-items: center; }
+.mapa-leyenda .boton { margin-left: auto; }
+.mapa-sitios section { display: flex; flex-direction: column; gap: 8px; }
+.distancia { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mapa-sitios { display: flex; flex-direction: column; gap: 12px; }
 .mapa-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
 .mapa-leyenda span { display: inline-flex; align-items: center; gap: 7px; }

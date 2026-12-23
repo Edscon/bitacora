@@ -46,7 +46,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   const colors = await p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title + "=" + getComputedStyle(x).color));
   const color = (t) => (colors.find((x) => x.startsWith(t)) || "").split("=")[1];
   ok("un color per als visitats i un altre per als que vull anar", color("Bar U") === color("Bar Dos") && color("Bar U") !== color("Vull"), colors.join(" | "));
-  const llegenda = net(await p.innerText(".mapa-leyenda"));
+  const llegenda = net((await p.locator("[data-leyenda]").allInnerTexts()).join(" "));
   ok("la llegenda diu quin és quin i quants n'hi ha", llegenda === (es ? "Visitado 2 Quiero ir 1" : "Visitat 2 Hi vull anar 1"), llegenda);
   const sense = net(await p.innerText(".mapa-sin summary"));
   ok("els que no tenen punt es compten a sota", sense === (es ? "1 sitio sin punto en el mapa" : "1 lloc sense punt al mapa"), sense);
@@ -92,6 +92,25 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(async () => { const f = MR.clonar(MR.store.activas().find((x) => x.titulo === "Vull anar-hi")); f.estado = "terminado"; await MR.store.guardar(MR.prepararFicha(f)); });
   await p.waitForFunction(() => !document.querySelector(".mapa.grande .quiero"));
   ok("quan un lloc passa a visitat canvia de color i el mapa no es mou", (await centre()) === c1, c1 + " / " + (await centre()));
+
+  /* --- què tinc a prop --- */
+  const d = await p.evaluate(() => [MR.distancia({ lat: 41.38, lng: 2.17 }, { lat: 41.98, lng: 2.82 }), MR.distancia({ lat: 1, lng: 1 }, { lat: 1, lng: 1 }), [0, 344, 994, 995, 1249, 9949, 9950, 85600].map(MR.fmtDistancia).join()]);
+  ok("distàncies: de Barcelona a Girona, uns 86 km; i com s'escriuen", Math.abs(d[0] - 85800) < 1000 && d[1] === 0 && d[2] === "10 m,340 m,990 m,1 km,1,2 km,9,9 km,10 km,86 km", d.join(" "));
+  ok("no es demana la ubicació fins que es prem el botó", (await p.locator(".mapa-yo").count()) === 0 && (await p.locator("[data-cerca]").count()) === 0);
+  await p.click("[data-accion='cerca']"); await p.waitForSelector(".mapa-sitios [role='alert']");
+  ok("sense permís ho diu i el mapa segueix igual", (await p.textContent(".mapa-sitios [role='alert']")).includes(es ? "No tengo permiso" : "No tinc permís") && (await pins()).split(",").length === 3);
+  await D.ctx.grantPermissions(["geolocation"]); await D.ctx.setGeolocation({ latitude: 41.409, longitude: 2.189 });
+  await p.click("[data-accion='cerca']"); await p.waitForSelector("[data-cerca] .fila"); await p.waitForTimeout(300);
+  const files = await p.evaluate(() => Array.from(document.querySelectorAll("[data-cerca] .fila")).map((x) => x.querySelector(".fila-titulo").textContent + " " + x.querySelector(".distancia").textContent));
+  ok("els llocs, del més proper al més llunyà, amb la distància", files.length === 3 && files[0] === "Bar Dos 140 m" && files[1] === "Bar U 3,6 km" && files[2].startsWith("Vull anar-hi 8"), files.join(" | "));
+  ok("i on sóc surt al mapa, a la vista", await p.evaluate(() => { const m = document.querySelector(".mapa.grande").getBoundingClientRect(), r = document.querySelector(".mapa-yo").getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }));
+  ok("la ubicació no es desa enlloc", await p.evaluate(() => !/41\.409/.test(JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(MR.store.activas()) + JSON.stringify(MR.store.estado.ajustes || {}))));
+  ok("sense desbordaments amb la llista del que hi ha a prop", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.evaluate(() => document.querySelector("[data-cerca]").scrollIntoView({ block: "center" }));
+  await c.captura(p, "llocs-" + nom + "-02-a-prop");
+  await p.click("[data-cerca] .fila"); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("prémer-ne un obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Bar Dos");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
 
   /* --- es recorda, i les altres llistes no canvien --- */
   await anar("peliculas"); ok("les altres categories segueixen amb portades", (await p.locator(".rejilla .tarjeta").count()) === 1);

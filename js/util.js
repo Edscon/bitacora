@@ -256,6 +256,17 @@
     return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 };
   };
 
+  /* Metros en línea recta entre dos puntos, y cómo se escriben: «350 m», «1,2 km», «24 km». */
+  MR.distancia = function (a, b) {
+    var r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2);
+    return 12742000 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y)));
+  };
+  MR.fmtDistancia = function (m) {
+    if (m < 995) return Math.max(10, Math.round(m / 10) * 10) + " m";
+    if (m < 9950) return (Math.round(m / 100) / 10).toFixed(1).replace(".", ",").replace(",0", "") + " km";
+    return Math.round(m / 1000) + " km";
+  };
+
   /* Lee dónde está un sitio en lo que se pega: unas coordenadas ("41.40363, 2.17436") o un enlace de mapa que
      las lleve dentro. Devuelve { punto, vista } o null; vista quiere decir que el enlace solo dice qué zona
      se veía, no el sitio exacto. Los enlaces cortos (maps.app.goo.gl/…) no llevan nada dentro: dan null. */

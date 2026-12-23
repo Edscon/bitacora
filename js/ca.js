@@ -801,6 +801,10 @@
     "Nota {n}": "Nota {n}",
 
     /* mapa de tots els llocs */
+    "Qué tengo cerca": "Què tinc a prop",
+    "Lo más cerca de ti, en línea recta. Tu ubicación no se guarda.": "El que tens més a prop, en línia recta. La teva ubicació no es desa.",
+    "No tengo permiso para ver tu ubicación. Puedes darlo en los ajustes del navegador.": "No tinc permís per veure la teva ubicació. El pots donar a la configuració del navegador.",
+    "No he podido saber dónde estás. Vuelve a probar.": "No he pogut saber on ets. Torna-ho a provar.",
     "Mapa": "Mapa",
     "Mapa con todos los sitios": "Mapa amb tots els llocs",
     "Sin conexión no se ve el dibujo del mapa.": "Sense connexió no es veu el dibuix del mapa.",

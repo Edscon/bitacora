@@ -198,8 +198,31 @@
     var con = [], sin = [];
     p.fichas.forEach(function (f) { var pt = MR.puntoLimpio(f.det && f.det.punto); if (pt) con.push({ ficha: f, punto: pt }); else sin.push(f); });
     var hay = con.length > 0;
+    /* Dónde estoy: solo si se pide, y no se guarda en ningún sitio: al salir del mapa se olvida. */
+    var e3 = useState(null), yo = e3[0], setYo = e3[1];
+    var e4 = useState(false), ubicando = e4[0], setUbicando = e4[1];
+    var e5 = useState(""), falloYo = e5[0], setFalloYo = e5[1];
+    var montado = useRef(true);
+    useEffect(function () { montado.current = true; return function () { montado.current = false; }; }, []);
+    function ubicar() {
+      if (ubicando) return;
+      if (!navigator.geolocation) { setFalloYo(t("Este navegador no deja saber tu ubicación.")); return; }
+      setUbicando(true); setFalloYo("");
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (!montado.current) return;
+        setUbicando(false);
+        var pt = MR.puntoLimpio({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        if (pt) setYo(pt); else setFalloYo(t("No he podido saber dónde estás. Vuelve a probar."));
+      }, function (e) {
+        if (!montado.current) return;
+        setUbicando(false);
+        setFalloYo(e && e.code === 1 ? t("No tengo permiso para ver tu ubicación. Puedes darlo en los ajustes del navegador.") : t("No he podido saber dónde estás. Vuelve a probar."));
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }
+    var cerca = yo ? con.map(function (x) { return { ficha: x.ficha, punto: x.punto, metros: MR.distancia(yo, x.punto) }; })
+      .sort(function (a, b) { return a.metros - b.metros; }).slice(0, 5) : [];
     /* solo se vuelve a encuadrar cuando cambian los puntos, no cada vez que se guarda algo */
-    var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|");
+    var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|") + (yo ? "|yo," + yo.lat + "," + yo.lng : "");
     var comoSon = con.map(function (x) { return x.ficha.id + x.ficha.estado + x.ficha.titulo; }).sort().join("|");
 
     useEffect(function () {
@@ -210,7 +233,7 @@
         if (!activo || !caja.current) return;
         mapa = L.map(caja.current, { center: [M.CENTRO.lat, M.CENTRO.lng], zoom: M.CENTRO.zoom, scrollWheelZoom: false });
         mapa.attributionControl.setPrefix(false); sinSaltos(mapa);
-        var grupo = L.featureGroup().addTo(mapa), dibujada = false, buenas = 0;
+        var grupo = L.featureGroup().addTo(mapa), marcaYo = null, dibujada = false, buenas = 0;
         function dibujar() {   /* (el dibujo se pide ya encuadrado, para no bajar trozos que no se van a ver) */
           if (dibujada) return;
           dibujada = true;
@@ -220,7 +243,9 @@
         }
         vivo.current = {
           puntos: "",
-          pintar: function (lista, clave) {
+          pintar: function (lista, clave, yo, cerca) {
+            if (marcaYo) { marcaYo.remove(); marcaYo = null; }
+            if (yo) marcaYo = L.marker([yo.lat, yo.lng], { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: "mapa-yo", iconSize: [20, 20] }) }).addTo(mapa);
             grupo.clearLayers();
             lista.forEach(function (x) {
               var nombre = x.ficha.titulo + " · " + MR.nombreEstado(x.ficha.categoria, x.ficha.estado);
@@ -235,7 +260,9 @@
               el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); ultimo.current.abrir(x.ficha.id); } });
               el.addEventListener("focus", function () { if (el.matches(":focus-visible")) mapa.panInside(m.getLatLng(), { padding: [36, 44], animate: false }); });
             });
-            if (this.puntos !== clave) { this.puntos = clave; mapa.fitBounds(grupo.getBounds(), { padding: [36, 44], maxZoom: 16, animate: false }); }
+            if (this.puntos !== clave) { this.puntos = clave; 
+              /* sabiendo dónde estoy, se enseña eso y los tres sitios más próximos; si no, todos */
+              mapa.fitBounds(yo ? L.latLngBounds([[yo.lat, yo.lng]].concat(cerca.slice(0, 3).map(function (x) { return [x.punto.lat, x.punto.lng]; }))) : grupo.getBounds(), { padding: [36, 44], maxZoom: 16, animate: false }); }
             dibujar();
           }
         };
@@ -249,7 +276,7 @@
         if (mapa) { if (M.deSitios === mapa) M.deSitios = null; mapa.remove(); }
       };
     }, [hay]);
-    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales); }, [cuales, comoSon, fase, MR.idioma]);
+    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales, yo, cerca); }, [cuales, comoSon, fase, MR.idioma]);
 
     var quiero = con.filter(function (x) { return x.ficha.estado === "pendiente"; }).length;
     return html`<div class="mapa-sitios">
@@ -262,7 +289,14 @@
       <div class="mapa-leyenda">
         ${con.length > quiero && html`<span data-leyenda="visitado"><i class="mapa-pin"></i>${MR.nombreEstado(p.categoria, "terminado")} <b>${con.length - quiero}</b></span>`}
         ${quiero > 0 && html`<span data-leyenda="quiero"><i class="mapa-pin quiero"></i>${MR.nombreEstado(p.categoria, "pendiente")} <b>${quiero}</b></span>`}
-      </div>`}
+        <button type="button" class="boton secundario pequeno" data-accion="cerca" disabled=${ubicando || fase !== "listo"} onClick=${ubicar}><${Icono} n="localizar" t=${15} />${ubicando ? t("Buscando dónde estás…") : t("Qué tengo cerca")}</button>
+      </div>
+      ${falloYo && html`<p class="error-campo" role="alert">${falloYo}</p>`}
+      ${yo && html`<section data-cerca="1"><p class="ayuda" role="status">${t("Lo más cerca de ti, en línea recta. Tu ubicación no se guarda.")}</p>
+        <div class="lista">${cerca.map(function (x) {
+          return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
+            <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.nombreEstado(x.ficha.categoria, x.ficha.estado)}</span></span><b class="distancia">${MR.fmtDistancia(x.metros)}</b></button>`;
+        })}</div></section>`}`}
       ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3><p>${t("Abre una ficha, pulsa Editar y marca su ubicación: aparecerá aquí.")}</p></div>`}
       ${sin.length > 0 && html`<details class="mapa-sin" data-sin-punto=${sin.length}>
         <summary>${sin.length === 1 ? t("1 sitio sin punto en el mapa") : t("{n} sitios sin punto en el mapa", { n: sin.length })}</summary>

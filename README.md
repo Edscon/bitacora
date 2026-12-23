@@ -77,7 +77,7 @@ Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 ## Mapa dels llocs per menjar
 
-A *Llocs per menjar*, la llista es pot veure com a portades, com a taula o com a mapa: tots els llocs amb punt marcat, amb un color per als visitats i un altre per als que es volen visitar. La cerca i els filtres de la llista també valen al mapa, i prémer un punt obre la fitxa. Els llocs sense punt surten comptats a sota. La vista triada es recorda en aquell dispositiu.
+A *Llocs per menjar*, la llista es pot veure com a portades, com a taula o com a mapa: tots els llocs amb punt marcat, amb un color per als visitats i un altre per als que es volen visitar. La cerca i els filtres de la llista també valen al mapa, i prémer un punt obre la fitxa. Els llocs sense punt surten comptats a sota. «Què tinc a prop» demana la ubicació, la marca al mapa i llista els cinc llocs més propers amb la distància en línia recta; la ubicació no es desa. La vista triada es recorda en aquell dispositiu.
 
 ## Compartir cap a la web
 
