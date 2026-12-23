@@ -634,14 +634,16 @@
     var pie = html`
       ${error && html`<p class="error-campo mensaje" role="alert">${error}</p>`}
       <button type="button" class="boton secundario" onClick=${cerrar} disabled=${guardando}>${t("Cancelar")}</button>
-      <button type="button" class="boton" data-guardar="1" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}</button>`;
+      <button type="button" class="boton" data-guardar="1" aria-keyshortcuts="Control+Enter Meta+Enter" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}
+        ${!guardando && html`<kbd aria-hidden="true">${/Mac/.test(window.navigator.platform) ? "⌘" : "Ctrl"} ↵</kbd>`}</button>`;
 
     var opinion = html`<div class="campo">
       <label for="f-opinion">${t("Opinión")}</label>
       <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${f.estado === "pendiente" ? t("Lo que quieras recordar cuando llegue el momento") : MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
         onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
     </div>`;
-    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
+    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}
+      alTeclear=${function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.repeat && !e.isComposing) { e.preventDefault(); guardar(); } }}>
       ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo, elige la categoría y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
         ? html`<div class="banda aviso" data-rechazada="1"><p>${t("Esto lo apuntaste sin conexión y, al subirlo, la base de datos no lo ha aceptado. Está tal como lo dejaste: vuelve a guardarlo.")}</p></div>`

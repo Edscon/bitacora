@@ -356,7 +356,7 @@
         if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
       };
     }, []);
-    return html`<div class="hoja-fondo" onPaste=${p.alPegar} onMouseDown=${function (e) { if (e.target === e.currentTarget && p.cierraFuera) p.alCerrar(); }}>
+    return html`<div class="hoja-fondo" onPaste=${p.alPegar} onKeyDown=${p.alTeclear} onMouseDown=${function (e) { if (e.target === e.currentTarget && p.cierraFuera) p.alCerrar(); }}>
       <section class="hoja" role="dialog" aria-modal="true" aria-label=${p.titulo} tabindex="-1" ref=${ref}>
         <header class="hoja-cab">
           <button type="button" class="boton-icono" aria-label=${t("Cerrar")} onClick=${p.alCerrar}><${Icono} n=${p.iconoCerrar || "cerrar"} /></button>

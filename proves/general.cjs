@@ -82,7 +82,15 @@ async function enCastella(navegador, nom, mida) {
     await p.evaluate(() => { location.hash = "resumen"; }); await p.waitForSelector(".cifras-resumen");
     const r = await surt(); await c.captura(p, "general-petit-resum");
     ok("a 320 punts: dues portades per fila i cap text fora del seu lloc", cols === 2 && !f && !r && (await c.desbordaments(p)).length === 0, cols + " | " + f + " | " + r);
-    await p.setViewportSize(mida); await p.evaluate(() => { location.hash = ""; }); await p.waitForSelector("[data-seccion='tal-dia']");
+    /* i amb la lletra del navegador un 50 % més gran, creix i no surt de la pantalla */
+    await p.setViewportSize(mida);
+    const lletra = () => p.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#principal .cifra-resumen span")).fontSize));
+    const abans = await lletra(), estil = await p.addStyleTag({ content: "html { font-size: 150%; }" }), ara = await lletra(), fora = [];
+    for (const h of ["resumen", "pendientes", "fichas", "ajustes", ""]) { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); fora.push(...await c.desbordaments(p)); }
+    await p.evaluate(() => { location.hash = "pendientes"; }); await p.waitForTimeout(250); await c.captura(p, "general-lletra-gran");
+    ok("amb la lletra del navegador més gran, tot creix i no surt de la pantalla", Math.abs(ara / abans - 1.5) < 0.01 && !fora.length, ara / abans + " " + fora.join(" | "));
+    await estil.evaluate((e) => e.remove());
+    await p.evaluate(() => { location.hash = ""; }); await p.waitForSelector("[data-seccion='tal-dia']");
   }
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
@@ -284,7 +292,7 @@ async function enCastella(navegador, nom, mida) {
   await p.click("[data-accion='ver-que']"); await p.waitForSelector("#f-titulo");
   ok("i en demanar-los hi són, amb el que tenien", (await p.inputValue("#f-titulo")) === "Los siete samuráis" && (await p.getAttribute("[data-cat='peliculas']", "aria-pressed")) === "true" && (await p.getAttribute("[data-estado='terminado']", "aria-pressed")) === "true");
   await posaNota(p, 8);
-  await p.click("[data-guardar]"); await tancat(p);
+  await p.focus("#f-titulo"); await p.keyboard.press("Control+Enter"); await tancat(p);   /* (i amb el teclat, sense passar per tots els camps) */
   ok("pendent → vista amb nota", await p.evaluate(() => { const f = MR.store.ficha("ej06"); return f.estado === "terminado" && f.nota === 8 && f.fin === MR.hoy() && f.prioridad === null; }));
   await p.waitForSelector(".hoja .ficha-cabeza");
   await p.click("[data-accion='favorito']");
