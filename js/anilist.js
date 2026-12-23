@@ -72,6 +72,7 @@
     var e3 = useState(false), ocupado = e3[0], setOcupado = e3[1];
     var e4 = useState(null), lista = e4[0], setLista = e4[1];
     var e5 = useState({}), fuera = e5[0], setFuera = e5[1];
+    function claves(l) { return l.nuevos.map(function (x) { return x.clave; }); }
     function traer(ev) {
       ev.preventDefault();
       /* (vale también la dirección del perfil) */
@@ -81,10 +82,9 @@
       Promise.all([pedir(u, "MANGA", 1), pedir(u, "ANIME", 1)]).then(function (r) {
         var ahora = Date.now(), cosas = aFichas(r[0], "MANGA", ahora).concat(aFichas(r[1], "ANIME", ahora));
         if (!cosas.length) throw { mensaje: t("La lista de «{nombre}» está vacía.", { nombre: u }) };
-        var c = comparar(cosas, MR.store.activas()), antes = MR.local.leer(DESCARTADOS, []), no = {};
-        c.nuevos.forEach(function (x) { if (Array.isArray(antes) && antes.indexOf(x.clave) >= 0) no[x.clave] = true; });
+        var c = comparar(cosas, MR.store.activas());
         MR.local.guardar(USUARIO, u);
-        setFuera(no); setLista(c); setOcupado(false);
+        setFuera(MR.traer.fuera(DESCARTADOS, claves(c))); setLista(c); setOcupado(false);
       }).catch(function (e) { console.warn(e); setOcupado(false); setError((e && e.mensaje) || t("No se ha podido completar. Vuelve a intentarlo.")); });
     }
     var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], cuantas = elegidas.length + (lista ? lista.suben.length : 0);
@@ -93,21 +93,22 @@
       var nuevas = elegidas.map(function (x) { return x.ficha; }), antes = lista.suben.map(function (x) { return x.ficha; });
       var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { voy: { n: x.n, u: "capitulo" } }); return f; });
       try {
-        await MR.store.guardarVarias(nuevas.concat(cambiadas));
-        MR.local.guardar(DESCARTADOS, lista.nuevos.filter(function (x) { return fuera[x.clave]; }).map(function (x) { return x.clave; }));
+        var deshacer = await MR.traer.guardar(nuevas, cambiadas, antes);
+        MR.traer.recordar(DESCARTADOS, claves(lista), fuera);
         p.alCerrar();
         MR.avisar([nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", cambiadas.length ? MR.plural(cambiadas.length, "capítulo al día", "capítulos al día") : ""].filter(Boolean).join(" · "),
-          { accion: { texto: t("Deshacer"), hacer: function () {
-            Promise.all([MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })), antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);
-          } } });
+          { accion: { texto: t("Deshacer"), hacer: deshacer } });
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
-    function marcar(cosas, si) { var x = Object.assign({}, fuera); cosas.forEach(function (c) { if (si) delete x[c.clave]; else x[c.clave] = true; }); setFuera(x); }
-    var grupos = lista ? MR.CATEGORIAS.map(function (c) { return { cat: c, cosas: lista.nuevos.filter(function (x) { return x.ficha.categoria === c.id; }) }; }).filter(function (g) { return g.cosas.length; }) : [];
+    function fila(x) {
+      var f = x.ficha, voy = f.det.voy;
+      return { clave: x.clave, titulo: f.titulo, imagen: f.portada, sub: [MR.nombreEstado(f.categoria, f.estado), voy ? t("Capítulo {n}", { n: voy.n }) : "", f.fin ? MR.fmtFecha(f.fin) : "", f.nota === null || f.nota === undefined ? "" : "★ " + MR.fmtNota(f.nota)].filter(Boolean).join(" · ") };
+    }
+    var grupos = lista ? MR.CATEGORIAS.map(function (c) { return { id: c.id, titulo: t(c.nombre), cosas: lista.nuevos.filter(function (x) { return x.ficha.categoria === c.id; }).map(fila) }; }) : [];
     var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
       <button type="button" class="boton" data-accion="anilist-guardar" disabled=${ocupado || !cuantas} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantas })}</button>`;
     return html`<${U.Hoja} titulo=${t("Mis listas de AniList")} alCerrar=${p.alCerrar} pie=${pie} id="anilist-cuerpo">
-      ${!lista && html`<form class="steam-pasos" data-anilist="pedir" onSubmit=${traer}>
+      ${!lista && html`<form class="traer-pasos" data-anilist="pedir" onSubmit=${traer}>
         <p>${t("Escribe tu nombre de usuario y vienen tus mangas, manhwas, novelas y anime, con el capítulo, la nota y las fechas. Después eliges qué guardar.")}</p>
         <div class="campo"><label for="anilist-usuario">${t("Tu nombre en AniList")}</label>
           <input class="entrada" id="anilist-usuario" type="text" autocomplete="off" autocapitalize="none" spellcheck=${false} maxlength="120" aria-invalid=${!!error} value=${usuario} onInput=${function (e) { setUsuario(e.target.value); setError(""); }} />
@@ -115,42 +116,14 @@
           <span class="ayuda">${t("Tu lista tiene que ser pública. No hace falta contraseña.")}</span></div>
         <div class="acciones"><button type="submit" class="boton" data-accion="anilist-traer" disabled=${ocupado || !usuario.trim()}><${Icono} n="descargar" t=${17} />${ocupado ? t("Buscando…") : t("Ver mi lista")}</button></div>
       </form>`}
-      ${lista && html`<div class="steam-pasos" data-anilist="lista">
+      ${lista && html`<div class="traer-pasos" data-anilist="lista">
         ${lista.suben.length > 0 && html`<section data-anilist="suben"><h3>${t("Ya los tienes: se pone el capítulo al día")}</h3>
           <div class="lista">${lista.suben.map(function (x) {
             return html`<div class="fila" key=${x.ficha.id}><span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span></span><b class="num">${x.antes ? MR.fmtNumero(x.antes) + " → " : ""}${MR.fmtNumero(x.n)}</b></div>`; })}</div></section>`}
-        ${grupos.map(function (g) {
-          var todas = g.cosas.every(function (x) { return !fuera[x.clave]; });
-          return html`<section key=${g.cat.id} data-grupo=${g.cat.id}>
-            <div class="steam-cab"><h3>${t(g.cat.nombre)} <span class="cuenta">${g.cosas.length}</span></h3>
-              <button type="button" class="enlace" data-todas=${g.cat.id} onClick=${function () { marcar(g.cosas, !todas); }}>${todas ? t("Desmarcar todos") : t("Marcar todos")}</button></div>
-            <div class="lista">${g.cosas.map(function (x) {
-              var f = x.ficha, si = !fuera[x.clave], voy = f.det.voy;
-              return html`<div class=${"fila steam-juego" + (si ? " elegida" : "")} key=${x.clave} data-de=${f.titulo}>
-                <button type="button" class="fila-cuerpo steam-marca" aria-pressed=${si} onClick=${function () { marcar([x], !si); }}>
-                  <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
-                  ${f.portada && html`<img class="portada-hallada" src=${f.portada} alt="" loading="lazy" referrerpolicy="no-referrer" />`}
-                  <span><span class="fila-titulo">${f.titulo}</span><span class="fila-sub">${[MR.nombreEstado(f.categoria, f.estado), voy ? t("Capítulo {n}", { n: voy.n }) : "", f.fin ? MR.fmtFecha(f.fin) : "", f.nota === null || f.nota === undefined ? "" : "★ " + MR.fmtNota(f.nota)].filter(Boolean).join(" · ")}</span></span></button></div>`; })}</div></section>`; })}
+        <${U.ListaElegir} grupos=${grupos} fuera=${fuera} poner=${setFuera} />
         ${!cuantas && !lista.nuevos.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
         ${lista.iguales > 0 && html`<p class="ayuda">${t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales })}</p>`}
       </div>`}
     </${U.Hoja}>`;
-  };
-
-  /* De dónde se pueden traer cosas, en un solo sitio para todas las pantallas. */
-  var DE = [
-    { id: "steam", texto: function () { return t("Juegos de Steam"); }, para: ["videojuegos"] },
-    { id: "playnite", texto: function () { return t("Juegos de otras tiendas"); }, para: ["videojuegos"] },
-    { id: "anilist", texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] }
-  ];
-  /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones */
-  U.Traer = function (p) {
-    var l = DE.filter(function (x) { return !p.categoria || x.para.indexOf(p.categoria) >= 0; });
-    if (!l.length) return null;
-    if (p.botones) return html`<div class="acciones">${l.map(function (x) {
-      return html`<button type="button" class="boton secundario" key=${x.id} data-accion=${x.id} onClick=${function () { p.ver(x.id); }}><${Icono} n="descargar" t=${17} />${x.texto()}</button>`; })}</div>`;
-    return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
-      ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id); }}>${x.texto()}</button>`; })}
-      ${p.copia && html`<button type="button" class="enlace" data-traer="copia" onClick=${p.copia}>${t("Una copia de esta web")}</button>`}</p>`;
   };
 })();

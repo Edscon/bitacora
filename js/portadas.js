@@ -32,7 +32,7 @@
   U.HojaPortadas = function (p) {
     var eF = useState(function () { return sinPortada(p.fichas.map(MR.store.ficha).filter(Boolean)); }), fichas = eF[0];   /* las de cuando se abrió */
     var e1 = useState({}), hallado = e1[0], setHallado = e1[1];   /* id → { imagen… } | { nada } */
-    var e2 = useState({}), marcas = e2[0], setMarcas = e2[1];     /* id → sí o no, cuando se ha tocado */
+    var e2 = useState({}), fuera = e2[0], setFuera = e2[1];       /* las que no están marcadas */
     var e3 = useState("buscando"), fase = e3[0], setFase = e3[1]; /* buscando | parada | hecha */
     var e4 = useState(false), ocupado = e4[0], setOcupado = e4[1];
     var vivo = useRef(true), parar = useRef(null), reloj = useRef(0), ya = useRef({});
@@ -52,6 +52,7 @@
           fallos = 0; cola.shift();
           ya.current[f.id] = r || { nada: true };
           setHallado(Object.assign({}, ya.current));
+          if (r && !r.seguro) setFuera(function (x) { var n = Object.assign({}, x); n[f.id] = true; return n; });
           reloj.current = setTimeout(sigue, 250);   /* (sin prisa: son servicios gratuitos) */
         }, function (e) {
           if (!vivo.current) return;
@@ -65,10 +66,9 @@
         });
       })();
     }
-    function marcada(f) { var h = hallado[f.id]; return !!h && !h.nada && (marcas[f.id] === undefined ? h.seguro : marcas[f.id]); }
     var con = fichas.filter(function (f) { return hallado[f.id] && !hallado[f.id].nada; });
     var nada = fichas.filter(function (f) { return hallado[f.id] && hallado[f.id].nada; });
-    var elegidas = con.filter(marcada), dudas = con.filter(function (f) { return !hallado[f.id].seguro; }).length, vistas = con.length + nada.length;
+    var elegidas = con.filter(function (f) { return !fuera[f.id]; }), dudas = con.filter(function (f) { return !hallado[f.id].seguro; }).length, vistas = con.length + nada.length;
     async function guardar() {
       setOcupado(true);
       var antes = [], nuevas = [];
@@ -88,20 +88,17 @@
     }
     return html`<${U.Hoja} titulo=${t("Portadas que faltan")} alCerrar=${p.alCerrar} id="portadas-cuerpo" pie=${con.length > 0 && html`
       <button type="button" class="boton" data-accion="portadas-guardar" disabled=${ocupado || !elegidas.length} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: elegidas.length })}</button>`}>
-      <div class="steam-pasos" data-portadas=${fase}>
+      <div class="traer-pasos" data-portadas=${fase}>
         <p role="status">${fase === "buscando" ? t("Buscando… {n} de {total}", { n: Math.min(vistas + 1, fichas.length), total: fichas.length })
           : fase === "parada" ? t("Han dejado de contestar. Lo encontrado se puede guardar ya.")
           : con.length ? MR.plural(con.length, "portada encontrada", "portadas encontradas") : t("No he encontrado ninguna.")}</p>
         ${fase === "buscando" && html`<progress max=${fichas.length} value=${vistas} aria-label=${t("Buscando…")}></progress>`}
         ${fase === "parada" && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="portadas-seguir" onClick=${buscar}><${Icono} n="buscar" t=${15} />${t("Seguir buscando")}</button></div>`}
         ${dudas > 0 && html`<p class="ayuda">${t("Las que no están claras salen sin marcar: mira si son la tuya.")}</p>`}
-        ${con.length > 0 && html`<div class="lista">${con.map(function (f) {
-          var h = hallado[f.id], si = marcada(f), otro = MR.claveTitulo(h.titulo) === MR.claveTitulo(f.titulo) ? "" : h.titulo;
-          return html`<div class=${"fila steam-juego" + (si ? " elegida" : "")} key=${f.id} data-de=${f.titulo}>
-            <button type="button" class="fila-cuerpo steam-marca" aria-pressed=${si} onClick=${function () { var x = Object.assign({}, marcas); x[f.id] = !si; setMarcas(x); }}>
-              <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
-              <img class="portada-hallada" src=${MR.sugerencias.muestra(h.imagen)} alt="" referrerpolicy="no-referrer" />
-              <span><span class="fila-titulo">${f.titulo}</span><span class="fila-sub">${[otro, h.linea].filter(Boolean).join(" · ")}</span></span></button></div>`; })}</div>`}
+        ${con.length > 0 && html`<${U.ListaElegir} grupos=${[{ id: "portadas", cosas: con.map(function (f) {
+          var h = hallado[f.id], otro = MR.claveTitulo(h.titulo) === MR.claveTitulo(f.titulo) ? "" : h.titulo;
+          return { clave: f.id, titulo: f.titulo, imagen: MR.sugerencias.muestra(h.imagen), sub: [otro, h.linea].filter(Boolean).join(" · ") };
+        }) }]} fuera=${fuera} poner=${setFuera} />`}
         ${nada.length > 0 && html`<p class="ayuda" data-nada=${nada.length}>${t("Sin encontrar: {titulos}. Puedes subir una foto desde cada ficha.", { titulos: nada.map(function (f) { return f.titulo; }).join(", ") })}</p>`}
       </div>
     </${U.Hoja}>`;

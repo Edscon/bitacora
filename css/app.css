@@ -306,17 +306,18 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .fila.elegida, .tabla tr.elegida { background: var(--superficie-2); }
 .tarjeta:disabled { opacity: 0.5; }
 /* Los juegos de Steam: la lista que se trae, con lo que se elige y su estado */
-.steam-pasos { display: flex; flex-direction: column; gap: 16px; }
-.steam-pasos h3 { font-size: 1rem; font-weight: 700; }
-.steam-pasos section { display: flex; flex-direction: column; gap: 10px; }
+.traer-pasos { display: flex; flex-direction: column; gap: 16px; }
+.traer-pasos h3 { font-size: 1rem; font-weight: 700; }
+.traer-pasos section { display: flex; flex-direction: column; gap: 10px; }
 .pasos-lista { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
-.steam-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.steam-cab .cuenta { color: var(--tinta-3); }
-.fila .steam-marca { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
-.steam-juego:not(.elegida) .fila-titulo { color: var(--tinta-2); }
+.traer-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.traer-cab .cuenta { color: var(--tinta-3); }
+.fila .elegir-marca { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
+.elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
 [data-portadas] progress { width: 100%; accent-color: var(--tinta); }
-.steam-juego .campo { flex: none; margin: 0; }
+.traer-buscar { width: 100%; }
+.elegir-fila .campo { flex: none; margin: 0; }
 /* Pendientes: categorías y botones; en el ordenador, en la misma fila */
 .pend-cab { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 @media (min-width: 900px) {

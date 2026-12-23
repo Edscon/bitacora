@@ -37,7 +37,8 @@ js/                     el codi de la web (identificadors en castellà)
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
-  anilist.js            les llistes d'AniList, i d'on es pot portar el que ja es té
+  anilist.js            les llistes d'AniList
+  traer.js              el que comparteixen les pantalles de portar coses: triar d'una llista, desar i desfer
   portadas.js           buscar de cop les portades que falten
   steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
   resumen.js            el resum per anys: les comptes i la pantalla

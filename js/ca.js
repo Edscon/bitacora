@@ -267,6 +267,7 @@
     "Ya los tienes: se pone el capítulo al día": "Ja els tens: es posa el capítol al dia",
     "capítulo al día": "capítol al dia", "capítulos al día": "capítols al dia",
     "ficha añadida": "fitxa afegida", "fichas añadidas": "fitxes afegides",
+    "Buscar en la lista": "Cerca a la llista",
     "Zona del mapa": "Zona del mapa",
     "Al elegir el sitio en el nombre, arriba, se pone solo en el mapa. Si no sale, pega aquí su enlace de Google Maps, unas coordenadas o su código plus.": "En triar el lloc al nom, a dalt, es posa sol al mapa. Si no surt, enganxa aquí el seu enllaç de Google Maps, unes coordenades o el seu codi plus.",
     "Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo por el nombre o pega su código plus (está en la ficha del sitio en Google Maps: «C5M2+2G Barcelona»).": "Amb aquest enllaç, la fitxa obrirà el lloc a Google Maps. Els enllaços curts no porten a dins on és: per veure'l també en aquest mapa, cerca'l pel nom o enganxa el seu codi plus (és a la fitxa del lloc a Google Maps: «C5M2+2G Barcelona»).",

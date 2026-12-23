@@ -44,10 +44,10 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("si AniList va massa carregat, demana esperar", true); mode = "be"; demanat.length = 0;
   await p.fill("#anilist-usuario", "https://anilist.co/user/Lectora/mangalist"); await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-anilist='lista']");
   ok("amb l'adreça del perfil també va, i es demanen tots els trossos", demanat.slice().sort().join() === "Lectora:ANIME:1,Lectora:MANGA:1,Lectora:MANGA:2", demanat.join());
-  const surt = await p.evaluate(() => [...document.querySelectorAll("[data-grupo]")].map((g) => g.dataset.grupo + ":" + [...g.querySelectorAll("[data-de]")].map((x) => x.dataset.de).join("+")).join("|"));
+  const surt = await p.evaluate(() => [...document.querySelectorAll("[data-grupo-traer]")].map((g) => g.dataset.grupoTraer + ":" + [...g.querySelectorAll("[data-de]")].map((x) => x.dataset.de).join("+")).join("|"));
   ok("cada cosa a la seva categoria, sense repetits", surt === "peliculas:El viatge provat|series:Sèrie provada|libros:Novel·la provada|manga:Pirates provats+Romaji 4|manhwa:La torre provada", surt);
   await mirar("llista");
-  await p.click("[data-de='Romaji 4'] .steam-marca");
+  await p.click("[data-de='Romaji 4'] .elegir-marca");
   await p.click("[data-accion='anilist-guardar']"); await p.waitForSelector("[data-anilist]", { state: "detached" });
   const f = await p.evaluate(() => Object.fromEntries(MR.store.activas().map((x) => [x.titulo, [x.categoria, x.estado, x.nota, x.inicio, x.fin, x.det.voy ? x.det.voy.n + x.det.voy.u : "", !!x.portada].join(":")])));
   ok("es desen amb l'estat, la nota, les dates, el capítol i la portada", Object.keys(f).length === 5 && f["Pirates provats"] === "manga:en_curso:8.5:2020-03::1100capitulo:true"
@@ -61,13 +61,30 @@ async function recorregut(navegador, nom, mida, opcions) {
     ok("recorda el nom en aquest aparell", (await p.inputValue("#anilist-usuario")) === "Lectora");
     await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-anilist='suben']");
   } finally { repetida.progress = 1100; }
-  ok("en repetir-ho, el capítol al dia i res duplicat", (await p.textContent("[data-anilist='suben'] .lista")).includes("1100 → 1105") && (await p.locator("[data-de]").count()) === 1 && (await p.getAttribute("[data-de='Romaji 4'] .steam-marca", "aria-pressed")) === "false");
+  ok("en repetir-ho, el capítol al dia i res duplicat", (await p.textContent("[data-anilist='suben'] .lista")).includes("1100 → 1105") && (await p.locator("[data-de]").count()) === 1 && (await p.getAttribute("[data-de='Romaji 4'] .elegir-marca", "aria-pressed")) === "false");
   await p.click("[data-accion='anilist-guardar']"); await p.waitForSelector("[data-anilist]", { state: "detached" });
   const cap = () => p.evaluate(() => { const x = MR.store.activas().find((y) => y.titulo === "Pirates provats"); return x.det.voy.n + "/" + x.nota + "/" + MR.store.activas().length; });
   ok("només canvia el capítol", (await cap()) === "1105/8.5/5", await cap());
   await p.waitForFunction(() => MR.store.estado.guardando === 0);
   await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().some((y) => y.det.voy && y.det.voy.n === 1100));
   ok("i es pot desfer", (await cap()) === "1100/8.5/5", await cap());
+  /* una llista molt llarga: cercador, i es pinta a trossos */
+  MANGA[1].push(...Array.from({ length: 400 }, (_, i) => entrada("PLANNING", obra(1000 + i, "Llarga número " + i))));
+  try {
+    await p.click("[data-panel='steam'] [data-accion='anilist']"); await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("#traer-buscar");
+  } finally { MANGA[1].splice(-400); }
+  const files = () => p.locator("[data-grupo-traer='manga'] .elegir-fila").count();
+  ok("d'una llista llarga se'n pinten unes quantes i la resta es demana", (await files()) === 60 && /341/.test(await p.textContent("[data-ver-mas='manga']")), await files());
+  await p.click("[data-ver-mas='manga']"); ok("«Mostra'n més» n'afegeix", (await files()) === 260, await files());
+  const marcades = () => p.evaluate(() => document.querySelector("[data-accion='anilist-guardar']").textContent.replace(/\D/g, ""));
+  await p.fill("#traer-buscar", "numero 39"); await mirar("cercar");
+  ok("el cercador troba sense accents ni ordre", (await files()) === 14, await files());
+  const n0 = +(await marcades()); await p.click("[data-todas='manga']"); const n1 = +(await marcades());
+  ok("marcar-ho tot només toca el que es veu, i la resta queda com estava", Math.abs(n1 - n0) === 14, n0 + " → " + n1);
+  await p.fill("#traer-buscar", "zzz"); ok("si no hi ha res, ho diu", (await p.locator("[data-grupo-traer]").count()) === 0 && (await p.textContent("[data-anilist='lista']")).includes("zzz"));
+  await p.keyboard.press("Escape"); if (await p.locator("[data-anilist]").count()) await p.keyboard.press("Escape");
+  await p.waitForSelector("[data-anilist]", { state: "detached" }); await p.waitForTimeout(400);
+
   await p.evaluate(() => document.querySelector("[data-panel='steam']").scrollIntoView()); await mirar("ajustos");
   const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
   ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.join(" | ") + errors.join(" || "));

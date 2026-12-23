@@ -66,12 +66,12 @@ async function playnite(navegador, nom, mida, opcions) {
   await tria("{\"fichas\":[]}"); await p.waitForSelector("[data-steam='playnite'] [role='alert']");
   ok("un altre fitxer ho diu, amb el nom del bo", (await p.textContent("[data-steam='playnite'] [role='alert']")).includes("playnite-library.json"));
   await tria("\uFEFF" + JSON.stringify(PLAYNITE)); await p.waitForSelector("[data-steam='nuevos']");
-  const files = (await p.locator(".steam-juego .fila-cuerpo").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim());
+  const files = (await p.locator(".elegir-fila .fila-cuerpo").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim());
   ok("surten els que tenen hores, amb la botiga; el repetit a dues botigues és un, amb les hores sumades; els amagats, no", files.length === 4 && /^Atracament Provat V 120 h · .* · Rockstar Games$/.test(files[0]) && files.some((x) => /^Joc Repetit 5 h · .* · Epic, GOG$/.test(x)) && !files.join().includes("Amagat"), files.join(" | "));
-  await p.click("[data-accion='playnite-sin-horas']"); await p.waitForSelector(".steam-juego:has-text('Regalat')");
-  ok("els que no tenen hores es demanen a part i arriben sense marcar", (await p.getAttribute(".steam-juego:has-text('Regalat') .steam-marca", "aria-pressed")) === "false" && (await p.locator(".steam-juego").count()) === 5);
-  await p.click(".steam-juego:has-text('Regalat') .steam-marca");
-  ok("i, si en tries un, surt com a pendent", (await p.locator(".steam-juego:has-text('Regalat') select").inputValue()) === "pendiente");
+  await p.click("[data-accion='playnite-sin-horas']"); await p.waitForSelector(".elegir-fila:has-text('Regalat')");
+  ok("els que no tenen hores es demanen a part i arriben sense marcar", (await p.getAttribute(".elegir-fila:has-text('Regalat') .elegir-marca", "aria-pressed")) === "false" && (await p.locator(".elegir-fila").count()) === 5);
+  await p.click(".elegir-fila:has-text('Regalat') .elegir-marca");
+  ok("i, si en tries un, surt com a pendent", (await p.locator(".elegir-fila:has-text('Regalat') select").inputValue()) === "pendiente");
   await mirar("llista");
   await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
   const f = await p.evaluate(() => Object.fromEntries(MR.store.activas().map((x) => [x.titulo, [x.estado, x.det.plataforma, x.det.horas || "", x.fin || "", /apps\/77\//.test(x.portada || "")].join(":")])));
@@ -79,7 +79,7 @@ async function playnite(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(400);
   PLAYNITE.games[0].playtimeSeconds += 36000;
   try { await obrir(); await tria(JSON.stringify(PLAYNITE)); await p.waitForSelector("[data-steam='suben']"); } finally { PLAYNITE.games[0].playtimeSeconds -= 36000; }
-  ok("en repetir-ho només pugen les hores", (await p.textContent("[data-steam='suben'] .lista")).includes("120 → 130 h") && (await p.locator(".steam-juego").count()) === 0);
+  ok("en repetir-ho només pugen les hores", (await p.textContent("[data-steam='suben'] .lista")).includes("120 → 130 h") && (await p.locator(".elegir-fila").count()) === 0);
   ok("el fitxer no s'envia enlloc", fora.length === 0, fora.join(" "));
   const falten = await p.evaluate(() => Array.from(MR.faltan || []));
   ok("cap text sense traduir ni errors", falten.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join(" | ") + D.errors.filter(filtreErrors).join(" || "));
@@ -142,7 +142,7 @@ async function connectar(navegador, nom, mida, opcions) {
     entra = false; await p.click("[data-accion='steam-conectar']"); await p.waitForSelector("[data-steam='conectar'] [role='alert']", { timeout: 20000 });
     ok("si no s'arriba a iniciar sessió, ho diu i es pot tornar a provar", (await p.textContent("[data-steam='conectar'] [role='alert']")).includes(es ? "No has llegado" : "No has arribat"));
     entra = true; await p.click("[data-accion='steam-conectar']"); await p.waitForSelector("[data-steam='nuevos']", { timeout: 20000 });
-    ok("en tornar de Steam, els jocs ja hi són per triar", (await p.locator(".steam-juego").count()) === 5, String(await p.locator(".steam-juego").count()));
+    ok("en tornar de Steam, els jocs ja hi són per triar", (await p.locator(".elegir-fila").count()) === 5, String(await p.locator(".elegir-fila").count()));
     ok("i el passi no queda ni a l'adreça ni desat", !(await p.evaluate(() => location.href + JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes(COMPTE));
     await c.captura(p, "steam-connectat-" + nom);
     await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
@@ -184,12 +184,12 @@ async function pantalla(navegador, nom, mida, opcions) {
   await p.fill("#steam-texto", "qualsevol cosa"); await p.click("[data-accion='steam-ver']");
   ok("un text que no és la llista ho diu al costat", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "no es la lista" : "no és la llista"));
   await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
-  ok("el que ja hi era puja d'hores; els nous surten a part", (await p.textContent("[data-steam='suben'] .lista")) === "El meu joc12 → 20 h" && (await p.locator(".steam-juego").count()) === 4, await p.textContent("[data-steam='suben'] .lista"));
-  const estat = (app) => p.locator("[data-app='" + app + "'] select").inputValue();
+  ok("el que ja hi era puja d'hores; els nous surten a part", (await p.textContent("[data-steam='suben'] .lista")) === "El meu joc12 → 20 h" && (await p.locator(".elegir-fila").count()) === 4, await p.textContent("[data-steam='suben'] .lista"));
+  const estat = (app) => p.locator("[data-clave='" + app + "'] select").inputValue();
   ok("el jugat fa poc surt en curs i l'altre, acabat", (await estat(11)) === "en_curso" && (await estat(12)) === "terminado");
-  await p.selectOption("[data-app='12'] select", "abandonado");
-  await p.click("[data-app='13'] .steam-marca");
-  ok("en treure'n un, el botó diu quants se'n desen", (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && (await p.textContent("[data-accion='steam-guardar']")).includes("4"), await p.textContent("[data-accion='steam-guardar']"));
+  await p.selectOption("[data-clave='12'] select", "abandonado");
+  await p.click("[data-clave='13'] .elegir-marca");
+  ok("en treure'n un, el botó diu quants se'n desen", (await p.getAttribute("[data-clave='13'] .elegir-marca", "aria-pressed")) === "false" && (await p.textContent("[data-accion='steam-guardar']")).includes("4"), await p.textContent("[data-accion='steam-guardar']"));
   await mirar("llista");
   await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
   await mirar("fet");
@@ -207,8 +207,8 @@ async function pantalla(navegador, nom, mida, opcions) {
   await obrir();
   ok("en tornar-hi, la clau no hi és", (await p.inputValue("#steam-llave")) === "");
   await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
-  ok("repetir-ho no duplica res, i el que es va deixar fora continua sense marcar", (await p.locator(".steam-juego").count()) === 1 && (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && await p.locator("[data-accion='steam-guardar']").isDisabled());
-  await p.click("[data-accion='steam-todos']"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
+  ok("repetir-ho no duplica res, i el que es va deixar fora continua sense marcar", (await p.locator(".elegir-fila").count()) === 1 && (await p.getAttribute("[data-clave='13'] .elegir-marca", "aria-pressed")) === "false" && await p.locator("[data-accion='steam-guardar']").isDisabled());
+  await p.click("[data-todas]"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
   ok("i es pot afegir més tard", (await fitxes()).length === 5);
   await p.click("[data-accion='steam-deshacer']"); await p.waitForFunction(() => MR.store.activas().length === 4 && !document.querySelector(".hoja"));
   ok("es pot desfer", !(await fitxes()).some((f) => f.t === "Joc Antic"));

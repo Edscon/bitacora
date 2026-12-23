@@ -31,12 +31,12 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("sense desbordaments a la llista", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   demanat.length = 0;
   await p.click("[data-accion='portadas']"); await p.waitForSelector("[data-portadas='hecha']", { timeout: 15000 });
-  const surt = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-de]")].map((x) => [x.dataset.de, x.querySelector(".steam-marca").getAttribute("aria-pressed") + "|" + x.querySelector(".fila-sub").textContent])));
+  const surt = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-de]")].map((x) => [x.dataset.de, x.querySelector(".elegir-marca").getAttribute("aria-pressed") + "|" + x.querySelector(".fila-sub").textContent])));
   ok("surten marcades només les que es diuen igual i són úniques", /^true/.test(surt["Far clar"]) && /^false/.test(surt["Dues vegades"]) && /^false\|Gairebé iguals/.test(surt["Gairebé igual"]) && Object.keys(surt).length === 3, JSON.stringify(surt));
   ok("la que no es troba es diu, i no s'ha preguntat per la que ja en tenia", (await p.textContent("[data-nada]")).includes("No hi és") && !demanat.some((q) => q.startsWith("ja en")), demanat.join());
   const d = await c.desbordaments(p); ok("sense desbordaments al full", d.length === 0, d.join(" | "));
   await c.captura(p, "portades-" + nom);
-  await p.click("[data-de='Gairebé igual'] .steam-marca");
+  await p.click("[data-de='Gairebé igual'] .elegir-marca");
   await p.click("[data-accion='portadas-guardar']"); await p.waitForSelector("[data-portadas]", { state: "detached" });
   const estat = () => p.evaluate(() => MR.store.activas().filter((f) => f.portada && f.titulo !== "Ja en té").map((f) => f.titulo + ":" + (/tvmaze\.com\/\d+g?\.jpg$/.test(f.portada)) + ":" + f.nota + ":" + f.opinion).sort().join("|"));
   ok("es desen només les marcades, i la resta de la fitxa no canvia", (await estat()) === "Far clar:true:8:la meva|Gairebé igual:true:8:la meva", await estat());
