@@ -242,6 +242,8 @@
       MR.local.guardar("borrador", { ficha: x.ficha, esNueva: !!x.esNueva, rechazada: true, cuando: Date.now() });
       setForm({ inicial: x.ficha, esNueva: !!x.esNueva, recuperado: true, rechazada: true });
     }, [listo, form, cola]);
+    /* De vuelta de iniciar sesión en Steam: se abre la hoja, que trae los juegos. */
+    useEffect(function () { if (listo && MR.steam.vuelta) setSteam(true); }, [listo]);
     /* Lo compartido, cuando no haya otra cosa a medias (el borrador y las rechazadas van primero). */
     useEffect(function () {
       if (!listo || form || MR.local.leer("borrador", null) || MR.local.leer("rechazadas", []).length) return;

@@ -47,6 +47,81 @@ async function comptes(navegador) {
   await D.ctx.close();
 }
 
+/* El botó «Connecta amb Steam»: el Worker de debò (eines/steam), amb Steam simulat, i la web que hi va i en torna. */
+const PONT = "https://bitacola-steam.example.workers.dev", COMPTE = "76561190000000001", CLAU_STEAM = "ABCDEF0123456789ABCDEF0123456789";
+const SIGNATS = "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle";
+async function connectar(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== steam · connectar · " + nom);
+  const pont = (await import("../eines/steam/servidor.mjs")).default, env = { STEAM_KEY: CLAU_STEAM, WEB: c.WEB };
+  const st = { valida: true, jocs: LLISTA, demanat: [], cau: false };
+  const deDebo = globalThis.fetch;
+  globalThis.fetch = async (u, o) => {
+    const s = String(u);
+    if (s === "https://steamcommunity.com/openid/login") { st.comprovat = String(o.body); return new Response("ns:http://specs.openid.net/auth/2.0\nis_valid:" + st.valida + "\n"); }
+    if (s.startsWith("https://api.steampowered.com/")) { st.demanat.push(new URL(s)); return st.cau ? new Response("", { status: 500 }) : new Response(JSON.stringify(st.jocs)); }
+    return deDebo(u, o);
+  };
+  try {
+    const demana = (cami, cap) => pont.fetch(new Request(PONT + cami, { headers: cap || {} }), env);
+    const estat = "0123456789abcdef0123456789abcdef";
+    const signat = (canvi) => "/tornada?" + new URLSearchParams(Object.assign({ estat, "openid.ns": "http://specs.openid.net/auth/2.0", "openid.mode": "id_res", "openid.op_endpoint": "https://steamcommunity.com/openid/login", "openid.claimed_id": "https://steamcommunity.com/openid/id/" + COMPTE,
+      "openid.identity": "https://steamcommunity.com/openid/id/" + COMPTE, "openid.return_to": PONT + "/tornada?estat=" + estat, "openid.response_nonce": "2026-01-01T00:00:00Zx", "openid.assoc_handle": "1", "openid.signed": SIGNATS, "openid.sig": "x" }, canvi || {}));
+    const on = async (cami) => (await demana(cami)).headers.get("location");
+    if (nom === "mobil") {
+      const bona = await on(signat()), passi = (/#steam=([^&]+)&/.exec(bona) || [])[1];
+      ok("pont: amb la sessió confirmada torna a la web amb un passi", bona.startsWith(c.WEB + "#steam=" + COMPTE + ".") && bona.endsWith("&estat=" + estat) && /check_authentication/.test(st.comprovat), bona);
+      const dolentes = [await on(signat({ "openid.return_to": "https://una-altra.example/tornada" })), await on(signat({ "openid.claimed_id": "https://dolent.example/openid/id/" + COMPTE })), await on(signat({ "openid.op_endpoint": "https://dolent.example/" })), await on(signat({ "openid.signed": "signed" })), await on(signat({ "openid.mode": "cancel" }))];
+      st.valida = false; dolentes.push(await on(signat())); st.valida = true;
+      ok("pont: una resposta que no quadra, o que Steam no confirma, no dona passi", dolentes.every((x) => x.startsWith(c.WEB + "#steam-no=")), dolentes.join(" "));
+      const jocs = (p) => demana("/jocs", { Authorization: "Bearer " + p });
+      const fals = passi.replace(COMPTE, "76561190000000002"), b = await jocs(passi), ara = Date.now;
+      ok("pont: amb el passi dona els jocs d'aquell compte, i només a la nostra web", b.status === 200 && st.demanat[0].searchParams.get("steamid") === COMPTE && b.headers.get("access-control-allow-origin") === new URL(c.WEB).origin);
+      ok("pont: sense passi, amb un de retocat o fora de temps, res", (await demana("/jocs")).status === 401 && (await jocs(fals)).status === 401 && await (async () => { Date.now = () => ara() + 700000; try { return (await jocs(passi)).status === 401; } finally { Date.now = ara; } })() && st.demanat.length === 1);
+      ok("pont: la clau de Steam no surt mai enlloc", !(bona + (await b.text()) + (await on("/entrar?estat=" + estat))).includes(CLAU_STEAM));
+    }
+    await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
+    const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina, es = opcions.idioma === "es";
+    await D.ctx.route("**/js/config.js*", async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace('MR.STEAM_PUENTE = ""', 'MR.STEAM_PUENTE = "' + PONT + '"') }); });
+    let entra = true;
+    await D.ctx.route(PONT + "/**", async (r) => {
+      const q = r.request(), x = await pont.fetch(new Request(q.url(), { method: q.method(), headers: { authorization: q.headers().authorization || "" } }), env), l = x.headers.get("location");
+      /* (Playwright no deixa redirigir a una altra web des d'aquí: hi porta la pàgina) */
+      if (l) return r.fulfill({ status: 200, contentType: "text/html", body: "<script>location.replace(" + JSON.stringify(l) + ")</script>" });
+      return r.fulfill({ status: x.status, headers: Object.fromEntries(x.headers), body: await x.text() });
+    });
+    await D.ctx.route("https://steamcommunity.com/**", (r) => {
+      const u = new URL(r.request().url()), t = new URL(u.searchParams.get("openid.return_to"));
+      const q = new URLSearchParams(signat(entra ? {} : { "openid.mode": "cancel" }).split("?")[1]); q.set("openid.return_to", t.href); q.set("estat", t.searchParams.get("estat"));
+      return r.fulfill({ status: 200, contentType: "text/html", body: "<script>location.replace(" + JSON.stringify(t.origin + "/tornada?" + q) + ")</script>" });
+    });
+    await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+    const obrir = async () => { await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-accion='steam']"); await p.waitForSelector("[data-accion='steam-conectar']"); };
+    await obrir();
+    ok("un sol botó, sense clau ni número ni res per enganxar", (await p.locator("#steam-cuerpo input, #steam-cuerpo textarea").count()) === 0);
+    const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "steam-connectar-" + nom);
+    entra = false; await p.click("[data-accion='steam-conectar']"); await p.waitForSelector("[data-steam='conectar'] [role='alert']", { timeout: 20000 });
+    ok("si no s'arriba a iniciar sessió, ho diu i es pot tornar a provar", (await p.textContent("[data-steam='conectar'] [role='alert']")).includes(es ? "No has llegado" : "No has arribat"));
+    entra = true; await p.click("[data-accion='steam-conectar']"); await p.waitForSelector("[data-steam='nuevos']", { timeout: 20000 });
+    ok("en tornar de Steam, els jocs ja hi són per triar", (await p.locator(".steam-juego").count()) === 5, String(await p.locator(".steam-juego").count()));
+    ok("i el passi no queda ni a l'adreça ni desat", !(await p.evaluate(() => location.href + JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes(COMPTE));
+    await c.captura(p, "steam-connectat-" + nom);
+    await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
+    ok("i es desen com sempre", (await p.evaluate(() => MR.store.activas().length)) === 5);
+    await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+    await p.waitForTimeout(500);   /* (en tancar el full es torna enrere en l'historial) */
+    await p.goto(c.WEB + "?a#steam=" + COMPTE + ".9999999999." + "a".repeat(64) + "&estat=" + estat); await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo"); await p.waitForTimeout(300);
+    ok("una tornada que no s'havia demanat des d'aquí no fa res", (await p.locator(".hoja").count()) === 0 && !(await p.evaluate(() => location.hash)));
+    st.jocs = { response: {} }; await obrir(); await p.click("[data-accion='steam-conectar']"); await p.waitForSelector("[data-steam='conectar'] [role='alert']", { timeout: 20000 });
+    ok("si el perfil és privat, diu què s'ha de canviar", /Detal/.test(await p.textContent("[data-steam='conectar'] [role='alert']")));
+    st.cau = true; await p.click("[data-accion='steam-conectar']"); await p.waitForFunction(() => /no contesta/.test((document.querySelector("[data-steam='conectar'] [role='alert']") || {}).textContent || ""), null, { timeout: 20000 });
+    ok("si Steam no contesta, també ho diu", true);
+    const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+    ok("cap text sense traduir ni errors", falten.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join(" | ") + D.errors.filter(filtreErrors).join(" || "));
+    await D.ctx.close();
+  } finally { globalThis.fetch = deDebo; }
+}
+
 async function pantalla(navegador, nom, mida, opcions) {
   opcions = opcions || {};
   const es = opcions.idioma === "es";
@@ -235,6 +310,8 @@ async function puntuar(navegador, nom, mida, opcions) {
 (async () => {
   const navegador = await c.chromium.launch();
   await comptes(navegador);
+  await connectar(navegador, "mobil", c.MOBIL);
+  await connectar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await pantalla(navegador, "mobil", c.MOBIL);
   await pantalla(navegador, "ordinador", c.ORDINADOR);
   await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });

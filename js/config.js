@@ -68,6 +68,8 @@ MR.LISTAS = {
     "Cafetería", "Brunch", "Postres", "Bar"],
   tipos_viaje: ["Ciudad", "Playa", "Montaña", "Naturaleza", "Rural", "Ruta en coche", "Escapada", "Nieve", "Festival", "En familia"]
 };
+/* La dirección del Worker de eines/steam, sin barra final, para el botón «Conectar con Steam». Vacía: se pega la lista a mano. */
+MR.STEAM_PUENTE = "";
 MR.NOMBRES_LISTA = {
   consolas: "Plataformas de juego", generos_juego: "Géneros de videojuegos", video: "Dónde ver películas y series",
   generos_video: "Géneros de películas y series", generos_libro: "Géneros de libros", generos_comic: "Géneros de manga y manhwa",

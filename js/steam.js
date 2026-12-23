@@ -1,6 +1,7 @@
-/* Los juegos de Steam: la lista que Steam da de tu cuenta, pegada aquí, se convierte en fichas de videojuegos.
-   Steam no deja que otra web le pida esa lista, así que la web solo prepara el enlace y tú traes el texto. La clave y el
-   número de la cuenta no se guardan ni se envían a ningún otro sitio. */
+/* Los juegos de Steam: la lista que Steam da de tu cuenta se convierte en fichas de videojuegos.
+   Steam no deja que otra web le pida esa lista. Si está puesto el puente (MR.STEAM_PUENTE, de eines/steam), basta con
+   iniciar sesión en Steam y él la trae. Si no, la web solo prepara el enlace y tú traes el texto: la clave y el número de
+   la cuenta no se guardan ni se envían a ningún otro sitio. */
 (function () {
   var MR = window.MR, U = MR.ui;
   var P = MR.P, html = P.html, useState = P.useState;
@@ -59,11 +60,41 @@
     return MR.prepararFicha(f);
   }
 
+  /* Ir a iniciar sesión en Steam. El número al azar vuelve con la respuesta: así se sabe que se había pedido desde aquí. */
+  function conectar() {
+    var estado = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    MR.local.guardar("steam-estado", { estado: estado, cuando: Date.now() });
+    window.location.href = MR.STEAM_PUENTE + "/entrar?estat=" + estado;
+  }
+  /* La vuelta de Steam llega en la dirección («#steam=pase&estat=…» o «#steam-no=motivo»). Se lee una vez y se limpia ya,
+     para que el pase no quede en el historial. → { pase } | { error } | null */
+  function leerVuelta() {
+    var h = window.location.hash || "", m = /^#steam=([0-9a-f.]+)&estat=([0-9a-f]{32})$/.exec(h), no = /^#steam-no=(\w+)$/.exec(h);
+    if (!m && !no) return null;
+    var x = MR.local.leer("steam-estado", null);
+    MR.local.quitar("steam-estado");
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    if (!MR.STEAM_PUENTE || !x || Date.now() - x.cuando > 1800000) return null;   /* no se había pedido desde aquí */
+    if (m) return m[2] === x.estado ? { pase: m[1] } : null;
+    return { error: no[1] === "cancel" ? t("No has llegado a iniciar sesión en Steam.") : t("Steam no ha podido confirmar que eres tú. Vuelve a probar.") };
+  }
+  function traer(pase) {
+    return fetch(MR.STEAM_PUENTE + "/jocs", { headers: { Authorization: "Bearer " + pase }, referrerPolicy: "no-referrer", credentials: "omit" }).then(function (r) {
+      if (!r.ok) throw { mensaje: r.status === 401 ? t("La conexión con Steam ha caducado. Vuelve a conectar.") : t("Steam no contesta ahora. Prueba dentro de un rato.") };
+      return r.text();
+    }, function () { throw { mensaje: t("Steam no contesta ahora. Prueba dentro de un rato.") }; }).then(function (texto) {
+      if (/"response":\s*\{\s*\}/.test(texto)) throw { mensaje: t("Steam no ha dado ningún juego. En la privacidad de tu perfil, «Detalles de los juegos» tiene que estar en público.") };
+      return texto;
+    });
+  }
+
   U.HojaSteam = function (p) {
+    var eV = useState(function () { var v = MR.steam.vuelta; MR.steam.vuelta = null; return v; }), vuelta = eV[0];
+    var eT = useState(!!(vuelta && vuelta.pase)), trayendo = eT[0], setTrayendo = eT[1];
     var e1 = useState(""), llave = e1[0], setLlave = e1[1];
     var e2 = useState(""), cuenta = e2[0], setCuenta = e2[1];
     var e3 = useState(""), texto = e3[0], setTexto = e3[1];
-    var e4 = useState(""), error = e4[0], setError = e4[1];
+    var e4 = useState((vuelta && vuelta.error) || ""), error = e4[0], setError = e4[1];
     var e5 = useState(null), lista = e5[0], setLista = e5[1];   /* { nuevos, suben, iguales, pocos } */
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
@@ -72,8 +103,12 @@
     var buenas = /^[0-9a-f]{32}$/i.test(llave.trim()) && /^7656\d{13}$/.test(cuenta.trim());
     var enlace = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" + llave.trim() + "&steamid=" + cuenta.trim() + "&include_appinfo=1&include_played_free_games=1&format=json";
 
-    function ver(ev) {
-      ev.preventDefault();
+    P.useEffect(function () {
+      if (!vuelta || !vuelta.pase) return;
+      traer(vuelta.pase).then(ensenar, function (e) { setError(e.mensaje); }).then(function () { setTrayendo(false); });
+    }, []);
+    function ver(ev) { ev.preventDefault(); ensenar(texto); }
+    function ensenar(texto) {
       try {
         var l = leer(texto), c = comparar(l.juegos, MR.store.activas()), no = {};
         var antes = MR.local.leer(DESCARTADOS, []);
@@ -117,7 +152,14 @@
     var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
       <button type="button" class="boton" data-accion="steam-guardar" disabled=${ocupado || !cuantos} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantos })}</button>`;
     return html`<${U.Hoja} titulo=${t("Mis juegos de Steam")} alCerrar=${p.alCerrar} pie=${pie} id="steam-cuerpo">
-      ${!lista && html`<form class="steam-pasos" onSubmit=${ver}>
+      ${!lista && MR.STEAM_PUENTE && html`<div class="steam-pasos" data-steam="conectar">
+        ${trayendo ? html`<p role="status">${t("Trayendo tus juegos de Steam…")}</p>` : html`
+          <p>${t("Inicia sesión en Steam y tus juegos vienen solos, con sus horas. Después eliges cuáles guardar.")}</p>
+          ${error && html`<p class="error-campo" role="alert">${error}</p>`}
+          <div class="acciones"><button type="button" class="boton" data-accion="steam-conectar" onClick=${conectar}><${Icono} n="fuera" t=${17} />${t("Conectar con Steam")}</button></div>
+          <p class="ayuda">${t("La sesión se inicia en la página de Steam: aquí no se ve tu contraseña ni se guarda nada de tu cuenta.")}</p>`}
+      </div>`}
+      ${!lista && !MR.STEAM_PUENTE && html`<form class="steam-pasos" onSubmit=${ver}>
         <p>${t("Steam no deja que otra web lea tus juegos, así que la lista la traes tú. Son dos pasos.")}</p>
         <h3>${t("1. Abre tu lista")}</h3>
         <div class="campo"><label for="steam-llave">${t("Tu clave de Steam")}</label>
@@ -159,5 +201,5 @@
     </${U.Hoja}>`;
   };
 
-  MR.steam = { leer: leer, comparar: comparar };
+  MR.steam = { leer: leer, comparar: comparar, vuelta: leerVuelta() };
 })();

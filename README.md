@@ -37,7 +37,7 @@ js/                     el codi de la web (identificadors en castellà)
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
-  steam.js              els jocs de Steam: llegir la llista enganxada i triar-ne
+  steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
   resumen.js            el resum per anys: les comptes i la pantalla
   idioma.js, ca.js      textos i traducció al català
   tema.js               l'aparença triada; es carrega a la capçalera, abans de pintar res
@@ -62,7 +62,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc.
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta, els canvia l'estat o les envia a la paperera, i es pot desfer. En canviar l'estat, la data no es toca, i no surten els estats que esborrarien notes o dates.
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. Un botó per zona (els llocs a menys de 25 km l'un de l'altre) hi porta el mapa; si n'hi ha a més de 300 km, s'obre per la de l'últim punt marcat. Qualsevol mapa es pot veure a tota la pantalla i va del món sencer al portal. Els que no tenen punt es busquen tots amb un botó, pel nom i la ciutat, i dius que sí o que no a cada un. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
-- **Jocs de Steam** (*Ajustos → Porta els meus jocs*, o des de l'inici si encara no hi ha res). Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
+- **Jocs de Steam** (*Ajustos → Porta els meus jocs*, o des de l'inici si encara no hi ha res). Amb la peça de [Steam amb un botó](#steam-amb-un-botó), s'inicia sessió a Steam i la llista ve sola. Sense ella, Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Mentrestant surten els títols coneguts que ja porta la web (`js/famosas.js`), sense portada. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
@@ -124,6 +124,18 @@ L'enllaç de Google Maps es desa tal qual i a Google no se li demana res:
 - **Enllaç llarg:** les coordenades es llegeixen del mateix text.
 - **Enllaç curt** (`maps.app.goo.gl/…`): no les porta. Si s'hi enganxa també el nom del lloc, es busca a OpenStreetMap; si no hi surt, el mapa va a la zona perquè hi toquis el punt.
 - **Codi plus** (`C5M2+2G Barcelona`): posa el punt exacte. El sencer es calcula sense demanar res; el curt necessita la població o un mapa obert a la zona.
+
+## Steam amb un botó
+
+Steam només dona la llista de jocs a un servidor amb una clau. `eines/steam` és aquest servidor: un Worker gratuït de Cloudflare que comprova l'inici de sessió amb Steam i en torna els jocs a la web. No desa res, i la clau només és allà.
+
+1. Agafa la teva [clau de Steam](https://steamcommunity.com/dev/apikey) (si demana un domini, escriu `localhost`).
+2. Prem el botó, entra a Cloudflare i enganxa la clau a `STEAM_KEY`. Cloudflare crea una còpia de la carpeta al teu GitHub.
+
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/edscon/bitacora/tree/main/eines/steam)
+3. Copia l'adreça que surt (`https://bitacola-steam.….workers.dev`) a `MR.STEAM_PUENTE`, a `js/config.js`.
+
+Si la web és en una altra adreça, canvia `WEB` a `eines/steam/wrangler.jsonc`: és l'única que pot llegir els jocs. Qualsevol que hi iniciï sessió només hi veu els seus.
 
 ## Posar-la en marxa amb un projecte propi
 
@@ -194,7 +206,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `contrast` | que tots els textos es llegeixin bé (contrast de 4,5 a 1), en clar i en fosc |
 | `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
-| `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el text enganxat, què és nou, què es desa, repetir-ho i desfer-ho |
+| `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el botó de connectar (amb el Worker de debò i Steam simulat), el text enganxat, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
 
