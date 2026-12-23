@@ -429,6 +429,7 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .campo > label, .campo > .etq, fieldset.campo > legend { font-size: 13px; font-weight: 600; color: var(--tinta-2); padding: 0; }
 fieldset.campo { border: 0; margin: 0; padding: 0; }
+fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con los legend) */
 .entrada, .campo select, .campo textarea {
   width: 100%; min-height: var(--toque); border-radius: var(--radio-s);
   border: 1px solid var(--linea); background: var(--superficie); padding: 0 12px;
@@ -469,6 +470,9 @@ fieldset.campo { border: 0; margin: 0; padding: 0; }
 /* nota */
 .nota-control { display: flex; flex-direction: column; gap: 8px; }
 .nota-arriba { display: flex; align-items: baseline; gap: 12px; }
+.valoracion { gap: 10px; }
+.valoracion > label { margin-bottom: -4px; }   /* bajo el título, el mismo aire que en los demás campos */
+.valoracion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .nota-arriba:has(.nota-cifra) { min-height: 50px; }
 .nota-cifra { font-family: var(--fuente-titulo); font-weight: 900; font-size: 56px; line-height: 0.9; font-variant-numeric: tabular-nums; min-width: 1.27em; }   /* lo que ocupa «9,5»: así el texto de al lado no se mueve */
 .nota-texto { color: var(--tinta-2); font-weight: 500; }
@@ -494,7 +498,7 @@ input[type="range"].deslizador {
 /* fecha */
 /* (el nombre y la precisión, en la misma línea: con «float», la leyenda se coloca como un elemento más) */
 .fecha-entrada { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
-.fecha-entrada > legend { float: left; flex: 1 1 auto; }
+.fecha-entrada > legend { margin-bottom: 0; float: left; flex: 1 1 auto; }
 .fecha-entrada > .ayuda { flex: 1 0 100%; }
 .fecha-fila { flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .fecha-fila .entrada, .fecha-fila select { width: auto; flex: 1 1 110px; }

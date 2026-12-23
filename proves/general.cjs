@@ -161,6 +161,7 @@ async function enCastella(navegador, nom, mida) {
   ok("el que vol dir la nota, al costat del número", await p.evaluate(() => { const a = document.querySelector(".nota-cifra").getBoundingClientRect(), b = document.querySelector(".nota-texto").getBoundingClientRect(); return b.left - a.left < 90; }));
   const onEsElText = () => p.evaluate(() => document.querySelector(".nota-texto").getBoundingClientRect().left);
   const ambMitja = await onEsElText(); await posaNota(p, 7); await p.waitForTimeout(100);
+  ok("nota i veredicte, en un sol bloc, i un sol «treure la nota»", await p.evaluate(() => { const b = document.querySelector(".valoracion"); return b.contains(document.querySelector("#f-nota")) && b.querySelectorAll("[data-veredicto]").length === 4 && document.querySelectorAll(".nota-pie").length === 1 && b.querySelectorAll("[data-accion='quitar-nota']").length === 1; }));
   ok("i no es mou en passar de mitja nota a nota sencera", Math.abs(ambMitja - await onEsElText()) < 1); await posaNota(p, 9.5);
   await p.waitForTimeout(100);
   ok("el veredicte es proposa sol amb la nota", await p.getAttribute("[data-veredicto='encanto']", "aria-pressed") === "true");
@@ -378,6 +379,10 @@ async function enCatala(navegador, nom, mida) {
   await p.click("[data-ver-mas='genero']");
   ok("en desplegar-la, les que ja es veien no es mouen", (await generes()).slice(0, 8).join("|") === curts.slice(0, 8).join("|"));
   ok("opcions habituals, totes a mà", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion").count()) >= 20 && (await p.locator("fieldset:has(legend:text('Plataforma')) .opcion").count()) >= 10);
+  const aires = await p.evaluate(() => Array.from(document.querySelectorAll(".hoja .campo")).filter((e) => e.offsetHeight && !e.classList.contains("fecha-entrada")).map((e) => {
+    const t = e.querySelector(":scope > legend:not(.solo-lector), :scope > label, :scope > .etq"), s = t && t.nextElementSibling;
+    return s ? Math.round(s.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : 6; }));
+  ok("tots els títols del formulari deixen el mateix espai a sota", aires.length > 6 && aires.every((x) => x >= 5 && x <= 7), aires.join(" "));
   await p.click("fieldset:has(legend:text('Gènere')) .opcion:text-is('Indie')");
   await p.click("fieldset:has(legend:text('Gènere')) .opcion:text-is('Acció')");
   await p.click("[data-anadir='genero']");

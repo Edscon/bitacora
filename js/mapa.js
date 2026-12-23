@@ -586,15 +586,13 @@
           onInput=${alEscribirEnlace} onChange=${alTerminarEnlace} onPaste=${alPegarEnlace}
           onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); alTerminarEnlace(e); } }} />
         ${enlaceMal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
-        ${!enlace.trim() && html`<span class="ayuda">${t("En Google Maps, abre el sitio, pulsa Compartir, copia el enlace y pégalo aquí. También valen unas coordenadas o su código plus.")}</span>`}
+        ${!enlace.trim() && html`<span class="ayuda">${t("Está en Google Maps, en «Compartir». También valen unas coordenadas o un código plus.")}</span>`}
         ${sinPunto && html`<span class="ayuda" data-pista="sin-punto">${t("Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo por el nombre o pega su código plus (está en la ficha del sitio en Google Maps: «C5M2+2G Barcelona»).")}</span>`}`}
       ${(sinPunto || delEnlace || !abierto) && html`<div class="acciones">
         ${sinPunto && html`<button type="button" class="boton pequeno" data-accion="buscar-nombre" disabled=${!!tarea} onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo por el nombre")}</button>`}
         ${delEnlace && html`<button type="button" class="boton pequeno" data-accion="leer-enlace" onClick=${function () { delEnlaceAlMapa(delEnlace, null); }}><${Icono} n="lugar" t=${15} />${t("Poner en el mapa el sitio del enlace")}</button>`}
-        ${!abierto && html`<button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${function () { setAbierto(true); }}><${Icono} n="lugar" t=${15} />${t("Marcar en el mapa")}</button>`}
+        ${!abierto && html`<button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${function () { setAbierto(true); }}><${Icono} n="lugar" t=${15} />${t("Buscar o marcar en el mapa")}</button>`}
       </div>`}
-      ${!abierto && !sinPunto && !delEnlace && html`<span class="ayuda">${ce ? t("Si no tienes el enlace: búscalo por el nombre, usa tu ubicación o toca el mapa.")
-        : t("Para dejar guardado dónde está: búscalo, usa tu ubicación o toca el mapa.")}</span>`}
       ${abierto && html`
         <div class="mapa-buscar" role="search">
           <input class="entrada" id="campo-punto-buscar" type="search" enterkeyhint="search" autocomplete="off" spellcheck=${false}

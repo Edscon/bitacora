@@ -190,7 +190,7 @@
         ${deslizador}
         <button type="button" class="paso" aria-label=${t("Medio punto más")} onClick=${function () { poner(vacio ? 7 : v + 0.5); }}>+</button>
       </div>
-      ${(!vacio || p.children) && html`<div class="nota-pie">${p.children}${!vacio && html`<button type="button" class="enlace" onClick=${function () { p.alCambiar(null); }}>${t("Quitar la nota")}</button>`}</div>`}
+      ${!vacio && !p.sinPie && html`<div class="nota-pie"><button type="button" class="enlace" onClick=${function () { p.alCambiar(null); }}>${t("Quitar la nota")}</button></div>`}
     </div>`;
   };
 

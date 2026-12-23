@@ -715,26 +715,29 @@
         </div>
       </fieldset>`}
 
-      ${!sinNota && html`<div class="campo">
+      <!-- la nota y el veredicto, juntos: el veredicto sale de la nota, y se puede cambiar o elegir solo -->
+      ${!sinNota && html`<div class="campo valoracion">
         <label for="f-nota">${t("Nota")}</label>
-        <${U.ControlNota} id="f-nota" valor=${f.nota} leyenda=${leyenda} alCambiar=${ponerNota}>
+        <${U.ControlNota} id="f-nota" valor=${f.nota} leyenda=${leyenda} alCambiar=${ponerNota} sinPie=${true} />
+        <fieldset>
+          <legend class="solo-lector">${t("Veredicto")}</legend>
+          <div class="opciones veredictos">
+            ${MR.VEREDICTOS.map(function (v) {
+              return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${f.veredicto === v.id} onClick=${function () { ponerVeredicto(v.id); }}>
+                <${Icono} n=${v.icono} t=${15} />${MR.nombreVeredicto(v, f.estado)}</button>`;
+            })}
+          </div>
+        </fieldset>
+        ${f.veredictoManual && html`<span class="ayuda">${t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.")}</span>`}
+        <div class="nota-pie">
           <button type="button" class="enlace" aria-expanded=${verLeyenda} onClick=${function () { setVerLeyenda(!verLeyenda); }}>
-            ${verLeyenda ? t("Ocultar la escala") : t("¿Qué significa cada nota?")}</button><//>
+            ${verLeyenda ? t("Ocultar la escala") : t("¿Qué significa cada nota?")}</button>
+          ${f.nota !== null && f.nota !== undefined && html`<button type="button" class="enlace" data-accion="quitar-nota" onClick=${function () { ponerNota(null); }}>${t("Quitar la nota")}</button>`}
+        </div>
         ${verLeyenda && html`<div class="leyenda">
           ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return html`<b key=${"n" + n}>${n}</b><span key=${"t" + n}>${leyenda[String(n)]}</span>`; })}
         </div>`}
-      </div>
-
-      <fieldset class="campo">
-        <legend>${t("Veredicto")}</legend>
-        <div class="opciones veredictos">
-          ${MR.VEREDICTOS.map(function (v) {
-            return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${f.veredicto === v.id} onClick=${function () { ponerVeredicto(v.id); }}>
-              <${Icono} n=${v.icono} t=${15} />${MR.nombreVeredicto(v, f.estado)}</button>`;
-          })}
-        </div>
-        ${f.veredictoManual && html`<span class="ayuda">${t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.")}</span>`}
-      </fieldset>`}
+      </div>`}
 
       ${(verInicio || verFin) && html`<div class="dos-col">
         ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar({ inicio: v }); }} />`}
@@ -806,13 +809,12 @@
             marcador=${t("Escribe y pulsa Intro")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
           <${U.EntradaChips} id="f-con" etiqueta=${t("Con quién")} valores=${f.con} sugerencias=${sug.personas}
             marcador=${t("Nombres, separados por comas")} alCambiar=${function (v) { cambiar({ con: v }); }} />
-          <fieldset class="campo">
-            <legend>${t("Favorito")}</legend>
+          <div class="campo">
             <div class="opciones">
-              <button type="button" class="opcion" aria-pressed=${!!f.favorito} onClick=${function () { cambiar({ favorito: !f.favorito }); }}>
+              <button type="button" class="opcion" data-favorito="1" aria-pressed=${!!f.favorito} onClick=${function () { cambiar({ favorito: !f.favorito }); }}>
                 <${Icono} n="estrella" t=${15} />${f.favorito ? t("Es un favorito") : t("Marcar como favorito")}</button>
             </div>
-          </fieldset>
+          </div>
 
           ${f.estado !== "pendiente" && html`<div class="campo">
             <label for="f-recomendado2">${t("Quién me lo recomendó")}</label>
