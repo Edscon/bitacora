@@ -145,6 +145,8 @@
     var hayNotas = r.media !== null;
     /* con menos de cinco notas el reparto no dice nada que no diga ya «Lo mejor puntuado» */
     var conNota = r.notas.reduce(function (s, n) { return s + n; }, 0);
+    /* Si es de una sola categoría y todo sale ya en «Lo mejor puntuado», repartirlo por categorías lo repite. */
+    var repite = r.categorias.length === 1 && r.categorias[0].ids.every(function (id) { return r.mejores.some(function (x) { return x.ficha.id === id; }); });
     var cifras = [];
     if (r.horas) cifras.push({ id: "horas", valor: numero(r.horas), texto: t("horas jugadas"), detalle: MR.plural(r.juegos, "videojuego", "videojuegos") });
     if (r.paginas) cifras.push({ id: "paginas", valor: numero(r.paginas), texto: t("páginas leídas") });
@@ -164,13 +166,13 @@
 
       <div class="cifras-resumen principales">
         <${Cifra} id="terminadas" valor=${numero(r.terminadas)} texto=${r.terminadas === 1 ? t("terminada o visitada") : t("terminadas o visitadas")} />
-        ${hayNotas && html`<${Cifra} id="media" valor=${decimal(r.media)} texto=${t("nota media")} />`}
+        ${conNota > 1 && html`<${Cifra} id="media" valor=${decimal(r.media)} texto=${t("nota media")} />`}
         ${r.repeticiones > 0 && html`<${Cifra} id="repeticiones" valor=${numero(r.repeticiones)} texto=${r.repeticiones === 1 ? t("repetición") : t("repeticiones")} />`}
         ${r.abandonadas > 0 && html`<${Cifra} id="abandonadas" valor=${numero(r.abandonadas)} texto=${r.abandonadas === 1 ? t("abandonada") : t("abandonadas")} />`}
       </div>
 
       <div class="resumen-cols">
-        ${r.categorias.length > 0 && html`<section class="seccion" data-seccion="categorias">
+        ${r.categorias.length > 0 && !repite && html`<section class="seccion" data-seccion="categorias">
           <div class="seccion-cab"><h2>${t("Por categoría")}</h2>${hayNotas && html`<span class="cuenta">${t("cuántas y nota media")}</span>`}</div>
           <div class=${"barras-resumen" + (maxCat > 1 ? "" : " sin-barras")}>${r.categorias.map(function (c) {
             var x = MR.cat(c.id), n = c.n + c.repeticiones;

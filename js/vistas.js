@@ -803,7 +803,10 @@
     }
     async function empezar() {
       var x = MR.prepararFicha(MR.alCambiarEstado(f, "en_curso"));
-      try { await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) })); }
+      try { var hecha = await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) }), { accion: { texto: t("Deshacer"), hacer: function () {
+        var a = MR.store.ficha(f.id);   /* vuelve también su prioridad; si se ha tocado después, se deja como está */
+        if (a && !a.borrado && a.modificado === hecha.modificado) MR.store.guardar(f).catch(MR.avisarFallo);
+      } } }); }
       catch (e) { MR.avisarFallo(e); }
     }
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
@@ -1204,7 +1207,7 @@
       MR.store.guardarAjustes({ sugerencias: valor }).catch(MR.avisarFallo);
     }
     function quitarOpcion(lista, valor) {
-      MR.store.quitarOpcion(lista, valor).then(function () { MR.avisar(t("Opción quitada")); },
+      MR.store.quitarOpcion(lista, valor).then(function () { MR.avisar(t("Opción quitada"), { accion: { texto: t("Deshacer"), hacer: function () { MR.store.anadirOpcion(lista, valor).catch(MR.avisarFallo); } } }); },
         MR.avisarFallo);
     }
 

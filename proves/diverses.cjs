@@ -107,6 +107,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* a «Pendents» també */
   await p.evaluate(async () => { await Promise.all(["P1", "P2", "P3"].map((n, i) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(i ? "libros" : "peliculas"), { titulo: n, estado: "pendiente", fin: null }))))); location.hash = "pendientes"; });
   await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 3); await quiet();
+  /* començar-ne una treu la prioritat: s'ha de poder desfer */
+  await p.evaluate(() => MR.store.guardar(Object.assign(MR.clonar(MR.store.activas().find((f) => f.titulo === "P2")), { prioridad: "alta" })));
+  const p2 = () => p.evaluate(() => { const f = MR.store.activas().find((x) => x.titulo === "P2"); return [f.estado, f.prioridad, f.inicio].join(); });
+  await p.click(".fila-cuerpo:has-text('P2')"); await p.click("[data-accion='empezar']"); await p.waitForFunction(() => MR.store.activas().find((x) => x.titulo === "P2").estado === "en_curso"); await quiet();
+  await desfer(); await p.waitForFunction(() => MR.store.activas().find((x) => x.titulo === "P2").estado === "pendiente"); await quiet();
+  ok("«Comença» es pot desfer, i torna la prioritat", (await p2()) === "pendiente,alta,", await p2());
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(300);
   await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]");
   await p.click(".fila-cuerpo:has-text('P2')");
   ok("als pendents, tocar-ne un el tria i no l'obre", (await comptador()).startsWith("1 ") && (await p.locator(".hoja").count()) === 0 && (await p.locator(".fila.elegida").count()) === 1);

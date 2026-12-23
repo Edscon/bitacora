@@ -527,6 +527,9 @@ async function enCatala(navegador, nom, mida) {
   await p.waitForSelector(".titulo-pagina:text-is('Configuració')");
   ok("l'opció pròpia surt a la configuració", (await p.textContent("[data-panel='opciones']")).includes("Gèneres de videojocs") && (await p.locator("[data-panel='opciones'] .chip").count()) === 1);
   await p.click("[data-panel='opciones'] .chip button");
+  await p.waitForFunction(() => !document.querySelector("[data-panel='opciones'] .chip")); await p.locator("[data-aviso-accion]").last().click();
+  await p.waitForSelector("[data-panel='opciones'] .chip"); ok("treure una opció pròpia es pot desfer", true);
+  await p.click("[data-panel='opciones'] .chip button");
   await p.waitForFunction(() => MR.store.opcionesPropias("generos_juego").length === 0);
   ok("treure-la no canvia la fitxa que la fa servir", await p.evaluate(() => MR.store.activas().find((x) => x.titulo === "Joc antic").det.genero.includes("Cozy")));
 
