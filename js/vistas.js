@@ -362,9 +362,9 @@
     }, [base, faceta]);
 
     var q = MR.normalizar(p.busqueda).trim();
-    var lista = useMemo(function () {
+    var encontradas = useMemo(function () {
       var palabras = q ? q.split(/\s+/) : [];
-      var r = base.filter(function (f) {
+      var filtradas = base.filter(function (f) {
         if (grupo && !grupo.ids[f.id]) return false;
         if (filtros.estado && f.estado !== filtros.estado) return false;
         if (filtros.favoritos && !f.favorito) return false;
@@ -373,14 +373,18 @@
         if (filtros.etiqueta && !(f.etiquetas || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.etiqueta); })) return false;
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
         if (faceta && !deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); })) return false;
-        if (palabras.length) {
-          var texto = MR.textoBusqueda(f);
-          for (var i = 0; i < palabras.length; i++) if (texto.indexOf(palabras[i]) < 0) return false;
-        }
         return true;
       });
-      return ordenar(r, orden);
+      if (!palabras.length) return { lista: ordenar(filtradas, orden) };
+      var r = filtradas.filter(function (f) {
+        var texto = MR.textoBusqueda(f);
+        return palabras.every(function (w) { return texto.indexOf(w) >= 0; });
+      });
+      /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
+      var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
+      return { lista: ordenar(r.length ? r : parecidas, orden), parecidas: parecidas.length > 0 };
     }, [base, filtros, faceta, orden, q]);
+    var lista = encontradas.lista;
 
     var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
 
@@ -482,6 +486,7 @@
           <p>${[["Con quién", filtros.persona], ["Etiqueta", filtros.etiqueta]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ": " + x[1]; }).join(" · ")}</p>
           <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
 
+        ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>`}
         <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
           ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>
 

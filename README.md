@@ -83,6 +83,10 @@ Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seves fitxes, de qualsevol categoria. A sobre es veu què s'hi està filtrant, amb un botó per tornar-les a veure totes.
 
+## Cerca
+
+Busca al títol, l'opinió, les etiquetes, les persones, les dades de la fitxa, la categoria i els anys, sense mirar accents i en els dos idiomes. Si res no coincideix, ensenya els títols i les persones que s'assemblen al que s'ha escrit (una lletra de més, de menys o canviada) i ho diu.
+
 ## Canviar diverses fitxes alhora
 
 A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los o treure'ls una etiqueta o enviar-les a la paperera d'una vegada. A «Pendents» també es pot. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.

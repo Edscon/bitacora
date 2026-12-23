@@ -72,9 +72,10 @@
   MR.clonar = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
   MR.plural = function (n, uno, muchos) { return n + " " + MR.t(n === 1 ? uno : muchos); };
 
-  /* Texto que se busca de una ficha (título, opinión, etiquetas, personas y datos propios). */
+  /* Texto que se busca de una ficha (título, categoría, años, opinión, etiquetas, personas y datos propios). */
   MR.textoBusqueda = function (f) {
-    var partes = [f.titulo, f.opinion].concat(f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }));
+    var c = MR.cat(f.categoria);
+    var partes = [f.titulo, f.opinion, c.nombre, c.singular, MR.t(c.nombre), MR.t(c.singular), MR.anioDe(f.inicio)].concat(MR.fechasDe(f).map(MR.anioDe), f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }));
     var det = f.det || {};
     for (var k in det) {
       MR.listaDe(det[k]).forEach(function (v) {
@@ -84,6 +85,19 @@
       });
     }
     return MR.normalizar(partes.join(" "));
+  };
+  /* ¿Empieza así alguna palabra del título o de las personas, con una letra de más, de menos, cambiada o dos giradas?
+     La primera letra ha de ser la buena, y las palabras de menos de cuatro letras no se adivinan. */
+  MR.seParece = function (f, palabra) {
+    return MR.normalizar([f.titulo].concat(f.con || []).join(" ")).split(/[^\p{L}\p{N}]+/u).some(function (w) {
+      if (w.indexOf(palabra) === 0) return true;
+      if (palabra.length < 4) return false;
+      var i = 0;
+      while (i < palabra.length && palabra[i] === w[i]) i++;
+      if (i === 0) return false;
+      function sigue(a, b) { return w.slice(i + b).indexOf(palabra.slice(i + a)) === 0; }
+      return sigue(1, 1) || sigue(1, 0) || sigue(0, 1) || (palabra[i] === w[i + 1] && palabra[i + 1] === w[i] && sigue(2, 2));
+    });
   };
 
   /* Campos de elección: el valor puede ser un texto o una lista de textos. */

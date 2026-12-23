@@ -791,6 +791,9 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* cerca */
+    "Nada coincide con «{texto}». Esto es lo que más se parece:": "Res no coincideix amb «{texto}». Això és el que més s'hi assembla:",
+
     /* configuració: els textos curts */
     "Lo que escribes tú no se traduce.": "El que escrius tu no es tradueix.",
     "Solo para este dispositivo.": "Només per a aquest dispositiu.",

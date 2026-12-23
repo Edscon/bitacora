@@ -161,6 +161,7 @@ img { max-width: 100%; }
   padding: 0 12px; height: 40px; min-width: 0; flex: 1 1 auto; color: var(--tinta-2);
 }
 .busqueda input { border: 0; background: none; outline: none; min-width: 0; flex: 1; font-size: 16px; color: var(--tinta); }
+.busqueda input::-webkit-search-cancel-button { display: none; }   /* ya hay un botón propio para borrar */
 .busqueda:focus-within { border-color: var(--tinta); }
 .busqueda button { border: 0; background: none; padding: 4px; color: var(--tinta-2); display: grid; place-items: center; }
 .barra .busqueda-ancha { display: none; }

@@ -53,7 +53,7 @@
       if (!existente) MR.store.anadirOpcion(c.lista, v).catch(function () {});
       if (!esta(valor)) p.alCambiar(c.id, c.varias ? elegidos.concat([valor]) : valor);
     }
-    useEffect(function () { if (anadiendo && refNueva.current) refNueva.current.focus(); }, [anadiendo]);
+    P.useLayoutEffect(function () { if (anadiendo && refNueva.current) refNueva.current.focus(); }, [anadiendo]);
     return html`<fieldset class="campo ancho">
       <legend>${t(c.etiqueta)}${c.varias && html` <span class="nota-legenda">${t("puedes elegir varias")}</span>`}</legend>
       <div class="opciones">
