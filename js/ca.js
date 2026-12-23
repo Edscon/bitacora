@@ -340,6 +340,7 @@
     "Expansión": "Expansió",
     "Expansiones": "Expansions",
     "Poner nota": "Posar nota",
+    "{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.": "{fuentes} no contesta ara. Ho pots escriure tu; així que torni, sortiran els suggeriments.",
     "Guardar y seguir": "Desa i segueix",
     "Saltar": "Salta",
     "Después quedan {n} sin nota.": "Després en queden {n} sense nota.",

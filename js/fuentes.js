@@ -786,7 +786,10 @@
     });
   }
 
-  /* Busca y va avisando: alLlegar({ lista, cargando, fallo }). Devuelve una función para dejarlo. */
+  /* En cuánto se puede volver a preguntar a alguna de estas fuentes, en ms. */
+  function espera(fuentes) { return Math.max(3000, Math.min.apply(null, fuentes.map(function (f) { return pausas[f.nombre] || 0; })) - Date.now() + 200); }
+
+  /* Busca y va avisando: alLlegar({ lista, cargando, fallo, espera }), con «espera» si no ha contestado ninguna fuente. Devuelve una función para dejarlo. */
   function buscar(categoria, texto, alLlegar) {
     var fuentes = FUENTES[categoria] || [];
     var limpio = String(texto || "").replace(/\s+/g, " ").replace(/^ /, "");
@@ -809,7 +812,8 @@
             clearTimeout(reloj);
             if (!fallos) { memoria.set(clave, lista); if (memoria.size > 80) memoria.delete(memoria.keys().next().value); }
           }
-          alLlegar({ lista: lista, cargando: faltan > 0, fallo: !faltan && fallos === fuentes.length });
+          var fallo = !faltan && fallos === fuentes.length;
+          alLlegar({ lista: lista, cargando: faltan > 0, fallo: fallo, espera: fallo ? espera(fuentes) : 0 });
         });
     });
     return function () { vivo = false; clearTimeout(reloj); control.abort(); };

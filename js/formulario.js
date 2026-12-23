@@ -314,16 +314,19 @@
     useEffect(function () {
       var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
       if (!sugiere || !tecleado.current || elegido || textoTitulo.trim().length < MR.sugerencias.MIN) {
-        setCaja(function (c) { return c.abierto || c.cargando || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
+        setCaja(function (c) { return c.abierto || c.cargando || c.fallo || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
       }
-      var dejar = null;
-      var reloj = setTimeout(function () {
+      var dejar = null, veces = 0;
+      function preguntar() {
         dejar = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
-          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando });
+          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando, fallo: r.fallo });
           setActivo(-1);
+          /* (si no contesta nadie, se vuelve a probar solo cuando se pueda, un par de veces) */
+          if (r.fallo && veces++ < 2) reloj = setTimeout(preguntar, r.espera);
         });
-      }, 420);
+      }
+      var reloj = setTimeout(preguntar, 420);
       setCaja(function (c) { return c.cargando ? c : Object.assign({}, c, { cargando: true }); });
       return function () { clearTimeout(reloj); if (dejar) dejar(); };
     }, [textoTitulo, f.categoria, sugiere]);
@@ -692,6 +695,7 @@
             </div>
           </div>`}
         </div>
+        ${caja.fallo && sugiere && html`<span class="ayuda" role="status" data-sin-sugerencias="1">${t("{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.", { fuentes: MR.sugerencias.nombres(f.categoria)[0] })}</span>`}
         ${faltaTitulo && html`<span class="error-campo">${t("Escribe un título para poder guardar.")}</span>`}
         ${relleno && html`<p class="sug-hecho" role="status" data-relleno="1">
           <${Icono} n="terminado" t=${15} />

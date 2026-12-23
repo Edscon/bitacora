@@ -200,7 +200,7 @@ async function simular(ctx, imatge) {
     const cos = r.postData();
     vist.peticions.push({ host: u.hostname, url: u.href, params: Object.fromEntries(u.searchParams), cos: cos ? JSON.parse(cos) : null, capcaleres: r.headers() });
     if (vist.mode === "falla") return ruta.abort("internetdisconnected");
-    if (vist.mode === "limit") return ruta.fulfill({ status: 429, contentType: "text/plain", headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After", "retry-after": "60" }, body: "massa peticions" });
+    if (vist.mode === "limit") return ruta.fulfill({ status: 429, contentType: "text/plain", headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After", "retry-after": String(vist.espera || 60) }, body: "massa peticions" });
     const res = vist.mode === "res";
     if (u.hostname === "graphql.anilist.co") return json(ruta, res ? { data: { Page: { media: [] } } } : AL_COMICS);
     if (u.hostname === "api.mangabaka.org") return json(ruta, res ? { status: 200, pagination: { count: 0 }, data: [] } : /pagoda/i.test(u.searchParams.get("q")) ? MB_PAGODA : MB_NOVELES);
@@ -834,7 +834,7 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForTimeout(1200);
   ok("i a una font que no ha respost se la deixa tranquil·la uns segons, en comptes d'insistir a cada lletra", vist.peticions.length === abans, String(vist.peticions.length - abans));
   await p.click("[data-cat='peliculas']");
-  vist.mode = "limit";
+  vist.mode = "limit"; vist.espera = 6;
   await escriu(p, "origen limitat");
   await p.waitForTimeout(1200);
   abans = vist.peticions.length;
@@ -842,6 +842,10 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "origen altre cop");
   await p.waitForTimeout(1200);
   ok("si la Viquipèdia diu que hi ha massa peticions, se la deixa tranquil·la una estona", vist.peticions.length === abans && (await p.locator("[data-sugerencias]").count()) === 0, String(vist.peticions.length - abans));
+  ok("i es diu sota el títol, perquè no sembli que l'obra no existeix", /Wikipedia/.test(await p.textContent("[data-sin-sugerencias]")));
+  await c.captura(p, "sense-suggeriments-" + nom);
+  await p.waitForSelector("[data-sin-sugerencias]", { state: "detached", timeout: 9000 });
+  ok("i, quan es pot, es torna a provar sol, sense tornar a escriure", vist.peticions.length > abans);
   await obrirDetalls();
   ok("es pot desar igualment amb el que has escrit", true);
   await p.click("[data-guardar]"); await tancat(p);
