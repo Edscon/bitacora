@@ -296,7 +296,8 @@
      De uno en uno, con unos cientos, los últimos no llegaban a tiempo y se daban por fallidos.
      Cada cambio es { poner(lote), aplicar(), acabar(bien), id, modificado, peso }; id es el de la ficha, si lo es.
      Al primer grupo que falla se para. Devuelve cuántos cambios se han guardado. */
-  var EN_GRUPO = 50, PESO_GRUPO = 4000000;
+  /* (cada grupo hace rehacer la lista entera a la base de datos: con grupos más pequeños, una copia grande tarda el doble) */
+  var EN_GRUPO = 100, PESO_GRUPO = 4000000;
   function cuantas(cambios) { return cambios.filter(function (c) { return c.id; }).length; }   /* las portadas no se cuentan */
   async function porGrupos(cambios, alAvanzar) {
     var mias = refs, hechos = 0;

@@ -447,7 +447,7 @@ async function enCatala(navegador, nom, mida) {
   ok("sense desbordaments amb el filtre de cuina", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "general-" + nom + "-cuina");
   await anar(p, "fichas"); await p.waitForTimeout(200);
-  ok("el filtre de cuina no surt ni filtra a les altres llistes", (await p.locator("[data-faceta]").count()) === 0 && (await targetes()) === await p.evaluate(() => MR.store.activas().length), String(await targetes()));
+  ok("el filtre de cuina no surt ni filtra a les altres llistes", (await p.locator("[data-faceta]").count()) === 0 && parseInt(await p.textContent(".cuenta-lista p"), 10) === await p.evaluate(() => MR.store.activas().length), await p.textContent(".cuenta-lista p"));   /* (les targetes es pinten de mica en mica: es mira el recompte) */
   await anar(p, "sitios-de-comer"); await p.waitForTimeout(200);
   ok("en tornar a Llocs per menjar segueix posat", (await targetes()) === 1 && (await p.getAttribute("[data-faceta-valor='Japonesa']", "aria-pressed")) === "true");
   await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(150);

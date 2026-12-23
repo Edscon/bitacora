@@ -299,16 +299,17 @@
     </section>`;
   }
 
+  var DE_ENTRADA = 24;   /* llenan la primera pantalla, también en el ordenador */
   V.Fichas = function (p) {
     var cat = p.categoria ? MR.cat(p.categoria) : null;
     var e1 = useState(memoria.filtros), filtros = e1[0], setFiltrosE = e1[1];
     var e2 = useState(memoria.orden), orden = e2[0], setOrdenE = e2[1];
     var e3 = useState(function () { return MR.local.leer("vista", "rejilla"); }), vista = e3[0], setVistaE = e3[1];
     var e4 = useState(memoria.verFiltros), verFiltros = e4[0], setVerFiltrosE = e4[1];
-    var e5 = useState(60), tope = e5[0], setTope = e5[1];
+    var e5 = useState(DE_ENTRADA), tope = e5[0], setTope = e5[1];
     var centinela = useRef(null);
 
-    function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(60); }
+    function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(DE_ENTRADA); }
     var ruta = cat ? cat.ruta : "fichas";
     var grupo = filtros.grupo && filtros.grupo.ruta === ruta ? filtros.grupo : null;
     useEffect(function () {
@@ -316,7 +317,7 @@
     }, [ruta]);
     var varias = usarVarias(ruta), elegidas = varias.elegidas, eligiendo = !!elegidas, dejarDeElegir = varias.salir, alternar = varias.alternar;
 
-    function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
+    function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(DE_ENTRADA); }
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
     var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });
@@ -386,8 +387,8 @@
 
     var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
 
-    /* Se pintan de 60 en 60 para que vaya fluida con miles de fichas. */
-    useEffect(function () { setTope(60); }, [p.categoria, q]);
+    /* Con miles de fichas, primero se pintan pocas (la lista sale enseguida) y, al bajar, las demás de 60 en 60. */
+    useEffect(function () { setTope(DE_ENTRADA); }, [p.categoria, q]);
     useEffect(function () {
       var el = centinela.current;
       if (!el || !("IntersectionObserver" in window)) return;

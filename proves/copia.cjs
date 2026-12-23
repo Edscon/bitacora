@@ -50,6 +50,14 @@ async function copiaGran(navegador, mida, opcions) {
   await c.posarRegles(c.REGLES);
   await p.waitForFunction(() => MR.store.estado.sinSubir === 0);
   ok("si el servidor no ho accepta, ho diu i no en deixa a mitges", /no se duplicará|no es duplicarà/.test(fall) && (await p.evaluate(() => MR.store.estado.fichas.size)) === 1, fall + " · " + (await p.evaluate(() => MR.store.estado.fichas.size)));
+  /* una llista llarga surt de seguida: primer la primera pantalla i, en baixar, la resta */
+  await p.evaluate(async (x) => { const q = JSON.parse(x); q.portadas = {}; q.fichas = q.fichas.slice(300, 390).map((f) => Object.assign(f, { id: "ll" + f.id, borrado: null, portada: null })); await MR.store.importar(q); location.hash = "fichas"; }, copia);
+  await p.waitForSelector(".rejilla .tarjeta"); await p.waitForTimeout(300);
+  const targetes = () => p.locator(".rejilla .tarjeta").count(), omple = await p.evaluate(() => document.querySelector(".rejilla").getBoundingClientRect().bottom > innerHeight);
+  const primer = await targetes();
+  ok("d'una llista de 91 fitxes, primer se'n pinten poques, però omplen la pantalla", primer < 91 && omple, primer + " targetes");
+  await p.waitForFunction(() => { const e = document.getElementById("principal"); e.scrollTop = e.scrollHeight; return document.querySelectorAll(".rejilla .tarjeta").length === 91; }, null, { polling: 100, timeout: 8000 }).catch(() => {});
+  ok("i en baixar hi surten totes", (await targetes()) === 91, (await targetes()) + " targetes");
   const falten = await p.evaluate(() => Array.from(MR.faltan || []));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   await D.ctx.close();
