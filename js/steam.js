@@ -68,6 +68,7 @@
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
     var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
+    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera }: ya guardado, con juegos por puntuar */
     var buenas = /^[0-9a-f]{32}$/i.test(llave.trim()) && /^7656\d{13}$/.test(cuenta.trim());
     var enlace = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" + llave.trim() + "&steamid=" + cuenta.trim() + "&include_appinfo=1&include_played_free_games=1&format=json";
 
@@ -91,16 +92,27 @@
       try {
         await MR.store.guardarVarias(nuevas.concat(cambiadas));
         MR.local.guardar(DESCARTADOS, Object.keys(fuera).filter(function (k) { return fuera[k]; }));
+        var texto = [nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
+          cambiadas.length ? MR.plural(cambiadas.length, "ficha con las horas al día", "fichas con las horas al día") : ""].filter(Boolean).join(" · ");
+        var deshacer = function () {
+          Promise.all([MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })), antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);
+        };
+        /* los terminados llegan sin nota: se ofrece ponérsela ya, empezando por el más reciente */
+        var acabados = nuevas.filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
+        if (acabados.length) { setHecho({ texto: texto, deshacer: deshacer, primera: acabados[0].id }); return; }
         p.alCerrar();
-        MR.avisar([nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
-          cambiadas.length ? MR.plural(cambiadas.length, "ficha con las horas al día", "fichas con las horas al día") : ""].filter(Boolean).join(" · "), {
-          accion: { texto: t("Deshacer"), hacer: function () {
-            Promise.all([MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })), antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);
-          } }
-        });
+        MR.avisar(texto, { accion: { texto: t("Deshacer"), hacer: deshacer } });
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
     function todos(si) { var x = {}; if (!si) lista.nuevos.forEach(function (j) { x[j.app] = true; }); setFuera(x); }
+
+    if (hecho) return html`<${U.Hoja} titulo=${t("Mis juegos de Steam")} alCerrar=${p.alCerrar} id="steam-cuerpo"
+      pie=${html`<button type="button" class="boton secundario" data-accion="steam-ahora-no" onClick=${p.alCerrar}>${t("Ahora no")}</button>
+        <button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}>
+      <div class="steam-pasos" data-steam="hecho"><h3 role="status">${hecho.texto}</h3>
+        <p>${t("Steam no trae tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
+        <div class="acciones"><button type="button" class="enlace" data-accion="steam-deshacer" onClick=${function () { hecho.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
+    </${U.Hoja}>`;
 
     var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
       <button type="button" class="boton" data-accion="steam-guardar" disabled=${ocupado || !cuantos} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantos })}</button>`;

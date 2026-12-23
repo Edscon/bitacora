@@ -77,7 +77,11 @@ async function pantalla(navegador, nom, mida, opcions) {
   await p.click("[data-app='13'] .steam-marca");
   ok("en treure'n un, el botó diu quants se'n desen", (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && (await p.textContent("[data-accion='steam-guardar']")).includes("4"), await p.textContent("[data-accion='steam-guardar']"));
   await mirar("llista");
-  await p.click("[data-accion='steam-guardar']"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
+  await mirar("fet");
+  await p.click("[data-accion='steam-puntuar']"); await p.waitForSelector(".hoja [data-bloque='puntuar']");
+  ok("en acabar es pot posar nota als acabats, un darrere l'altre", (await p.evaluate(() => MR.store.activas().find((f) => f.titulo === document.querySelector(".hoja .ficha-cabeza h3").textContent).estado)) === "terminado");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
   await p.waitForFunction(() => MR.store.estado.sinSubir === 0);
   let l = await fitxes(); const de = (t) => l.find((f) => f.t === t) || { d: {} };
   ok("es desen amb les hores, la plataforma i la caràtula", l.length === 4 && de("Joc Nou").e === "en_curso" && de("Joc Nou").fi === null && de("Joc Nou").d.horas === 13 && de("Joc Nou").d.plataforma === "PC" && /\/apps\/11\//.test(de("Joc Nou").p)
@@ -90,9 +94,9 @@ async function pantalla(navegador, nom, mida, opcions) {
   ok("en tornar-hi, la clau no hi és", (await p.inputValue("#steam-llave")) === "");
   await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
   ok("repetir-ho no duplica res, i el que es va deixar fora continua sense marcar", (await p.locator(".steam-juego").count()) === 1 && (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && await p.locator("[data-accion='steam-guardar']").isDisabled());
-  await p.click("[data-accion='steam-todos']"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.click("[data-accion='steam-todos']"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
   ok("i es pot afegir més tard", (await fitxes()).length === 5);
-  await p.click("[data-aviso-accion] >> nth=-1"); await p.waitForFunction(() => MR.store.activas().length === 4);
+  await p.click("[data-accion='steam-deshacer']"); await p.waitForFunction(() => MR.store.activas().length === 4 && !document.querySelector(".hoja"));
   ok("es pot desfer", !(await fitxes()).some((f) => f.t === "Joc Antic"));
   const falten = await p.evaluate(() => Array.from(MR.faltan || []));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));

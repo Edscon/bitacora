@@ -372,7 +372,7 @@
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
-      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}><${U.HojaSteam} alCerrar=${function () { setSteam(false); }} /></${U.Red}>`}
+      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}><${U.HojaSteam} alCerrar=${function () { setSteam(false); }} puntuar=${pasarA} /></${U.Red}>`}
       ${imagen && html`<${U.Red} de=${imagen.anio} alCerrar=${function () { setImagen(null); }}><${U.ImagenDelAnio} ...${imagen} alCerrar=${function () { setImagen(null); }} /></${U.Red}>`}
       <${U.Avisos} />
       <${U.Dialogo} />
