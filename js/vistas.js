@@ -180,13 +180,13 @@
 
   /* ---------------- Listas ---------------- */
   /* (faceta: el valor elegido en el filtro propio de una categoría, y facetaDe, de qué categoría es) */
-  /* (grupo: unas fichas concretas, { ruta, texto, ids }; vale solo en esa lista y se olvida al salir de ella) */
+  /* (grupo: unas fichas concretas, { ruta, texto, ids, orden (si pide el suyo) }; vale solo en esa lista y se olvida al salir de ella) */
   var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "", grupo: null };
   var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), orden: "fecha_desc", verFiltros: false };
   V.ponerGrupo = function (ruta, g) {
     var ids = {};
     g.ids.forEach(function (id) { ids[id] = true; });
-    memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, ids: ids } });
+    memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, ids: ids, orden: g.orden } });
   };
   /* Todas las fichas de una persona o de una etiqueta, con los mismos filtros que se ponen a mano: { persona } o { etiqueta }. */
   V.ponerFiltro = function (c) { memoria.filtros = Object.assign({}, FILTROS_VACIOS, c); };
@@ -328,7 +328,7 @@
   V.Fichas = function (p) {
     var cat = p.categoria ? MR.cat(p.categoria) : null;
     var e1 = useState(memoria.filtros), filtros = e1[0], setFiltrosE = e1[1];
-    var e2 = useState(memoria.orden), orden = e2[0], setOrdenE = e2[1];
+    var e2 = useState(memoria.orden), ordenE = e2[0], setOrdenE = e2[1];
     var e3 = useState(function () { return MR.local.leer("vista", "rejilla"); }), vista = e3[0], setVistaE = e3[1];
     var e4 = useState(memoria.verFiltros), verFiltros = e4[0], setVerFiltrosE = e4[1];
     var e5 = useState(DE_ENTRADA), tope = e5[0], setTope = e5[1];
@@ -337,12 +337,16 @@
     function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(DE_ENTRADA); }
     var ruta = cat ? cat.ruta : "fichas";
     var grupo = filtros.grupo && filtros.grupo.ruta === ruta ? filtros.grupo : null;
+    var orden = grupo && grupo.orden || ordenE;
     useEffect(function () {
       return function () { if (memoria.filtros.grupo && memoria.filtros.grupo.ruta === ruta) { memoria.filtros = Object.assign({}, memoria.filtros, { grupo: null }); setFiltrosE(memoria.filtros); } };
     }, [ruta]);
     var varias = usarVarias(ruta), elegidas = varias.elegidas, eligiendo = !!elegidas, dejarDeElegir = varias.salir, alternar = varias.alternar;
 
-    function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(DE_ENTRADA); }
+    function setOrden(o) {
+      if (grupo && grupo.orden) return setFiltros({ grupo: Object.assign({}, grupo, { orden: o }) });   /* (el suyo se olvida con él) */
+      memoria.orden = o; setOrdenE(o); setTope(DE_ENTRADA);
+    }
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
     var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });

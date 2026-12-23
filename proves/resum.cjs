@@ -130,6 +130,17 @@ async function pantalla(navegador, nom, mida, opcions) {
   /* --- prémer una xifra obre la llista amb les fitxes que hi ha al darrere --- */
   const llista = async () => (await p.evaluate(() => Array.from(document.querySelectorAll(".rejilla .tarjeta")).map((x) => x.getAttribute("aria-label").split(",")[0]).sort().join("|")));
   const grup = async () => net(await p.textContent("[data-grupo] p").catch(() => ""));
+  /* el més ben puntuat, sencer */
+  ok("si el més ben puntuat ja hi surt tot, no hi ha «Mostra-les totes»", (await p.locator("[data-accion='mejores-todas']").count()) === 0);
+  await p.evaluate((Y) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { id: "sisena", titulo: "Sisè", fin: Y + "-01-02", nota: 5 }))), Y);
+  await p.click("[data-accion='mejores-todas']"); await p.waitForSelector("[data-grupo]");
+  const ordre = () => p.evaluate(() => Array.from(document.querySelectorAll(".rejilla .tarjeta")).map((x) => x.getAttribute("aria-label").split(",")[0]).join("|"));
+  const millors = await ordre();
+  ok("«Mostra-les totes»: totes les que tenen nota, la millor primer", millors.split("|").length === 6 && millors.startsWith("Bar|Joc d'enguany|") && millors.endsWith("|Sisè") && (await p.inputValue("#fl-orden").catch(() => "nota_desc")) === "nota_desc", millors);
+  await c.captura(p, "resum-" + nom + "-01c-millors");
+  await p.click("[data-accion='quitar-grupo']"); await p.waitForTimeout(200);
+  ok("en treure-ho, la llista torna a l'ordre que tenia", !(await ordre()).endsWith("|Sisè") || !(await ordre()).startsWith("Bar|"), await ordre());
+  await p.evaluate(() => MR.store.aPapelera("sisena")); await entra();
   /* l'any en una imatge */
   await p.click("[data-anio='']");
   ok("sense un any triat no s'ofereix la imatge", (await p.locator("[data-accion='imagen']").count()) === 0);

@@ -83,7 +83,7 @@ Els càlculs són a `MR.tiempo`, sense pantalla, i es proven a part.
 
 ## Resum
 
-Un any, o tots: fitxes i nota mitjana per categoria, repartiment de notes, el més ben puntuat, amb qui, hores, pàgines, capítols, llocs i viatges. Prémer una dada obre les fitxes que hi ha al darrere.
+Un any, o tots: fitxes i nota mitjana per categoria, repartiment de notes, el més ben puntuat, amb qui, hores, pàgines, capítols, llocs i viatges. Prémer una dada obre les fitxes que hi ha al darrere. El més ben puntuat n'ensenya cinc; «Mostra-les totes» obre la resta, de millor a pitjor.
 
 - **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; cada repetició, al seu. El que està en curs o no té data només surt a «Tot»; el que està pendent no compta.
 - **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat no se suma.

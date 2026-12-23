@@ -55,7 +55,7 @@
   R.cuentas = function (fichas, anio) {
     function toca(fecha) { return !anio || (!!fecha && MR.anioDe(fecha) === anio); }
     var r = { terminadas: 0, repeticiones: 0, abandonadas: 0, enCurso: 0, media: null, categorias: [], notas: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], idsNota: [[], [], [], [], [], [], [], [], [], [], []],
-      mejores: [], horas: 0, juegos: 0, paginas: 0, capitulos: 0, tomos: 0, sitios: 0, cocina: null, gastoSitios: 0,
+      mejores: [], idsMejores: [], horas: 0, juegos: 0, paginas: 0, capitulos: 0, tomos: 0, sitios: 0, cocina: null, gastoSitios: 0,
       viajes: 0, dias: 0, paises: 0, gastoViajes: 0, personas: [] };
     var porCat = {}, puntuadas = [], cocinas = [], paises = [], personas = [], idsPersona = {}, idsJuegos = [];   /* (una expansión es parte de su juego: no suma otro) */
     function apuntar(ids, id) { if (ids.indexOf(id) < 0) ids.push(id); }
@@ -102,7 +102,9 @@
     puntuadas.forEach(function (x) { var i = Math.max(0, Math.min(10, Math.floor(x.nota))); r.notas[i]++; apuntar(r.idsNota[i], x.ficha.id); if (x.nota % 1) r.conMedios = true; });
     var vistas = {};
     r.mejores = puntuadas.sort(function (a, b) { return b.nota - a.nota || MR.claveFecha(b.fecha).localeCompare(MR.claveFecha(a.fecha)); })
-      .filter(function (x) { if (vistas[x.ficha.id]) return false; vistas[x.ficha.id] = true; return true; }).slice(0, 5);
+      .filter(function (x) { if (vistas[x.ficha.id]) return false; vistas[x.ficha.id] = true; return true; });
+    r.idsMejores = r.mejores.map(function (x) { return x.ficha.id; });
+    r.mejores = r.mejores.slice(0, 5);
     r.cocina = masRepetidos(cocinas)[0] || null;
     r.paises = masRepetidos(paises).length;
     r.personas = masRepetidos(personas).slice(0, 5);
@@ -128,7 +130,7 @@
     var r = useMemo(function () { return R.cuentas(p.fichas, anio); }, [p.fichas, anio]);
     function elegir(a) { elegido = a; setSel(a); }
     /* Tocar una cifra abre la lista con las fichas que hay detrás. */
-    function ver(ruta, cuales, ids) { p.verGrupo(ruta, { texto: cuales + " · " + (anio || t("Todo")), ids: ids }); }
+    function ver(ruta, cuales, ids, orden) { p.verGrupo(ruta, { texto: cuales + " · " + (anio || t("Todo")), ids: ids, orden: orden }); }
 
     var cabecera = html`<div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Resumen")}</h1></div>
       ${anio && html`<button type="button" class="boton secundario" data-accion="imagen" onClick=${function () { p.verImagen({ anio: anio, cuentas: r, cifras: cifras.filter(function (c) { return c.id !== "sitios" && c.id !== "viajes"; }) }); }}><${Icono} n="descargar" t=${16} />${t("Crear imagen")}</button>`}</div>`;
@@ -197,7 +199,8 @@
         </section>`}
 
         ${r.mejores.length > 0 && html`<section class="seccion" data-seccion="mejores">
-          <div class="seccion-cab"><h2>${t("Lo mejor puntuado")}</h2></div>
+          <div class="seccion-cab"><h2>${t("Lo mejor puntuado")}</h2>
+            ${r.idsMejores.length > r.mejores.length && html`<button type="button" class="enlace" data-accion="mejores-todas" onClick=${function () { ver("fichas", t("Lo mejor puntuado"), r.idsMejores, "nota_desc"); }}>${t("Ver todas")}</button>`}</div>
           <div class="lista">${r.mejores.map(function (x) {
             return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
               <span class="lt-mini"><${U.Portada} ficha=${x.ficha} sinRotulo=${true} /></span>
