@@ -428,18 +428,20 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
 .tabla .t-titulo { font-weight: 600; }
 .tabla .t-titulo button { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; display: flex; align-items: center; gap: 10px; }
 .tabla .der { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* en el móvil no caben cuatro columnas: cada ficha en dos líneas (título y nota; estado y fecha) */
+/* en el móvil no caben cuatro columnas: cada ficha en dos líneas (título y nota; fecha y estado). El estado
+   solo si no está terminada, como en las portadas: para quien oye la página sigue estando. */
 @media (max-width: 899px) {
   table.tabla { display: block; min-width: 0; }
   .tabla tbody { display: block; }
   .tabla thead { display: none; }
-  .tabla tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); }
+  .tabla tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); }
   .tabla tbody tr:last-child { border-bottom: 0; }
   .tabla td { padding: 0; height: auto; border: 0; }
-  .tabla .t-titulo { grid-area: 1 / 1; }
-  .tabla .t-nota { grid-area: 1 / 2; }
-  .tabla .t-estado { grid-area: 2 / 1; padding-left: 34px; }
-  .tabla .t-fecha { grid-area: 2 / 2; align-self: center; font-size: 0.8125rem; color: var(--tinta-2); }
+  .tabla .t-titulo { grid-area: 1 / 1 / auto / span 2; }
+  .tabla .t-nota { grid-area: 1 / 3; }
+  .tabla .t-estado { grid-area: 2 / 2 / auto / span 2; }
+  .tabla tr[data-de="terminado"] .t-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla .t-fecha { grid-area: 2 / 1; padding-left: 34px; text-align: left; font-size: 0.8125rem; color: var(--tinta-2); }
 }
 
 /* ---------- campos ---------- */
@@ -1084,7 +1086,12 @@ button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; colo
 }
 .cifra-resumen small { font-size: 0.8125rem; color: var(--tinta-2); }
 .resumen-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-@media (min-width: 1000px) { .resumen-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 36px; } }
+/* en el ordenador, dos columnas que se reparten las secciones para no dejar huecos */
+@media (min-width: 1000px) {
+  .resumen-cols { display: block; columns: 2; column-gap: 36px; margin-bottom: -32px; }
+  .resumen-cols > .seccion { break-inside: avoid; margin-bottom: 32px; }
+}
+.sin-barras .pista { visibility: hidden; }   /* (todas con una: no hay nada que comparar) */
 .barras-resumen { display: flex; flex-direction: column; gap: 2px; }
 .barra-resumen { display: grid; grid-template-columns: auto minmax(0, 7rem) minmax(30px, 1fr) 1.9rem 2.4rem; gap: 10px; align-items: center; font-size: 0.875rem; }
 button.barra-resumen { width: 100%; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; }

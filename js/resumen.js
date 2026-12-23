@@ -173,7 +173,7 @@
       <div class="resumen-cols">
         ${r.categorias.length > 0 && html`<section class="seccion" data-seccion="categorias">
           <div class="seccion-cab"><h2>${t("Por categoría")}</h2>${hayNotas && html`<span class="cuenta">${t("cuántas y nota media")}</span>`}</div>
-          <div class="barras-resumen">${r.categorias.map(function (c) {
+          <div class=${"barras-resumen" + (maxCat > 1 ? "" : " sin-barras")}>${r.categorias.map(function (c) {
             var x = MR.cat(c.id), n = c.n + c.repeticiones;
             return html`<button type="button" class=${"barra-resumen c" + x.slot} key=${c.id} data-cat-resumen=${c.id} onClick=${function () { ver(x.ruta, t(x.nombre), c.ids); }}>
               <${U.Sello} categoria=${c.id} /><span class="nombre">${t(x.nombre)}</span>
@@ -207,7 +207,7 @@
 
         ${r.personas.length > 0 && html`<section class="seccion" data-seccion="personas">
           <div class="seccion-cab"><h2>${t("Con quién")}</h2></div>
-          <div class="barras-resumen">${r.personas.map(function (x) {
+          <div class=${"barras-resumen" + (maxPersona > 1 ? "" : " sin-barras")}>${r.personas.map(function (x) {
             return html`<button type="button" class="barra-resumen persona" key=${x.clave} data-persona=${x.texto} onClick=${function () { ver("fichas", t("Con {quien}", { quien: x.texto }), x.ids); }}>
               <span class="nombre">${x.texto}</span><span class="pista" aria-hidden="true"><i style=${"width:" + x.n / maxPersona * 100 + "%"}></i></span><b>${x.n}</b></button>`;
           })}</div>

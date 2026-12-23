@@ -151,6 +151,8 @@ async function enCastella(navegador, nom, mida) {
   await p.click("[data-vista='tabla']");
   await p.waitForSelector("table.tabla");
   await c.captura(p, "general-" + nom + "-05-taula");
+  const estatsTaula = await p.evaluate(() => Array.from(document.querySelectorAll(".tabla tbody tr")).map((r) => [r.dataset.de, r.querySelector(".t-estado").getBoundingClientRect().width > 5, r.querySelector(".t-estado").textContent.trim() !== ""]));
+  ok(mobil ? "al mòbil, la taula només ensenya l'estat del que no està acabat (però hi és per a qui escolta)" : "a l'ordinador, la columna de l'estat hi és sencera", estatsTaula.every(([e, surt, text]) => text && surt === (!mobil || e !== "terminado")), JSON.stringify(estatsTaula.slice(0, 5)));
   ok("taula amb 23 files", (await p.locator("table.tabla tbody tr").count()) === 23);
   const taula = await p.evaluate(() => { const c = document.querySelector(".tabla-caja"), q = c.getBoundingClientRect(); return { surt: c.scrollWidth - c.clientWidth, partits: Array.from(document.querySelectorAll(".t-estado")).filter((e) => e.getBoundingClientRect().height > 34 && innerWidth < 900).length, notes: Array.from(document.querySelectorAll(".t-nota .nota, .t-fecha")).filter((e) => e.getBoundingClientRect().right > q.right).length }; });
   ok("la taula hi cap sencera: ni es desplaça de costat ni parteix l'estat en dues línies", taula.surt <= 0 && taula.partits === 0 && taula.notes === 0, JSON.stringify(taula));

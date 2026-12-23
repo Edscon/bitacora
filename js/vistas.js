@@ -516,7 +516,7 @@
             ${visibles.map(function (f) {
               var esta = eligiendo && !!elegidas[f.id], vale = !eligiendo || MR.entendida(f);
               function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : p.abrir)(f.id); }
-              return html`<tr key=${f.id} class=${esta ? "elegida" : ""} onClick=${tocar}>
+              return html`<tr key=${f.id} data-de=${f.estado} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
                   ${eligiendo && varias.marca(f.id)}<${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
                 <td class="t-estado"><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>

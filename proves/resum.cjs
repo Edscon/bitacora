@@ -88,6 +88,9 @@ async function pantalla(navegador, nom, mida, opcions) {
   ok("les hores, amb el punt dels milers", (await xifra("horas")).startsWith("1.200 "), await xifra("horas"));
   const barres = await p.evaluate(() => { const h = (n) => document.querySelector("[data-nota='" + n + "'] i").getBoundingClientRect().height; return h(9) / h(6); });
   ok("les barres de les notes tenen l'alçada que els toca (1 de 3)", Math.abs(barres - 1 / 3) < 0.02, barres.toFixed(3));
+  const cols = await p.evaluate(() => Array.from(document.querySelectorAll(".resumen-cols > .seccion")).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)]; }));
+  const buits = cols.slice(1).filter((x, i) => x[0] === cols[i][0] && x[1] - cols[i][2] > 40).length;
+  ok("les seccions del resum van seguides, sense forats entremig", buits === 0, JSON.stringify(cols));
   const notes = await p.evaluate(() => Array.from(document.querySelectorAll("[data-nota]")).map((e) => e.dataset.nota).join());
   ok("el repartiment comença al 5 si no hi ha cap nota més baixa", notes === "5,6,7,8,9,10", notes);
   const ambMitjos = await p.evaluate(() => { const l = MR.store.activas(), mig = l.some((f) => MR.historial(f).some((v) => v.nota % 1)); return { mig, text: /8,5/.test(document.querySelector("[data-seccion='notas']").textContent) }; });

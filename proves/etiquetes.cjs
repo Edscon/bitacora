@@ -64,6 +64,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   const aMa = () => p.evaluate(() => Array.from(document.querySelector("#f-etiquetas").closest(".campo").querySelectorAll("[data-usada]")).map((e) => e.dataset.usada));
   const primeres = await aMa();
   ok("les etiquetes que més es fan servir, primer i no més de cinc", primeres[0] === "zeta" && primeres.length <= 5, primeres.join());
+  const ordre = () => p.evaluate(() => document.querySelector("#f-nota").getBoundingClientRect().top - (document.querySelector("#f-inicio") || document.querySelector("#f-fin")).getBoundingClientRect().top);
+  await p.click("[data-estado='en_curso']"); const encetat = await ordre(); await p.click("[data-estado='terminado']"); const acabat = await ordre();
+  ok("d'una cosa en curs, primer la data i després la nota; d'una acabada, al revés", encetat > 0 && acabat < 0, encetat + " / " + acabat);
   await p.click("[data-cat='comer']"); const alBar = await aMa(); await p.click("[data-cat='libros']");
   ok("i només les d'aquella categoria: en un lloc per menjar, les dels llibres no hi surten", !alBar.includes("zeta"), alBar.join());
   await p.click("[data-favorito]"); ok("la preferida es marca a dalt, com a la fitxa", (await p.getAttribute(".hoja-cab [data-favorito]", "aria-pressed")) === "true"); await p.click("[data-favorito]");
