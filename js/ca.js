@@ -740,7 +740,6 @@
     "Apuntado en el historial": "Apuntat a l'historial",
     "Quitada del historial": "Treta de l'historial",
     "Corregir esta vez": "Corregeix aquesta vegada",
-    "Es la nota de la última vez ({fecha}).": "És la nota de l'última vegada ({fecha}).",
     "Es la nota de la última vez.": "És la nota de l'última vegada.",
     "Primera vez": "Primera vegada",
     "Quitar esta vez del historial": "Treu aquesta vegada de l'historial",

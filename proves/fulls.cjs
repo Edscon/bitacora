@@ -305,8 +305,8 @@ async function recorregut(navegador, nom, mida) {
 
 (async () => {
   const navegador = await c.chromium.launch();
-  await recorregut(navegador, "mobil", c.MOBIL);
-  await recorregut(navegador, "ordinador", c.ORDINADOR);
+  if (c.part(1)) await recorregut(navegador, "mobil", c.MOBIL);
+  if (c.part(2)) await recorregut(navegador, "ordinador", c.ORDINADOR);
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

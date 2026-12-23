@@ -149,5 +149,8 @@ async function imatgeDeProva(pagina, amplada, alcada) {
   return Buffer.from(dades, "base64");
 }
 
-module.exports = { chromium, WEB, AUTH, FIRESTORE, EMULADOR, PROJECTE, CAPTURES, REGLES, REGLES_TANCADES, MOBIL, ORDINADOR,
+/* Una prova llarga es pot fer per parts (BITACOLA_PART, que posa eines/proves.mjs). Sense dir-ne cap, es fan totes. */
+const part = (n) => !process.env.BITACOLA_PART || process.env.BITACOLA_PART === String(n);
+
+module.exports = { part, chromium, WEB, AUTH, FIRESTORE, EMULADOR, PROJECTE, CAPTURES, REGLES, REGLES_TANCADES, MOBIL, ORDINADOR,
   ok, resum, netejar, nouUsuari, posarRegles, dispositiu, entrar, finsARecarregar, captura, desbordaments, imatgeDeProva, peticio };

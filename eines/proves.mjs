@@ -15,6 +15,8 @@ const eines = dirname(fileURLToPath(import.meta.url));
 const arrel = join(eines, "..");
 /* De la més llarga a la més curta: així els carrils acaben gairebé alhora. */
 const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "resum", "llocs", "compartir", "viatges", "steam", "copia", "etiquetes", "llistes", "diverses", "contrast", "pwa", "dispositiu", "sessio"];
+/* Les més llargues van en dues parts (mòbil i ordinador), que es poden fer alhora: a la prova, «c.part(1)» i «c.part(2)». */
+const EN_PARTS = ["suggeriments", "mapa", "general", "fase2", "fulls"];
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
 
 const args = process.argv.slice(2);
@@ -25,8 +27,9 @@ if (desconegudes.length) {
   process.exit(2);
 }
 const suites = triades.length ? SUITES.filter((s) => triades.includes(s)) : SUITES;
+const feines = suites.flatMap((s) => EN_PARTS.includes(s) ? [{ suite: s, part: "1" }, { suite: s, part: "2" }] : [{ suite: s, part: "" }]);
 const demanats = Number((args.find((a) => a.startsWith("--carrils=")) || "").slice(10));
-const CARRILS = Math.min(suites.length, demanats > 0 ? demanats : Math.max(1, Math.min(4, cpus().length)));
+const CARRILS = Math.min(feines.length, demanats > 0 ? demanats : Math.max(1, Math.min(4, cpus().length)));
 
 /* El temps màxim d'una prova: la més llarga tarda uns tres minuts. */
 const LIMIT = Number(process.env.BITACOLA_LIMIT) || 8 * 60000;
@@ -87,10 +90,10 @@ async function emuladors(n) {
 }
 
 /* Cada prova escriu el seu resum («57 comprovacions, 0 fallades»). El que diu surt de cop quan acaba, per no barrejar-ho. */
-async function executa(suite, ports) {
+async function executa({ suite, part }, ports) {
   const t0 = Date.now();
   const proces = spawn(process.execPath, [join(arrel, "proves", suite + ".cjs")], { cwd: arrel, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, BITACOLA_WEB: WEB, BITACOLA_AUTH: String(ports.auth), BITACOLA_FIRESTORE: String(ports.firestore) } });
+    env: { ...process.env, BITACOLA_WEB: WEB, BITACOLA_PART: part, BITACOLA_AUTH: String(ports.auth), BITACOLA_FIRESTORE: String(ports.firestore) } });
   engegats.push(proces);
   let text = "";
   for (const s of [proces.stdout, proces.stderr]) s.on("data", (t) => { text += t; });
@@ -98,12 +101,12 @@ async function executa(suite, ports) {
   const rellotge = setTimeout(() => { text += "\nERROR DE PROVA: encallada; aturada al cap de " + durada(LIMIT) + ".\n"; proces.kill("SIGKILL"); }, LIMIT);
   const codi = await acabat(proces);
   clearTimeout(rellotge);
-  console.log("\n════ " + suite + " ════\n" + text.trimEnd());
+  console.log("\n════ " + suite + (part ? " (" + part + " de 2)" : "") + " ════\n" + text.trimEnd());
   const resums = [...text.matchAll(/(\d+) comprovacions, (\d+) fallades/g)].pop();
-  return { suite, ms: Date.now() - t0, codi, comprovacions: resums ? Number(resums[1]) : 0, fallades: resums ? Number(resums[2]) : 0 };
+  return { suite, part, ms: Date.now() - t0, codi, comprovacions: resums ? Number(resums[1]) : 0, fallades: resums ? Number(resums[2]) : 0 };
 }
 
-const inici = Date.now(), resultats = [], cua = suites.slice();
+const inici = Date.now(), resultats = [], cua = feines.slice();
 try {
   if (!(await respon(WEB))) {
     const servidor = spawn(process.execPath, [join(eines, "servidor.mjs"), new URL(WEB).port || "80"], { stdio: "ignore" });
@@ -121,15 +124,15 @@ try {
 await aturar();
 
 console.log("\n════ Resum ════");
-resultats.sort((a, b) => SUITES.indexOf(a.suite) - SUITES.indexOf(b.suite));
+resultats.sort((a, b) => SUITES.indexOf(a.suite) - SUITES.indexOf(b.suite) || a.part.localeCompare(b.part));
 for (const r of resultats) {
   const be = r.codi === 0 && r.comprovacions > 0;
-  console.log((be ? "  ok     " : "  FALLA  ") + r.suite.padEnd(14) + String(r.comprovacions).padStart(5) + " comprovacions"
+  console.log((be ? "  ok     " : "  FALLA  ") + (r.suite + (r.part && " " + r.part)).padEnd(14) + String(r.comprovacions).padStart(5) + " comprovacions"
     + (r.fallades ? ", " + r.fallades + " fallades" : "") + (!be && !r.fallades ? " (la prova s'ha interromput)" : "") + "  ·  " + durada(r.ms));
 }
 const malament = resultats.filter((r) => r.codi !== 0 || !r.comprovacions);
 const total = resultats.reduce((n, r) => n + r.comprovacions, 0), fallades = resultats.reduce((n, r) => n + r.fallades, 0);
-console.log("\n" + resultats.length + (resultats.length === 1 ? " prova, " : " proves, ") + total + " comprovacions, " + fallades + " fallades"
-  + (malament.length ? " · amb problemes: " + malament.map((r) => r.suite).join(", ") : "")
+console.log("\n" + suites.length + (suites.length === 1 ? " prova, " : " proves, ") + total + " comprovacions, " + fallades + " fallades"
+  + (malament.length ? " · amb problemes: " + [...new Set(malament.map((r) => r.suite))].join(", ") : "")
   + "  (" + durada(Date.now() - inici) + (CARRILS > 1 ? ", " + CARRILS + " alhora" : "") + ")");
 process.exit(malament.length ? 1 : 0);

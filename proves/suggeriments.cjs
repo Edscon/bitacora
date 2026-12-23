@@ -989,10 +989,8 @@ async function ordre(navegador) {
 
 (async () => {
   const navegador = await c.chromium.launch();
-  await ordre(navegador);
-  await recorregut(navegador, "mobil", c.MOBIL);
-  await recorregut(navegador, "ordinador", c.ORDINADOR);
-  await foscICastella(navegador);
+  if (c.part(1)) { await ordre(navegador); await recorregut(navegador, "mobil", c.MOBIL); }
+  if (c.part(2)) { await recorregut(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

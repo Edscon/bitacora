@@ -300,7 +300,7 @@ async function recorregut(navegador, nom, mida) {
   ok("es desa a la mateixa fitxa: data, nota i comentari; la nota i l'opinió de la primera vegada no es toquen", f.id === idPeli && f.veces.length === 1 && f.veces[0].fecha === "2023" && f.veces[0].nota === 9 && f.veces[0].comentario === "Millor que la primera vegada"
     && f.nota === 7 && f.opinion === "La primera opinió" && f.fin === "2020-05-10", JSON.stringify(f.veces));
   ok("no s'ha creat cap fitxa nova", (await p.evaluate(() => MR.store.activas().filter((x) => x.categoria === "peliculas").length)) === 3);
-  ok("la fitxa ensenya l'última nota, i diu de quan és", (await xifra()) === "9 /10" && (await p.textContent("[data-nota-de='ultima']")) === "És la nota de l'última vegada (2023)." && net(await p.textContent(".ficha-nota .veredicto")) === "M'ha encantat", (await xifra()) + " · " + (await p.textContent("[data-nota-de='ultima']")));
+  ok("la fitxa ensenya l'última nota, i diu que és la de l'última vegada", (await xifra()) === "9 /10" && (await p.textContent("[data-nota-de='ultima']")) === "És la nota de l'última vegada." && net(await p.textContent(".ficha-nota .veredicto")) === "M'ha encantat", (await xifra()) + " · " + (await p.textContent("[data-nota-de='ultima']")));
   let h = await historial();
   ok("historial complet, de la més recent a la primera", (await p.textContent("[data-bloque='historial'] h4")) === "Historial · 2 vegades" && h.length === 2 && h[0].data === "2023" && h[0].nota === "9" && h[0].comentari === "Millor que la primera vegada" && !h[0].primera && h[0].botons === 2
     && h[1].id === "ficha" && h[1].data === "10 maig 2020" && h[1].nota === "7" && h[1].primera && h[1].botons === 0, JSON.stringify(h));
@@ -527,7 +527,7 @@ async function enCastella(navegador) {
   await p.click(".rejilla .tarjeta[aria-label*='nota 8, ']:has-text('Pel·lícula de prova')");
   await p.waitForSelector(".hoja .ficha-cabeza");
   ok("fitxa en castellà: «La he vuelto a ver», «Historial · 5 veces» i «Primera vez»", net(await p.textContent("[data-accion='repetir']")) === "La he vuelto a ver" && (await p.textContent("[data-bloque='historial'] h4")) === "Historial · 5 veces"
-    && net(await p.textContent("[data-vez='ficha']")).includes("Primera vez") && net(await p.textContent("[data-nota-de='ultima']")).startsWith("Es la nota de la última vez ("), net(await p.textContent("[data-bloque='historial']")).slice(0, 200));
+    && net(await p.textContent("[data-vez='ficha']")).includes("Primera vez") && net(await p.textContent("[data-nota-de='ultima']")) === "Es la nota de la última vez.", net(await p.textContent("[data-bloque='historial']")).slice(0, 200));
   await c.captura(p, "fase2-mobil-08-castella");
   ok("sense errors a la consola (castellà)", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 3).join(" || "));
   await D.ctx.close();
@@ -535,9 +535,8 @@ async function enCastella(navegador) {
 
 (async () => {
   const navegador = await c.chromium.launch();
-  await recorregut(navegador, "ordinador", c.ORDINADOR);
-  await recorregut(navegador, "mobil", c.MOBIL);
-  await enCastella(navegador);
+  if (c.part(1)) await recorregut(navegador, "ordinador", c.ORDINADOR);
+  if (c.part(2)) { await recorregut(navegador, "mobil", c.MOBIL); await enCastella(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

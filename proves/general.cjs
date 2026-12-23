@@ -673,11 +673,8 @@ async function fosc(navegador) {
 
 (async () => {
   const navegador = await c.chromium.launch();
-  await enCastella(navegador, "mobil", c.MOBIL);
-  await enCastella(navegador, "ordinador", c.ORDINADOR);
-  await enCatala(navegador, "mobil", c.MOBIL);
-  await enCatala(navegador, "ordinador", c.ORDINADOR);
-  await fosc(navegador);
+  if (c.part(1)) { await enCastella(navegador, "mobil", c.MOBIL); await enCatala(navegador, "mobil", c.MOBIL); }
+  if (c.part(2)) { await enCastella(navegador, "ordinador", c.ORDINADOR); await enCatala(navegador, "ordinador", c.ORDINADOR); await fosc(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });
