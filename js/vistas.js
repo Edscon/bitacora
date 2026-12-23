@@ -1033,8 +1033,8 @@
       <p>${t("Un archivo con todo, para recuperarlo o llevarlo a otra cuenta. Al importarlo no se duplica nada.")}</p>
       <p class="ayuda" data-ultima-copia="1">${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) }) : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
       <div class="acciones">
-        <button type="button" class="boton secundario" data-accion="descargar-copia" disabled=${!!ocupado} onClick=${descargar}><${Icono} n="descargar" t=${17} />${ocupado === "bajar" ? t("Preparando…") : t("Descargar copia")}</button>
-        <button type="button" class="boton secundario" data-accion="importar-copia" disabled=${!!ocupado} onClick=${function () { if (archivo.current) archivo.current.click(); }}><${Icono} n="subir" t=${17} />${ocupado === "subir" ? (van ? t("Importando… {n} de {total}", van) : t("Importando…")) : t("Importar copia")}</button>
+        <button type="button" class="boton secundario" data-accion="descargar-copia" disabled=${!!ocupado} onClick=${descargar}><${Icono} n="descargar" t=${17} />${ocupado === "bajar" ? t("Preparando…") : t("Descargar")}</button>
+        <button type="button" class="boton secundario" data-accion="importar-copia" disabled=${!!ocupado} onClick=${function () { if (archivo.current) archivo.current.click(); }}><${Icono} n="subir" t=${17} />${ocupado === "subir" ? (van ? t("Importando… {n} de {total}", van) : t("Importando…")) : t("Importar")}</button>
         <input type="file" accept="application/json,.json" class="solo-lector" tabindex="-1" aria-hidden="true" data-archivo-copia="1" ref=${archivo} onChange=${importar} />
       </div>
     </section>`;
@@ -1243,9 +1243,9 @@
               var quedan = Math.max(0, MR.DIAS_PAPELERA - MR.diasDesde(f.borrado));
               return html`<div class="fila" key=${f.id}>
                 <${U.Sello} categoria=${f.categoria} grande=${true} />
-                <div class="fila-cuerpo">
+                <div class="fila-cuerpo borrada">
                   <span class="fila-titulo">${f.titulo}</span>
-                  <span class="fila-sub">${t(MR.cat(f.categoria).singular)} · ${t("se borra en {tiempo}", { tiempo: MR.plural(quedan, "día", "días") })}</span>
+                  <span class="fila-sub"><span class="solo-ancho">${t(MR.cat(f.categoria).singular)} · </span>${t("se borra en {tiempo}", { tiempo: MR.plural(quedan, "día", "días") })}</span>
                 </div>
                 <div class="fila-acciones">
                   <button type="button" class="boton secundario pequeno" data-accion="recuperar" onClick=${function () { restaurar(f); }}><${Icono} n="restaurar" t=${15} />${t("Recuperar")}</button>

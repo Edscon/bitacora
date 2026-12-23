@@ -481,14 +481,19 @@ fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con l
 /* en el móvil, los cuatro veredictos en una fila, con el icono encima */
 @media (max-width: 899px) {
   .cats-form { grid-template-columns: repeat(auto-fit, minmax(max(4.1rem, 22%), 1fr)); }   /* cuatro por fila; con la letra grande, tres */
-  /* la papelera: el título, a todo lo ancho, y los botones debajo */
-  .fila:has(> .fila-acciones) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
-  .fila > .fila-acciones { grid-column: 2; justify-content: space-between; }
+  /* la papelera: el título, a todo lo ancho; debajo, cuánto le queda y los botones */
+  .fila:has(> .borrada) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; }
+  .fila > .borrada { display: contents; }
+  .fila > .sello:has(+ .borrada) { grid-row: 1 / span 2; }
+  .borrada > .fila-titulo { grid-area: 1 / 2 / auto / span 2; }
+  .borrada + .fila-acciones { grid-area: 2 / 3; }
+  .borrada + .fila-acciones .boton .icono { display: none; }
   /* al elegir varias, la barra está abajo: los avisos, arriba */
   body:has(.barra-varias) .avisos { bottom: auto; top: 64px; }
   .veredictos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .veredictos .opcion { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; border-radius: var(--radio); font-size: 0.8125rem; line-height: 1.15; text-align: center; white-space: normal; }
 }
+@media (max-width: 359px) { .veredictos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* (muy estrecho: dos y dos, que «encantando» no cabe) */
 .cat-opcion .icono { color: var(--cat); }
 .cat-opcion[aria-pressed="true"] { background: color-mix(in srgb, var(--cat) 16%, var(--superficie)); border-color: var(--cat); box-shadow: inset 0 0 0 1px var(--cat); color: var(--tinta); }
 

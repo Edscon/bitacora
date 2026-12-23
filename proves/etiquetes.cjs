@@ -65,6 +65,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   const primeres = await aMa();
   ok("les etiquetes que més es fan servir, primer i no més de cinc", primeres[0] === "zeta" && primeres.length <= 5, primeres.join());
   const ordre = () => p.evaluate(() => document.querySelector("#f-nota").getBoundingClientRect().top - (document.querySelector("#f-inicio") || document.querySelector("#f-fin")).getBoundingClientRect().top);
+  await p.setViewportSize({ width: 320, height: 640 }); await p.click("[data-estado='en_curso']");
+  const surten = await p.evaluate(() => Array.from(document.querySelectorAll("[data-veredicto]")).filter((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), q = b.getBoundingClientRect(); return t.left < q.left || t.right > q.right; }).length);
+  ok("a 320 punts, els veredictes caben dins del seu botó", surten === 0, String(surten)); await p.setViewportSize(mida);
   await p.click("[data-estado='en_curso']"); const encetat = await ordre(); await p.click("[data-estado='terminado']"); const acabat = await ordre();
   ok("d'una cosa en curs, primer la data i després la nota; d'una acabada, al revés", encetat > 0 && acabat < 0, encetat + " / " + acabat);
   await p.click("[data-cat='comer']"); const alBar = await aMa(); await p.click("[data-cat='libros']");

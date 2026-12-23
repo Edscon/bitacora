@@ -596,7 +596,7 @@
     "Todavía no has descargado ninguna copia en este dispositivo.": "Encara no has baixat cap còpia en aquest dispositiu.",
     "Descargar copia": "Baixa una còpia",
     "Preparando…": "S'està preparant…",
-    "Importar copia": "Importa una còpia",
+    "Importar": "Importa",
     "Importando…": "S'està important…",
     "Importando… {n} de {total}": "S'està important… {n} de {total}",
     "Copia descargada con {fichas}.": "Còpia baixada amb {fichas}.",

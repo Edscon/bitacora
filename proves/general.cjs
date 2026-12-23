@@ -311,6 +311,9 @@ async function enCastella(navegador, nom, mida) {
   ok("desfer la recupera", true);
   await p.evaluate(() => MR.store.aPapelera("ej06"));
   await anar(p, "papelera");
+  await p.waitForSelector("[data-accion='recuperar']");
+  if (mobil) { const fp = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { sub: r(".borrada .fila-sub").top, subBaix: r(".borrada .fila-sub").bottom, boto: r("[data-accion='recuperar']").top, botoBaix: r("[data-accion='recuperar']").bottom, alt: r(".fila").height }; });
+    ok("a la paperera del mòbil, el temps que li queda i els botons van en una fila", fp.sub >= fp.boto - 2 && fp.subBaix <= fp.botoBaix + 2 && fp.alt < 100, JSON.stringify(fp)); }
   await p.waitForSelector(".lista .fila");
   await c.captura(p, "general-" + nom + "-10-paperera");
   ok("la paperera diu els dies que queden", (await p.textContent(".lista")).includes("se borra en 30 días"));
