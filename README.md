@@ -88,6 +88,8 @@ Un any, o tots: fitxes i nota mitjana per categoria, repartiment de notes, el m�
 - **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat no se suma.
 - **L'any en una imatge.** «Crea una imatge» en fa un PNG al mateix dispositiu, sense enviar res. No hi surten ni les despeses ni les persones.
 
+Les hores d'una expansió se sumen a les del seu joc, sense comptar-la com un joc més.
+
 Els càlculs són a `MR.resumen`, sense pantalla, i es proven a part.
 
 ## Suggeriments en escriure el títol

@@ -45,6 +45,10 @@ async function comptes(navegador) {
   ok("el més ben puntuat, per ordre", a.mejores.join() === "manga:10,joc:9,llibre:8.5,bar:7", a.mejores.join());
   ok("una repetició compta l'any en què va passar, amb la seva nota", r.a25.terminadas === 0 && r.a25.repeticiones === 1 && r.a25.media === 7 && r.a25.mejores.join() === "joc:7" && a.repeticiones === 0, JSON.stringify(r.a25.categorias));
   ok("hores: les acabades i les deixades; en el total, també les que estan en curs", a.horas === 45.5 && t.horas === 55.5, a.horas + " " + t.horas);
+  const exp = await p.evaluate(() => { const f = (titulo, genero, fin, horas) => Object.assign(MR.fichaNueva("videojuegos"), { id: titulo, titulo, estado: "terminado", fin, det: { genero: [genero], horas } });
+    const l = [f("Anell", "Rol", "2024-01-01", 60), f("Anell: L'ombra", "Expansión", "2024-06-01", 20), f("Anell: La nit", "Expansión", "2025-06-01", 5), f("Sol: Sense joc", "Expansión", "2024-07-01", 3)];
+    return ["2024", "2025", ""].map((a) => { const r = MR.resumen.cuentas(l, a); return r.horas + "/" + r.juegos + "/" + r.terminadas; }).join(" "); });
+  ok("una expansió suma hores al seu joc, no un joc més; sense el joc apuntat, compta ella", exp === "83/2/3 5/1/1 88/2/4", exp);
   ok("pàgines: en el total, també per on vas", t.paginas === 420, String(t.paginas));
   ok("toms i capítols segons el que diu el total; sense unitat, un manga no compta", a.tomos === 27 && a.capitulos === 179, a.tomos + " " + a.capitulos);
   ok("llocs: quants, què més es repeteix i la despesa", a.sitios === 2 && a.cocina.texto === "Tapas" && a.cocina.n === 2 && a.gastoSitios === 50.5, JSON.stringify([a.sitios, a.cocina, a.gastoSitios]));

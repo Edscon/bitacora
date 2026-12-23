@@ -57,7 +57,7 @@
     var r = { terminadas: 0, repeticiones: 0, abandonadas: 0, enCurso: 0, media: null, categorias: [], notas: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], idsNota: [[], [], [], [], [], [], [], [], [], [], []],
       mejores: [], horas: 0, juegos: 0, paginas: 0, capitulos: 0, tomos: 0, sitios: 0, cocina: null, gastoSitios: 0,
       viajes: 0, dias: 0, paises: 0, gastoViajes: 0, personas: [] };
-    var porCat = {}, puntuadas = [], cocinas = [], paises = [], personas = [], idsPersona = {};
+    var porCat = {}, puntuadas = [], cocinas = [], paises = [], personas = [], idsPersona = {}, idsJuegos = [];   /* (una expansión es parte de su juego: no suma otro) */
     function apuntar(ids, id) { if (ids.indexOf(id) < 0) ids.push(id); }
     function cat(id) { return porCat[id] || (porCat[id] = { id: id, n: 0, repeticiones: 0, notas: [], ids: [] }); }
     function puntuar(f, nota, fecha) {
@@ -76,7 +76,7 @@
       if (marcha) r.enCurso++;
       if (f.estado === "abandonado") r.abandonadas++;
       /* las horas y lo leído cuentan también si se dejó a medias (y, en el total, si aún está en curso) */
-      if (f.categoria === "videojuegos" && hayNumero(d.horas)) { r.horas += d.horas; r.juegos++; }
+      if (f.categoria === "videojuegos" && hayNumero(d.horas)) { r.horas += d.horas; apuntar(idsJuegos, (MR.juegoDe(f, fichas) || f).id); }
       var l = R.leido(f);
       if (l) r[{ pagina: "paginas", capitulo: "capitulos", tomo: "tomos" }[l.u]] += l.n;
       if (f.estado !== "terminado") return;
@@ -97,6 +97,7 @@
       var x = porCat[c.id];
       return { id: c.id, n: x.n, repeticiones: x.repeticiones, media: media(x.notas), ids: x.ids };
     });
+    r.juegos = idsJuegos.length;
     r.media = media(puntuadas.map(function (x) { return x.nota; }));
     puntuadas.forEach(function (x) { var i = Math.max(0, Math.min(10, Math.floor(x.nota))); r.notas[i]++; apuntar(r.idsNota[i], x.ficha.id); if (x.nota % 1) r.conMedios = true; });
     var vistas = {};
