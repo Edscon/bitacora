@@ -280,7 +280,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .portada-arriba span { display: inline-flex; align-items: center; gap: 0.5em; min-width: 0; }
 .portada-arriba .icono { width: 1.5em; height: 1.5em; }
 .portada-titulo {
-  font-family: var(--fuente-titulo); font-weight: 900; line-height: 0.92; text-transform: uppercase;
+  font-family: var(--fuente-titulo); font-weight: 900; line-height: 1.05; text-transform: uppercase;   /* con menos, «¿» y las tildes tocan la línea de al lado */
   letter-spacing: 0.005em; overflow-wrap: break-word;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden;
   padding: 0.16em 0 0.06em; /* hueco para las tildes de la primera línea */

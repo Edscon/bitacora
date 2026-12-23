@@ -76,6 +76,13 @@ async function recorregut(navegador, nom, mida, opcions) {
     })));
   }
 
+  ok("a les portades, un títol llarg hi cap i les línies no es toquen", await p.evaluate(() => {
+    const e = document.createElement("div"); e.style.width = "148px"; document.body.appendChild(e);
+    htmPreact.render(htmPreact.h(MR.ui.Portada, { ficha: Object.assign(MR.fichaNueva("peliculas"), { titulo: "¿Teléfono rojo? Volamos hacia Moscú o cómo aprendí a dejar de preocuparme y amar la bomba" }) }), e);
+    const x = e.querySelector(".portada-titulo"), s = getComputedStyle(x), dins = x.scrollHeight <= x.clientHeight + 2 && x.getBoundingClientRect().top > e.querySelector(".portada-arriba").getBoundingClientRect().bottom;
+    const be = dins && parseFloat(s.lineHeight) >= parseFloat(s.fontSize); htmPreact.render(null, e); e.remove(); return be;
+  }));
+
   await vesA("pendientes");
   await p.locator(".fichas-cats .ficha-cat", { hasText: es ? "Películas" : "Pel·lícules" }).click();
   await p.click(mobil ? ".nav-mas" : ".cabecera-pagina .boton"); await p.waitForSelector("#f-titulo");
