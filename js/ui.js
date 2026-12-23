@@ -220,7 +220,7 @@
       var a = /^\d{4}$/.test(anioTxt) && MR.fechaValida(anioTxt + "-" + m) ? anioTxt : (valor ? valor.slice(0, 4) : hoy.slice(0, 4));
       poner(a + "-" + m, "mes");
     }
-    var precisiones = [["dia", t("Día exacto")], ["mes", t("Mes y año")], ["anio", t("Solo año")]];
+    var precisiones = [["dia", t("Día")], ["mes", t("Mes")], ["anio", t("Año")]];
     return html`<fieldset class="campo fecha-entrada">
       <legend>${p.etiqueta}</legend>
       <div class="precision" role="group" aria-label=${t("Precisión de la fecha: {cosa}", { cosa: p.etiqueta })}>

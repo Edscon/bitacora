@@ -651,7 +651,7 @@
         <label for="f-titulo">${t("Título")}</label>
         <div class=${"sug-ancla" + (caja.cargando ? " cargando" : "")}>
           <input class=${"entrada grande" + (faltaTitulo ? " mal" : "")} id="f-titulo" type="text" ref=${refTitulo} value=${f.titulo} autocomplete="off"
-            placeholder=${t("¿Qué has jugado, visto, leído o visitado?")} aria-invalid=${faltaTitulo}
+            placeholder=${t("¿Cómo se llama?")} aria-invalid=${faltaTitulo}
             role="combobox" aria-autocomplete="list" aria-expanded=${caja.abierto} aria-controls="f-sugerencias"
             aria-activedescendant=${caja.abierto && activo >= 0 ? "f-sug-" + activo : undefined}
             onKeyDown=${teclasTitulo}

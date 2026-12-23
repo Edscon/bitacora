@@ -228,7 +228,7 @@ async function recorregut(navegador, nom, mida) {
   /* --- la fitxa del joc: les hores --- */
   await obrir("videojuegos", "Joc de prova");
   ok("fitxa del joc en curs: «Hores jugades» amb el comptador, i no es repeteix a «Dades»", (await p.textContent("[data-bloque='progreso'] h4")) === "Hores jugades" && (await p.inputValue("#progreso-n")) === "12"
-    && net(await p.textContent("[data-bloque='progreso']")).includes("Hores") && (await p.locator("[data-dato='horas']").count()) === 0 && (await p.locator("#progreso-t").count()) === 0);
+    && (await p.locator("[data-bloque='progreso'] .progreso-numero > span").getAttribute("class")) === "solo-lector" && (await p.locator("[data-dato='horas']").count()) === 0 && (await p.locator("#progreso-t").count()) === 0);
   await p.click("[data-accion='mas']");
   await esperaDet("Joc de prova", "horas", 13);
   await p.fill("#progreso-n", "14.5"); await p.press("#progreso-n", "Enter");
@@ -273,7 +273,7 @@ async function recorregut(navegador, nom, mida) {
   await p.click("[data-accion='guardar-vez']");
   await p.waitForSelector("[data-vez-form] .error-campo");
   ok("sense data no es desa: la demana", (await p.textContent("[data-vez-form] .error-campo")) === "Posa-hi la data; pot ser només l'any." && (await fitxa(p, "Pel·lícula de prova")).veces === undefined);
-  await p.click("[data-vez-form] .precision button:has-text(\"Només l'any\")");
+  await p.click("[data-vez-form] .precision button:has-text(\"Any\")");
   await p.fill("#vez-fecha", "2023");
   ok("la data pot ser només l'any", net(await p.textContent("[data-vez-form] .fecha-entrada")).includes("2023") && (await p.locator("[data-vez-form] .error-campo").count()) === 0);
   await posaRang(p, "#vez-nota", 9);

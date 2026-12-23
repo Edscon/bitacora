@@ -144,10 +144,10 @@
           ${talDia.slice(0, verTalDia ? talDia.length : 3).map(function (f) {
             var anios = hoy.getFullYear() - +MR.fechaPrincipal(f).slice(0, 4);
             return html`<div class="fila" key=${f.id}>
-              <${U.Sello} categoria=${f.categoria} grande=${true} />
+              <span class="lt-mini"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>
               <button type="button" class="fila-cuerpo" onClick=${function () { p.abrir(f.id); }}>
                 <span class="fila-titulo">${f.titulo}</span>
-                <span class="fila-sub">${t("Hace {tiempo}", { tiempo: MR.plural(anios, "año", "años") })} · ${MR.fmtFecha(MR.fechaPrincipal(f))}</span>
+                <span class="fila-sub"><span class=${"lt-cat c" + MR.cat(f.categoria).slot}><${Icono} n=${MR.cat(f.categoria).icono} t=${13} /><span class="solo-lector">${t(MR.cat(f.categoria).singular)}</span></span><span>${t("Hace {tiempo}", { tiempo: MR.plural(anios, "año", "años") })}</span><span>${MR.fmtFecha(MR.fechaPrincipal(f))}</span></span>
               </button>
               <${U.Nota} ficha=${f} />
             </div>`;
@@ -426,7 +426,7 @@
           <label class="busqueda">
             <${Icono} n="buscar" t=${18} />
             <span class="solo-lector">${t("Buscar en título, opinión y etiquetas")}</span>
-            <input type="search" id="buscar-lista" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
+            <input type="search" id="buscar-lista" placeholder=${t("Buscar en tus fichas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
             ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
@@ -583,7 +583,7 @@
     }
     function entrada(cual, id, nombre) {
       return html`<label class="progreso-numero">
-        <span>${nombre}</span>
+        <span class=${pr.campo.progreso ? "solo-lector" : ""}>${nombre}</span>   <!-- (las horas ya las dice el rótulo de arriba) -->
         <input class="entrada" id=${id} type="number" inputmode=${cual === "t" ? "numeric" : "decimal"} min="0" step="any" value=${valorDe(cual)} placeholder="–"
           onInput=${function (e) { setTecleado({ cual: cual, texto: e.target.value }); }} onChange=${function () { terminarDeEscribir(cual); }}
           onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }} />
@@ -745,7 +745,6 @@
               : f.inicio && f.fin ? t("Del {inicio} al {fin}", { inicio: MR.fmtFecha(f.inicio), fin: MR.fmtFecha(f.fin) })
               : f.fin ? MR.fmtFechaLarga(f.fin).replace(/^./, function (c) { return c.toUpperCase(); })
               : f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : t("Sin fecha")}
-            ${[f.inicio, f.fin].some(function (x) { return x && x.length < 10; }) ? " " + t("(fecha aproximada)") : ""}
           </p>
           ${MR.vecesDe(f).length > 0 && MR.ultimaFecha(f) !== MR.fechaPrincipal(f) && html`<p class="ficha-fechas" data-ultima-vez="1">${t("Última vez: {fecha}", { fecha: MR.fmtFecha(MR.ultimaFecha(f)) })}</p>`}
         </div>
@@ -829,10 +828,9 @@
         <div class="acciones">
           <a class="boton secundario pequeno" href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>
         </div>
-        <span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
+        ${(mapa.enlace || mapa.punto || f.categoria === "comer") && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
           : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
-          : f.categoria === "comer" ? t("Lo busca por nombre y ciudad. Para guardar el sitio exacto, pega su enlace de Google Maps al editar la ficha.")
-          : t("Busca el destino en el mapa.")}</span>
+          : t("Lo busca por nombre y ciudad. Para guardar el sitio exacto, pega su enlace de Google Maps al editar la ficha.")}</span>`}
       </div>`}
 
       ${(datos.length > 0 || f.recomendado) && html`<div class="bloque"><h4>${t("Datos")}</h4>

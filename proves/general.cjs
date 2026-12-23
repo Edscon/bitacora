@@ -69,6 +69,8 @@ async function enCastella(navegador, nom, mida) {
   ok("fitxa pendent: el pas següent és el botó destacat", (await p.getAttribute("[data-accion='terminar']", "class")) === "boton pequeno");
   await tanca();
   ok("«Tal día como hoy» en mostra 2", (await p.locator("[data-seccion='tal-dia'] .fila").count()) === 2);
+  ok("cada una amb la portada i la icona de la categoria, i en dues línies", (await p.locator("[data-seccion='tal-dia'] .fila .portada").count()) === 2 && (await p.locator("[data-seccion='tal-dia'] .fila .lt-cat").count()) === 2
+    && await p.evaluate(() => Array.from(document.querySelectorAll("[data-seccion='tal-dia'] .fila-sub")).every((e) => e.offsetHeight < 30)));
   ok("sense desbordaments a l'inici", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
   await anar(p, "fichas");
@@ -151,10 +153,15 @@ async function enCastella(navegador, nom, mida) {
   /* afegir de pressa: títol + categoria + nota */
   const t0 = Date.now();
   await afegir();
+  ok("la pista del títol hi cap sencera", await p.evaluate(() => { const e = document.getElementById("f-titulo"), k = document.createElement("canvas").getContext("2d"), s = getComputedStyle(e); k.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return k.measureText(e.placeholder).width < e.clientWidth - 24; }));
   ok("en afegir des de Videojocs, la categoria ja ve posada", await p.getAttribute(".cat-opcion.c1", "aria-pressed") === "true");
   ok("data per defecte: avui", await p.inputValue("#f-fin") === await p.evaluate(() => MR.hoy()));
   await p.fill("#f-titulo", "Hades");
   await posaNota(p, 9.5);
+  ok("el que vol dir la nota, al costat del número", await p.evaluate(() => { const a = document.querySelector(".nota-cifra").getBoundingClientRect(), b = document.querySelector(".nota-texto").getBoundingClientRect(); return b.left - a.left < 90; }));
+  const onEsElText = () => p.evaluate(() => document.querySelector(".nota-texto").getBoundingClientRect().left);
+  const ambMitja = await onEsElText(); await posaNota(p, 7); await p.waitForTimeout(100);
+  ok("i no es mou en passar de mitja nota a nota sencera", Math.abs(ambMitja - await onEsElText()) < 1); await posaNota(p, 9.5);
   await p.waitForTimeout(100);
   ok("el veredicte es proposa sol amb la nota", await p.getAttribute("[data-veredicto='encanto']", "aria-pressed") === "true");
   await p.waitForTimeout(300);
@@ -173,7 +180,7 @@ async function enCastella(navegador, nom, mida) {
     return { files: new Set(v.map((e) => Math.round(r(e).top))).size, talls: v.filter((e) => e.scrollWidth > e.clientWidth + 1).length, linia: Math.abs(mig(f.querySelector("legend")) - mig(f.querySelector(".precision"))), peu: r(n).height };
   });
   ok("formulari: els quatre veredictes en una fila, i cada data amb la seva precisió a la mateixa línia", forma.files === 1 && forma.talls === 0 && forma.linia < 6 && forma.peu < 60, JSON.stringify(forma));
-  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Solo año");
+  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Año");
   await p.fill("#f-fin", "2009");
   if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
   await p.fill("#f-opinion", "Lo jugué de pequeño, no recuerdo cuándo.");
@@ -190,7 +197,7 @@ async function enCastella(navegador, nom, mida) {
   ok("data de només any i detalls desats", ct && ct.fin === "2009" && ct.inicio === null && ct.etiquetas.join() === "rol,clásico" && ct.det.plataforma === "SNES" && ct.nota === null, JSON.stringify(ct && [ct.fin, ct.inicio, ct.etiquetas, ct.det]));
   await afegir();
   await p.fill("#f-titulo", "Solo mes");
-  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Mes y año");
+  await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Mes");
   await p.fill("#f-fin-anio", "2019");
   ok("l'any escrit no es mou mentre tries el mes", (await p.inputValue("#f-fin-anio")) === "2019" && (await p.inputValue("#f-fin")) === "12");
   await p.selectOption("#f-fin", "07");
@@ -204,18 +211,18 @@ async function enCastella(navegador, nom, mida) {
     const ajuda = async () => ((await p.locator(fi + " .ayuda").count()) ? await p.textContent(fi + " .ayuda") : "");
     await afegir();
     await p.fill("#f-titulo", "Fechas");
-    await p.click(fi + " .precision >> text=Solo año");
+    await p.click(fi + " .precision >> text=Año");
     ok("només any: comença amb l'any d'avui", (await p.inputValue("#f-fin")) === avui.slice(0, 4) && (await ajuda()).includes(avui.slice(0, 4)));
     await p.fill("#f-fin", "201");
     ok("any a mig escriure: es veu el que tecleges i la data no canvia encara", (await p.inputValue("#f-fin")) === "201" && (await ajuda()).includes(avui.slice(0, 4)));
     await p.fill("#f-fin", "2015");
     ok("any complet: la data passa a ser aquest any", (await ajuda()).includes("2015") && !(await ajuda()).includes(avui.slice(0, 4)));
-    await p.click(fi + " .precision >> text=Mes y año");
+    await p.click(fi + " .precision >> text=Mes");
     ok("d'any a mes i any: conserva l'any", (await p.inputValue("#f-fin")) === "01" && (await p.inputValue("#f-fin-anio")) === "2015" && (await ajuda()).includes("ene 2015"), await ajuda());
-    await p.click(fi + " .precision >> text=Día exacto");
+    await p.click(fi + " .precision >> text=Día");
     ok("de mes a dia exacte: primer dia del mes", (await p.inputValue("#f-fin")) === "2015-01-01");
     await p.fill("#f-fin", "2015-03-14");
-    await p.click(fi + " .precision >> text=Mes y año");
+    await p.click(fi + " .precision >> text=Mes");
     ok("de dia a mes i any: conserva mes i any", (await p.inputValue("#f-fin")) === "03" && (await p.inputValue("#f-fin-anio")) === "2015");
     await p.click(fi + " .fecha-fila button:has-text('Quitar')");
     ok("treure la data: queda buida i en la mateixa precisió", (await p.inputValue("#f-fin")) === "" && (await p.inputValue("#f-fin-anio")) === "" && (await ajuda()) === "");
@@ -223,7 +230,7 @@ async function enCastella(navegador, nom, mida) {
     ok("triar només el mes: posa l'any d'avui", (await p.inputValue("#f-fin-anio")) === avui.slice(0, 4) && (await ajuda()).includes("may " + avui.slice(0, 4)), await ajuda());
     await p.click(fi + " .fecha-fila button:has-text('Hoy')");
     ok("«Hoy» torna al dia exacte d'avui", (await p.inputValue("#f-fin")) === avui);
-    await p.click(fi + " .precision >> text=Solo año");
+    await p.click(fi + " .precision >> text=Año");
     await p.fill("#f-fin", "2011");
     await p.click("[data-guardar]"); await tancat(p);
     ok("i es desa el que es veia", (await fitxa(p, "Fechas")).fin === "2011");
@@ -231,7 +238,7 @@ async function enCastella(navegador, nom, mida) {
     if (await p.locator(".hoja .ficha-cabeza").count()) {
       await p.click("[data-accion='editar']");
       await p.waitForSelector("#f-titulo");
-      ok("en editar, la data aproximada torna amb la seva precisió", (await p.inputValue("#f-fin")) === "2011" && (await p.getAttribute(fi + " .precision button:has-text('Solo año')", "aria-pressed")) === "true");
+      ok("en editar, la data aproximada torna amb la seva precisió", (await p.inputValue("#f-fin")) === "2011" && (await p.getAttribute(fi + " .precision button:has-text('Año')", "aria-pressed")) === "true");
       await p.click(".hoja-pie .boton.secundario");
       await p.waitForSelector(".hoja .ficha-cabeza");
       await p.click(".hoja-cab button[aria-label='Cerrar']");
