@@ -118,7 +118,7 @@ async function recorregut(navegador, nom, mida) {
 
   /* --- acabar-lo: tot passa a passat --- */
   await p.click("[data-accion='terminar']");
-  await p.waitForSelector("#f-titulo");
+  await p.waitForSelector("#f-nota");
   ok("en marcar-lo com a acabat: veredicte en passat i sense «Per on vaig»", (await veredictes(p)).join(" | ") === "M'ha encantat | M'ha agradat | Ni fu ni fa | No m'ha agradat" && (await p.locator("[data-campo='voy']").count()) === 0);
   await obrirDetalls();
   ok("i l'opinió es demana en passat", (await p.getAttribute("#f-opinion", "placeholder")) === "Què t'ha semblat, amb les teves paraules");

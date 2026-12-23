@@ -469,8 +469,8 @@ fieldset.campo { border: 0; margin: 0; padding: 0; }
 /* nota */
 .nota-control { display: flex; flex-direction: column; gap: 8px; }
 .nota-arriba { display: flex; align-items: baseline; gap: 12px; }
+.nota-arriba:has(.nota-cifra) { min-height: 50px; }
 .nota-cifra { font-family: var(--fuente-titulo); font-weight: 900; font-size: 56px; line-height: 0.9; font-variant-numeric: tabular-nums; min-width: 1.6em; }
-.nota-cifra.vacia { color: var(--tinta-3); }
 .nota-texto { color: var(--tinta-2); font-weight: 500; }
 .nota-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .nota-fila { display: flex; align-items: center; gap: 8px; }

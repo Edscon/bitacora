@@ -258,6 +258,10 @@ async function enCastella(navegador, nom, mida) {
   await p.click("[data-accion='terminar']");
   await p.waitForSelector("#f-nota");
   ok("en acabar s'obre el formulari amb la data d'avui", await p.inputValue("#f-fin") === await p.evaluate(() => MR.hoy()));
+  ok("en acabar, primer la nota: el títol i la categoria només surten si es demanen", (await p.locator("#f-titulo, [data-cat], [data-estado]").count()) === 0 && (await p.textContent(".hoja-cab h2")) === "Los siete samuráis" && (await c.desbordaments(p)).length === 0);
+  await c.captura(p, "general-" + nom + "-07-acabar");
+  await p.click("[data-accion='ver-que']"); await p.waitForSelector("#f-titulo");
+  ok("i en demanar-los hi són, amb el que tenien", (await p.inputValue("#f-titulo")) === "Los siete samuráis" && (await p.getAttribute("[data-cat='peliculas']", "aria-pressed")) === "true" && (await p.getAttribute("[data-estado='terminado']", "aria-pressed")) === "true");
   await posaNota(p, 8);
   await p.click("[data-guardar]"); await tancat(p);
   ok("pendent → vista amb nota", await p.evaluate(() => { const f = MR.store.ficha("ej06"); return f.estado === "terminado" && f.nota === 8 && f.fin === MR.hoy() && f.prioridad === null; }));

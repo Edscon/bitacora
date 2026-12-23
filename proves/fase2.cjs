@@ -199,7 +199,7 @@ async function recorregut(navegador, nom, mida) {
   ok("escriure només la temporada comença pel capítol 1, i després es pot posar el capítol", (await p.inputValue("#progreso-n")) === "8");
   /* deixar-la a mitges: fins on vaig arribar */
   await p.click("[data-accion='abandonar']");
-  await p.waitForSelector("#f-titulo");
+  await p.waitForSelector("[data-campo='voy']");
   ok("abandonada: el formulari diu «Fins on vaig arribar» i conserva temporada i capítol", (await p.textContent("[data-campo='voy'] > legend")) === "Fins on vaig arribar" && (await p.inputValue("#campo-voy-t")) === "2" && (await p.inputValue("#campo-voy")) === "8");
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector(".hoja .ficha-cabeza");
@@ -237,7 +237,7 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForTimeout(200);
   await c.captura(p, "fase2-" + nom + "-04-fitxa-joc");
   await p.click("[data-accion='terminar']");
-  await p.waitForSelector("#f-titulo");
+  await p.waitForSelector("#f-nota");
   await obrirDetalls();
   ok("en acabar-lo, les hores tornen a «Més detalls» amb el seu número", await p.evaluate(() => { const h = document.querySelectorAll("#campo-horas"); return h.length === 1 && !!h[0].closest("details") && h[0].value === "14.5"; }));
   await p.click("[data-guardar]"); await tancat(p);
@@ -268,7 +268,7 @@ async function recorregut(navegador, nom, mida) {
   await p.click("[data-accion='repetir']");
   await p.waitForSelector("[data-vez-form]");
   ok("s'obre a la mateixa fitxa, amb la data d'avui i sense nota", (await p.textContent("[data-bloque='vez'] h4")) === "L'he tornat a veure" && (await p.inputValue("#vez-fecha")) === avui() && (await p.inputValue("#vez-comentario")) === ""
-    && net(await p.textContent("[data-vez-form] .nota-cifra")) === "–" && (await p.isDisabled("[data-accion='repetir']")) && (await p.locator("#f-titulo").count()) === 0);
+    && net(await p.textContent("[data-vez-form] .nota-texto")) === "Encara sense nota" && (await p.locator("[data-accion='repetir']").count()) === 0 && (await p.locator("#f-titulo").count()) === 0);
   await p.fill("#vez-fecha", "");
   await p.click("[data-accion='guardar-vez']");
   await p.waitForSelector("[data-vez-form] .error-campo");

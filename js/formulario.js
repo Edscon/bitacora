@@ -258,6 +258,8 @@
     var e13 = useState(null), galeria = e13[0], setGaleria = e13[1];   /* portadas encontradas con el botón de buscar */
     var e14 = useState(""), notaEnlace = e14[0], setNotaEnlace = e14[1];   /* lo que se ha leído del enlace de donde lo lees */
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
+    /* Al acabar algo desde su ficha, lo que toca es la nota y la fecha: qué es y su estado ya se saben, y se enseñan si se piden. */
+    var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
     var tecleado = useRef(!!p.sugerir), descartado = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
     var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
@@ -639,13 +641,13 @@
       <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${f.estado === "pendiente" ? t("Lo que quieras recordar cuando llegue el momento") : MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
         onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
     </div>`;
-    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : t("Editar ficha")} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
+    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
       ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo, elige la categoría y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
         ? html`<div class="banda aviso" data-rechazada="1"><p>${t("Esto lo apuntaste sin conexión y, al subirlo, la base de datos no lo ha aceptado. Está tal como lo dejaste: vuelve a guardarlo.")}</p></div>`
         : html`<div class="banda"><p>${t("He recuperado lo que estabas escribiendo y no llegó a guardarse.")}</p></div>`)}
 
-      <div class="campo" ref=${refCampoTitulo}>
+      ${verQue && html`<div class="campo" ref=${refCampoTitulo}>
         <label for="f-titulo">${t("Título")}</label>
         <div class=${"sug-ancla" + (caja.cargando ? " cargando" : "")}>
           <input class=${"entrada grande" + (faltaTitulo ? " mal" : "")} id="f-titulo" type="text" ref=${refTitulo} value=${f.titulo} autocomplete="off"
@@ -711,7 +713,7 @@
               <${Icono} n=${MR.ESTADOS[e].icono} t=${15} />${MR.nombreEstado(cat.id, e)}</button>`;
           })}
         </div>
-      </fieldset>
+      </fieldset>`}
 
       ${!sinNota && html`<div class="campo">
         <label for="f-nota">${t("Nota")}</label>
@@ -766,6 +768,9 @@
         <label for="f-motivo">${t("Por qué lo dejé")}</label>
         <input class="entrada" id="f-motivo" type="text" value=${f.motivo || ""} onInput=${function (e) { cambiar({ motivo: e.target.value }); }} />
       </div>`}
+
+      ${!verQue && html`<button type="button" class="enlace" data-accion="ver-que" onClick=${function () {
+        setVerQue(true); var el = document.getElementById("formulario-cuerpo"); if (el) el.scrollTop = 0; }}>${t("Cambiar el título, la categoría o el estado")}</button>`}
 
       <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); MR.local.guardar("mas-detalles", e.target.open); }}>
         <summary>${t("Más detalles")} <${Icono} n="abajo" /></summary>

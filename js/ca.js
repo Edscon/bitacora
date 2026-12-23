@@ -178,6 +178,7 @@
     "Aún no hay fichas": "Encara no hi ha fitxes",
     "Aquí aparecerá cada {cosa} que apuntes.": "Aquí apareixerà cada {cosa} que apuntis.",
     "Aquí aparecerá todo lo que apuntes.": "Aquí apareixerà tot el que apuntis.",
+    "Cambiar el título, la categoría o el estado": "Canvia el títol, la categoria o l'estat",
     "Nada coincide": "No hi ha cap coincidència",
     "No tienes nada con «{texto}».": "No tens res amb «{texto}».",
     "Añadir «{texto}»": "Afegeix «{texto}»",

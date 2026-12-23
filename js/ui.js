@@ -182,7 +182,7 @@
     }
     return html`<div class="nota-control">
       <div class="nota-arriba">
-        <span class=${"nota-cifra" + (vacio ? " vacia" : "")}>${vacio ? "–" : MR.fmtNota(v)}</span>
+        ${!vacio && html`<span class="nota-cifra">${MR.fmtNota(v)}</span>`}
         <span class="nota-texto">${vacio ? t("Sin nota todavía") : MR.textoLeyenda(p.leyenda || {}, v)}</span>
       </div>
       <div class="nota-fila">

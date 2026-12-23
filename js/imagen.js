@@ -1,4 +1,4 @@
-/* El año en una imagen: un PNG de 1080 de ancho, y de 1080 a 1350 de alto según lo que haya, con lo que dice el resumen, para guardarlo o compartirlo.
+/* El año en una imagen: un PNG de 1080 de ancho, y de 864 a 1350 de alto según lo que haya, con lo que dice el resumen, para guardarlo o compartirlo.
    Se dibuja en el dispositivo y no se envía a ningún sitio. No salen ni los gastos ni las personas. */
 (function () {
   var MR = window.MR, U = MR.ui;
@@ -29,11 +29,11 @@
     await Promise.all(["800 40px " + TITULO, "500 30px " + TEXTO, "700 30px " + TEXTO].map(function (f) { return document.fonts.load(f, letras).catch(function () {}); }));
     var iconos = await Promise.all(cats.map(function (c) { var x = MR.cat(c.id); return icono(x.icono, color(x.slot === 4 ? "sobre-c4" : "sobre-claro"), 30); }));
 
-    /* Cada fila mide lo mismo; si no caben todas en 1350, se estrechan */
+    /* Cada fila mide lo mismo: si son pocas se ensanchan, y si no caben todas en 1350, se estrechan */
     var ARRIBA = 392, filas = cats.length + mejores.length, titulos = mejores.length ? 100 : 0, pie = cifras.length ? 72 : 0;
     var fijo = ARRIBA + titulos + pie + MARGEN - 16;
-    var alto = Math.min(82, (1350 - fijo) / Math.max(1, filas));
-    var ALTO = Math.max(1080, Math.round(fijo + alto * filas));
+    var alto = Math.min(filas < 6 ? 104 : 82, (1350 - fijo) / Math.max(1, filas));
+    var ALTO = Math.max(864, Math.round(fijo + alto * filas));
 
     var lienzo = document.createElement("canvas");
     lienzo.width = ANCHO; lienzo.height = ALTO;

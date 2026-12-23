@@ -125,7 +125,7 @@ async function pantalla(navegador, nom, mida, opcions) {
   await p.click("[data-accion='imagen']"); await p.waitForSelector(".imagen-anio");
   const im = await p.evaluate(async () => { const i = document.querySelector(".imagen-anio"); await i.decode(); const r = i.getBoundingClientRect(); return { w: i.naturalWidth, h: i.naturalHeight, prop: r.width / r.height, textos: window.escrit }; });
   const tot = im.textos.map((x) => x.s).join(" | ");
-  ok("la imatge fa 1080 d'ample, entre quadrada i 1350 d'alt, i no es deforma", im.w === 1080 && im.h >= 1080 && im.h <= 1350 && Math.abs(im.prop - im.w / im.h) < 0.01, im.w + "x" + im.h);
+  ok("la imatge fa 1080 d'ample, entre 864 i 1350 d'alt, i no es deforma", im.w === 1080 && im.h >= 864 && im.h <= 1350 && Math.abs(im.prop - im.w / im.h) < 0.01, im.w + "x" + im.h);
   ok("hi surt l'any, quantes, la mitjana i el més ben puntuat", [String(Y), "5", "7,5", "Bar", "Joc d'enguany"].every((x) => im.textos.some((y) => y.s === x)), tot);
   ok("i ni les despeses ni les persones", !/€|Biel/.test(tot), tot);
   const cap = (l) => l.every((x) => x.e >= 60 && x.d <= 1021 && x.a >= 60 && x.b <= x.H - 60) && l.every((x, i) => l.every((y, j) => i >= j || x.d <= y.e || y.d <= x.e || x.b <= y.a || y.b <= x.a));

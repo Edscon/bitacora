@@ -53,6 +53,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 
 - **Per on vaig.** Mentre una fitxa està en curs porta el compte d'on ets: les sèries, la temporada i el capítol; el manga i el manhwa, el capítol o el tom; els llibres, el capítol, la pàgina o el percentatge; i els videojocs, les hores jugades. Les targetes (a l'inici i a les llistes) diuen per on vas, i a la fitxa hi ha els botons de sumar i restar un. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són el número de sempre, `det.horas`.
 - **Repeticions.** Tornar a jugar, veure o llegir una cosa, o tornar a un lloc, no duplica la fitxa: s'hi afegeix una vegada més amb la seva data, nota i comentari. Es desen a `veces`, una llista de `{ id, fecha, nota, comentario }`; la primera vegada és la mateixa fitxa (la seva data, nota i opinió). La fitxa i les targetes ensenyen l'última nota i la data de l'última vegada, que són també les que compten en ordenar i filtrar; l'historial complet és a la fitxa.
+- **En acabar o deixar una cosa** des de la seva fitxa, el formulari comença per la nota i la data; el títol, la categoria i l'estat surten amb «Canvia el títol, la categoria o l'estat».
 - **Títol repetit.** En apuntar una fitxa nova, si ja n'hi ha una amb el mateix títol a la mateixa categoria, el formulari ho avisa i ofereix afegir-hi una repetició (amb la data, la nota i l'opinió ja escrites) o obrir-la. Si és una altra cosa que es diu igual, es pot desar igualment.
 
 ## Línia temporal
@@ -77,7 +78,7 @@ Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la 
 - **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; una data aproximada compta al seu any, i cada repetició, l'any en què va passar. El que està pendent no compta; el que està en curs i el que no té data només surt a «Tot».
 - **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat («27») no se suma, perquè no diu si són capítols o toms.
 
-- **L'any en una imatge.** Amb un any triat, «Crea una imatge» en fa un PNG amb les categories, la nota mitjana i el més ben puntuat, per baixar-lo o compartir-lo. Es dibuixa al dispositiu i no s'envia enlloc. No hi surten ni les despeses ni les persones.
+- **L'any en una imatge.** Amb un any triat, «Crea una imatge» en fa un PNG amb les categories, la nota mitjana i el més ben puntuat, per baixar-lo o compartir-lo. Es dibuixa al dispositiu i no s'envia enlloc. S'ajusta al que hi ha: de 864 a 1350 d'alt. No hi surten ni les despeses ni les persones.
 
 Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 

@@ -764,13 +764,13 @@
       </div>`}
       ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
 
-      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar || puedeRepetir) && html`<div class="acciones">
+      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar || (puedeRepetir && !vezForm)) && html`<div class="acciones">
         ${lectura && html`<a class=${"boton pequeno" + (enMarcha ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
           enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
         ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
         ${puedeTerminar && html`<button type="button" class=${"boton pequeno" + (f.estado === "pendiente" && !puedeEmpezar ? "" : " secundario")} data-accion="terminar" onClick=${function () { terminar("terminado"); }}><${Icono} n="terminado" t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) })}</button>`}
         ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
-        ${puedeRepetir && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" disabled=${!!vezForm} onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}
+        ${puedeRepetir && !vezForm && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}
       </div>`}
 
       ${vezForm && html`<div class="bloque" data-bloque="vez">
