@@ -235,8 +235,8 @@
   }
   /* «3 mar 2024 – 9 mar 2024», o una sola fecha si todas son la misma. */
   function periodoDe(ss) {
-    var a = ss[0], b = ss[ss.length - 1];
-    return a.fecha === b.fecha ? MR.fmtFecha(a.fecha) : MR.fmtFecha(a.fecha) + " – " + MR.fmtFecha(b.fecha);
+    var a = ss[0].inicio || ss[0].fecha, b = ss[ss.length - 1].fecha;
+    return a === b ? MR.fmtFecha(a) : MR.fmtFecha(a) + " – " + MR.fmtFecha(b);
   }
 
   /* ======================= piezas ======================= */
@@ -445,7 +445,7 @@
     }
 
     /* ---- carriles ---- */
-    var carriles = useMemo(function () {
+    var enteros = useMemo(function () {
       if (!ancho) return [];
       var porCat = {};
       p.sucesos.forEach(function (s) { (porCat[s.cat] = porCat[s.cat] || []).push(s); });
@@ -454,6 +454,17 @@
         return { cat: c, marcas: r.marcas, alto: r.filas * ALTO_FILA + 2 * MARGEN_CARRIL };
       });
     }, [p.sucesos, p.cats, ppd, rango.desde, ancho, M]);
+    /* De cerca, cada carril ocupa solo las filas que se usan por aquí: las de su época más llena dejarían un hueco. Se mira
+       media pantalla más a cada lado, así que lo que entra al desplazarse ya tiene su sitio. */
+    var carriles = useMemo(function () {
+      if (zoom !== "mes") return enteros;
+      return enteros.map(function (c) {
+        var cerca = c.marcas.filter(function (m) { return m.x + Math.max(m.ancho, CELDA) >= izq - ancho / 2 && m.x - CELDA <= izq + 2 * ancho; }), filas = {};
+        cerca.forEach(function (m) { filas[m.fila] = true; });
+        var usadas = Object.keys(filas).map(Number).sort(function (a, b) { return a - b; });
+        return { cat: c.cat, marcas: cerca.map(function (m) { return Object.assign({}, m, { fila: usadas.indexOf(m.fila) }); }), alto: Math.max(1, usadas.length) * ALTO_FILA + 2 * MARGEN_CARRIL };
+      });
+    }, [enteros, zoom, izq, ancho]);
     var altoEje = zoom === "todo" ? 30 : 52, altoPie = 26;   /* abajo queda una tira para el rótulo de «Hoy» */
     var altoTotal = altoEje, arribas = carriles.map(function (c) { var y = altoTotal; altoTotal += c.alto; return y; });
     var altoCarriles = altoTotal - altoEje;

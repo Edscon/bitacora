@@ -944,6 +944,9 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-linea.fuerte { background: var(--linea); }
 .lt-carril { position: absolute; left: 0; width: 100%; border-top: 1px solid var(--linea-suave); pointer-events: none; }
 
+/* de cerca, los carriles cambian de alto al desplazarse: sin saltos */
+.lt[data-zoom="mes"] :is(.lt-nombre, .lt-carril, .lt-marca, .lt-fuera, .lt-lienzo) { transition: top .2s, height .2s; }
+
 /* los viajes, de fondo: cruzan todos los carriles */
 .lt-viaje {
   position: absolute; pointer-events: none;

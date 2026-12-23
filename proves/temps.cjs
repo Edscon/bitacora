@@ -478,6 +478,16 @@ async function mobil(navegador) {
     const n = await noms();
     ok("«" + z + "»: el nom, al costat de les marques petites, sense trepitjar res", (z === "mes" || n.n > 0) && !n.xocs.length && !n.solts.length, JSON.stringify(n));
   }
+  /* de prop, cap carril guarda lloc per a files que no es fan servir, ni quan es va cap enrere */
+  await p.click("button[data-zoom='mes']"); await p.waitForTimeout(500);
+  const buits = () => p.evaluate(() => {
+    const pint = Array.from(document.querySelectorAll(".lt-marca")).map((e) => e.getBoundingClientRect());
+    return Array.from(document.querySelectorAll(".lt-carril[data-carril]")).map((e) => { const r = e.getBoundingClientRect(), files = Math.round((r.height - 10) / 38), us = new Set(pint.filter((m) => m.top >= r.top && m.bottom <= r.bottom).map((m) => Math.floor((m.top - r.top - 5) / 38))); return { c: e.dataset.carril, files, us: us.size }; }).filter((x) => x.files !== Math.max(1, x.us));
+  });
+  const enrere = [await buits()];
+  for (let i = 0; i < 4; i++) { await p.evaluate(() => { document.querySelector(".lt-vista").scrollLeft -= 900; }); await p.waitForTimeout(450); enrere.push(await buits()); }
+  ok("«Mes»: cada carril ocupa només les files que fa servir, també en desplaçar-lo", enrere.every((b) => !b.length), JSON.stringify(enrere));
+  await p.click("button[data-zoom='anio']"); await p.waitForTimeout(300);
   await p.evaluate(() => { document.querySelector(".lt-vista").scrollLeft -= 130; }); await p.waitForTimeout(200);
   ok("en desplaçar-lo, cap nom no queda solt sense la seva marca", (await noms()).solts.length === 0, JSON.stringify(await noms()));
   await p.click("[data-accion='hoy']"); await p.waitForTimeout(200);
