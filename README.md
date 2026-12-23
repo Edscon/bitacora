@@ -99,6 +99,8 @@ Busca al títol, l'opinió, les etiquetes, les persones, les dades de la fitxa, 
 
 ## Canviar diverses fitxes alhora
 
+Si el que es busca no hi és, un botó ho apunta amb aquell títol ja posat.
+
 A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los o treure'ls una etiqueta o enviar-les a la paperera d'una vegada. A «Pendents» també es pot. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.
 
 ## Mapa dels llocs per menjar

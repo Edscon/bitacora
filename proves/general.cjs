@@ -37,8 +37,11 @@ async function enCastella(navegador, nom, mida) {
   await p.waitForSelector(".vacio", { timeout: 8000 });
   await p.waitForTimeout(300);
   await c.captura(p, "general-" + nom + "-01-buit");
-  ok("l'estat buit explica què hi va", (await p.textContent(".vacio")).includes("con el título y la categoría basta"));
+  ok("l'estat buit explica què hi va", (await p.textContent(".vacio")).includes("Con el título y la categoría basta"));
 
+  await anar(p, "fichas"); await p.waitForSelector(".vacio");
+  ok("sense cap fitxa, la llista no ensenya ni cercador ni filtres", (await p.locator(".herramientas, .cuenta-lista, .fichas-cats").count()) === 0 && (await p.locator(".vacio .boton").count()) === 2);
+  await anar(p, "inicio"); await p.waitForSelector("[data-ejemplos]");
   await p.click("[data-ejemplos]");
   await p.waitForFunction(() => MR.store.activas().length === 23, null, { timeout: 20000 });
   await p.waitForSelector("text=Lo último apuntado");
@@ -94,6 +97,23 @@ async function enCastella(navegador, nom, mida) {
   ok("quan alguna cosa coincideix, no s'hi barreja el que s'assembla", (await troba("elden")) === "Elden Ring" && (await p.locator("[data-parecidas]").count()) === 0);
   for (const q of ["eldne", "elen", "eldden", "elten", "eldne ring"]) ok("amb una lletra malament, «" + q + "» troba el que s'hi assembla i ho diu", (await troba(q)) === "Elden Ring" && (await p.textContent("[data-parecidas]")).includes("«" + q + "»"), await troba(q));
   ok("i si no s'assembla a res, no s'inventa res", (await troba("zzzz")) === "" && (await troba("eld ngr")) === "" && (await p.locator("[data-parecidas]").count()) === 0);
+  /* el que es busca i no hi és es pot apuntar allà mateix */
+  await troba("Obra que no tinc");
+  ok("si no hi és, ofereix apuntar-ho", (await p.textContent("[data-accion='anadir-buscada']")).includes("Añadir «Obra que no tinc»") && (await c.desbordaments(p)).length === 0);
+  await c.captura(p, "general-" + nom + "-04-apuntar-cercada");
+  await p.click("[data-accion='anadir-buscada']"); await p.waitForSelector("#f-titulo"); await p.waitForTimeout(200);
+  ok("i el formulari s'obre amb el títol posat", (await p.inputValue("#f-titulo")) === "Obra que no tinc");
+  await p.click("[data-cat='libros']");
+  const primerDetall = () => p.evaluate(() => { const d = document.querySelector("details.plegable"); d.open = true; return d.querySelector("input, textarea, button").id; });
+  const vist = await primerDetall();
+  await p.click("[data-estado='pendiente']"); await p.waitForTimeout(100);
+  ok("«Més detalls» comença per l'opinió, menys en un pendent", vist === "f-opinion" && (await primerDetall()) !== "f-opinion" && (await p.locator("#f-opinion").count()) === 1);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  if (await p.locator(".dialogo").count()) await p.locator(".dialogo .boton").last().click();
+  await p.waitForFunction(() => !document.querySelector("#f-titulo"));
+  await troba("Obra que no tinc"); await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
+  ok("amb un filtre posat no ho ofereix: potser hi és, però amagat", (await p.locator("[data-accion='anadir-buscada']").count()) === 0 && (await p.locator(".vacio").count()) === 1);
+  await p.selectOption("#fl-estado", "");
   await troba("eldne");
   const camp = await p.locator(cercador).boundingBox();
   await p.mouse.click(camp.x + camp.width - 8, camp.y + camp.height / 2);

@@ -247,12 +247,14 @@
       if (leerRuta() === r) { var el = document.getElementById("principal"); if (el) el.scrollTop = 0; return; }
       MR.capas.despues(function () { window.location.hash = r; });
     }
-    function anadir(categoria, estado) {
+    /* titulo: lo que se había buscado sin encontrarlo; el formulario se abre con él puesto y con sus sugerencias */
+    function anadir(categoria, estado, titulo) {
       var catRuta = MR.catPorRuta(ruta);
       var c = categoria || (catRuta && catRuta.id) || MR.local.leer("ultima-categoria", "videojuegos");
       var f = MR.fichaNueva(c);
       if (estado === "pendiente") { f.estado = "pendiente"; f.fin = null; }
-      setForm({ inicial: f, esNueva: true });
+      if (titulo) f.titulo = titulo;
+      setForm({ inicial: f, esNueva: true, sugerir: !!titulo });
     }
     function editar(ficha, modificada) { setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
@@ -357,7 +359,7 @@
         <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
-        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}

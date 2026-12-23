@@ -75,7 +75,7 @@
       <h3>${p.titulo}</h3>
       <p>${p.texto}</p>
       <div class="acciones">
-        <button type="button" class="boton" onClick=${p.anadir}><${Icono} n="mas" t=${18} />${p.boton || t("Añadir una ficha")}</button>
+        <button type="button" class="boton" onClick=${function () { p.anadir(); }}><${Icono} n="mas" t=${18} />${p.boton || t("Añadir una ficha")}</button>
         ${p.conEjemplos && html`<button type="button" class="boton secundario" data-ejemplos="1" disabled=${ocupado} onClick=${ejemplos}>${ocupado ? t("Creando…") : t("Ver con fichas de ejemplo")}</button>`}
       </div>
     </div>`;
@@ -112,7 +112,7 @@
         ${p.provisional
           ? html`<div class="banda"><p>${t("Estoy comprobando si ya tienes fichas guardadas. Tarda unos segundos.")}</p></div>`
           : html`<${Vacio} titulo=${t("Aún no hay nada apuntado")} conEjemplos=${true} anadir=${p.anadir}
-              texto=${t("Aquí verás lo que tienes a medias, lo último que has apuntado y lo que hiciste en estas fechas otros años. Empieza con lo último que hayas jugado, visto, leído o visitado: con el título y la categoría basta.")} />`}
+              texto=${t("Empieza con lo último que hayas jugado, visto, leído o visitado. Con el título y la categoría basta.")} />`}
       </div>`;
     }
 
@@ -399,6 +399,14 @@
       return function () { obs.disconnect(); };
     }, [lista.length > tope, vista, enMapa]);
 
+    /* Lo que se busca y no está se puede apuntar ahí mismo (con un filtro puesto no: puede que esté, pero escondido). */
+    function anadirBuscada(clase) {
+      var texto = p.busqueda.trim();
+      if (!texto || activos || grupo) return null;
+      return html`<button type="button" class=${clase} data-accion="anadir-buscada" onClick=${function () { p.anadir(cat ? cat.id : null, null, texto); }}>
+        ${clase === "boton" && html`<${Icono} n="mas" t=${18} />`}${t("Añadir «{texto}»", { texto: texto.length > 30 ? texto.slice(0, 29) + "…" : texto })}</button>`;
+    }
+
     var visibles = lista.slice(0, tope);
     var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
     var cosa = cat ? MR.minus(t(cat.singular)) : "";
@@ -410,11 +418,11 @@
       </div>
 
       <!-- (en pantalla ancha ya están en la barra lateral) -->
-      <div class="solo-movil"><${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
-        elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} /></div>
+      ${todas.length > 0 && html`<div class="solo-movil"><${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
+        elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} /></div>`}
 
       <div class="seccion">
-        <div class="herramientas">
+        ${todas.length > 0 && html`<div class="herramientas">
           <label class="busqueda">
             <${Icono} n="buscar" t=${18} />
             <span class="solo-lector">${t("Buscar en título, opinión y etiquetas")}</span>
@@ -429,7 +437,7 @@
             <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
             ${tieneMapa && html`<button type="button" data-vista="mapa" aria-pressed=${enMapa} aria-label=${t("Mapa")} onClick=${function () { ponerMapa(true); }}><${Icono} n="lugar" t=${17} /></button>`}
           </div>
-        </div>
+        </div>`}
 
         ${campoFaceta && opciones.faceta.length > 0 && html`<div class="faceta" role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
           <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
@@ -478,17 +486,17 @@
           <p>${[["Con quién", filtros.persona], ["Etiqueta", filtros.etiqueta]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ": " + x[1]; }).join(" · ")}</p>
           <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
 
-        ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>`}
-        <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
-          ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>
+        ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>${anadirBuscada("enlace")}`}
+        ${base.length > 0 && html`<div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+          ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>`}
 
         ${lista.length === 0 && (base.length === 0
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
               boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
-              texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes, con su portada, tu nota y la fecha. Podrás filtrar por estado, nota, año, etiqueta o persona.", { cosa: cosa })
-                : t("Aquí aparecerá todo lo que apuntes, con su portada, tu nota y la fecha. Podrás filtrar por estado, nota, año, etiqueta o persona.")} />`
-          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.")}</p>
-              <button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${t("Quitar búsqueda y filtros")}</button></div>`)}
+              texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes.", { cosa: cosa })
+                : t("Aquí aparecerá todo lo que apuntes.")} />`
+          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
+              <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? t("Quitar búsqueda y filtros") : t("Borrar búsqueda")}</button></div></div>`)}
 
         ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${p.abrir} />`}
 
@@ -873,7 +881,7 @@
 
       ${pendientes.length === 0
         ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
-            texto=${t("Apunta aquí lo que te recomienden o lo que quieras hacer más adelante, con su prioridad y quién te lo recomendó. Cuando no sepas qué elegir, hay un botón que escoge uno al azar.")} />`
+            texto=${t("Apunta lo que te recomienden o lo que quieras hacer más adelante.")} />`
         : html`
           <${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
             elegidas=${filtro ? [filtro] : []} elegir=${setFiltro} />
@@ -1223,7 +1231,7 @@
         ${lista.length > 0 && html`<button type="button" class="boton secundario" onClick=${vaciar}>${t("Vaciar la papelera")}</button>`}
       </div>
       ${lista.length === 0
-        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Cuando borres una ficha aparecerá aquí durante {n} días y podrás recuperarla.", { n: MR.DIAS_PAPELERA })}</p></div>`
+        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Lo que borres aparecerá aquí y podrás recuperarlo.")}</p></div>`
         : html`<div class="lista">
             ${lista.map(function (f) {
               var quedan = Math.max(0, MR.DIAS_PAPELERA - MR.diasDesde(f.borrado));

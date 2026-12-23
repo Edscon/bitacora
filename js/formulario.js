@@ -258,7 +258,7 @@
     var e13 = useState(null), galeria = e13[0], setGaleria = e13[1];   /* portadas encontradas con el botón de buscar */
     var e14 = useState(""), notaEnlace = e14[0], setNotaEnlace = e14[1];   /* lo que se ha leído del enlace de donde lo lees */
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
-    var tecleado = useRef(false), descartado = useRef(""), vivo = useRef(true);
+    var tecleado = useRef(!!p.sugerir), descartado = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
     var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
     var refRelleno = useRef(null);
@@ -634,6 +634,11 @@
       <button type="button" class="boton secundario" onClick=${cerrar} disabled=${guardando}>${t("Cancelar")}</button>
       <button type="button" class="boton" data-guardar="1" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}</button>`;
 
+    var opinion = html`<div class="campo">
+      <label for="f-opinion">${t("Opinión")}</label>
+      <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${f.estado === "pendiente" ? t("Lo que quieras recordar cuando llegue el momento") : MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
+        onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
+    </div>`;
     return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : t("Editar ficha")} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
       ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo, elige la categoría y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
@@ -765,11 +770,7 @@
       <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); MR.local.guardar("mas-detalles", e.target.open); }}>
         <summary>${t("Más detalles")} <${Icono} n="abajo" /></summary>
         <div class="plegable-cuerpo">
-          <div class="campo">
-            <label for="f-opinion">${t("Opinión")}</label>
-            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
-              onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
-          </div>
+          ${f.estado !== "pendiente" && opinion}
 
           <div class="dos-col">
             ${cat.campos.map(function (c) {
@@ -784,6 +785,8 @@
                 nota=${c.lectura ? notaEnlace : ""} />`;
             })}
           </div>
+
+          ${f.estado === "pendiente" && opinion}   <!-- (antes de verlo, lo primero es lo de saber qué es y dónde está) -->
 
           ${!sinNota && cat.subnotas.length > 0 && html`<fieldset class="campo">
             <legend>${t("Notas por apartado (opcionales)")}</legend>

@@ -614,7 +614,7 @@
       return html`<div class="pagina">
         <h1 class="titulo-pagina">${t("Línea temporal")}</h1>
         <${V.Vacio} titulo=${t("Aquí verás qué estabas haciendo en cada época")} anadir=${function () { p.anadir(); }} conEjemplos=${!p.fichas.length}
-          texto=${t("Cada ficha con fecha aparece en su momento: lo que dura, como una barra de principio a fin; lo de un día, como un punto; y los viajes, de fondo, para ver qué hiciste durante cada uno. Lo pendiente no sale porque todavía no tiene fecha.")} />
+          texto=${t("Cada ficha con fecha aparecerá en su momento.")} />
       </div>`;
     }
     var enGrafico = vista === "grafico";
