@@ -7,7 +7,7 @@
   --superficie-2: #f6f7f8;
   --tinta: #14161a;
   --tinta-2: #585d68;
-  --tinta-3: #868b96;
+  --tinta-3: #686d78;   /* el gris más claro que se lee bien: 4,5 a 1 sobre el fondo */
   --linea: rgba(20, 24, 32, 0.12);
   --linea-suave: rgba(20, 24, 32, 0.07);
   --sombra: 0 1px 2px rgba(20, 24, 32, 0.06), 0 8px 24px rgba(20, 24, 32, 0.08);
@@ -22,6 +22,7 @@
   --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
   --sobre-claro: #ffffff;
   --sobre-c4: #0b0b0b;
+  --rotulo-c67: #ffffff;   /* texto pequeño sobre el color: blanco solo donde se lee */
 
   --fuente-titulo: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
   --fuente-texto: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -38,7 +39,7 @@
     --superficie-2: #222325;
     --tinta: #f0f0ee;
     --tinta-2: #a6a9b0;
-    --tinta-3: #7c8089;
+    --tinta-3: #8d919a;
     --linea: rgba(255, 255, 255, 0.14);
     --linea-suave: rgba(255, 255, 255, 0.08);
     --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -50,6 +51,7 @@
     --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
     --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
     --sobre-c4: #ffffff;
+    --rotulo-c67: #0b0b0b;
   }
 }
 :root[data-theme="dark"] {
@@ -59,7 +61,7 @@
   --superficie-2: #222325;
   --tinta: #f0f0ee;
   --tinta-2: #a6a9b0;
-  --tinta-3: #7c8089;
+  --tinta-3: #8d919a;
   --linea: rgba(255, 255, 255, 0.14);
   --linea-suave: rgba(255, 255, 255, 0.08);
   --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -71,6 +73,7 @@
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
   --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
   --sobre-c4: #ffffff;
+  --rotulo-c67: #0b0b0b;
 }
 
 /* ---------- base ---------- */
@@ -91,20 +94,21 @@ h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+::placeholder { color: var(--tinta-3); opacity: 1; }
 img { max-width: 100%; }
 .icono { flex: none; display: block; }
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
 
-.c1 { --cat: var(--c1); --sobre: var(--sobre-claro); }
-.c2 { --cat: var(--c2); --sobre: var(--sobre-claro); }
-.c3 { --cat: var(--c3); --sobre: var(--sobre-claro); }
-.c4 { --cat: var(--c4); --sobre: var(--sobre-c4); }
-.c5 { --cat: var(--c5); --sobre: var(--sobre-claro); }
-.c6 { --cat: var(--c6); --sobre: var(--sobre-claro); }
-.c7 { --cat: var(--c7); --sobre: var(--sobre-claro); }
-.c8 { --cat: var(--c8); --sobre: var(--sobre-claro); }
+.c1 { --cat: var(--c1); --sobre: var(--sobre-claro); --rotulo: #0b0b0b; }
+.c2 { --cat: var(--c2); --sobre: var(--sobre-claro); --rotulo: #0b0b0b; }
+.c3 { --cat: var(--c3); --sobre: var(--sobre-claro); --rotulo: #0b0b0b; }
+.c4 { --cat: var(--c4); --sobre: var(--sobre-c4); --rotulo: #0b0b0b; }
+.c5 { --cat: var(--c5); --sobre: var(--sobre-claro); --rotulo: #0b0b0b; }
+.c6 { --cat: var(--c6); --sobre: var(--sobre-claro); --rotulo: var(--rotulo-c67); }
+.c7 { --cat: var(--c7); --sobre: var(--sobre-claro); --rotulo: var(--rotulo-c67); }
+.c8 { --cat: var(--c8); --sobre: var(--sobre-claro); --rotulo: #0b0b0b; }
 
 /* ---------- estructura ---------- */
 .app {
@@ -300,7 +304,7 @@ img { max-width: 100%; }
 .barra-varias .acciones .boton { flex: 1 1 auto; justify-content: center; padding: 0 10px; min-width: 0; }
 .barra-varias .entrada { flex: 1 1 0; min-width: 0; }
 .barra-varias form.acciones .boton { flex: none; padding: 0 18px; }
-.tarjeta-pie { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; color: var(--tinta-2); }
+.tarjeta-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 24px; font-size: 13px; color: var(--tinta-2); }
 .tarjeta-pie .fecha { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tarjeta-pie .voy { margin-left: auto; white-space: nowrap; font-weight: 600; color: var(--tinta); }
 .tarjeta-pie .voy:first-child { margin-left: 0; }   /* sin nota ni estado delante, a la izquierda */
@@ -414,8 +418,7 @@ fieldset.campo { border: 0; margin: 0; padding: 0; }
   font-size: 12px; font-weight: 600; line-height: 1.1; text-align: center; color: var(--tinta-2);
 }
 .cat-opcion .icono { color: var(--cat); }
-.cat-opcion[aria-pressed="true"] { background: var(--cat); border-color: var(--cat); color: var(--sobre); }
-.cat-opcion[aria-pressed="true"] .icono { color: inherit; }
+.cat-opcion[aria-pressed="true"] { background: color-mix(in srgb, var(--cat) 16%, var(--superficie)); border-color: var(--cat); box-shadow: inset 0 0 0 1px var(--cat); color: var(--tinta); }
 
 /* nota */
 .nota-control { display: flex; flex-direction: column; gap: 8px; }
@@ -819,12 +822,12 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-punto:hover i, .lt-grupo:hover { transform: scale(1.18); }
 .lt-grupo {
   width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center;
-  background: var(--cat); color: var(--sobre); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+  background: var(--cat); color: var(--rotulo); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--superficie);
 }
 .lt-grupo[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
 .lt-barra, .lt-periodo { height: 18px; text-align: left; white-space: nowrap; overflow: hidden; overflow: clip; }
-.lt-barra { border-radius: 4px; background: var(--cat); color: var(--sobre); padding: 0 6px; }
+.lt-barra { border-radius: 4px; background: var(--cat); color: var(--rotulo); padding: 0 6px; }
 .lt-barra:hover, .lt-periodo:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--cat); }
 .lt-barra.aprox { background: color-mix(in srgb, var(--cat) 20%, var(--superficie)); color: var(--tinta); border: 1.5px dashed var(--cat); line-height: 15px; }
 .lt-barra.abierto {

@@ -32,6 +32,8 @@ async function recorregut(navegador, nom, mida, opcions) {
       ok(h + ": un sol botó per afegir, el de baix", (await caixa(".cabecera-pagina .boton")) === null);
     } else ok(h + ": " + (h === "fichas" ? "afegir és a la barra lateral" : "el botó d'afegir, a la capçalera"), (h === "fichas") === ((await caixa(".cabecera-pagina .boton")) === null));
     ok(h + ": la categoria marcada és a la vista", marcada && marcada.esq >= 0 && marcada.dreta <= mida.width, marcada && Math.round(marcada.esq) + "-" + Math.round(marcada.dreta));
+    const peus = await p.evaluate(() => Array.from(document.querySelectorAll(".tarjeta-pie")).filter((e) => Array.from(e.children).some((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1)).map((e) => e.textContent.trim()));
+    ok(h + ": el que diu cada targeta a sota hi cap, també acabada i sense nota", peus.length === 0, peus.join(" | "));
     ok(h + ": sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
     await c.captura(p, "llistes-" + nom + "-" + h);
   }
