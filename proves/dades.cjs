@@ -97,6 +97,8 @@ async function principal(navegador) {
   avisDesat = await desa(m);
   ok("sense connexió: es desa al dispositiu i ho diu", (await teFitxa(m, "Apuntada al metro")) && avisDesat.startsWith("Desada en aquest dispositiu"), (Date.now() - t1) + " ms · «" + avisDesat + "»");
   ok("el xip avisa que hi ha canvis sense pujar", (await xip(m)) === "sin_subir", await xip(m));
+  await m.click("[data-sinc] button");
+  ok("i, en tocar-lo, explica què passa", await m.waitForFunction(() => [...document.querySelectorAll(".avisos .aviso")].some((e) => e.textContent.includes("es pujaran quan torni la connexió")), null, { timeout: 5000 }).then(() => true, () => false));
   await m.waitForTimeout(400);
   await c.captura(m, "dades-mobil-01-sense-connexio");
   servidor = await alServidor(anna.uid, "fichas");

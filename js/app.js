@@ -37,7 +37,9 @@
       : t("Tus datos están guardados en tu cuenta.");
     var mal = estado === "error" || estado === "sin_subir" || estado === "sin_conexion";
     return html`<span class=${"sinc" + (mal ? " mal" : "")} title=${titulo} role="status" data-sinc=${estado}>
-      <${Icono} n=${subiendo ? "recargar" : mal ? "sin_nube" : "nube"} t=${16} /><span class="sinc-texto">${texto}</span>
+      <${Icono} n=${subiendo ? "recargar" : mal ? "sin_nube" : "nube"} t=${16} />${mal   /* el porqué, a un toque: en el móvil no hay ratón que lo enseñe */
+        ? html`<button type="button" class="sinc-texto" onClick=${function () { MR.avisar(titulo, { clave: "sinc" }); }}>${texto}</button>`
+        : html`<span class="sinc-texto">${texto}</span>`}
     </span>`;
   }
 

@@ -960,7 +960,6 @@
     buscar: buscar, aplicar: aplicar, anadir: anadir, deshacer: deshacer, portadaCopiada: portadaCopiada, apuntado: apuntado,
     ponerPortada: ponerPortada, imagenes: imagenes, muestra: muestra, mejor: mejor, medida: medida, rota: rota, elegirImagen: elegirImagen,
     comprobar: comprobar, portadas: portadas,
-    traerImagen: traerImagen, paraCopiar: paraCopiar,
-    parecido: parecido
+    traerImagen: traerImagen, paraCopiar: paraCopiar
   };
 })();

@@ -286,7 +286,6 @@
     "Borrar todas las fichas de ejemplo": "Esborra totes les fitxes d'exemple",
     "Crear fichas de ejemplo": "Crea fitxes d'exemple",
     "Tus datos": "Les teves dades",
-    "pendiente de confirmar con el servidor": "pendent de confirmar amb el servidor",
 
     /* --- Paperera --- */
     "Ficha recuperada": "Fitxa recuperada",

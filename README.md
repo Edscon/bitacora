@@ -49,100 +49,68 @@ A la base de dades, tot penja de `usuarios/{uid}/`: `fichas`, `config/ajustes` i
 
 Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió oberta no coneix es pot veure, però no canviar: així una versió antiga de la web, encara guardada en algun dispositiu, no fa malbé el que ha desat una de més nova.
 
-## Per on vaig i repeticions
+## Què s'hi pot fer
 
-- **Per on vaig.** Mentre una fitxa està en curs porta el compte d'on ets: les sèries, la temporada i el capítol; el manga i el manhwa, el capítol o el tom; els llibres, el capítol, la pàgina o el percentatge; i els videojocs, les hores jugades. Les targetes (a l'inici i a les llistes) diuen per on vas, i a la fitxa hi ha els botons de sumar i restar un. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són el número de sempre, `det.horas`.
-- **Repeticions.** Tornar a jugar, veure o llegir una cosa, o tornar a un lloc, no duplica la fitxa: s'hi afegeix una vegada més amb la seva data, nota i comentari. Es desen a `veces`, una llista de `{ id, fecha, nota, comentario }`; la primera vegada és la mateixa fitxa (la seva data, nota i opinió). La fitxa i les targetes ensenyen l'última nota i la data de l'última vegada, que són també les que compten en ordenar i filtrar; l'historial complet és a la fitxa.
-- **Amb el teclat.** «N» apunta una fitxa nova, «/» va al cercador i Ctrl+Intro (⌘+Intro al Mac) desa el formulari.
-- **En acabar o deixar una cosa** des de la seva fitxa, el formulari comença per la nota i la data; el títol, la categoria i l'estat surten amb «Canvia el títol, la categoria o l'estat».
-- **Títol repetit.** En apuntar una fitxa nova, si ja n'hi ha una amb el mateix títol a la mateixa categoria, el formulari ho avisa i ofereix afegir-hi una repetició (amb la data, la nota i l'opinió ja escrites) o obrir-la. Si és una altra cosa que es diu igual, es pot desar igualment.
+- **Per on vaig.** Mentre una cosa està en curs, la fitxa porta el compte: temporada i capítol, capítol o tom, pàgina o percentatge, o hores jugades. Se suma i es resta amb un botó. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són a `det.horas`.
+- **Repeticions.** Tornar a jugar, veure o visitar no duplica la fitxa: s'hi afegeix una vegada amb la seva data, nota i comentari (`veces`, una llista de `{ id, fecha, nota, comentario }`). La primera vegada és la mateixa fitxa. L'última és la que surt a les targetes i la que compta en ordenar i filtrar.
+- **En acabar o deixar una cosa**, el formulari comença per la nota i la data; la resta queda darrere d'un botó.
+- **Títol repetit.** Si ja hi ha una fitxa amb el mateix títol i categoria, el formulari ho avisa i ofereix afegir-hi una repetició o obrir-la.
+- **Cerca.** Mira el títol, l'opinió, les etiquetes, les persones, les dades, la categoria i els anys, sense accents i en els dos idiomes. Si res no coincideix, ensenya el que s'hi assembla i ofereix apuntar-ho.
+- **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen.
+- **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta o les envia a la paperera, i es pot desfer.
+- **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
+- **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
+- **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç.
 
 ## Línia temporal
 
-Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pendent, no.
+Ensenya què es feia a cada època: tot el que té data. Com a gràfic o com a llista per mesos; cada aparell recorda l'última triada.
 
-- **Un gràfic.** Un carril per categoria, amb el seu color i el nom escrit. El que dura (un joc, una sèrie, un viatge) és una barra de l'inici a la fi; el que és d'un dia (una pel·lícula, un sopar), un punt; el que encara està en curs, una barra oberta fins avui; i cada repetició, un punt buit el dia que es va repetir. Els punts que cauen junts es fan un de sol amb el comptador, que en prémer-lo desplega la llista.
-- **Dates aproximades.** Si només se sap el mes o l'any, la fitxa ocupa tot aquell mes o any amb la vora de ratlles (i, si el període queda massa estret per al zoom, és un punt buit de puntets).
-- **Viatges.** A més de la seva barra, són una franja de fons que creua tots els carrils. Només fan de franja els que tenen dies concrets (o, com a molt, un mes): un viatge del qual només se sap l'any taparia l'any sencer.
-- **Dins d'un viatge.** La fitxa d'un viatge amb dies exactes llista el que s'hi va fer: el que té data d'un d'aquells dies (llocs, pel·lícules, llibres acabats, repeticions). Prémer-ne un l'obre, i en tancar-lo es torna al viatge.
-- **Triar categories.** La primera que es prem es queda sola i les següents s'hi sumen; «Totes» les torna a ensenyar.
-- **Moure's.** Zoom de tot, d'un any (el de sortida) i d'un mes; fletxes, arrossegar amb el ratolí o la barra de desplaçament; salt a un any; i el botó «Avui». A la vista de tot, prémer un any s'hi acosta; a la d'un any, prémer un mes.
-- **Al mòbil, fet per al dit.** Per sota de 900 px d'amplada, les barres i els punts són més grans, de cada carril només hi ha la icona, i es llisca amb el dit; prémer una marca obre la fitxa. Amb el mòbil tombat, el gràfic ocupa gairebé tota la pantalla.
-- **O una llista.** El botó del costat del títol canvia entre gràfic i llista, i cada aparell recorda l'última triada. A la llista surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates).
+- **Què és cada marca.** Un carril per categoria. El que dura és una barra; el d'un sol dia, un punt; el que està en curs, una barra oberta fins avui; una repetició, un punt buit. Els punts que cauen junts es fan un de sol, amb el comptador.
+- **Dates aproximades.** Si només se sap el mes o l'any, la fitxa l'ocupa tot, amb la vora de ratlles.
+- **Viatges.** També són una franja de fons, si se'n sap almenys el mes. I la fitxa d'un viatge amb dies exactes llista el que s'hi va fer.
+- **Moure's.** Zoom de tot, d'un any o d'un mes, fletxes, arrossegar, salt a un any i «Avui». Per sota de 900 px tot és més gran i es llisca amb el dit.
 
-Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR.tiempo`, sense pantalla, i es proven a part.
+Els càlculs són a `MR.tiempo`, sense pantalla, i es proven a part.
 
 ## Resum
 
-Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la seva nota mitjana, el repartiment de les notes, el més ben puntuat, amb qui, les hores jugades, les pàgines i els capítols llegits, i els llocs i els viatges amb els seus dies i la despesa. Prémer una categoria, una nota o una persona obre la llista amb les fitxes que hi ha al darrere. A l'ordinador és a la columna de l'esquerra; al mòbil, dins de *Més*.
+Un any, o tots: fitxes i nota mitjana per categoria, repartiment de notes, el més ben puntuat, amb qui, hores, pàgines, capítols, llocs i viatges. Prémer una dada obre les fitxes que hi ha al darrere.
 
-- **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; una data aproximada compta al seu any, i cada repetició, l'any en què va passar. El que està pendent no compta; el que està en curs i el que no té data només surt a «Tot».
-- **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat («27») no se suma, perquè no diu si són capítols o toms.
+- **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; cada repetició, al seu. El que està en curs o no té data només surt a «Tot»; el que està pendent no compta.
+- **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat no se suma.
+- **L'any en una imatge.** «Crea una imatge» en fa un PNG al mateix dispositiu, sense enviar res. No hi surten ni les despeses ni les persones.
 
-- **L'any en una imatge.** Amb un any triat, «Crea una imatge» en fa un PNG amb les categories, la nota mitjana i el més ben puntuat, per baixar-lo o compartir-lo. Es dibuixa al dispositiu i no s'envia enlloc. S'ajusta al que hi ha: de 864 a 1350 d'alt. No hi surten ni les despeses ni les persones.
-
-Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
-
-## Etiquetes i persones
-
-A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seves fitxes, de qualsevol categoria. A sobre es veu què s'hi està filtrant, amb un botó per tornar-les a veure totes.
-
-## Opcions del formulari
-
-A les llistes llargues (gèneres, on ho has vist, tipus de cuina) es veuen primer les vuit que més fas servir i les que ja has triat; la resta és a «Mostra'n més».
-
-## Teclat
-
-A l'ordinador, `/` porta al camp de cerca i `n` obre una fitxa nova. No fan res mentre s'escriu ni amb una fitxa oberta. El primer tabulador ensenya «Salta al contingut», per no passar per tot el menú.
-
-## Cerca
-
-Busca al títol, l'opinió, les etiquetes, les persones, les dades de la fitxa, la categoria i els anys, sense mirar accents i en els dos idiomes. Si res no coincideix, ensenya els títols i les persones que s'assemblen al que s'ha escrit (una lletra de més, de menys o canviada) i ho diu.
-
-## Canviar diverses fitxes alhora
-
-Si el que es busca no hi és, un botó ho apunta amb aquell títol ja posat.
-
-A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los o treure'ls una etiqueta o enviar-les a la paperera d'una vegada. A «Pendents» també es pot. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.
-
-## Mapa dels llocs per menjar
-
-A *Llocs per menjar*, la llista es pot veure com a portades, com a taula o com a mapa: tots els llocs amb punt marcat, amb un color per als visitats i un altre per als que es volen visitar. La cerca i els filtres de la llista també valen al mapa, i prémer un punt obre la fitxa. Els llocs sense punt surten comptats a sota. «Què tinc a prop» demana la ubicació, la marca al mapa i llista els cinc llocs més propers amb la distància en línia recta; la ubicació no es desa. La vista triada es recorda en aquell dispositiu.
-
-## Compartir cap a la web
-
-Al mòbil Android, amb la web instal·lada, *Bitàcola* surt entre les opcions de «Compartir» de les altres apps. El que s'hi envia obre una fitxa nova a mig omplir, com a pendent, i no es desa fins que es prem *Desa*:
-
-| El que es comparteix | La fitxa que s'obre |
-|---|---|
-| Un lloc de Google Maps, Apple Maps o OpenStreetMap | Lloc per menjar, amb el nom i l'enllaç (i el punt, si l'enllaç el porta) |
-| Un capítol de wtr-lab | Llibre, llegint, amb el títol, el capítol i l'enllaç |
-| Qualsevol altra cosa | El títol, a l'última categoria feta servir; l'enllaç, a l'opinió |
-
-A l'iPhone no hi és: el sistema no deixa que una web rebi el que es comparteix.
+Els càlculs són a `MR.resumen`, sense pantalla, i es proven a part.
 
 ## Suggeriments en escriure el títol
 
-Mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una, la fitxa passa a ser aquella obra: s'hi posen el títol, la portada i el que la font sap (gèneres, autor o director, any, capítols…), en lloc del que hi hagués; la nota, l'opinió, les dates, les etiquetes i els camps que la font no coneix no es toquen. «Desfés» torna la fitxa a com estava. El que ha posat un suggeriment queda apuntat a la fitxa (`sug`), de manera que si un dia se'n tria una altra obra es treu el que era de l'anterior. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
+En triar-ne un, s'omplen el títol, la portada i el que la font sap. La nota, l'opinió, les dates i les etiquetes no es toquen, i «Desfés» ho torna com estava. El que ha posat queda apuntat a la fitxa (`sug`), per treure-ho si un dia es tria una altra obra. Són serveis públics, sense clau ni compte.
 
 | Categoria | D'on surt | Què omple |
 |---|---|---|
-| Llibres | Open Library, i [MangaBaka](https://mangabaka.org) per a novel·les web i novel·les lleugeres | portada, autor, pàgines o capítols totals, gènere |
+| Llibres | Open Library, i [MangaBaka](https://mangabaka.org) per a novel·les web i lleugeres | portada, autor, pàgines o capítols, gènere |
 | Manga i manhwa | AniList | portada, autor, gènere, capítols o toms, publicació, demografia; i canvia sola entre manga i manhwa |
 | Sèries | TVmaze | portada, gènere, emissió, plataforma |
 | Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
 | Videojocs | Wikipedia en anglès; la caràtula, de Steam, de la Wikipedia o de Twitch, per aquest ordre | caràtula, gènere |
 
-Els llocs per menjar i els viatges no en tenen.
+- **Què s'envia.** Només el text del camp del títol, al servei de la categoria triada, a partir de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra triada (i l'autor, als llibres) pot anar a les fonts de més portades. Cap altra dada, ni galetes, ni l'adreça de la pàgina; com amb qualsevol web, el servei veu l'adreça IP. Es poden desactivar a *Configuració*; llavors, *Cerca una portada* continua buscant quan el prems.
+- **Només portades verticals.** Cada imatge es comprova abans d'ensenyar-la. Si la del suggeriment no serveix, es prova la següent i, en triar-lo, dues fonts més: [CheapShark](https://apidocs.cheapshark.com/) (diu el número de Steam) i Microsoft Store per als jocs, i Apple Books per als llibres. Només s'accepta el que es diu igual i, als llibres, és del mateix autor.
+- **On es desen.** Es copien, reduïdes, a la base de dades pròpia quan el servei ho permet; si no, se'n desa l'adreça i, si deixa de carregar, es veu la portada de color.
+- **wtr-lab.** No deixa que una altra web el consulti. En enganxar-ne l'enllaç, el títol i el capítol es llegeixen de la mateixa adreça.
+- **Si un servei no respon**, se'l deixa tranquil una estona i el formulari funciona igual, a mà.
+- **Llicències.** Les dades de MangaBaka són lliures per a ús personal, citant-lo ([condicions](https://mangabaka.org/developers/concepts/license-and-attribution)). Els cartells i les caràtules de la Wikipedia hi són sota ús legítim: no s'haurien de fer servir en una web pública.
 
-- **Què s'envia.** Només el text que escrius al camp del títol, al servei de la categoria triada, i no abans de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra que tries pot anar a les fonts de més portades (més avall). No s'hi envia cap altra dada de les fitxes, ni galetes, ni l'adreça de la pàgina. Com amb qualsevol web, el servei veu l'adreça IP de qui pregunta. Es poden desactivar a *Configuració → Suggeriments en escriure el títol*; el botó *Cerca una portada* del formulari continua funcionant perquè només busca quan el prems.
-- **Només es posen portades verticals.** El marc de les portades és vertical, i una imatge apaïsada o quadrada s'hi veuria retallada: si la del suggeriment no ho és, es prova la següent que tingui i, si no n'hi ha cap, la fitxa es queda sense i ho diu. Cada imatge es comprova (que carrega i que és vertical) abans d'ensenyar-la.
-- **D'on surten les caràtules dels jocs**, per ordre: de Steam (la de la biblioteca, 600×900; el número del joc a Steam el diu Wikidata), de la Wikipedia si és vertical, i de Twitch, que té una caràtula 3:4 de gairebé tots els jocs —també els de consola que no són a Steam— i la dona pel nom del joc (quan no el té porta a una imatge de farciment, que es detecta i es descarta).
-- **Si cap no serveix**, en triar el suggeriment es pregunta pel títol a dues fonts més: [CheapShark](https://apidocs.cheapshark.com/), que diu quin joc és a Steam quan Wikidata no ho sap, i el catàleg de la botiga de Microsoft, que té un pòster 2:3 dels jocs de Xbox i PC. Per als llibres sense coberta (o amb la coberta apaïsada), es busca a Apple Books amb el títol i l'autor, que té les edicions en castellà i en català. Només s'accepta el que es diu igual (o n'és una edició) i, als llibres, és del mateix autor. El botó *Cerca una portada* ensenya totes les verticals trobades a totes aquestes fonts.
-- **Novel·les web.** MangaBaka és un catàleg obert que ajunta els de MangaUpdates, MyAnimeList, AniList i Kitsu; hi ha les novel·les web xineses, coreanes i japoneses més conegudes, amb els capítols totals. Les seves dades són d'ús lliure per a coses personals, citant-lo ([condicions](https://mangabaka.org/developers/concepts/license-and-attribution)). Les novel·les que només existeixen en webs de traducció automàtica com wtr-lab no hi són, i aquestes webs no deixen que una altra web les consulti. Per a aquestes, en enganxar l'enllaç de wtr-lab a «Enllaç per llegir-lo», el títol i el capítol es llegeixen de la mateixa adreça (sense demanar res a wtr-lab) i s'omplen si eren buits.
-- **Les portades** es copien a la base de dades pròpia (reduïdes) quan el servei ho permet; si no, es desa l'adreça de la imatge i, si mai deixa de carregar, es veu la portada de color.
-- **Si un servei no respon** o demana anar més a poc a poc, se'l deixa tranquil una estona i el formulari funciona com sempre, escrivint-ho a mà.
-- Els cartells de pel·lícules i les caràtules de jocs que ofereix la Wikipedia hi són sota ús legítim, no amb llicència lliure. Per a un registre privat no és cap problema, però no s'haurien de fer servir en una web pública.
+## Mapes i enllaços de Google Maps
+
+A part dels suggeriments, els mapes són l'única cosa que surt cap a un tercer, i només quan n'hi ha un a la vista o es busca un punt. A `tile.openstreetmap.org` se li demanen les imatges, i a `nominatim.openstreetmap.org` hi va el text que hi cerques (amb la zona que ensenya el mapa) o, si en falta la ciutat o l'adreça, les coordenades del punt.
+
+L'enllaç de Google Maps es desa tal qual i a Google no se li demana res:
+
+- **Enllaç llarg:** les coordenades es llegeixen del mateix text.
+- **Enllaç curt** (`maps.app.goo.gl/…`): no les porta. Si s'hi enganxa també el nom del lloc, es busca a OpenStreetMap; si no hi surt, el mapa va a la zona perquè hi toquis el punt.
+- **Codi plus** (`C5M2+2G Barcelona`): posa el punt exacte. El sencer es calcula sense demanar res; el curt necessita la població o un mapa obert a la zona.
 
 ## Posar-la en marxa amb un projecte propi
 
@@ -153,13 +121,6 @@ Els llocs per menjar i els viatges no en tenen.
 5. Executa `node eines/preparar.mjs`, puja els canvis i activa **Pages** al repositori (*Settings → Pages → Deploy from a branch → `main` / root*).
 
 La configuració de Firebase que hi ha a `js/firebase-config.js` no és cap secret: identifica el projecte, però no dona accés a les dades. L'accés el decideixen l'inici de sessió i les regles de Firestore.
-
-A part dels suggeriments, els mapes són l'única cosa que surt cap a un tercer: quan es veu un mapa, el navegador demana les imatges a `tile.openstreetmap.org`; quan hi cerques un lloc, el text de la cerca (i, si n'hi ha, la zona que ensenya el mapa, perquè surti primer el que és a prop) va a `nominatim.openstreetmap.org`; i quan el punt arriba d'un enllaç, d'unes coordenades o de la ubicació del mòbil i encara falta la ciutat o l'adreça, hi van les coordenades per saber quina adreça hi correspon. Fins que no hi ha un mapa a la vista no es demana res.
-
-L'enllaç de Google Maps que enganxes es desa tal qual i a Google no se li demana res: si l'enllaç porta les coordenades escrites (els llargs, els de la barra d'adreces), la web les llegeix del mateix text. Els enllaços curts (`maps.app.goo.gl/…`) no les porten, i una web sense servidor no pot seguir-los per saber on van. Per posar igualment el punt:
-
-- **El codi plus.** A Google Maps, la fitxa de cada lloc porta un «codi plus» (`C5M2+2G Barcelona`). Enganxat al camp de l'enllaç o al cercador del mapa, posa el punt exacte: el codi sencer es calcula sense demanar res, i al curt només li cal saber on és la població (una consulta a OpenStreetMap). Un codi curt sense població només es compta des de la zona que ensenya el mapa obert, i avisa que ho comprovis; amb el mapa tancat, demana la població.
-- **El nom.** Si amb l'enllaç s'enganxa també el nom del lloc (com ho comparteix el mòbil), el nom va al títol si era buit. La cerca dona preferència a la zona que ensenya el mapa o a l'últim punt marcat. OpenStreetMap no té tots els llocs: si el nom no hi surt, es torna a provar sense el nom (l'adreça i la ciutat, i després només la ciutat) i el mapa hi va perquè hi toquis el lloc; en aquest cas no es posa cap punt sol, per no desar-ne un que no és.
 
 La web no té pantalla de registre. Si vols que només hi pugui entrar una persona, a la consola de Firebase es pot desactivar la creació de comptes nous (*Authentication → Settings → User actions*) un cop creat el teu.
 
