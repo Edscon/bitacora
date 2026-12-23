@@ -108,14 +108,37 @@
   /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan) */
   T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28 } };
   T.ALTO_FILA = T.MEDIDAS.raton.fila; T.MARGEN_CARRIL = MARGEN_CARRIL;
+  /* El nombre de un punto o de una barra corta, a la derecha o, si no cabe, a la izquierda, sin pisar a los de su fila.
+     Si no cabe entero en ningún lado, se corta; y con menos de 56 px no se pone. */
+  function rotular(marcas, celda, fin) {
+    var filas = {};
+    marcas.forEach(function (m) { (filas[m.fila] = filas[m.fila] || []).push(m); });
+    Object.keys(filas).forEach(function (k) {
+      var l = filas[k].sort(function (a, b) { return a.x - b.x; }), libre = 0;
+      function borde(m, lado) { return m.ancho ? m.x + (lado > 0 ? m.ancho : 0) : m.x + lado * celda / 2; }
+      l.forEach(function (m, i) {
+        var der = borde(m, 1), izq = borde(m, -1), antes = libre;
+        libre = Math.max(libre, der);
+        if (m.tipo === "grupo" || m.sucesos.length > 1) return;
+        var pide = m.sucesos[0].ficha.titulo.length * 7.2 + 10;
+        if (m.ancho >= pide + 6) return;
+        var aDer = (l[i + 1] ? borde(l[i + 1], -1) : fin) - der, aIzq = izq - antes, sitio = Math.max(aDer, aIzq);
+        if (sitio < pide && (sitio < 56 || m.ancho >= 44)) return;
+        var derecha = aDer >= pide || aDer >= aIzq;
+        m.rotulo = { derecha: derecha, x: derecha ? der : izq, ancho: Math.min(pide, sitio) };
+        if (derecha) libre = Math.max(libre, der + m.rotulo.ancho);
+      });
+    });
+  }
   function porFecha(a, b) { return a.desde - b.desde || a.hasta - b.hasta || MR.comparar(a.ficha.titulo, b.ficha.titulo); }
 
   /* Coloca los sucesos de una categoría para un zoom (ppd: píxeles por día; origen: el día del borde izquierdo).
      Los puntos van en la fila de arriba; los que caen en la misma casilla de 22 px se juntan en un grupo con su
      contador (la casilla es fija, así que al desplazarse no cambian). Las barras y los periodos aproximados (un mes
      o un año entero, una sola marca por periodo aunque tenga muchas fichas) se reparten en filas sin pisarse.
-     Devuelve { filas, marcas: [{ tipo: "punto" | "grupo" | "barra" | "periodo", x, ancho, fila, sucesos }] }. */
-  T.carril = function (sucesos, ppd, origen, medidas) {
+     Si el nombre no cabe en su marca y al lado hay sitio libre (hasta el día «hasta»), se pone ahí: «rotulo».
+     Devuelve { filas, marcas: [{ tipo: "punto" | "grupo" | "barra" | "periodo", x, ancho, fila, sucesos, rotulo }] }. */
+  T.carril = function (sucesos, ppd, origen, medidas, hasta) {
     var CELDA = (medidas || T.MEDIDAS.raton).celda, ANCHO_MIN_BARRA = (medidas || T.MEDIDAS.raton).minimo;
     function x(d) { return (d - origen) * ppd; }
     var celdas = {}, tramos = [], periodos = {}, hayPuntos = false, marcas = [];
@@ -148,6 +171,7 @@
       if (m.tipo === "periodo") m.sucesos.sort(porFecha);
       marcas.push(m);
     });
+    if (hasta) rotular(marcas, CELDA, x(hasta + 1));
     return { filas: Math.max(1, (hayPuntos ? 1 : 0) + finales.length), marcas: marcas };
   };
 
@@ -295,9 +319,19 @@
       return function () { if (ro) ro.disconnect(); else window.removeEventListener("resize", medir); };
     }, []);
 
+    /* un nombre puesto al lado no se queda suelto cuando su marca ya ha salido de la vista */
+    function sinSueltos() {
+      var el = vista.current;
+      if (!el || !ancho) return;
+      var s = el.scrollLeft;
+      el.querySelectorAll(".lt-fuera").forEach(function (e) { e.hidden = +e.dataset.marca <= s || +e.dataset.marca >= s + ancho; });
+    }
+    useLayoutEffect(sinSueltos);
+
     /* Solo se pinta lo que cae cerca de lo que se ve: «izq» avanza a saltos de media pantalla. */
     function apuntar(s) {
       if (!ancho) return;
+      sinSueltos();
       var centro = rango.desde + (s + ancho / 2) / ppd;
       if (zoom !== "todo") { memoria.centro = centro; memoria.conHoy = s <= x(hoyN) && x(hoyN) <= s + ancho; }   /* (con todo a la vista no se mira ninguna época en particular: al volver a acercarse, la de antes) */
       var a = zoom === "todo" ? "" : T.aFecha(Math.round(Math.max(rango.desde, Math.min(rango.hasta, centro)))).slice(0, 4);
@@ -395,7 +429,7 @@
       var porCat = {};
       p.sucesos.forEach(function (s) { (porCat[s.cat] = porCat[s.cat] || []).push(s); });
       return p.cats.map(function (c) {
-        var r = T.carril(porCat[c.id] || [], ppd, rango.desde, M);
+        var r = T.carril(porCat[c.id] || [], ppd, rango.desde, M, rango.hasta);
         return { cat: c, marcas: r.marcas, alto: r.filas * ALTO_FILA + 2 * MARGEN_CARRIL };
       });
     }, [p.sucesos, p.cats, ppd, rango.desde, ancho, M]);
@@ -441,10 +475,17 @@
       if (m.tipo === "periodo") {
         return html`<button type="button" ...${comun} class=${"lt-marca lt-periodo c" + c.slot} data-periodo=${s.fecha} data-cuantas=${n} aria-haspopup=${n > 1 ? "true" : undefined}
           aria-expanded=${n > 1 ? !!lista && lista.marca === m : undefined} style=${estilo} aria-label=${n === 1 ? T.etiqueta(s) : etiquetaGrupo(m)}>
-          <span class="lt-rotulo">${n === 1 ? s.ficha.titulo : m.ancho >= 84 ? MR.plural(n, "ficha", "fichas") : n}</span></button>`;
+          ${!m.rotulo && html`<span class="lt-rotulo">${n === 1 ? s.ficha.titulo : m.ancho >= 84 ? MR.plural(n, "ficha", "fichas") : n}</span>`}</button>`;
       }
       return html`<button type="button" ...${comun} class=${"lt-marca lt-barra c" + c.slot + (s.aprox ? " aprox" : "") + (s.abierto ? " abierto" : "") + (s.ficha.estado === "abandonado" ? " dejado" : "")}
-        data-suceso=${s.clave} style=${estilo} aria-label=${T.etiqueta(s)}>${m.ancho >= 44 && html`<span class="lt-rotulo">${s.ficha.titulo}</span>`}</button>`;
+        data-suceso=${s.clave} style=${estilo} aria-label=${T.etiqueta(s)}>${m.ancho >= 44 && !m.rotulo && html`<span class="lt-rotulo">${s.ficha.titulo}</span>`}</button>`;
+    }
+
+    /* el nombre al lado: es el mismo de la etiqueta de su marca, así que un lector de pantalla no lo repite */
+    function alLado(m, c, arriba) {
+      var s = m.sucesos[0], r = m.rotulo;
+      return html`<span class=${"lt-fuera" + (r.derecha ? "" : " antes")} aria-hidden="true" data-marca=${r.x} key=${"r:" + c.id + ":" + s.clave}
+        style=${"top:" + (arriba + MARGEN_CARRIL + m.fila * ALTO_FILA) + "px;height:" + ALTO_FILA + "px;line-height:" + ALTO_FILA + "px;width:" + r.ancho + "px;left:" + (r.derecha ? r.x : r.x - r.ancho) + "px"}>${s.ficha.titulo}</span>`;
     }
 
     var arriba = zoom === "mes" ? meses : anios;   /* el renglón de arriba del eje: bloques con el rótulo siempre a la vista */
@@ -506,6 +547,7 @@
               })}
               <div class="lt-carril" style=${"top:" + (altoEje + altoCarriles) + "px;height:" + altoPie + "px"}></div>
               ${carriles.map(function (c, i) { return c.marcas.filter(enVentana).map(function (m) { return marca(m, c.cat, arribas[i]); }); })}
+              ${carriles.map(function (c, i) { return c.marcas.filter(function (m) { return m.rotulo && enVentana(m); }).map(function (m) { return alLado(m, c.cat, arribas[i]); }); })}
             `}
           </div>
         </div>

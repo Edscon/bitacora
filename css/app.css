@@ -980,6 +980,7 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-grupo[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
 .lt-barra, .lt-periodo { height: 18px; text-align: left; white-space: nowrap; overflow: hidden; overflow: clip; }
 .lt-barra { border-radius: 4px; background: var(--cat); color: var(--rotulo); padding: 0 6px; }
+.lt-barra:empty { padding: 0; }   /* (con el margen del texto sería más ancha de lo que le toca) */
 .lt-barra:hover, .lt-periodo:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--cat); }
 .lt-barra.aprox { background: color-mix(in srgb, var(--cat) 20%, var(--superficie)); color: var(--tinta); border: 1.5px dashed var(--cat); line-height: 15px; }
 .lt-barra.abierto {
@@ -993,6 +994,10 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
   background: color-mix(in srgb, var(--cat) 14%, var(--superficie)); border: 1.5px dashed var(--cat);
 }
 .lt-periodo[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
+.lt-fuera { position: absolute; z-index: 1; padding: 0 5px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.lt-fuera[hidden] { display: none; }
+.lt-fuera.antes { text-align: right; }
+.lt.dedo .lt-fuera { font-size: 13px; }
 .lt-rotulo { position: sticky; left: 6px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 
 /* el resumen al pasar por encima y el desplegable de un grupo */

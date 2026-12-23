@@ -176,7 +176,7 @@ async function ordinador(navegador) {
 
   /* dates aproximades */
   const mes = await marca(p, ".lt-periodo[data-periodo='" + A + "-10']");
-  ok("si només se sap el mes, ocupa tot aquell mes amb un estil diferent (vora de ratlles)", !!mes && prop(mes.x, x(A + "-10-01", ppdAny), 1.5) && prop(mes.ample, 31 * ppdAny, 1.5) && mes.text === "Peli d'un mes" && /data aproximada/.test(mes.etiqueta)
+  ok("si només se sap el mes, ocupa tot aquell mes amb un estil diferent (vora de ratlles)", !!mes && prop(mes.x, x(A + "-10-01", ppdAny), 1.5) && prop(mes.ample, 31 * ppdAny, 1.5) && (await p.locator(".lt-fuera", { hasText: "Peli d'un mes" }).count()) === 1 && /data aproximada/.test(mes.etiqueta)
     && (await p.evaluate(() => getComputedStyle(document.querySelector(".lt-periodo")).borderTopStyle)) === "dashed", JSON.stringify(mes));
 
   /* la franja del viatge */
@@ -400,7 +400,7 @@ async function ordinador(navegador) {
 
   /* --- una fitxa nova hi apareix sola --- */
   await p.evaluate((f) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: "Llibre nou", inicio: f[0], fin: f[1] }))), [A + "-08-01", A + "-08-20"]);
-  await p.waitForSelector(".lt-barra:has-text('Llibre nou')");
+  await p.waitForSelector(".lt-barra[aria-label^='Llibre nou']");
   ok("una fitxa acabada de desar surt a la línia sense recarregar", true);
 
   ok("res no surt de l'amplada de la pantalla", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
@@ -418,7 +418,7 @@ async function ordinador(navegador) {
   await quieta(F.pagina);
   const fosc = await F.pagina.evaluate(() => ({ fons: getComputedStyle(document.querySelector(".lt-cuadro")).backgroundColor, text: getComputedStyle(document.querySelector(".lt-nombre")).color }));
   ok("en mode fosc el gràfic també és fosc", /rgb\((\d+), (\d+), (\d+)\)/.test(fosc.fons) && Number(RegExp.$1) < 60, JSON.stringify(fosc));
-  await F.pagina.hover(".lt-barra:has-text('Joc llarg')");
+  await F.pagina.hover(".lt-barra[aria-label^='Joc llarg']");
   await F.pagina.waitForSelector(".lt-resumen");
   await c.captura(F.pagina, "temps-ordinador-08-fosc");
   ok("cap error a la consola (fosc)", F.errors.filter(filtreErrors).length === 0, F.errors.filter(filtreErrors).join(" | "));
@@ -467,6 +467,20 @@ async function mobil(navegador) {
   });
   let m = await gm();
   ok("aprofita l'amplada: els noms dels carrils són només la icona", m.vista > 300 && m.ample <= 390 - 24, JSON.stringify(m));
+  /* els noms posats al costat no trepitgen cap marca ni cap altre nom, i no en queda cap de solt */
+  const noms = () => p.evaluate(() => {
+    const cx = (s) => Array.from(document.querySelectorAll(s)).filter((e) => !e.hidden).map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent || e.getAttribute("aria-label"), a: r.left, b: r.right, c: r.top + r.height / 2, m: +e.dataset.marca }; });
+    const l = cx(".lt-fuera"), tot = l.concat(cx(".lt-marca")), v = document.querySelector(".lt-vista");
+    return { n: l.length, xocs: l.flatMap((x) => tot.filter((y) => y !== x && Math.abs(x.c - y.c) < 8 && x.a < y.b - 1 && y.a < x.b - 1).map((y) => x.t + "×" + y.t)), solts: l.filter((x) => x.m <= v.scrollLeft || x.m >= v.scrollLeft + v.clientWidth).map((x) => x.t) };
+  });
+  for (const z of ["todo", "mes", "anio"]) {
+    await p.click("button[data-zoom='" + z + "']"); await p.waitForTimeout(300);
+    const n = await noms();
+    ok("«" + z + "»: el nom, al costat de les marques petites, sense trepitjar res", (z === "mes" || n.n > 0) && !n.xocs.length && !n.solts.length, JSON.stringify(n));
+  }
+  await p.evaluate(() => { document.querySelector(".lt-vista").scrollLeft -= 130; }); await p.waitForTimeout(200);
+  ok("en desplaçar-lo, cap nom no queda solt sense la seva marca", (await noms()).solts.length === 0, JSON.stringify(await noms()));
+  await p.click("[data-accion='hoy']"); await p.waitForTimeout(200);
   ok("les marques són prou grans per al dit", m.alt >= 26 && m.talla >= 14, JSON.stringify(m));
   ok("tots els botons hi caben, en dues files comptant la del títol", m.fora === 0 && m.fila === 2, JSON.stringify(m));
   ok("el botó de gràfic o llista arriba al marge, i cap mes surt tallat", await p.evaluate(() => Math.abs(document.querySelector(".lt-cab .conmutador").getBoundingClientRect().right - document.querySelector(".lt-cuadro").getBoundingClientRect().right) < 2 && Array.from(document.querySelectorAll(".lt-tic")).every((e) => e.scrollWidth <= e.clientWidth + 1)));
@@ -646,9 +660,16 @@ async function comptes(navegador) {
         const k = T.carril(tres, 3, T.deFecha("2020-01-01"));
         return k.filas + ":" + k.marcas.map((m) => m.fila).join("");
       })(),
+      alCostat: (function () {   /* el nom al costat: a la dreta si hi cap, a l'esquerra si no, sense trepitjar ningú */
+        const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: dies ? "barra" : "punto", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false });
+        const k = T.carril([b("Curta amb lloc", "2020-01-10", 5), b("Llarga", "2020-06-01", 200), b("Final", "2021-12-20", 5)], 1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo, T.deFecha("2021-12-31"));
+        const seguits = T.carril([0, 40, 80, 120].map((d) => ({ clave: "p" + d, ficha: { titulo: "Un nom" }, cat: "peliculas", tipo: "punto", desde: T.deFecha("2020-01-10") + d, hasta: T.deFecha("2020-01-10") + d, aprox: false })), 1, T.deFecha("2020-01-01"), T.MEDIDAS.raton, T.deFecha("2021-12-31"));
+        return k.marcas.map((m) => (m.rotulo ? (m.rotulo.derecha ? "dreta" : "esquerra") : "dins")).join() + " / " + seguits.marcas.map((m) => (m.rotulo ? (m.rotulo.derecha ? "dreta" : "esquerra") : "sense")).join();
+      })(),
       mesos: (function () { const m = T.porMeses(s); return m.ahora.map((x) => x.clave).join(",") + " / " + m.grupos.map((x) => x.clave + "(" + x.sucesos.length + ")").join(" "); })()
     };
   });
+  ok("el nom que no hi cap va al costat, on hi ha lloc; i si no n'hi ha, no es posa", r.alCostat === "dreta,dins,esquerra / sense,sense,sense,dreta", r.alCostat);
   ok("una barra va del primer dia a l'últim", r.a.t === "barra" && r.a.de === "2020-02-10" && r.a.a === "2020-03-01" && !r.a.ap, JSON.stringify(r.a));
   ok("una pel·lícula és sempre un punt al dia que es va veure", r.b.t === "punto" && r.b.de === "2020-03-01", JSON.stringify(r.b));
   ok("de maig a juliol (només mesos): barra aproximada de l'1 de maig al 31 de juliol", r.c.t === "barra" && r.c.de === "2020-05-01" && r.c.a === "2020-07-31" && r.c.ap, JSON.stringify(r.c));
