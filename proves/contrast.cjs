@@ -42,6 +42,7 @@ async function recorregut(navegador, nom, mida, opcions) {
     await p.evaluate((x) => { location.hash = x; }, h);
     if (h === "ajustes") { await p.waitForSelector("[data-panel='datos']"); await p.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; })); }
     await mira(h);
+    if (h === "tiempo") { await p.click("[data-vista-tiempo='lista']"); await p.waitForSelector(".lt-listado .lt-item"); await mira("línia temporal, en llista"); }
   }
   await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta");
   await p.click("[data-vista='tabla']"); await p.click("[data-filtros]"); await mira("taula i filtres");

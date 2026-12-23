@@ -60,7 +60,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   }
   await p.setViewportSize(mida);
   if (mobil) {
-    await p.evaluate(() => { location.hash = "tiempo"; }); await p.waitForSelector(".lt-mini .portada");
+    await p.evaluate(() => { location.hash = "tiempo"; }); await p.click("[data-vista-tiempo='lista']"); await p.waitForSelector(".lt-mini .portada");
     ok("a la línia temporal, les portades petites no porten res tallat", await p.evaluate(() => Array.from(document.querySelectorAll(".lt-mini .portada")).every((e) => {
       const q = e.getBoundingClientRect();
       return Array.from(e.querySelectorAll(".anio-portada, .icono, .portada-titulo")).every((x) => { const r = x.getBoundingClientRect(); return !r.width || (r.right <= q.right + 1 && r.left >= q.left - 1); });

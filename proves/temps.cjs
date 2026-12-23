@@ -436,10 +436,50 @@ async function mobil(navegador) {
   await c.captura(p, "temps-mobil-00-buida");
 
   const ids = await sembrar(p);
-  await p.waitForSelector(".lt-listado .lt-item");
+  await p.waitForSelector(".lt-cuadro .lt-marca");
 
-  /* --- és una llista, no un gràfic --- */
-  ok("al mòbil és una llista cronològica, no el gràfic ample", (await p.locator(".lt-cuadro").count()) === 0 && (await p.locator("[data-lista-tiempo]").count()) === 1 && (await p.locator("[data-vista-tiempo]").count()) === 0);
+  /* --- d'entrada, el gràfic, fet per al dit --- */
+  ok("al mòbil també surt el gràfic, amb un carril per categoria", (await p.locator(".lt-nombre[data-carril]").count()) === 7 && (await p.locator("[data-lista-tiempo]").count()) === 0);
+  const gm = () => p.evaluate(() => {
+    const q = document.querySelector(".lt-cuadro").getBoundingClientRect(), v = document.querySelector(".lt-vista").getBoundingClientRect();
+    const m = Array.from(document.querySelectorAll(".lt-marca")).map((e) => e.getBoundingClientRect());
+    const botons = Array.from(document.querySelectorAll(".lt-herramientas button, .lt-herramientas select, .lt-cab button")).filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect());
+    return { ample: q.width, vista: v.width, alt: Math.min(...m.map((r) => r.height)), talla: Math.min(...m.map((r) => r.width)), fora: botons.filter((r) => r.right > innerWidth - 12 || r.left < 12).length, fila: new Set(botons.map((r) => Math.round((r.top + r.bottom) / 2))).size };
+  });
+  let m = await gm();
+  ok("aprofita l'amplada: els noms dels carrils són només la icona", m.vista > 300 && m.ample <= 390 - 24, JSON.stringify(m));
+  ok("les marques són prou grans per al dit", m.alt >= 26 && m.talla >= 14, JSON.stringify(m));
+  ok("tots els botons hi caben, en dues files comptant la del títol", m.fora === 0 && m.fila === 2, JSON.stringify(m));
+  ok("el botó de gràfic o llista arriba al marge, i cap mes surt tallat", await p.evaluate(() => Math.abs(document.querySelector(".lt-cab .conmutador").getBoundingClientRect().right - document.querySelector(".lt-cuadro").getBoundingClientRect().right) < 2 && Array.from(document.querySelectorAll(".lt-tic")).every((e) => e.scrollWidth <= e.clientWidth + 1)));
+  ok("la llegenda està plegada", !(await p.locator(".lt-leyenda").isVisible()) && (await p.locator(".lt .explicacion").count()) === 1);
+  await p.selectOption("#lt-anio", String(A));
+  await p.waitForFunction((a) => document.querySelector("#lt-anio").value === a, String(A));
+  await p.waitForTimeout(200);
+  await c.captura(p, "temps-mobil-06-grafic");
+  await p.locator(".lt-marca[data-suceso='" + ids["Joc llarg"] + "']").tap();
+  await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("prémer una barra obre la fitxa, sense resums pel mig", /Joc llarg/.test(await p.textContent(".hoja")) && (await p.locator(".lt-resumen").count()) === 0);
+  await p.click(".hoja-cab button[aria-label='Tanca']");
+  await p.waitForFunction(() => !document.querySelector(".hoja"));
+  await p.locator(".lt-grupo").first().tap();
+  await p.waitForSelector(".lt-lista");
+  const ll = await p.evaluate(() => { const r = document.querySelector(".lt-lista").getBoundingClientRect(); return { e: r.left, d: r.right, n: document.querySelectorAll(".lt-lista .lt-item").length }; });
+  ok("prémer un número desplega les que té, sense sortir de la pantalla", ll.e >= 0 && ll.d <= 390 && ll.n >= 2, JSON.stringify(ll));
+  await p.click(".lt-lista-cab button");
+  await p.locator(".conmutador [data-zoom='todo']").tap();
+  await p.waitForSelector(".lt[data-zoom='todo'] .lt-marca");
+  m = await gm();
+  ok("amb «Tot», les marques segueixen sent grans i no surt res de la pantalla", m.alt >= 26 && m.talla >= 14 && m.fora === 0 && (await c.desbordaments(p)).length === 0, JSON.stringify(m));
+  await p.locator(".conmutador [data-zoom='anio']").tap();
+
+  /* --- i la llista, a un toc --- */
+  await p.locator("[data-vista-tiempo='lista']").tap();
+  await p.waitForSelector(".lt-listado .lt-item");
+  ok("el botó del costat del títol canvia a la llista", (await p.locator(".lt-cuadro").count()) === 0 && (await p.getAttribute("[data-vista-tiempo='lista']", "aria-pressed")) === "true");
+  await p.reload();
+  await p.waitForSelector(".lt-listado .lt-item");
+  ok("en tornar a obrir la web, recorda que es volia la llista", (await p.locator("[data-lista-tiempo]").count()) === 1);
+  await p.evaluate(() => { MR.faltan = new Set(); });
   const araMateix = await p.evaluate(() => Array.from(document.querySelectorAll(".lt-anio[data-anio='ahora'] .lt-item")).map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   ok("a dalt, el que està en curs ara mateix, amb des de quan i per on vaig", araMateix.length === 3 && /Joc en curs.*Inici: \d+ \S+ \d{4}.*12 h/.test(araMateix[0]) && araMateix.some((t) => /Sèrie al dia.*T2 · Cap\. 5/.test(t)) && araMateix.some((t) => /Manga en curs.*Inici: gen\.? \d{4}.*Cap\. 120.*Data aproximada/.test(t)), araMateix.join(" || "));
   const anys = await p.evaluate(() => Array.from(document.querySelectorAll(".lt-anio[data-anio]")).map((s) => s.dataset.anio));
@@ -527,7 +567,7 @@ async function mobil(navegador) {
   await F.pagina.goto(c.WEB);
   await c.entrar(F.pagina, "anna@example.com", CLAU);
   await anar(F.pagina, "tiempo");
-  await F.pagina.waitForSelector(".lt-listado .lt-item");
+  await F.pagina.waitForSelector(".lt-cuadro .lt-marca");
   await F.pagina.selectOption("#lt-anio", String(A));
   await F.pagina.waitForTimeout(300);
   await c.captura(F.pagina, "temps-mobil-05-fosc");

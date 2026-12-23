@@ -774,7 +774,8 @@ a.boton { text-decoration: none; }
   min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--linea);
   background: var(--superficie); color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.lt-al-final { margin-left: auto; }
+.lt-cab { flex-wrap: nowrap; align-items: center; }
+.lt-cab .conmutador { flex: none; margin-right: 0; }
 
 .lt-cuadro {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
@@ -909,7 +910,21 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-m-periodo { width: 24px; height: 10px; border-radius: 5px; border: 1.5px dashed var(--tinta-2); }
 .lt-m-viaje { width: 16px; height: 16px; background: color-mix(in srgb, var(--c8) 16%, transparent); box-shadow: inset 1px 0 0 var(--c8), inset -1px 0 0 var(--c8); }
 
-/* la lista por meses (en el móvil, siempre) */
+/* en el móvil: marcas para el dedo, y de cada carril solo el icono (los nombres ya están arriba, al elegir categoría) */
+.lt.dedo .lt-mover .boton-icono { display: none; }   /* se desliza con el dedo */
+.lt.dedo .lt-herramientas { gap: 8px; flex-wrap: nowrap; }
+.lt.dedo .lt-nombre { padding: 12px 9px 0; }
+.lt.dedo .lt-nombre span:last-child { display: none; }
+.lt.dedo .lt-nombre .sello { width: 26px; height: 26px; }
+.lt.dedo .lt-punto, .lt.dedo .lt-grupo { width: 28px; height: 28px; }
+.lt.dedo .lt-punto i { width: 16px; height: 16px; }
+.lt.dedo .lt-grupo { width: 26px; margin-left: 1px; border-radius: 13px; font-size: 13px; }
+.lt.dedo .lt-punto::after, .lt.dedo .lt-grupo::after { content: ""; position: absolute; inset: -6px 0; }
+.lt.dedo .lt-barra, .lt.dedo .lt-periodo { height: 28px; font-size: 13px; line-height: 28px; }
+.lt.dedo .lt-barra.aprox, .lt.dedo .lt-periodo { line-height: 25px; }
+.lt.dedo[data-zoom="anio"] .lt-tic { padding: 0; text-align: center; font-size: 11px; }
+
+/* la lista por meses */
 .lt-listado { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .lt-anio { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 8px; }
 .lt-anio-titulo {

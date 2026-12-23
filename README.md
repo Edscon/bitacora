@@ -59,13 +59,14 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 
 Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pendent, no.
 
-- **A l'ordinador, un gràfic.** Un carril per categoria, amb el seu color i el nom escrit. El que dura (un joc, una sèrie, un viatge) és una barra de l'inici a la fi; el que és d'un dia (una pel·lícula, un sopar), un punt; el que encara està en curs, una barra oberta fins avui; i cada repetició, un punt buit el dia que es va repetir. Els punts que cauen junts es fan un de sol amb el comptador, que en prémer-lo desplega la llista.
+- **Un gràfic.** Un carril per categoria, amb el seu color i el nom escrit. El que dura (un joc, una sèrie, un viatge) és una barra de l'inici a la fi; el que és d'un dia (una pel·lícula, un sopar), un punt; el que encara està en curs, una barra oberta fins avui; i cada repetició, un punt buit el dia que es va repetir. Els punts que cauen junts es fan un de sol amb el comptador, que en prémer-lo desplega la llista.
 - **Dates aproximades.** Si només se sap el mes o l'any, la fitxa ocupa tot aquell mes o any amb la vora de ratlles (i, si el període queda massa estret per al zoom, és un punt buit de puntets).
 - **Viatges.** A més de la seva barra, són una franja de fons que creua tots els carrils. Només fan de franja els que tenen dies concrets (o, com a molt, un mes): un viatge del qual només se sap l'any taparia l'any sencer.
 - **Dins d'un viatge.** La fitxa d'un viatge amb dies exactes llista el que s'hi va fer: el que té data d'un d'aquells dies (llocs, pel·lícules, llibres acabats, repeticions). Prémer-ne un l'obre, i en tancar-lo es torna al viatge.
 - **Triar categories.** La primera que es prem es queda sola i les següents s'hi sumen; «Totes» les torna a ensenyar.
 - **Moure's.** Zoom de tot, d'un any (el de sortida) i d'un mes; fletxes, arrossegar amb el ratolí o la barra de desplaçament; salt a un any; i el botó «Avui». A la vista de tot, prémer un any s'hi acosta; a la d'un any, prémer un mes.
-- **Al mòbil, una llista.** Per sota de 900 px d'amplada no hi ha gràfic: surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates). A l'ordinador també es pot triar la llista.
+- **Al mòbil, fet per al dit.** Per sota de 900 px d'amplada, les barres i els punts són més grans, de cada carril només hi ha la icona, i es llisca amb el dit; prémer una marca obre la fitxa.
+- **O una llista.** El botó del costat del títol canvia entre gràfic i llista, i cada aparell recorda l'última triada. A la llista surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates).
 
 Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR.tiempo`, sense pantalla, i es proven a part.
 
@@ -207,7 +208,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `lectura` | lectures: enllaç d'on es llegeix, per on vas i veredicte en present |
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |
 | `fase2` | per on vas (sèries, llibres, jocs), repeticions i títol repetit |
-| `temps` | la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil |
+| `temps` | la línia temporal: el gràfic, a l'ordinador i al mòbil, i la llista per mesos |
 | `llocs` | tots els llocs per menjar en un mapa |
 | `compartir` | el que arriba compartit des d'una altra app |
 | `copia` | recuperar una còpia de centenars de fitxes i buidar una paperera gran |

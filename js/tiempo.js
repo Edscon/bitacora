@@ -1,7 +1,7 @@
 /* Línea temporal: qué estaba haciendo en cada época.
-   En pantalla ancha es un gráfico con un carril por categoría: lo que dura es una barra, lo de un día es un punto,
+   Es un gráfico con un carril por categoría: lo que dura es una barra, lo de un día es un punto,
    lo que solo tiene mes o año se pinta distinto sobre todo ese periodo, y los viajes cruzan además todos los carriles
-   como una franja de fondo. En el móvil es una lista por meses, porque un gráfico ancho no se lee en pantalla pequeña. */
+   como una franja de fondo. En el móvil las marcas son más grandes, para el dedo. También se puede ver como lista por meses. */
 (function () {
   var MR = window.MR, U = MR.ui, V = MR.vistas;
   var P = MR.P, html = P.html, useState = P.useState, useEffect = P.useEffect, useRef = P.useRef, useMemo = P.useMemo;
@@ -104,8 +104,10 @@
     return zoom === "todo" ? ancho / dias : zoom === "anio" ? ancho / 366 : Math.max(18, ancho / 31);
   };
 
-  var ALTO_FILA = 24, MARGEN_CARRIL = 5, ALTO_BARRA = 18, ANCHO_MIN_BARRA = 6, ANCHO_PERIODO = 28, CELDA = 22, MAX_FILAS = 8;
-  T.ALTO_FILA = ALTO_FILA; T.MARGEN_CARRIL = MARGEN_CARRIL;
+  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, MAX_FILAS = 8;
+  /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan) */
+  T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28 } };
+  T.ALTO_FILA = T.MEDIDAS.raton.fila; T.MARGEN_CARRIL = MARGEN_CARRIL;
   function porFecha(a, b) { return a.desde - b.desde || a.hasta - b.hasta || MR.comparar(a.ficha.titulo, b.ficha.titulo); }
 
   /* Coloca los sucesos de una categoría para un zoom (ppd: píxeles por día; origen: el día del borde izquierdo).
@@ -113,7 +115,8 @@
      contador (la casilla es fija, así que al desplazarse no cambian). Las barras y los periodos aproximados (un mes
      o un año entero, una sola marca por periodo aunque tenga muchas fichas) se reparten en filas sin pisarse.
      Devuelve { filas, marcas: [{ tipo: "punto" | "grupo" | "barra" | "periodo", x, ancho, fila, sucesos }] }. */
-  T.carril = function (sucesos, ppd, origen) {
+  T.carril = function (sucesos, ppd, origen, medidas) {
+    var CELDA = (medidas || T.MEDIDAS.raton).celda, ANCHO_MIN_BARRA = (medidas || T.MEDIDAS.raton).minimo;
     function x(d) { return (d - origen) * ppd; }
     var celdas = {}, tramos = [], periodos = {}, hayPuntos = false, marcas = [];
     sucesos.forEach(function (s) {
@@ -252,7 +255,18 @@
   }
 
   /* ======================= el gráfico ======================= */
-  var memoria = { zoom: "anio", elegidas: [], vista: "grafico", centro: null };
+  var memoria = { zoom: "anio", elegidas: [], vista: MR.local.leer("vista-tiempo", "grafico") === "lista" ? "lista" : "grafico", centro: null };
+
+  function LEYENDA() {
+    return html`<ul class="lt-leyenda" aria-label=${t("Qué significa cada marca")}>
+    <li><i class="lt-m-barra"></i>${t("Lo que dura: de principio a fin")}</li>
+    <li><i class="lt-m-punto"></i>${t("Un día concreto")}</li>
+    <li><i class="lt-m-punto repe"></i>${t("Repetición")}</li>
+    <li><i class="lt-m-grupo">3</i>${t("Varias juntas: pulsa para verlas")}</li>
+    <li><i class="lt-m-periodo"></i>${t("Fecha aproximada (solo mes o año)")}</li>
+    <li><i class="lt-m-viaje"></i>${t("Durante un viaje")}</li>
+    </ul>`;
+  }
 
   function Grafico(p) {
     var eZ = useState(memoria.zoom), zoom = eZ[0], setZoomE = eZ[1];
@@ -262,6 +276,7 @@
     var eR = useState(null), resumen = eR[0], setResumen = eR[1];
     var eL = useState(null), lista = eL[0], setLista = eL[1];
     var raiz = useRef(null), vista = useRef(null), destino = useRef(null), arrastre = useRef(null), cubo = useRef(-1), panel = useRef(null), rumbo = useRef(null);
+    var M = p.dedo ? T.MEDIDAS.dedo : T.MEDIDAS.raton, ALTO_FILA = M.fila, ALTO_BARRA = M.barra, CELDA = M.celda;
     var rango = p.rango, hoyN = T.deFecha(p.hoy);
     var dias = rango.hasta - rango.desde + 1;
     var ppd = T.escala(zoom, ancho, dias);
@@ -343,7 +358,8 @@
       var cx = e && typeof e.clientX === "number" && e.clientX ? e.clientX : Math.max(Vr.left + 12, Math.min(Vr.right - 12, r.left + r.width / 2));
       return { x: cx - R.left, arriba: r.top - R.top, abajo: r.bottom - R.top, ancho: R.width, alto: R.height };
     }
-    function ver(m, e) { if (!lista) setResumen({ marca: m, sitio: sitio(e.currentTarget, e) }); }
+    /* (con el dedo no hay «pasar por encima»: se abre la ficha directamente) */
+    function ver(m, e) { if (!lista && !p.dedo) setResumen({ marca: m, sitio: sitio(e.currentTarget, e) }); }
     function pulsar(m, e) {
       setResumen(null);
       if (m.sucesos.length === 1) { setLista(null); p.abrir(m.sucesos[0].ficha.id); }
@@ -368,10 +384,10 @@
       var porCat = {};
       p.sucesos.forEach(function (s) { (porCat[s.cat] = porCat[s.cat] || []).push(s); });
       return p.cats.map(function (c) {
-        var r = T.carril(porCat[c.id] || [], ppd, rango.desde);
+        var r = T.carril(porCat[c.id] || [], ppd, rango.desde, M);
         return { cat: c, marcas: r.marcas, alto: r.filas * ALTO_FILA + 2 * MARGEN_CARRIL };
       });
-    }, [p.sucesos, p.cats, ppd, rango.desde, ancho]);
+    }, [p.sucesos, p.cats, ppd, rango.desde, ancho, M]);
     var altoEje = zoom === "todo" ? 30 : 52, altoPie = 26;   /* abajo queda una tira para el rótulo de «Hoy» */
     var altoTotal = altoEje, arribas = carriles.map(function (c) { var y = altoTotal; altoTotal += c.alto; return y; });
     var altoCarriles = altoTotal - altoEje;
@@ -404,11 +420,11 @@
         onFocus: function (e) { ver(m, e); }, onBlur: function () { setResumen(null); }, onClick: function (e) { pulsar(m, e); } };
       if (m.tipo === "punto") {
         return html`<button type="button" ...${comun} class=${"lt-marca lt-punto c" + c.slot + (s.aprox ? " aprox" : "") + (s.repeticion ? " repe" : "")} data-suceso=${s.clave}
-          style=${"left:" + (m.x - 11) + "px;top:" + (y + 1) + "px"} aria-label=${T.etiqueta(s)}><i></i></button>`;
+          style=${"left:" + (m.x - CELDA / 2) + "px;top:" + (y + (ALTO_FILA - CELDA) / 2) + "px"} aria-label=${T.etiqueta(s)}><i></i></button>`;
       }
       if (m.tipo === "grupo") {
         return html`<button type="button" ...${comun} class=${"lt-marca lt-grupo c" + c.slot} data-grupo=${n} aria-haspopup="true" aria-expanded=${!!lista && lista.marca === m}
-          style=${"left:" + (m.x - 11) + "px;top:" + (y + 1) + "px"} aria-label=${etiquetaGrupo(m)}>${n > 99 ? "99+" : n}</button>`;
+          style=${"left:" + (m.x - CELDA / 2) + "px;top:" + (y + (ALTO_FILA - CELDA) / 2) + "px"} aria-label=${etiquetaGrupo(m)}>${n > 99 ? "99+" : n}</button>`;
       }
       var estilo = "left:" + m.x + "px;top:" + (y + (ALTO_FILA - ALTO_BARRA) / 2) + "px;width:" + m.ancho + "px";
       if (m.tipo === "periodo") {
@@ -421,7 +437,7 @@
     }
 
     var arriba = zoom === "mes" ? meses : anios;   /* el renglón de arriba del eje: bloques con el rótulo siempre a la vista */
-    return html`<div class="lt" ref=${raiz} data-zoom=${zoom}>
+    return html`<div class=${"lt" + (p.dedo ? " dedo" : "")} ref=${raiz} data-zoom=${zoom}>
       <div class="lt-herramientas">
         <div class="conmutador" role="group" aria-label=${t("Zoom")}>
           ${[["todo", t("Todo")], ["anio", t("Año")], ["mes", t("Mes")]].map(function (z) {
@@ -433,12 +449,11 @@
           <button type="button" class="boton secundario pequeno" data-accion="hoy" onClick=${function () { saltar(hoyN, "centro"); }}>${t("Hoy")}</button>
           <button type="button" class="boton-icono" data-accion="despues" aria-label=${t("Más adelante")} disabled=${total <= ancho} onClick=${function () { mover(1); }}><${Icono} n="derecha" /></button>
         </div>
-        <label class="lt-salto"><span>${t("Ir al año")}</span>
+        <label class="lt-salto"><span class=${p.dedo ? "solo-lector" : ""}>${t("Ir al año")}</span>
           <select id="lt-anio" value=${anioVisto} onChange=${function (e) { if (e.target.value) irAnio(e.target.value); }}>
             ${zoom === "todo" && html`<option value="">${t("Año")}</option>`}
             ${p.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}
           </select></label>
-        ${p.extra}
       </div>
 
       <div class="lt-cuadro">
@@ -470,7 +485,7 @@
                 })}
                 ${zoom === "anio" && meses.map(function (m) {
                   return html`<button type="button" class="lt-tic" key=${"m" + m.a + "-" + m.m} data-mes=${m.a + "-" + dos(m.m)} title=${t("Ver {mes}", { mes: T.nombreMes(m.a, m.m) })}
-                    style=${"left:" + m.x + "px;width:" + m.ancho + "px"} onClick=${function () { saltar(T.dia(m.a, m.m, 1), "izquierda", "mes"); }}>${MR.meses()[m.m - 1]}</button>`;
+                    style=${"left:" + m.x + "px;width:" + m.ancho + "px"} onClick=${function () { saltar(T.dia(m.a, m.m, 1), "izquierda", "mes"); }}>${p.dedo ? MR.meses()[m.m - 1].slice(0, 3) : MR.meses()[m.m - 1]}</button>`;
                 })}
                 ${diasEje.map(function (d) { return html`<span class=${"lt-tic" + (d.d === hoyN ? " es-hoy" : "")} key=${"d" + d.d} style=${"left:" + d.x + "px;width:" + ppd + "px"}>${d.n}</span>`; })}
               </div>
@@ -492,18 +507,11 @@
         <div class="lt-lista-cuerpo">${lista.marca.sucesos.map(function (s) { return html`<${Fila} key=${s.clave} suceso=${s} viajes=${p.viajes} abrir=${function (id) { setLista(null); p.abrir(id); }} />`; })}</div>
       </div>`}
 
-      <ul class="lt-leyenda" aria-label=${t("Qué significa cada marca")}>
-        <li><i class="lt-m-barra"></i>${t("Lo que dura: de principio a fin")}</li>
-        <li><i class="lt-m-punto"></i>${t("Un día concreto")}</li>
-        <li><i class="lt-m-punto repe"></i>${t("Repetición")}</li>
-        <li><i class="lt-m-grupo">3</i>${t("Varias juntas: pulsa para verlas")}</li>
-        <li><i class="lt-m-periodo"></i>${t("Fecha aproximada (solo mes o año)")}</li>
-        <li><i class="lt-m-viaje"></i>${t("Durante un viaje")}</li>
-      </ul>
+      ${p.dedo ? html`<details class="explicacion"><summary>${t("Qué significa cada marca")}<${Icono} n="abajo" t=${16} /></summary><div>${LEYENDA()}</div></details>` : LEYENDA()}
     </div>`;
   }
 
-  /* ======================= la lista (móvil) ======================= */
+  /* ======================= la lista ======================= */
   var PASO = 60;
   function Lista(p) {
     var eT = useState(PASO), tope = eT[0], setTope = eT[1];
@@ -557,7 +565,6 @@
             <option value="">${t("Año")}</option>
             ${aniosCon.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}
           </select></label>
-        ${p.extra}
       </div>
       ${datos.ahora.length > 0 && html`<section class="lt-anio" data-anio="ahora">
         <h2 class="lt-anio-titulo">${t("Ahora mismo")}</h2>
@@ -579,7 +586,7 @@
       if (mq.addEventListener) mq.addEventListener("change", cambio); else mq.addListener(cambio);
       return function () { if (mq.removeEventListener) mq.removeEventListener("change", cambio); else mq.removeListener(cambio); };
     }, []);
-    function setVista(v) { memoria.vista = v; setVistaE(v); }
+    function setVista(v) { memoria.vista = v; MR.local.guardar("vista-tiempo", v); setVistaE(v); }
 
     var hoy = MR.hoy();
     var todos = useMemo(function () { return T.sucesos(p.fichas, hoy); }, [p.fichas, hoy]);
@@ -610,18 +617,18 @@
           texto=${t("Cada ficha con fecha aparece en su momento: lo que dura, como una barra de principio a fin; lo de un día, como un punto; y los viajes, de fondo, para ver qué hiciste durante cada uno. Lo pendiente no sale porque todavía no tiene fecha.")} />
       </div>`;
     }
-    var enGrafico = ancha && vista === "grafico";
-    var conmutador = ancha && html`<div class="conmutador lt-al-final" role="group" aria-label=${t("Cómo verla")}>
+    var enGrafico = vista === "grafico";
+    var conmutador = html`<div class="conmutador" role="group" aria-label=${t("Cómo verla")}>
       <button type="button" data-vista-tiempo="grafico" aria-pressed=${vista === "grafico"} aria-label=${t("Gráfico")} title=${t("Gráfico")} onClick=${function () { setVista("grafico"); }}><${Icono} n="tiempo" t=${17} /></button>
       <button type="button" data-vista-tiempo="lista" aria-pressed=${vista === "lista"} aria-label=${t("Lista por meses")} title=${t("Lista por meses")} onClick=${function () { setVista("lista"); }}><${Icono} n="lista" t=${17} /></button>
     </div>`;
 
     return html`<div class=${"pagina lt-pagina" + (enGrafico ? " ancha" : "")}>
-      <h1 class="titulo-pagina">${t("Línea temporal")}</h1>
+      <div class="cabecera-pagina lt-cab"><div><h1 class="titulo-pagina">${t("Línea temporal")}</h1></div>${conmutador}</div>
       <${U.Categorias} cats=${cats} cuentas=${cuentas} total=${total} elegidas=${elegidas} elegir=${elegir} />
       ${enGrafico
-          ? html`<${Grafico} sucesos=${sucesos} cats=${visibles} viajes=${viajes} rango=${rango} anios=${anios} hoy=${hoy} abrir=${p.abrir} extra=${conmutador} />`
-          : html`<${Lista} sucesos=${sucesos} viajes=${viajes} abrir=${p.abrir} extra=${conmutador} />`}
+          ? html`<${Grafico} sucesos=${sucesos} cats=${visibles} viajes=${viajes} rango=${rango} anios=${anios} hoy=${hoy} dedo=${!ancha} abrir=${p.abrir} />`
+          : html`<${Lista} sucesos=${sucesos} viajes=${viajes} abrir=${p.abrir} />`}
     </div>`;
   };
 
