@@ -101,6 +101,9 @@ async function pantalla(navegador, nom, mida, opcions) {
   ok("prémer-lo obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Bar");
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
 
+  await p.click("[data-anio='" + (Y - 1) + "']");
+  ok("amb poques notes, el més ben puntuat però sense gràfic de repartiment", (await p.locator("[data-seccion='mejores'] .fila").count()) === 1 && (await p.locator("[data-seccion='notas']").count()) === 0 && (await xifra("media")).startsWith("8,0 "), await xifra("media"));
+  await c.captura(p, "resum-" + nom + "-01b-any-amb-poc");
   await p.click("[data-anio='" + (Y - 2) + "']");
   ok("un altre any: només el d'aquell any", (await xifra("terminadas")).startsWith("1 ") && (await xifra("viajes")).includes(es ? "3 días · 1 país · 300 €" : "3 dies · 1 país · 300 €") && (await xifra("horas")) === null && (await p.locator("[data-seccion='notas']").count()) === 0, await xifra("viajes"));
   await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForTimeout(200);

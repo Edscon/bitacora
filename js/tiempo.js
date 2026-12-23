@@ -646,8 +646,8 @@
       <h1 class="titulo-pagina">${t("Más")}</h1>
       <div class="lista">
         ${fila("pendientes", "pendiente", t("Pendientes"), t("Lo que quieres jugar, ver, leer o visitar"), pendientes)}
-        ${fila("resumen", "resumen", t("Resumen"), t("Cuánto has hecho cada año y qué te ha gustado más"))}
-        ${fila("ajustes", "ajustes", t("Ajustes"), t("Idioma, escala de notas, copias de seguridad y cuenta"))}
+        ${fila("resumen", "resumen", t("Resumen"), t("Tu año, de un vistazo"))}
+        ${fila("ajustes", "ajustes", t("Ajustes"), t("Copia de seguridad, apariencia, idioma y cuenta"))}
         ${fila("papelera", "papelera", t("Papelera"), t("Lo borrado, durante {n} días", { n: MR.DIAS_PAPELERA }))}
       </div>
     </div>`;

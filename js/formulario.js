@@ -808,9 +808,9 @@
           </fieldset>`}
 
           <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}
-            marcador=${t("Escribe y pulsa Intro")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
+            marcador=${t("Separa con comas")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
           <${U.EntradaChips} id="f-con" etiqueta=${t("Con quién")} valores=${f.con} sugerencias=${sug.personas}
-            marcador=${t("Nombres, separados por comas")} alCambiar=${function (v) { cambiar({ con: v }); }} />
+            marcador=${t("Separa con comas")} alCambiar=${function (v) { cambiar({ con: v }); }} />
           <div class="campo">
             <div class="opciones">
               <button type="button" class="opcion" data-favorito="1" aria-pressed=${!!f.favorito} onClick=${function () { cambiar({ favorito: !f.favorito }); }}>

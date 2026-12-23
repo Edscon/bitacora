@@ -142,6 +142,8 @@
     var maxNota = Math.max.apply(null, [1].concat(r.notas));
     var maxPersona = r.personas.length ? r.personas[0].n : 1;
     var hayNotas = r.media !== null;
+    /* con menos de cinco notas el reparto no dice nada que no diga ya «Lo mejor puntuado» */
+    var conNota = r.notas.reduce(function (s, n) { return s + n; }, 0);
     var cifras = [];
     if (r.horas) cifras.push({ id: "horas", valor: numero(r.horas), texto: t("horas jugadas"), detalle: MR.plural(r.juegos, "videojuego", "videojuegos") });
     if (r.paginas) cifras.push({ id: "paginas", valor: numero(r.paginas), texto: t("páginas leídas") });
@@ -180,7 +182,7 @@
           ${r.repeticiones > 0 && html`<p class="ayuda">${t("Aquí las repeticiones también suman.")}</p>`}
         </section>`}
 
-        ${hayNotas && html`<section class="seccion" data-seccion="notas">
+        ${conNota >= 5 && html`<section class="seccion" data-seccion="notas">
           <div class="seccion-cab"><h2>${t("Tus notas")}</h2></div>
           <ol class="reparto">${r.notas.map(function (n, i) {
             return html`<li key=${i} data-nota=${i} data-n=${n}><button type="button" disabled=${!n} aria-label=${t("Nota {nota}: {fichas}", { nota: i, fichas: MR.plural(n, "ficha", "fichas") })}

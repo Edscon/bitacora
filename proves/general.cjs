@@ -206,6 +206,7 @@ async function enCastella(navegador, nom, mida) {
   await p.fill("#f-fin", "2009");
   if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
   await p.fill("#f-opinion", "Lo jugué de pequeño, no recuerdo cuándo.");
+  ok("etiquetes i persones expliquen igual com s'escriuen", (await p.getAttribute("#f-etiquetas", "placeholder")) === (await p.getAttribute("#f-con", "placeholder")), await p.getAttribute("#f-con", "placeholder"));
   await p.fill("#f-etiquetas", "rol,");
   await p.fill("#f-etiquetas", "clásico");
   await p.keyboard.press("Enter");
