@@ -143,6 +143,17 @@ async function enCastella(navegador, nom, mida) {
   const troba = async (q) => { await p.fill(cercador, q); await p.waitForTimeout(200); return p.locator(".rejilla .tarjeta").evaluateAll((l) => l.map((e) => e.getAttribute("aria-label").split(",")[0]).join("|")); };
   const compta = (cond) => p.evaluate((x) => MR.store.activas().filter(eval(x)).length, cond);
   ok("la categoria es troba pel nom, en els dos idiomes i en singular", (await troba("manga")).split("|").length === await compta("(f) => f.categoria === 'manga'") && (await troba("libro")).split("|").length >= 3);
+  /* el que es diu així va davant, encara que sigui antic; el que només ho té a dins d'una altra paraula, si no hi ha res millor */
+  const posades = await p.evaluate(async () => {
+    const v = [["Quall al sostre", "2001-01-01", ""], ["El gran quall", "2002-01-01", ""], ["Sense relació", "2003-01-01", "Hi surt un quall."], ["Tampoc", "2004-01-01", "Un esquallat de res."]]
+      .map((x) => MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: x[0], estado: "terminado", fin: x[1], opinion: x[2] })));
+    for (const f of v) await MR.store.guardar(f);
+    return v.map((f) => f.id);
+  });
+  ok("en buscar, primer el que es diu així, encara que sigui més antic", (await troba("quall")) === "Quall al sostre|El gran quall|Sense relació", await troba("quall"));
+  ok("un tros de paraula també es troba, si no hi ha res millor", (await troba("squalla")) === "Tampoc" && (await troba("uall")).split("|").slice(0, 2).join("|") === "El gran quall|Quall al sostre", await troba("uall"));
+  ok("i ho diu al costat de quantes n'hi ha", /primer per títol|primero por título/.test(await p.textContent(".cuenta-lista p")), await p.textContent(".cuenta-lista p"));
+  await p.evaluate(async (ids) => { for (const id of ids) await MR.store.aPapelera(id); await MR.store.eliminarVarias(ids); }, posades);
   const any = await p.evaluate(() => MR.anioDe(MR.store.activas().map((f) => f.fin).filter(Boolean).sort()[0]));
   ok("l'any també es troba", (await troba(any)).split("|").length >= await compta("(f) => (f.fin || '').startsWith('" + any + "')"), any);
   ok("quan alguna cosa coincideix, no s'hi barreja el que s'assembla", (await troba("elden")) === "Elden Ring" && (await p.locator("[data-parecidas]").count()) === 0);

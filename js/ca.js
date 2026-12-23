@@ -154,6 +154,7 @@
     "Portadas": "Portades",
     "Tabla compacta": "Taula compacta",
     "Orden": "Ordre",
+    "Primero por título": "Primer per títol",
     "Más recientes primero": "Les més recents primer",
     "Más antiguas primero": "Les més antigues primer",
     "Mejor nota primero": "Millor nota primer",

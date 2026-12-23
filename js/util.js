@@ -86,6 +86,17 @@
     }
     return MR.normalizar(partes.join(" "));
   };
+  /* Lo cerca que está una ficha de lo que se busca: 0, su título empieza así; 1, lo buscado son palabras de su título;
+     2, son palabras de otro dato; 3, sale dentro de una palabra del título («man» en «Superman»); 4, solo dentro de una
+     palabra de otro dato («one» en «emociones»). */
+  MR.cercania = function (f, busqueda) {
+    var q = MR.claveTitulo(busqueda), titulo = MR.claveTitulo(f.titulo);
+    if (!q) return 0;
+    if (titulo.indexOf(q) === 0) return 0;
+    function estan(texto) { return q.split(" ").every(function (w) { return (" " + texto).indexOf(" " + w) >= 0; }); }
+    return estan(titulo) ? 1 : estan(MR.claveTitulo(MR.textoBusqueda(f))) ? 2
+      : q.split(" ").every(function (w) { return titulo.indexOf(w) >= 0; }) ? 3 : 4;
+  };
   /* ¿Empieza así alguna palabra del título o de las personas, con una letra de más, de menos, cambiada o dos giradas?
      La primera letra ha de ser la buena, y las palabras de menos de cuatro letras no se adivinan. */
   MR.seParece = function (f, palabra) {

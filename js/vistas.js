@@ -408,6 +408,9 @@
         var texto = MR.textoBusqueda(f);
         return palabras.every(function (w) { return texto.indexOf(w) >= 0; });
       });
+      /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
+      var cerca = new Map(r.map(function (f) { return [f, MR.cercania(f, q)]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
+      if (buenas.length) r = buenas;
       /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
       var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
       /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
@@ -417,7 +420,14 @@
         if (mas) parecidas = filtradas.filter(function (f, i) { return salen[i] === mas; });
       }
       var halladas = r.length ? r : parecidas;
-      return { lista: ordenar(halladas.filter(deEsta), orden), parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
+      var salida = ordenar(halladas.filter(deEsta), orden);
+      /* En el orden de siempre, delante van las que se llaman así: por eso se busca. Si se ha elegido otro, manda ese. */
+      if (orden === "fecha_desc") {
+        var grupos = [[], [], [], [], []];
+        salida.forEach(function (f) { grupos[cerca.get(f) || 0].push(f); });
+        salida = [].concat.apply([], grupos);
+      }
+      return { lista: salida, parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
     }, [base, filtros, faceta, orden, q]);
     var lista = encontradas.lista;
 
@@ -467,7 +477,7 @@
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
             ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
