@@ -367,7 +367,7 @@
     "Libros": "Llibres", "Libro": "Llibre",
     "Manga": "Manga",
     "Manhwa": "Manhwa",
-    "Sitios de comer": "Llocs per menjar", "Sitio de comer": "Lloc per menjar",
+    "Sitios de comer": "Llocs per menjar", "Sitio de comer": "Lloc per menjar", "Sitio": "Lloc",
     "Viajes": "Viatges", "Viaje": "Viatge",
     "Plataforma": "Plataforma",
     "Género": "Gènere",

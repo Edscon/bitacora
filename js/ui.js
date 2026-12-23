@@ -50,7 +50,7 @@
     return html`<span class=${"portada c" + c.slot + " m" + (h % 5)} style=${"--giro:" + (45 + (h >> 3) % 4 * 90) + "deg"}>
       <span class="portada-int">
         <span class="portada-arriba">
-          <span><${Icono} n=${c.icono} /> ${p.sinRotulo ? "" : t(c.singular)}</span>
+          <span><${Icono} n=${c.icono} /> ${p.sinRotulo ? "" : t(c.corto || c.singular)}</span>
           <span>${f.favorito && html`<${Icono} n="estrella" />`}<span class="anio-portada">${anio}</span></span>
         </span>
         <span class="portada-titulo" style=${"font-size:" + tamanoTitulo(f.titulo).toFixed(1) + "cqw"}>${f.titulo || t("Sin título")}</span>
@@ -238,7 +238,7 @@
         </select>`}
         ${prec !== "dia" && html`<input class="entrada" type="number" inputmode="numeric" id=${prec === "anio" ? p.id : p.id + "-anio"} aria-label=${t("Año: {cosa}", { cosa: p.etiqueta })}
           placeholder=${t("Año")} min="1950" max="2100" value=${anioTxt} onInput=${function (e) { ponerAnio(e.target.value); }} />`}
-        ${valor !== hoy && html`<button type="button" class="boton secundario pequeno" onClick=${function () { poner(hoy, "dia"); }}>${t("Hoy")}</button>`}
+        ${valor !== hoy && (prec === "dia" || !valor) && html`<button type="button" class="boton secundario pequeno" onClick=${function () { poner(hoy, "dia"); }}>${t("Hoy")}</button>`}
         ${valor && p.opcional && html`<button type="button" class="boton secundario pequeno" onClick=${function () { poner(null, prec); }}>${t("Quitar")}</button>`}
       </div>
       ${valor && prec !== "dia" && html`<span class="ayuda">${t("Se guardará como fecha aproximada: {fecha}.", { fecha: MR.fmtFecha(valor) })}</span>`}
@@ -410,7 +410,7 @@
     setTimeout(function () {
       avisos = avisos.filter(function (x) { return x.id !== a.id; });
       if (oyenteAvisos) oyenteAvisos(avisos);
-    }, opciones.accion ? 8000 : opciones.error ? 7000 : 3200);
+    }, Math.max(opciones.accion ? 8000 : opciones.error ? 7000 : 3200, texto.length * 90));   /* los largos, el rato de leerlos */
   };
   U.Avisos = function () {
     var est = useState(avisos), lista = est[0], setLista = est[1];

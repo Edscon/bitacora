@@ -170,7 +170,7 @@ MR.CATEGORIAS = [
     subnotas: ["historia", "personajes", "dibujo"]
   },
   {
-    id: "comer", ruta: "sitios-de-comer", nombre: "Sitios de comer", singular: "Sitio de comer", slot: 7, icono: "comer",
+    id: "comer", ruta: "sitios-de-comer", nombre: "Sitios de comer", singular: "Sitio de comer", corto: "Sitio", slot: 7, icono: "comer",
     repetir: "He vuelto",
     estados: ["pendiente", "terminado"], fechaUnica: true,
     nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },

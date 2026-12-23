@@ -527,11 +527,12 @@ input[type="range"].deslizador {
 
 /* fecha */
 /* (el nombre y la precisión, en la misma línea: con «float», la leyenda se coloca como un elemento más) */
-.fecha-entrada { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
+.fecha-entrada { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; align-content: flex-start; }
 .fecha-entrada > legend { margin-bottom: 0; float: left; flex: 1 1 auto; }
 .fecha-entrada > .ayuda { flex: 1 0 100%; }
 .fecha-fila { flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .fecha-fila .entrada, .fecha-fila select { width: auto; flex: 1 1 110px; }
+.fecha-fila input[type="number"] { flex-basis: 84px; min-width: 0; }   /* (cuatro cifras: que quepa el botón al lado) */
 /* (discreta: casi siempre se deja en «Día») */
 .precision { display: inline-flex; gap: 2px; align-self: flex-start; }
 .precision button { border: 0; background: none; border-radius: 999px; height: 32px; padding: 0 12px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
@@ -622,9 +623,9 @@ input[type="range"].deslizador {
 .fila-acciones { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 
 .panel { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
-/* ajustes: en pantalla ancha, a la izquierda lo que se elige y a la derecha los datos y la cuenta */
+/* ajustes: en tableta y ordenador, a la izquierda lo que se elige y a la derecha los datos y la cuenta */
 .ajustes-cols, .ajustes-cols > div { display: flex; flex-direction: column; gap: inherit; }
-@media (min-width: 1100px) {
+@media (min-width: 700px) {
   .ajustes-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
 }
 .panel h3 { font-size: 1rem; font-weight: 700; }
@@ -1027,15 +1028,17 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt.dedo .lt-barra.aprox, .lt.dedo .lt-periodo { line-height: 25px; }
 .lt.dedo[data-zoom="anio"] .lt-tic { padding: 0; text-align: center; font-size: 11px; }
 
-/* con el móvil tumbado casi todo es para el gráfico: fuera el título y la barra de arriba (salvo si hay algo sin guardar),
-   y las categorías comparten fila con el botón de gráfico o lista */
+/* con el móvil tumbado hay poca altura: fuera la barra de arriba (salvo si hay algo sin guardar) y la de abajo, más baja.
+   En la línea temporal, además, sin título y con las categorías en la fila del botón de gráfico o lista. */
 @media (max-height: 500px) and (max-width: 1099px) and (orientation: landscape) {
-  .app:has(.lt-pagina) > .barra:not(:has(.sinc.mal)) { display: none; }
-  .app:has(.lt-pagina) > .principal { grid-row: 2; }
-  .app:has(.lt-pagina) > .navinf { grid-row: 3; }
-  .app:has(.lt-pagina) .navinf { padding: 0 6px; }
-  .app:has(.lt-pagina) .navinf button { min-height: 42px; }
-  .app:has(.lt-pagina) .navinf .nav-mas span.redondo { width: 38px; height: 38px; }
+  .app > .barra:not(:has(.sinc.mal)) { display: none; }
+  .app > .principal { grid-row: 2; }
+  .app > .navinf { grid-row: 3; }
+  .app .navinf { padding: 0 6px; }
+  .app .navinf button { min-height: 42px; }
+  .app .navinf .nav-mas span.redondo { width: 38px; height: 38px; }
+  .pagina { padding-top: 14px; }
+  .titulo-pagina { font-size: 1.75rem; }
   .lt-pagina { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding-top: 8px; padding-bottom: 12px; }
   .lt-pagina > * { grid-column: 1 / -1; }
   .lt-pagina > .lt-cab { grid-area: 1 / 2; }
@@ -1093,8 +1096,8 @@ button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; colo
 }
 .cifra-resumen small { font-size: 0.8125rem; color: var(--tinta-2); }
 .resumen-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-/* en el ordenador, dos columnas que se reparten las secciones para no dejar huecos */
-@media (min-width: 1000px) {
+/* en tableta y ordenador, dos columnas que se reparten las secciones para no dejar huecos */
+@media (min-width: 700px) {
   .resumen-cols { display: block; columns: 2; column-gap: 36px; margin-bottom: -32px; }
   .resumen-cols > .seccion { break-inside: avoid; margin-bottom: 32px; }
 }

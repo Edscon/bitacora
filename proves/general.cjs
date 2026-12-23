@@ -80,6 +80,17 @@ async function enCastella(navegador, nom, mida) {
     const surt = () => p.evaluate(() => Array.from(document.querySelectorAll(".rejilla *, .cifras-resumen *, .hoja-cab *")).filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline" && !e.closest(".portada")).map((e) => e.className || e.tagName).join(" "));
     await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".rejilla .tarjeta");
     const cols = await p.evaluate(() => getComputedStyle(document.querySelector(".rejilla")).gridTemplateColumns.split(" ").length), f = await surt();
+    await p.setViewportSize({ width: 844, height: 390 });
+    const ajagut = await p.evaluate(() => { const r = document.querySelector("#principal").getBoundingClientRect(); return { alt: Math.round(r.height), barra: getComputedStyle(document.querySelector(".app > .barra")).display }; });
+    ok("amb el mòbil tombat, la llista té més de tres quartes parts de l'alçada", ajagut.alt > 390 * 0.75 && ajagut.barra === "none", JSON.stringify(ajagut));
+    await p.setViewportSize({ width: 820, height: 1180 }); await p.evaluate(() => { location.hash = "resumen"; }); await p.waitForSelector(".resumen-cols > .seccion");
+    ok("a la tauleta, el resum va en dues columnes", await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".resumen-cols > .seccion")).map((e) => Math.round(e.getBoundingClientRect().left))).size === 2));
+    await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector(".ajustes-cols");
+    ok("a la tauleta, la configuració va en dues columnes i no surt res del seu lloc", await p.evaluate(() => { const [a, b] = Array.from(document.querySelectorAll(".ajustes-cols > div")).map((e) => e.getBoundingClientRect()); return Math.abs(a.top - b.top) < 2 && b.left >= a.right && document.documentElement.scrollWidth <= innerWidth; }));
+    /* un avís llarg dura el que es triga a llegir-lo; un de curt, tres segons */
+    await p.evaluate(() => { MR.avisar("Curt"); MR.avisar("Llarg ".repeat(10)); }); await p.waitForTimeout(4200);
+    ok("un avís llarg s'està més estona a la pantalla", (await p.locator(".aviso").allTextContents()).map((x) => x.trim().slice(0, 5)).join() === "Llarg", (await p.locator(".aviso").allTextContents()).join("|"));
+    await p.setViewportSize({ width: 320, height: 640 });
     await p.evaluate(() => { location.hash = "resumen"; }); await p.waitForSelector(".cifras-resumen");
     const r = await surt(); await c.captura(p, "general-petit-resum");
     ok("a 320 punts: dues portades per fila i cap text fora del seu lloc", cols === 2 && !f && !r && (await c.desbordaments(p)).length === 0, cols + " | " + f + " | " + r);
@@ -149,6 +160,7 @@ async function enCastella(navegador, nom, mida) {
   ok("la cerca que s'assembla, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "general-" + nom + "-04-sassembla");
   await p.fill(cercador, "");
+  ok("a les portades, el nom de la categoria va en una sola línia", await p.evaluate(() => Array.from(document.querySelectorAll(".rejilla .portada-arriba")).every((e) => e.getBoundingClientRect().height < 2.2 * parseFloat(getComputedStyle(e).fontSize))));
   await p.click("[data-vista='tabla']");
   await p.waitForSelector("table.tabla");
   await c.captura(p, "general-" + nom + "-05-taula");
@@ -227,6 +239,8 @@ async function enCastella(navegador, nom, mida) {
   await p.fill("#f-fin-anio", "2019");
   ok("l'any escrit no es mou mentre tries el mes", (await p.inputValue("#f-fin-anio")) === "2019" && (await p.inputValue("#f-fin")) === "12");
   await p.selectOption("#f-fin", "07");
+  ok("amb un mes posat, els botons de la data caben a la mateixa fila", await p.evaluate(() => { const a = document.querySelector("#f-fin"), b = a.closest(".fecha-fila").lastElementChild; return Math.abs(a.getBoundingClientRect().top + a.offsetHeight / 2 - b.getBoundingClientRect().top - b.offsetHeight / 2) < 4; }));
+  ok("les dues dates queden a la mateixa alçada quan van de costat", await p.evaluate(() => { const [a, b] = ["#f-inicio", "#f-fin"].map((x) => document.querySelector(x)), f = (e) => e.closest(".fecha-entrada").getBoundingClientRect().top; return Math.abs(f(a) - f(b)) > 2 || Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 3; }));
   ok("la data aproximada s'explica abans de desar", (await p.textContent(".fecha-entrada:has(#f-fin) .ayuda")).includes("jul 2019"));
   await p.click("[data-guardar]"); await tancat(p);
   ok("data de mes i any", (await fitxa(p, "Solo mes")).fin === "2019-07");
@@ -254,7 +268,8 @@ async function enCastella(navegador, nom, mida) {
     ok("treure la data: queda buida i en la mateixa precisió", (await p.inputValue("#f-fin")) === "" && (await p.inputValue("#f-fin-anio")) === "" && (await ajuda()) === "");
     await p.selectOption("#f-fin", "05");
     ok("triar només el mes: posa l'any d'avui", (await p.inputValue("#f-fin-anio")) === avui.slice(0, 4) && (await ajuda()).includes("may " + avui.slice(0, 4)), await ajuda());
-    await p.click(fi + " .fecha-fila button:has-text('Hoy')");
+    ok("amb un mes posat, «Hoy» no hi és: només «Quitar»", (await p.locator(fi + " .fecha-fila button").allTextContents()).join() === "Quitar");
+    await p.click(fi + " .fecha-fila button:has-text('Quitar')"); await p.click(fi + " .fecha-fila button:has-text('Hoy')");
     ok("«Hoy» torna al dia exacte d'avui", (await p.inputValue("#f-fin")) === avui);
     await p.click(fi + " .precision >> text=Año");
     await p.fill("#f-fin", "2011");

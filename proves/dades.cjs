@@ -324,7 +324,7 @@ async function importacio(navegador, copia) {
   const mixta = { app: "bitacola", formato: 1, fichas: [{ id: "bona0001", titulo: "Bona", categoria: "libros", estado: "terminado", modificado: 5, creado: 5 }, { titulo: "", categoria: "no-existeix" }, "brossa"], portadas: {} };
   await b.setInputFiles("[data-archivo-copia]", fitxer("mixta.json", JSON.stringify(mixta)));
   await b.waitForSelector(".aviso:has-text('Còpia importada: 1 de noves')", { timeout: 30000 });
-  ok("una còpia amb fitxes malmeses: entren les bones i diu quantes no", (await b.textContent(".aviso:has-text('Còpia importada')")).includes("2 no s'han pogut llegir"), await b.textContent(".aviso:has-text('Còpia importada')"));
+  ok("una còpia amb fitxes malmeses: entren les bones i diu quantes no", (await b.textContent(".aviso:has-text('Còpia importada: 1 de noves')")).includes("2 no s'han pogut llegir"), await b.textContent(".aviso:has-text('Còpia importada: 1 de noves')"));
   ok("sense errors a la consola (importació)", B.errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, B.errors.slice(0, 3).join(" || "));
   await B.ctx.close();
 }
