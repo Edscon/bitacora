@@ -9,8 +9,7 @@
   var RECIENTE = 30;            /* días: lo jugado desde entonces sale «En curso» */
   var DESCARTADOS = "steam-no"; /* los que se dejaron sin marcar, para no volver a proponerlos en este dispositivo */
 
-  /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. */
-  function clave(titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+  var clave = MR.claveTitulo;
 
   /* Lo pegado → [{ app, nombre, horas, ultima (o null) }], lo último jugado primero, y cuántos tienen menos de una hora. */
   function leer(texto) {
@@ -51,8 +50,9 @@
     return r;
   }
   function estadoDe(j) { return j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
-  function aFicha(j, estado) {
+  function aFicha(j, estado, ahora) {
     var f = MR.fichaNueva("videojuegos");
+    f.creado = ahora;   /* todas a la vez */
     f.titulo = j.nombre; f.estado = estado; f.fin = j.ultima;
     f.det = { plataforma: "PC", horas: j.horas };
     f.portada = MR.sugerencias.caratulaDeSteam(j.app);
@@ -85,7 +85,7 @@
     var cuantos = elegidos.length + (lista ? lista.suben.length : 0);
     async function guardar() {
       setOcupado(true);
-      var nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j)); });
+      var ahora = Date.now(), nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j), ahora); });
       var antes = lista.suben.map(function (x) { return x.ficha; });
       var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { horas: x.horas }); return f; });
       try {

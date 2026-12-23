@@ -262,7 +262,7 @@
     }
     function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
-    function abrirOtra(id) { setVuelta(abierta); setAbierta(id); }
+    function abrirOtra(id) { setVuelta(id === vuelta ? null : abierta); setAbierta(id); }   /* (volver a la de antes no deja otra debajo) */
     function cerrarFicha() { setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
     useEffect(function () { if (!esLista(ruta)) setBusqueda(""); }, [ruta]);

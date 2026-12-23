@@ -427,7 +427,7 @@ async function enCatala(navegador, nom, mida) {
   const generes = () => p.evaluate(() => Array.from(document.querySelectorAll("[data-ver-mas='genero']")[0].closest(".opciones").querySelectorAll(".opcion[aria-pressed]")).map((b) => b.textContent.trim()));
   const curts = await generes();
   ok("de les llistes llargues se'n veuen vuit, i les triades", curts.length <= 9 && curts.includes("Metroidvania"), curts.join(" | "));
-  ok("i el botó diu quantes en falten", (await p.textContent("[data-ver-mas='genero']")) === "Mostra'n més (" + (20 - curts.length) + ")" && (await p.getAttribute("[data-ver-mas='genero']", "aria-expanded")) === "false", await p.textContent("[data-ver-mas='genero']"));
+  ok("i el botó diu quantes en falten", (await p.textContent("[data-ver-mas='genero']")) === "Mostra'n més (" + (21 - curts.length) + ")" && (await p.getAttribute("[data-ver-mas='genero']", "aria-expanded")) === "false", await p.textContent("[data-ver-mas='genero']"));
   await p.click("[data-ver-mas='genero']");
   ok("en desplegar-la, les que ja es veien no es mouen", (await generes()).slice(0, 8).join("|") === curts.slice(0, 8).join("|"));
   ok("opcions habituals, totes a mà", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion").count()) >= 20 && (await p.locator("fieldset:has(legend:text('Plataforma')) .opcion").count()) >= 10);

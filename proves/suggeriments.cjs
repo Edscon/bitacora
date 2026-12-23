@@ -976,6 +976,8 @@ async function ordre(navegador) {
   ok("a les sèries, igual: «break» porta Breaking Bad i, després, per fama", br.join() === "Breaking Bad,Break Point,Day Break", br.join(" | "));
   const jo = await cerca("videojuegos", "joc prov");
   ok("una expansió va darrere del seu joc i diu que ho és", jo.join() === "Joc Provat 2,Joc Provat,Joc Provat: La gran ombra*", jo.join(" | "));
+  const ge = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc prov", (r) => { if (!r.cargando) fet(r.lista.map((s) => (s.det.genero || []).join()).join("|")); })));
+  ok("i en triar-la queda marcada amb el gènere «Expansión»", ge === "||Expansión", ge);
   const rep = await p.evaluate(() => Object.keys(MR.FAMOSAS).filter((k) => new Set(MR.FAMOSAS[k]).size !== MR.FAMOSAS[k].length || !MR.CATEGORIAS.some((x) => x.id === k)));
   ok("la llista de títols coneguts no té repetits", rep.length === 0, rep.join());
   await D.ctx.close();

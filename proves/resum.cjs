@@ -91,6 +91,9 @@ async function pantalla(navegador, nom, mida, opcions) {
   const cols = await p.evaluate(() => Array.from(document.querySelectorAll(".resumen-cols > .seccion")).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)]; }));
   const buits = cols.slice(1).filter((x, i) => x[0] === cols[i][0] && x[1] - cols[i][2] > 40).length;
   ok("les seccions del resum van seguides, sense forats entremig", buits === 0, JSON.stringify(cols));
+  const aire = await p.evaluate(() => { const altres = Array.from(document.querySelectorAll(".resumen-cols > .seccion")).slice(1); altres.forEach((e) => { e.style.display = "none"; });
+    const r = document.querySelector("[data-seccion='cifras']").getBoundingClientRect().top - document.querySelector("[data-seccion='categorias']").lastElementChild.getBoundingClientRect().bottom; altres.forEach((e) => { e.style.display = ""; }); return Math.round(r); });
+  ok("amb una sola secció, «En xifres» no hi queda enganxada", aire >= 24, aire);
   const notes = await p.evaluate(() => Array.from(document.querySelectorAll("[data-nota]")).map((e) => e.dataset.nota).join());
   ok("el repartiment comença al 5 si no hi ha cap nota més baixa", notes === "5,6,7,8,9,10", notes);
   const ambMitjos = await p.evaluate(() => { const l = MR.store.activas(), mig = l.some((f) => MR.historial(f).some((v) => v.nota % 1)); return { mig, text: /8,5/.test(document.querySelector("[data-seccion='notas']").textContent) }; });

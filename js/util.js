@@ -446,6 +446,26 @@
     });
   };
 
+  /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. */
+  MR.claveTitulo = function (titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); };
+  /* Una expansión (un DLC) es un videojuego con el género «Expansión». Su juego es el que tiene el título por el que
+     empieza el suyo: «Elden Ring: Shadow of the Erdtree» va con «Elden Ring». No se guarda nada: se mira al enseñarlo. */
+  MR.esExpansion = function (f) { return f.categoria === "videojuegos" && MR.listaDe(f.det && f.det.genero).indexOf("Expansión") >= 0; };
+  MR.juegoDe = function (f, fichas) {
+    if (!MR.esExpansion(f)) return null;
+    var k = MR.claveTitulo(f.titulo) + " ", mejor = null, largo = 0;
+    fichas.forEach(function (g) {
+      if (g.categoria !== "videojuegos" || g.borrado || g.id === f.id || MR.esExpansion(g)) return;
+      var suya = MR.claveTitulo(g.titulo);
+      if (suya && k.indexOf(suya + " ") === 0 && suya.length > largo) { mejor = g; largo = suya.length; }
+    });
+    return mejor;
+  };
+  MR.expansionesDe = function (f, fichas) {
+    if (f.categoria !== "videojuegos" || MR.esExpansion(f)) return [];
+    return fichas.filter(function (g) { return MR.esExpansion(g) && !g.borrado && MR.juegoDe(g, fichas) === f; });
+  };
+
   /* Ficha vacía con valores por defecto para una categoría. */
   MR.fichaNueva = function (categoria) {
     var c = MR.cat(categoria);

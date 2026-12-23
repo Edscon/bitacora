@@ -338,6 +338,8 @@
     "Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.": "Porta els jocs que has jugat, amb les hores i la caràtula. Si ho repeteixes més endavant, posa les hores al dia sense duplicar res.",
     "Traer mis juegos": "Porta els meus jocs",
     "Expansión": "Expansió",
+    "Expansiones": "Expansions",
+    "Es una expansión de": "És una expansió de",
     "ficha guardada": "fitxa desada", "fichas guardadas": "fitxes desades",
     "ficha se borrará para siempre.": "fitxa s'esborrarà per sempre.",
     "fichas se borrarán para siempre.": "fitxes s'esborraran per sempre.",

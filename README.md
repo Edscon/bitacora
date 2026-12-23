@@ -62,6 +62,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta o les envia a la paperera, i es pot desfer.
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
 - **Jocs de Steam** (*Ajustos → Porta els meus jocs*). Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
+- **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
 - **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç.
 
@@ -185,7 +186,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `contrast` | que tots els textos es llegeixin bé (contrast de 4,5 a 1), en clar i en fosc |
 | `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
-| `steam` | portar els jocs de Steam: el text enganxat, què és nou, què es desa, repetir-ho i desfer-ho |
+| `steam` | les expansions dins del seu joc; portar els jocs de Steam: el text enganxat, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
 

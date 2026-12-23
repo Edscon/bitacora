@@ -473,7 +473,7 @@ fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con l
 .error-campo { font-size: 0.8125rem; color: var(--peligro); font-weight: 600; }
 .con-sufijo { display: flex; align-items: center; gap: 8px; }
 .con-sufijo span { color: var(--tinta-2); font-weight: 600; }
-.dos-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.dos-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 
 .opciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .opcion {
@@ -1113,7 +1113,7 @@ button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; colo
 /* en tableta y ordenador, dos columnas que se reparten las secciones para no dejar huecos */
 @media (min-width: 700px) {
   .resumen-cols { display: block; columns: 2; column-gap: 36px; margin-bottom: -32px; }
-  .resumen-cols > .seccion { break-inside: avoid; margin-bottom: 32px; }
+  .resumen-cols > .seccion { break-inside: avoid; padding-bottom: 32px; }   /* (un margen se pierde al final de la columna) */
 }
 .sin-barras .pista { visibility: hidden; }   /* (todas con una: no hay nada que comparar) */
 .barras-resumen { display: flex; flex-direction: column; gap: 2px; }

@@ -6,7 +6,8 @@
   var t = MR.t;
   var V = MR.vistas = {};
 
-  function porRecientes(a, b) { return (b.creado || 0) - (a.creado || 0); }
+  /* lo último apuntado; de lo que se apuntó a la vez (los juegos de Steam), lo más reciente */
+  function porRecientes(a, b) { return (b.creado || 0) - (a.creado || 0) || MR.claveFecha(MR.ultimaFecha(b)).localeCompare(MR.claveFecha(MR.ultimaFecha(a))); }
   function contar(fichas) {
     var n = {};
     fichas.forEach(function (f) { n[f.categoria] = (n[f.categoria] || 0) + 1; });
@@ -715,7 +716,16 @@
       return ya || datos.find(function (x) { return x[0].id === id; }); }, null);
     var aMaps = mapa && html`<a class=${datoConMapa ? "enlace a-maps" : "boton secundario pequeno"} href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>`;
 
-    async function favorito() {
+/* un juego enseña sus expansiones, y una expansión, su juego */
+    var suJuego = MR.juegoDe(f, MR.store.activas()), suyas = suJuego ? [suJuego] : MR.expansionesDe(f, MR.store.activas());
+    function filaDe(x, linea, nota, clave) {
+      return html`<button type="button" class="fila lt-enlace" key=${clave} onClick=${function () { p.abrirOtra(x.id); }}>
+        <${U.Sello} categoria=${x.categoria} grande=${true} />
+        <span class="fila-cuerpo"><span class="fila-titulo">${x.titulo}</span><span class="fila-sub">${linea}</span></span>
+        ${nota !== null && html`<b class="nota-resumen">${MR.fmtNota(nota)}</b>`}</button>`;
+    }
+
+        async function favorito() {
       var x = MR.clonar(f); x.favorito = !f.favorito;
       try { await MR.store.guardar(x); }
       catch (e) { MR.avisarFallo(e); }
@@ -830,13 +840,15 @@
         </ul>
       </div>`}
 
+      ${suyas.length > 0 && html`<div class="bloque" data-bloque="expansiones">
+        <h4>${suJuego ? t("Es una expansión de") : t("Expansiones")}</h4>
+        <div class="lista">${suyas.map(function (x) { return filaDe(x, MR.nombreEstado(x.categoria, x.estado), MR.notaDe(x), x.id); })}</div>
+      </div>`}
+
       ${durante.length > 0 && html`<div class="bloque" data-bloque="viaje">
         <h4>${t("Durante este viaje")} · ${durante.length}</h4>
         <div class="lista">${durante.map(function (x) {
-          return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id + x.fecha + x.repeticion} onClick=${function () { p.abrirOtra(x.ficha.id); }}>
-            <${U.Sello} categoria=${x.ficha.categoria} grande=${true} />
-            <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.fmtFecha(x.fecha)}${x.repeticion ? " · " + t("Repetición") : ""}</span></span>
-            ${x.nota !== null && html`<b class="nota-resumen">${MR.fmtNota(x.nota)}</b>`}</button>`;
+          return filaDe(x.ficha, MR.fmtFecha(x.fecha) + (x.repeticion ? " · " + t("Repetición") : ""), x.nota, x.ficha.id + x.fecha + x.repeticion);
         })}</div>
       </div>`}
 
@@ -1164,11 +1176,6 @@
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
       </section>
-      <section class="panel" data-panel="steam">
-        <h3>${t("Juegos de Steam")}</h3>
-        <p>${t("Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.")}</p>
-        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("Traer mis juegos")}</button></div>
-      </section>
       </div>
 
       <div>
@@ -1190,6 +1197,12 @@
           <button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setBorrador(MR.store.leyendaOriginal()); }}>${t("Volver a la original")}</button>
         </div>
         </${Explicacion}>
+      </section>
+
+      <section class="panel" data-panel="steam">
+        <h3>${t("Juegos de Steam")}</h3>
+        <p>${t("Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.")}</p>
+        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("Traer mis juegos")}</button></div>
       </section>
 
       ${propias.length > 0 && html`<section class="panel" data-panel="opciones">

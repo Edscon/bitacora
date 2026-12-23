@@ -1,4 +1,4 @@
-/* Portar els jocs de Steam: el text enganxat (sense pantalla) i el full sencer, fins que les fitxes són desades.
+/* Els jocs: portar els de Steam i lligar les expansions amb el seu joc. De Steam, el text enganxat (sense pantalla) i el full sencer, fins que les fitxes són desades.
    A mida de mòbil i d'ordinador, i en fosc i castellà. La llista és inventada, amb la forma que dona Steam. */
 const c = require("./comu.cjs");
 const { ok } = c;
@@ -61,6 +61,7 @@ async function pantalla(navegador, nom, mida, opcions) {
   const fitxes = () => p.evaluate(() => MR.store.activas().map((f) => ({ t: f.titulo, e: f.estado, fi: f.fin, d: f.det, n: f.nota, o: f.opinion, fav: f.favorito, p: f.portada })));
   const mirar = async (n) => { const d = await c.desbordaments(p); ok("sense desbordaments: " + n, d.length === 0, d.join(" | ")); await c.captura(p, "steam-" + n + "-" + nom); };
   await obrir();
+  if (nom === "ordinador") { const alts = await p.evaluate(() => [...document.querySelectorAll(".ajustes-cols > div")].map((e) => e.lastElementChild.getBoundingClientRect().bottom - e.getBoundingClientRect().top)); ok("a Ajustos, les dues columnes fan més o menys el mateix", Math.abs(alts[0] - alts[1]) < 200, alts.join()); }
   ok("sense la clau i el número, l'enllaç no es pot prémer", await p.locator("button[data-accion='steam-abrir']").isDisabled());
   await p.fill("#steam-llave", "0123456789abcdef0123456789ABCDEF"); await p.fill("#steam-cuenta", "76561190000000000");
   const a = await p.evaluate(() => { const x = document.querySelector("a[data-accion='steam-abrir']"); return x && { h: x.href, r: x.rel, t: x.target }; });
@@ -81,6 +82,7 @@ async function pantalla(navegador, nom, mida, opcions) {
   let l = await fitxes(); const de = (t) => l.find((f) => f.t === t) || { d: {} };
   ok("es desen amb les hores, la plataforma i la caràtula", l.length === 4 && de("Joc Nou").e === "en_curso" && de("Joc Nou").fi === null && de("Joc Nou").d.horas === 13 && de("Joc Nou").d.plataforma === "PC" && /\/apps\/11\//.test(de("Joc Nou").p)
     && de("Joc Vell").e === "abandonado" && !!de("Joc Vell").fi, JSON.stringify(l));
+  ok("i totes consten apuntades a la vegada, perquè a Inici surtin primer les jugades fa menys", await p.evaluate(() => new Set(MR.store.activas().filter((f) => /steam/.test(f.portada || "")).map((f) => f.creado)).size) === 1);
   const meu = de("El meu joc");
   ok("de la fitxa que ja hi era només canvien les hores", meu.d.horas === 20 && meu.d.plataforma === "PS5" && meu.n === 8 && meu.o === "La meva opinió" && meu.fav === true && meu.fi === "2024-05-01" && meu.p === null, JSON.stringify(meu));
   ok("la clau no es desa enlloc del dispositiu", !(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes("0123456789abcdef"));
@@ -98,12 +100,50 @@ async function pantalla(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* Les expansions (DLC) es veuen amb el seu joc: són les que tenen el gènere «Expansión» i un títol que comença com ell. */
+async function expansions(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const es = opcions.idioma === "es";
+  console.log("\n== steam · expansions · " + nom);
+  await c.netejar();
+  const { uid } = await c.nouUsuari("anna@example.com", CLAU);
+  const joc = (id, titulo, genero, mes) => posar(uid, id, Object.assign({ titulo, categoria: "videojuegos", estado: "terminado", inicio: null, fin: "2024-05-01", nota: 9, veredicto: "encanto", veredictoManual: false, subnotas: {}, opinion: "",
+    etiquetas: [], con: [], favorito: false, det: { genero }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 }, mes || {}));
+  await Promise.all([joc("jocgros0001", "Anell Provat", ["Rol"]), joc("expansio001", "ANELL PROVAT™: L'ombra de l'arbre", ["Expansión", "Rol"]), joc("sequela0001", "Anell Provat: La seqüela", ["Rol"]),
+    joc("orfe0000001", "Un altre: Expansió sense joc", ["Expansión"]), joc("jocgros0002", "Anell", ["Rol"])]);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { location.hash = "videojuegos"; });
+  const obre = async (t) => { await p.click(".tarjeta[aria-label^='" + t + "']"); await p.waitForSelector(".hoja .ficha-cabeza"); };
+  const tanca = async () => { await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); };
+  const bloc = () => p.evaluate(() => { const b = document.querySelector("[data-bloque='expansiones']"); return b ? b.querySelector("h4").textContent + ":" + [...b.querySelectorAll(".fila-titulo")].map((x) => x.textContent).join("|") : ""; });
+  await obre("Anell Provat,");
+  ok("el joc ensenya la seva expansió, i no la seqüela", (await bloc()) === (es ? "Expansiones" : "Expansions") + ":ANELL PROVAT™: L'ombra de l'arbre", await bloc());
+  const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "expansions-" + nom);
+  await p.click("[data-bloque='expansiones'] .fila"); await p.waitForFunction(() => /ombra/.test(document.querySelector(".hoja .ficha-cabeza h3").textContent));
+  ok("i des de l'expansió es torna al joc (el del títol més llarg que hi casa)", (await bloc()) === (es ? "Es una expansión de" : "És una expansió de") + ":Anell Provat", await bloc());
+  const titol = (es2) => p.waitForFunction((x) => (document.querySelector(".hoja .ficha-cabeza h3").textContent.includes("ombra")) === x, es2);
+  await p.keyboard.press("Escape"); await titol(false);
+  await p.click("[data-bloque='expansiones'] .fila"); await titol(true);
+  await p.click("[data-bloque='expansiones'] .fila"); await titol(false);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok("en anar i tornar, la fitxa es tanca d'un sol cop", (await p.locator(".hoja").count()) === 0);
+  await obre("Anell Provat: La seq"); ok("una seqüela no diu res", (await bloc()) === ""); await tanca();
+  await obre("Un altre"); ok("una expansió sense el seu joc, tampoc", (await bloc()) === "");
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   await comptes(navegador);
   await pantalla(navegador, "mobil", c.MOBIL);
   await pantalla(navegador, "ordinador", c.ORDINADOR);
   await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await expansions(navegador, "mobil", c.MOBIL);
+  await expansions(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

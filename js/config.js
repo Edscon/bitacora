@@ -53,7 +53,7 @@ MR.PRIORIDADES = [
 MR.LISTAS = {
   consolas: ["PC", "PS5", "PS4", "Switch", "Switch 2", "Xbox Series", "Xbox One", "Steam Deck", "Móvil", "Realidad virtual"],
   generos_juego: ["Acción", "Aventura", "Rol", "Plataformas", "Metroidvania", "Soulslike", "Roguelike", "Shooter", "Estrategia",
-    "Puzles", "Simulación", "Deportes", "Carreras", "Lucha", "Terror", "Supervivencia", "Mundo abierto", "Sigilo", "Novela visual", "Indie"],
+    "Puzles", "Simulación", "Deportes", "Carreras", "Lucha", "Terror", "Supervivencia", "Mundo abierto", "Sigilo", "Novela visual", "Indie", "Expansión"],
   video: ["Netflix", "Prime Video", "Disney+", "HBO Max", "Apple TV+", "Movistar Plus+", "Filmin", "SkyShowtime", "Crunchyroll",
     "3Cat", "YouTube", "Televisión", "Blu-ray o DVD"],
   generos_video: ["Acción", "Aventura", "Animación", "Anime", "Ciencia ficción", "Comedia", "Crimen", "Documental", "Drama", "Fantasía",

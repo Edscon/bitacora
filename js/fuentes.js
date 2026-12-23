@@ -689,6 +689,7 @@
             if (m) { director = m[1].trim(); det.director = director; }
             if (anio) det.estreno = anio;
           }
+          if (o.expansion) det.genero = ["Expansión"];
           var img = o.minis.en || o.minis.ca || "";
           var s = {
             clave: "wp:" + o.clave, fuente: "Wikipedia", titulo: o.titulo, fama: o.fama, otroNombre: !!o.otroNombre,
@@ -716,6 +717,7 @@
                 var p = d && d.query && d.query.pages && d.query.pages[0];
                 var cats = ((p && p.categories) || []).map(function (c) { return String(c.title).replace(/^[^:]+:/, ""); }).filter(conf.vale);
                 var g = generos(cats, conf.tabla, conf.lista, 4);
+                if (o.expansion) g.unshift("Expansión");
                 return g.length ? { genero: g } : {};
               });
             };
