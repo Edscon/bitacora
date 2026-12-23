@@ -503,6 +503,13 @@ async function enCatala(navegador, nom, mida) {
   const targetes = () => p.locator(".rejilla .tarjeta").count();
   const totsElsLlocs = await targetes();
   ok("a Llocs per menjar hi ha el filtre per tipus de cuina: els que es fan servir, amb quants n'hi ha", JSON.stringify(await xips()) === JSON.stringify(["Totes", "Braseria 1", "Japonesa 1", "Marisc 1", "Ramen 1", "Tapes 1"]), JSON.stringify(await xips()));
+  const cercaLlocs = mobil ? "#buscar-lista" : "#buscar-global";
+  await p.fill(cercaLlocs, "ramen kumo"); await p.waitForTimeout(200);
+  ok("amb una cerca posada, només les cuines que hi porten alguna fitxa", JSON.stringify(await xips()) === JSON.stringify(["Totes", "Japonesa 1", "Ramen 1"]), JSON.stringify(await xips()));
+  await anar(p, "fichas"); await p.waitForTimeout(200);
+  ok("la cerca segueix en passar d'una llista a una altra", (await p.inputValue(cercaLlocs)) === "ramen kumo" && (await targetes()) === 1);
+  await anar(p, "resumen"); await p.waitForTimeout(200); await anar(p, "sitios-de-comer"); await p.waitForTimeout(200);
+  ok("i es treu en anar a una altra pantalla", (await p.inputValue(cercaLlocs)) === "" && (await targetes()) === 3, await p.inputValue(cercaLlocs));
   await p.click("[data-faceta-valor='Japonesa']"); await p.waitForTimeout(150);
   ok("en tocar «Japonesa» només queden els japonesos, i es veu que hi ha un filtre posat", totsElsLlocs === 3 && (await targetes()) === 1 && (await p.locator(".tarjeta[aria-label^='Ramen Kumo']").count()) === 1
     && (await p.getAttribute("[data-faceta-valor='Japonesa']", "aria-pressed")) === "true" && (await p.textContent("[data-filtros]")).includes("(1)"), totsElsLlocs + " → " + (await targetes()) + " " + (await p.textContent("[data-filtros]")));

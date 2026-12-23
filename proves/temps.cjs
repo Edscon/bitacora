@@ -533,6 +533,8 @@ async function mobil(navegador) {
   await p.waitForTimeout(300);
   const salt = await p.evaluate((a) => { const s = document.querySelector(".lt-anio[data-anio='" + a + "']").getBoundingClientRect(), m = document.querySelector(".principal").getBoundingClientRect(); return { dalt: s.top - m.top, titol: document.querySelector(".lt-anio[data-anio='" + a + "'] .lt-anio-titulo").textContent }; }, String(C));
   ok("el salt a un any porta la llista fins a aquell any", Math.abs(salt.dalt) < 40 && salt.titol === String(C), JSON.stringify(salt));
+  const filaAny = await p.evaluate((x) => { const s = document.querySelector("#lt-anio").getBoundingClientRect(), t = document.querySelector(".lt-anio[data-anio='" + x + "'] .lt-anio-titulo").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector(".lt-anio[data-anio='" + x + "'] .lt-anio-titulo")); return { s: [s.top, s.bottom], t: [t.top, t.bottom], lliure: s.left - r.getBoundingClientRect().right }; }, C);
+  ok("«Ves a l'any» és a la fila del títol, i hi segueix en baixar", filaAny.s[0] >= filaAny.t[0] - 10 && filaAny.s[1] <= filaAny.t[1] + 10 && filaAny.lliure > 0, JSON.stringify(filaAny));
   const anyNomes = net(await p.textContent(".lt-mes[data-mes='" + B + "']"));
   ok("el que només té l'any va en un grup a part d'aquell any", /Algun moment del/.test(anyNomes) && /Joc d'un any/.test(anyNomes) && /Sèrie de fa anys/.test(anyNomes), anyNomes);
   await p.evaluate(() => { const m = document.querySelector(".principal"); m.scrollTop = m.scrollHeight; });

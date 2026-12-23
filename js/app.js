@@ -262,6 +262,8 @@
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
     function abrirOtra(id) { setVuelta(abierta); setAbierta(id); }
     function cerrarFicha() { setAbierta(vuelta); setVuelta(null); setRepetir(null); }
+    /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
+    useEffect(function () { if (!esLista(ruta)) setBusqueda(""); }, [ruta]);
     function buscar(q) {
       setBusqueda(q);
       if (q && !esLista(ruta)) ir("fichas");

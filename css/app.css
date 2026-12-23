@@ -1029,6 +1029,9 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 
 /* la lista por meses */
 .lt-listado { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+/* «Ir al año» comparte fila con el título de cada año, y se queda arriba con él */
+.lt-listado > .lt-herramientas { position: sticky; top: 0; z-index: 3; align-self: flex-end; height: 0; margin-bottom: -22px; flex-wrap: nowrap; align-items: flex-start; }
+.lt-listado > .lt-herramientas select { margin-top: 1px; }
 .lt-anio { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 8px; }
 .lt-anio-titulo {
   position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 6px 16px;

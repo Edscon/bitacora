@@ -346,21 +346,24 @@
         estados.add(f.estado);
       });
       function al(m) { return Array.from(m.values()).sort(MR.comparar); }
-      /* los valores del filtro propio que se usan de verdad, primero los que más */
+      return {
+        anios: Array.from(anios).sort().reverse(), etiquetas: al(etiquetas), personas: al(personas),
+        estados: Object.keys(MR.ESTADOS).filter(function (e) { return estados.has(e); })
+      };
+    }, [base]);
+
+    /* Los valores del filtro propio que llevan a alguna ficha con la búsqueda y los demás filtros puestos; primero los que más. */
+    function facetasDe(fichas) {
       var usados = new Map();
-      base.forEach(function (f) {
+      fichas.forEach(function (f) {
         deFaceta(f).forEach(function (v) {
           var k = MR.normalizar(v), o = usados.get(k);
           if (o) o.n++; else usados.set(k, { valor: v, n: 1 });
         });
       });
       if (faceta && !usados.has(MR.normalizar(faceta))) usados.set(MR.normalizar(faceta), { valor: faceta, n: 0 });
-      return {
-        anios: Array.from(anios).sort().reverse(), etiquetas: al(etiquetas), personas: al(personas),
-        estados: Object.keys(MR.ESTADOS).filter(function (e) { return estados.has(e); }),
-        faceta: Array.from(usados.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(MR.tOp(a.valor), MR.tOp(b.valor)); })
-      };
-    }, [base, faceta]);
+      return Array.from(usados.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(MR.tOp(a.valor), MR.tOp(b.valor)); });
+    }
 
     var q = MR.normalizar(p.busqueda).trim();
     var encontradas = useMemo(function () {
@@ -373,17 +376,18 @@
         if (filtros.anio && !MR.fechasDe(f).some(function (x) { return MR.anioDe(x) === filtros.anio; })) return false;
         if (filtros.etiqueta && !(f.etiquetas || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.etiqueta); })) return false;
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
-        if (faceta && !deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); })) return false;
         return true;
       });
-      if (!palabras.length) return { lista: ordenar(filtradas, orden) };
+      var deEsta = function (f) { return !faceta || deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); }); };
+      if (!palabras.length) return { lista: ordenar(filtradas.filter(deEsta), orden), facetas: facetasDe(filtradas) };
       var r = filtradas.filter(function (f) {
         var texto = MR.textoBusqueda(f);
         return palabras.every(function (w) { return texto.indexOf(w) >= 0; });
       });
       /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
       var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
-      return { lista: ordenar(r.length ? r : parecidas, orden), parecidas: parecidas.length > 0 };
+      var halladas = r.length ? r : parecidas;
+      return { lista: ordenar(halladas.filter(deEsta), orden), parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
     }, [base, filtros, faceta, orden, q]);
     var lista = encontradas.lista;
 
@@ -441,11 +445,11 @@
           </div>
         </div>`}
 
-        ${campoFaceta && opciones.faceta.length > 0 && html`<div class="faceta" role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
+        ${campoFaceta && encontradas.facetas.length > 0 && html`<div class="faceta" role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
           <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
           <div class="faceta-ops">
             <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!faceta} onClick=${function () { setFiltros({ faceta: "", facetaDe: "" }); }}>${t("Todas")}</button>
-            ${opciones.faceta.map(function (o) {
+            ${encontradas.facetas.map(function (o) {
               var puesta = !!faceta && MR.normalizar(o.valor) === MR.normalizar(faceta);
               return html`<button type="button" class="opcion" key=${MR.normalizar(o.valor)} data-faceta-valor=${o.valor} aria-pressed=${puesta}
                 onClick=${function () { setFiltros(puesta ? { faceta: "", facetaDe: "" } : { faceta: o.valor, facetaDe: cat.id }); }}>${MR.tOp(o.valor)} <span class="cuenta">${o.n}</span></button>`;
