@@ -18,7 +18,7 @@
     async function borrar() {
       setOcupado(true);
       try { await MR.store.borrarEjemplos(); MR.avisar(t("Fichas de ejemplo borradas")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se han podido borrar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
       setOcupado(false);
     }
     return html`<div class="banda">
@@ -35,7 +35,7 @@
       var ahora = Date.now(); MR.local.guardar("ultima-copia", ahora);
       MR.avisar(t("Copia descargada con {fichas}.", { fichas: MR.plural(copia.fichas.length, "ficha", "fichas") }));
       return ahora;
-    } catch (e) { console.warn(e); MR.avisar(t("No se ha podido preparar la copia."), { error: true }); return 0; }
+    } catch (e) { console.warn(e); MR.avisar(t("No se ha podido preparar la copia. Vuelve a intentarlo."), { error: true }); return 0; }
   }
   /* ¿Toca recordar la copia? Con 20 fichas propias o más, si la última descargada en este dispositivo tiene más de 90
      días o, si no hay ninguna, cuando la primera ficha ya tiene un mes. «Más adelante» lo calla otros 30 días. */
@@ -68,7 +68,7 @@
     async function ejemplos() {
       setOcupado(true);
       try { await MR.store.cargarEjemplos(); MR.avisar(t("Fichas de ejemplo creadas")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se han podido crear."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
       setOcupado(false);
     }
     return html`<div class="vacio">
@@ -248,11 +248,11 @@
       setOcupado(true);
       var hechas;
       try { hechas = await MR.store.guardarVarias(nuevas); }
-      catch (e) { hechas = (e && e.guardadas) || []; MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); setOcupado(false); if (!hechas.length) return; }
+      catch (e) { hechas = (e && e.guardadas) || []; MR.avisarFallo(e); setOcupado(false); if (!hechas.length) return; }
       MR.avisar(aviso(hechas.length), { accion: { texto: t("Deshacer"), hacer: function () {
         /* solo las que nadie ha vuelto a tocar desde entonces */
         var vuelta = hechas.filter(function (d) { var a = MR.store.ficha(d.id); return a && a.modificado === d.modificado; }).map(function (d) { return antes.get(d.id); });
-        MR.store.guardarVarias(vuelta).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
+        MR.store.guardarVarias(vuelta).catch(MR.avisarFallo);
       } } });
       salir();
     }
@@ -563,7 +563,7 @@
       if (nuevo.n === null && nuevo.t !== null) nuevo.n = 1;   /* una temporada empieza por su primer capítulo */
       meta.current = nuevo; enCamino.current++;
       MR.store.guardar(MR.conProgreso(ultimo.current.ficha, nuevo))
-        .catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); })
+        .catch(MR.avisarFallo)
         .then(function () { enCamino.current--; if (vivo.current) repintar(Date.now()); });
     }
     function paso(d) { setTecleado(null); guardar({ n: MR.pasoProgreso(pr, meta.current.n, d) }); }
@@ -667,7 +667,6 @@
     var escrito = useRef(p.repetir && puedeRepetir ? Object.assign({ nota: null, comentario: "" }, p.repetir) : null);
     function vezNueva() { return { id: MR.nuevoId(), fecha: MR.hoy(), nota: null, comentario: "" }; }
     function abrirVez(v) { escrito.current = null; setVezForm(v ? MR.clonar(v) : vezNueva()); }
-    function fallo(e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
     async function guardarVez(v) {
       setGuardandoVez(true);
       try {
@@ -675,7 +674,7 @@
         escrito.current = null; setVezForm(null);
         MR.avisar(t("Apuntado en el historial"));
       } catch (e) {
-        MR.avisar(((e && e.mensaje) || t("No se ha podido guardar.")) + " " + t("Lo que has escrito sigue aquí."), { error: true });
+        MR.avisarFallo(e, t("Lo que has escrito sigue aquí."));
       }
       setGuardandoVez(false);
     }
@@ -683,9 +682,9 @@
       MR.store.guardar(MR.sinVez(f, v.id)).then(function () {
         MR.avisar(t("Quitada del historial"), { accion: { texto: t("Deshacer"), hacer: function () {
           var actual = MR.store.ficha(f.id);
-          if (actual && !actual.borrado) MR.store.guardar(MR.conVez(actual, v)).catch(fallo);
+          if (actual && !actual.borrado) MR.store.guardar(MR.conVez(actual, v)).catch(MR.avisarFallo);
         } } });
-      }, fallo);
+      }, MR.avisarFallo);
     }
     /* ¿Se puede salir de la ficha? (si hay algo escrito, lo pregunta) */
     async function salir() {
@@ -717,21 +716,21 @@
     async function favorito() {
       var x = MR.clonar(f); x.favorito = !f.favorito;
       try { await MR.store.guardar(x); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
     }
     async function borrar() {
       p.alCerrar();
       try {
         await MR.store.aPapelera(f.id);
         MR.avisar(t("Enviada a la papelera"), { accion: { texto: t("Deshacer"), hacer: function () {
-          MR.store.restaurar(f.id).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido recuperar."), { error: true }); });
+          MR.store.restaurar(f.id).catch(MR.avisarFallo);
         } } });
-      } catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido borrar."), { error: true }); }
+      } catch (e) { MR.avisarFallo(e); }
     }
     async function empezar() {
       var x = MR.prepararFicha(MR.alCambiarEstado(f, "en_curso"));
       try { await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) })); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
     }
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
@@ -963,7 +962,7 @@
             texto: t("Se quitará de este dispositivo la copia de tus fichas. En tu cuenta siguen guardadas: vuelve a entrar para verlas.") });
       if (!ok) return;
       try { await MR.nube.salir(!pendientes); }
-      catch (e) { console.warn(e); MR.avisar(t("No se ha podido cerrar la sesión."), { error: true }); }
+      catch (e) { console.warn(e); MR.avisar(t("No se ha podido cerrar la sesión. Vuelve a intentarlo."), { error: true }); }
     }
     var formas = u.conGoogle && u.conClave ? t("Puedes entrar con Google o con correo y contraseña.")
       : u.conGoogle ? t("Entras con Google.") : t("Entras con correo y contraseña.");
@@ -1020,7 +1019,7 @@
         var r = await MR.store.importar(copia, function (n, total) { if (total > n) setVan({ n: n, total: total }); });
         MR.avisar(t("Copia importada: {nuevas} nuevas, {actualizadas} actualizadas y {iguales} que ya estaban.", { nuevas: r.nuevas, actualizadas: r.actualizadas, iguales: r.iguales })
           + (r.descartadas ? " " + t("{n} no se han podido leer.", { n: r.descartadas }) : ""));
-      } catch (e) { console.warn(e); MR.avisar((e && e.mensaje) || t("No se ha podido importar la copia."), { error: true }); }
+      } catch (e) { console.warn(e); MR.avisarFallo(e); }
       setOcupado(""); setVan(null);
     }
     return html`<section class="panel" data-panel="datos">
@@ -1100,7 +1099,7 @@
         if (v && v !== original[k]) propia[k] = v;
       });
       try { await MR.store.guardarAjustes({ leyenda: propia }); setBorrador(null); MR.avisar(t("Escala guardada")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
       setOcupado(false);
     }
     async function ejemplosAccion(crear) {
@@ -1108,7 +1107,7 @@
       try {
         if (crear) { await MR.store.cargarEjemplos(); MR.avisar(t("Fichas de ejemplo creadas")); }
         else { await MR.store.borrarEjemplos(); MR.avisar(t("Fichas de ejemplo borradas")); }
-      } catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido completar."), { error: true }); }
+      } catch (e) { MR.avisarFallo(e); }
       setOcupado(false);
     }
     function idioma(id) {
@@ -1120,11 +1119,11 @@
     }
     function sugerencias(valor) {
       if (MR.sugerencias.activas() === valor) return;
-      MR.store.guardarAjustes({ sugerencias: valor }).catch(function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
+      MR.store.guardarAjustes({ sugerencias: valor }).catch(MR.avisarFallo);
     }
     function quitarOpcion(lista, valor) {
       MR.store.quitarOpcion(lista, valor).then(function () { MR.avisar(t("Opción quitada")); },
-        function (e) { MR.avisar((e && e.mensaje) || t("No se ha podido guardar."), { error: true }); });
+        MR.avisarFallo);
     }
 
     return html`<div class="pagina">
@@ -1222,19 +1221,19 @@
     var lista = MR.store.papelera().slice().sort(function (a, b) { return (b.borrado || 0) - (a.borrado || 0); });
     async function restaurar(f) {
       try { await MR.store.restaurar(f.id); MR.avisar(t("Ficha recuperada")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido recuperar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
     }
     async function eliminar(f) {
       var ok = await MR.confirmar({ titulo: t("¿Borrar para siempre?"), texto: t("«{titulo}» no se podrá recuperar.", { titulo: f.titulo }), aceptar: t("Borrar para siempre"), peligro: true });
       if (!ok) return;
       try { await MR.store.eliminar(f.id); MR.avisar(t("Ficha borrada para siempre")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido borrar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
     }
     async function vaciar() {
       var ok = await MR.confirmar({ titulo: t("¿Vaciar la papelera?"), texto: MR.plural(lista.length, "ficha se borrará para siempre.", "fichas se borrarán para siempre."), aceptar: t("Vaciar la papelera"), peligro: true });
       if (!ok) return;
       try { await MR.store.eliminarVarias(lista.map(function (f) { return f.id; })); MR.avisar(t("Papelera vacía")); }
-      catch (e) { MR.avisar((e && e.mensaje) || t("No se ha podido vaciar."), { error: true }); }
+      catch (e) { MR.avisarFallo(e); }
     }
     return html`<div class="pagina">
       <div class="cabecera-pagina">

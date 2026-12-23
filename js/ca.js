@@ -28,17 +28,10 @@
     /* --- Errors en desar --- */
     "No hay respuesta. Comprueba la conexión y vuelve a intentarlo.": "No hi ha resposta. Comprova la connexió i torna-ho a provar.",
     "No se ha podido guardar. Vuelve a intentarlo.": "No s'ha pogut desar. Torna-ho a provar.",
-    "Ahora mismo no se pueden guardar datos.": "Ara mateix no es poden desar dades.",
+    "No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.": "No hi ha cap sessió oberta i no es pot desar. Torna a entrar.",
     "No se han podido borrar {n} fichas. Vuelve a intentarlo.": "No s'han pogut esborrar {n} fitxes. Torna-ho a provar.",
     "No se ha podido subir la imagen. Vuelve a intentarlo.": "No s'ha pogut pujar la imatge. Torna-ho a provar.",
-    "No se han podido crear {n} fichas de ejemplo.": "No s'han pogut crear {n} fitxes d'exemple.",
-    "No se ha podido guardar.": "No s'ha pogut desar.",
-    "No se ha podido recuperar.": "No s'ha pogut recuperar.",
-    "No se ha podido borrar.": "No s'ha pogut esborrar.",
-    "No se han podido borrar.": "No s'han pogut esborrar.",
-    "No se han podido crear.": "No s'han pogut crear.",
-    "No se ha podido completar.": "No s'ha pogut completar.",
-    "No se ha podido vaciar.": "No s'ha pogut buidar.",
+    "No se han podido crear {n} fichas de ejemplo. Vuelve a intentarlo.": "No s'han pogut crear {n} fitxes d'exemple. Torna-ho a provar.",
 
     /* --- Peces comunes --- */
     "Sin título": "Sense títol",
@@ -583,7 +576,7 @@
     "¿Cerrar la sesión con cambios sin subir?": "Vols tancar la sessió amb canvis sense pujar?",
     "Se quitará de este dispositivo la copia de tus fichas. En tu cuenta siguen guardadas: vuelve a entrar para verlas.": "Es traurà d'aquest dispositiu la còpia de les teves fitxes. Al teu compte continuen desades: torna a entrar per veure-les.",
     "Hay cambios guardados solo en este dispositivo. No se pierden: se subirán cuando vuelvas a entrar aquí con esta cuenta y haya conexión.": "Hi ha canvis desats només en aquest dispositiu. No es perden: es pujaran quan tornis a entrar aquí amb aquest compte i hi hagi connexió.",
-    "No se ha podido cerrar la sesión.": "No s'ha pogut tancar la sessió.",
+    "No se ha podido cerrar la sesión. Vuelve a intentarlo.": "No s'ha pogut tancar la sessió. Torna-ho a provar.",
 
     /* --- Configuració: dades i còpia de seguretat --- */
     "Las fichas se guardan en tu base de datos privada, ligada a tu cuenta: nadie puede leerlas sin iniciar sesión como tú. Son las mismas en el móvil y en el ordenador.": "Les fitxes es desen a la teva base de dades privada, lligada al teu compte: ningú les pot llegir sense iniciar la sessió com tu. Són les mateixes al mòbil i a l'ordinador.",
@@ -600,10 +593,9 @@
     "Importando…": "S'està important…",
     "Importando… {n} de {total}": "S'està important… {n} de {total}",
     "Copia descargada con {fichas}.": "Còpia baixada amb {fichas}.",
-    "No se ha podido preparar la copia.": "No s'ha pogut preparar la còpia.",
+    "No se ha podido preparar la copia. Vuelve a intentarlo.": "No s'ha pogut preparar la còpia. Torna-ho a provar.",
     "Copia importada: {nuevas} nuevas, {actualizadas} actualizadas y {iguales} que ya estaban.": "Còpia importada: {nuevas} de noves, {actualizadas} d'actualitzades i {iguales} que ja hi eren.",
     "{n} no se han podido leer.": "{n} no s'han pogut llegir.",
-    "No se ha podido importar la copia.": "No s'ha pogut importar la còpia.",
     "Ese archivo no es una copia de Bitácora.": "Aquest fitxer no és una còpia de Bitàcola.",
     "No se ha podido guardar todo lo de la copia. Vuelve a importarla: no se duplicará nada.": "No s'ha pogut desar tot el que hi havia a la còpia. Torna-la a importar: no es duplicarà res.",
 

@@ -412,6 +412,10 @@
       if (oyenteAvisos) oyenteAvisos(avisos);
     }, Math.max(opciones.accion ? 8000 : opciones.error ? 7000 : 3200, texto.length * 90));   /* los largos, el rato de leerlos */
   };
+  /* Algo no se ha podido hacer: por qué, si se sabe, y qué hacer. */
+  MR.avisarFallo = function (e, yMas) {
+    MR.avisar(((e && e.mensaje) || t("No se ha podido completar. Vuelve a intentarlo.")) + (yMas ? " " + yMas : ""), { error: true });
+  };
   U.Avisos = function () {
     var est = useState(avisos), lista = est[0], setLista = est[1];
     useEffect(function () { oyenteAvisos = setLista; setLista(avisos); return function () { oyenteAvisos = null; }; }, []);

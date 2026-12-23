@@ -128,6 +128,14 @@ async function recorregut(navegador, nom, mida) {
   const tocades = Object.keys(abans).filter((id) => abans[id] !== despres[id]);
   ok("al servidor no s'ha reescrit cap fitxa que no s'hagi canviat a mà", Object.keys(despres).length === 5 && tocades.join() === "normal0001", tocades.join());
 
+  /* ================= alguna cosa no es pot desar i no se'n sap el motiu ================= */
+  await anar("libros"); await p.click(".tarjeta[aria-label^='Fitxa normal']"); await p.waitForSelector(".hoja [data-accion='favorito']");
+  await p.evaluate(() => { window.__guardar = MR.store.guardar; MR.store.guardar = () => Promise.reject(new Error("prova")); });
+  await p.click(".hoja [data-accion='favorito']"); await p.waitForSelector(".aviso.error");
+  ok("si no se sap per què ha fallat, almenys diu què fer", (await p.textContent(".aviso.error")).trim() === "No s'ha pogut completar. Torna-ho a provar.", await p.textContent(".aviso.error"));
+  await p.evaluate(() => { MR.store.guardar = window.__guardar; });
+  await tancar();
+
   /* ================= una pantalla que falla en pintar-se ================= */
   await p.evaluate(() => { window.__bona = MR.vistas.Pendientes; MR.vistas.Pendientes = function () { throw new Error("prova: pantalla"); }; });
   await anar("pendientes");

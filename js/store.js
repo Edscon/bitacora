@@ -52,7 +52,7 @@
     if (c === "tiempo" || c === "unavailable" || c === "deadline-exceeded") return t("No hay respuesta. Comprueba la conexión y vuelve a intentarlo.");
     if (c === "resource-exhausted") return t("Se ha alcanzado el límite gratuito de hoy de la base de datos. Vuelve a intentarlo mañana.");
     if (c === "permission-denied" || c === "unauthenticated") return t("La base de datos no ha aceptado el cambio. Cierra la sesión, vuelve a entrar e inténtalo otra vez.");
-    if (c === "sin_sesion") return t("Ahora mismo no se pueden guardar datos.");
+    if (c === "sin_sesion") return t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.");
     return t("No se ha podido guardar. Vuelve a intentarlo.");
   }
 
@@ -338,7 +338,7 @@
   /* Guarda varias fichas de golpe. Devuelve las que se han guardado, tal como han quedado; si no son todas, lanza un
      error con .mensaje y .guardadas. Las que esta versión no entiende no se tocan. */
   async function guardarVarias(fichas) {
-    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    if (!refs) throw { mensaje: t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.") };
     var mias = refs, ahora = Date.now(), docs = [], buenas = [];
     fichas.forEach(function (f) {
       var anterior = S.fichas.get(f.id) || null, doc = MR.clonar(f);
@@ -368,7 +368,7 @@
 
   async function eliminarVarias(ids) {
     if (!ids.length) return;
-    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    if (!refs) throw { mensaje: t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.") };
     var mias = refs, fuera = new Set(ids), usadas = new Set(), quitadas = new Set();
     S.fichas.forEach(function (f) { if (!fuera.has(f.id)) usadas.add(f.portada); });
     var cambios = ids.map(function (id) {
@@ -480,7 +480,7 @@
   }
   async function subirImagen(blob) {
     var fallo = t("No se ha podido subir la imagen. Vuelve a intentarlo.");
-    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    if (!refs) throw { mensaje: t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.") };
     var datos;
     try { datos = await leerComoDatos(blob); } catch (e) { throw { mensaje: fallo }; }
     if (!/^data:image\//.test(datos)) throw { mensaje: t("Ese archivo no es una imagen que pueda usar.") };
@@ -507,7 +507,7 @@
     var lista = MR.fichasDeEjemplo();
     var r = await Promise.all(lista.map(function (f) { return guardar(f).then(function () { return true; }, function () { return false; }); }));
     var fallos = r.filter(function (x) { return !x; }).length;
-    if (fallos) throw { mensaje: t("No se han podido crear {n} fichas de ejemplo.", { n: fallos }) };
+    if (fallos) throw { mensaje: t("No se han podido crear {n} fichas de ejemplo. Vuelve a intentarlo.", { n: fallos }) };
   }
   function borrarEjemplos() {
     var ids = [];
@@ -526,7 +526,7 @@
   }
   /* Añade las fichas de una copia. Las que ya existen solo se cambian si las de la copia son más recientes. */
   async function importar(copia, alAvanzar) {
-    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    if (!refs) throw { mensaje: t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.") };
     if (!copia || typeof copia !== "object" || !Array.isArray(copia.fichas)) throw { mensaje: t("Ese archivo no es una copia de Bitácora.") };
     var r = { nuevas: 0, actualizadas: 0, iguales: 0, descartadas: 0 };
     var imagenes = (copia.portadas && typeof copia.portadas === "object") ? copia.portadas : {};
