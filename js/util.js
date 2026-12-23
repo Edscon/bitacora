@@ -134,6 +134,10 @@
   /* Por dónde vas: { n, u } con el número y la unidad (capítulo, página, tomo, porcentaje) y, en las series, además
      «t», la temporada. En los videojuegos el avance son las horas jugadas, que se guardan como un número suelto. */
   MR.fmtNumero = function (n) { return String(n).replace(".", ","); };
+  /* Con el punto de los miles, para totales: 1.983 */
+  MR.fmtMiles = function (n) {
+    try { return new Intl.NumberFormat(MR.idioma, { maximumFractionDigits: 1, useGrouping: "always" }).format(n); } catch (e) { return MR.fmtNumero(Math.round(n * 10) / 10); }
+  };
   function numeroDe(v) {
     var n = typeof v === "string" ? (v.trim() === "" ? NaN : Number(v.trim().replace(",", "."))) : v;
     return typeof n === "number" && isFinite(n) && n >= 0 && n <= 999999 ? Math.round(n * 10) / 10 : null;

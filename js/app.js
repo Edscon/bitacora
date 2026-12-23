@@ -261,6 +261,14 @@
       MR.quitarAvisos();
       setForm({ inicial: f, esNueva: true, sugerir: !!titulo });
     }
+    /* La expansión de un juego: con su título empezado y su plataforma. */
+    function anadirExpansion(juego) {
+      var f = MR.fichaNueva("videojuegos");
+      f.titulo = juego.titulo + ": "; f.det = { genero: ["Expansión"] };
+      if (juego.det && juego.det.plataforma) f.det.plataforma = MR.clonar(juego.det.plataforma);
+      MR.quitarAvisos();
+      setForm({ inicial: f, esNueva: true, sugerir: true });
+    }
     function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
     /* de una sin nota a la siguiente: se cierra de una vez, sin volver por todas */
@@ -365,7 +373,7 @@
       </nav>
 
       ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
-        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} pasarA=${pasarA} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}

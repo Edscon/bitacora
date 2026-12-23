@@ -65,7 +65,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol.
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
-- **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
+- **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. «Afegeix una expansió», a la fitxa del joc, l'obre amb el títol començat. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
 - **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç.
 

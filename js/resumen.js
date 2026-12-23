@@ -110,9 +110,7 @@
   };
 
   /* ======================= pantalla ======================= */
-  function numero(n) {
-    try { return new Intl.NumberFormat(MR.idioma, { maximumFractionDigits: 1, useGrouping: "always" }).format(n); } catch (e) { return MR.fmtNumero(Math.round(n * 10) / 10); }
-  }
+  var numero = MR.fmtMiles;
   function decimal(n) { return (Math.round(n * 10) / 10).toFixed(1).replace(".", ","); }
   var elegido = null;   /* el año que se miraba, mientras la web está abierta */
 

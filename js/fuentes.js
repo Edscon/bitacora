@@ -888,6 +888,8 @@
       Object.keys(previa.det).forEach(function (k) { if (igual(x.det[k], previa.det[k])) delete x.det[k]; });
     }
     x.titulo = s.titulo;
+    /* (si ya estaba marcada como expansión, lo sigue siendo aunque la fuente no lo diga) */
+    var expansion = MR.esExpansion(f) && !(previa && MR.listaDe(previa.det.genero).indexOf("Expansión") >= 0);
     /* Un manhwa apuntado como manga (o al revés) se cambia de categoría; entre las demás no se toca. */
     var comics = ["manga", "manhwa"];
     if (s.categoria && s.categoria !== x.categoria && comics.indexOf(s.categoria) >= 0 && comics.indexOf(x.categoria) >= 0) {
@@ -906,7 +908,8 @@
       var campo = campoDe(x, k);
       if (!campo || vacio(s.det[k])) return;
       x.det[k] = MR.clonar(s.det[k]);
-      sug.det[k] = MR.clonar(s.det[k]);
+      if (k === "genero" && expansion && x.det[k].indexOf("Expansión") < 0) x.det[k].unshift("Expansión");
+      sug.det[k] = MR.clonar(x.det[k]);
       if (campos.indexOf(campo.etiqueta) < 0) campos.push(campo.etiqueta);
     });
     x.sug = sug;

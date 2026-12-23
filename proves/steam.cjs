@@ -113,7 +113,7 @@ async function expansions(navegador, nom, mida, opcions) {
   const { uid } = await c.nouUsuari("anna@example.com", CLAU);
   const joc = (id, titulo, genero, mes) => posar(uid, id, Object.assign({ titulo, categoria: "videojuegos", estado: "terminado", inicio: null, fin: "2024-05-01", nota: 9, veredicto: "encanto", veredictoManual: false, subnotas: {}, opinion: "",
     etiquetas: [], con: [], favorito: false, det: { genero }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 }, mes || {}));
-  await Promise.all([joc("jocgros0001", "Anell Provat", ["Rol"]), joc("expansio001", "ANELL PROVAT™: L'ombra de l'arbre", ["Expansión", "Rol"]), joc("sequela0001", "Anell Provat: La seqüela", ["Rol"]),
+  await Promise.all([joc("jocgros0001", "Anell Provat", ["Rol"], { det: { genero: ["Rol"], horas: 1000 } }), joc("expansio001", "ANELL PROVAT™: L'ombra de l'arbre", ["Expansión", "Rol"], { det: { genero: ["Expansión", "Rol"], horas: 34 } }), joc("sequela0001", "Anell Provat: La seqüela", ["Rol"]),
     joc("orfe0000001", "Un altre: Expansió sense joc", ["Expansión"]), joc("jocgros0002", "Anell", ["Rol"])]);
   const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
@@ -123,6 +123,7 @@ async function expansions(navegador, nom, mida, opcions) {
   const bloc = () => p.evaluate(() => { const b = document.querySelector("[data-bloque='expansiones']"); return b ? b.querySelector("h4").textContent + ":" + [...b.querySelectorAll(".fila-titulo")].map((x) => x.textContent).join("|") : ""; });
   await obre("Anell Provat,");
   ok("el joc ensenya la seva expansió, i no la seqüela", (await bloc()) === (es ? "Expansiones" : "Expansions") + ":ANELL PROVAT™: L'ombra de l'arbre", await bloc());
+  ok("i les hores de tots dos juntes", /1\.034 h/.test(await p.textContent("[data-horas-juntas]")), await p.textContent("[data-horas-juntas]"));
   const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "expansions-" + nom);
   await p.click("[data-bloque='expansiones'] .fila"); await p.waitForFunction(() => /ombra/.test(document.querySelector(".hoja .ficha-cabeza h3").textContent));
   ok("i des de l'expansió es torna al joc (el del títol més llarg que hi casa)", (await bloc()) === (es ? "Es una expansión de" : "És una expansió de") + ":Anell Provat", await bloc());
@@ -132,6 +133,15 @@ async function expansions(navegador, nom, mida, opcions) {
   await p.click("[data-bloque='expansiones'] .fila"); await titol(false);
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   ok("en anar i tornar, la fitxa es tanca d'un sol cop", (await p.locator(".hoja").count()) === 0);
+  await obre("Anell Provat,"); await p.click("[data-accion='anadir-expansion']"); await p.waitForSelector("#f-titulo");
+  ok("des del joc es pot apuntar una expansió: títol començat i gènere posat", (await p.inputValue("#f-titulo")) === "Anell Provat: ");
+  await p.type("#f-titulo", "Segona ombra"); await p.waitForTimeout(200);
+  ok("el cursor és al final del títol", (await p.inputValue("#f-titulo")) === "Anell Provat: Segona ombra", await p.inputValue("#f-titulo"));
+  await p.click("[data-guardar]"); await p.waitForFunction(() => document.querySelectorAll("[data-bloque='expansiones'] .fila").length === 2);
+  ok("en desar-la, ja surt a la fitxa del joc", (await bloc()).includes("Segona ombra"), await bloc());
+  await tanca();
+  const manté = await p.evaluate(() => { const f = MR.fichaNueva("videojuegos"); f.titulo = "X: "; f.det = { genero: ["Expansión"] }; return MR.sugerencias.aplicar(f, { clave: "a", fuente: "b", titulo: "X: Y", det: { genero: ["Rol"] } }).ficha.det.genero.join(); });
+  ok("triar un suggeriment no li treu la marca d'expansió", manté === "Expansión,Rol", manté);
   await obre("Anell Provat: La seq"); ok("una seqüela no diu res", (await bloc()) === ""); await tanca();
   await obre("Un altre"); ok("una expansió sense el seu joc, tampoc", (await bloc()) === "");
   const falten = await p.evaluate(() => Array.from(MR.faltan || []));

@@ -340,6 +340,8 @@
     "Traer mis juegos": "Porta els meus jocs",
     "Expansión": "Expansió",
     "Expansiones": "Expansions",
+    "Con el juego, {n} h en total.": "Amb el joc, {n} h en total.",
+    "Añadir una expansión": "Afegeix una expansió",
     "Poner nota": "Posar nota",
     "Ahora no": "Ara no",
     "Ponerles nota": "Posa'ls nota",

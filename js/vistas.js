@@ -755,6 +755,8 @@
 
     /* un juego enseña sus expansiones, y una expansión, su juego */
     var suJuego = MR.juegoDe(f, MR.store.activas()), suyas = suJuego ? [suJuego] : MR.expansionesDe(f, MR.store.activas());
+    function horasDe(x) { return Number(x.det && x.det.horas) || 0; }
+    var horasJuntas = !suJuego && horasDe(f) && suyas.some(horasDe) ? suyas.reduce(function (n, x) { return n + horasDe(x); }, horasDe(f)) : 0;
     function filaDe(x, linea, nota, clave) {
       return html`<button type="button" class="fila lt-enlace" key=${clave} onClick=${function () { p.abrirOtra(x.id); }}>
         <${U.Sello} categoria=${x.categoria} grande=${true} />
@@ -883,7 +885,9 @@
       ${suyas.length > 0 && html`<div class="bloque" data-bloque="expansiones">
         <h4>${suJuego ? t("Es una expansión de") : t("Expansiones")}</h4>
         <div class="lista">${suyas.map(function (x) { return filaDe(x, MR.nombreEstado(x.categoria, x.estado), MR.notaDe(x), x.id); })}</div>
+        ${horasJuntas > 0 && html`<span class="ayuda" data-horas-juntas="1">${t("Con el juego, {n} h en total.", { n: MR.fmtMiles(horasJuntas) })}</span>`}
       </div>`}
+      ${f.categoria === "videojuegos" && f.estado !== "pendiente" && entendida && !MR.esExpansion(f) && html`<div><button type="button" class="enlace" data-accion="anadir-expansion" onClick=${async function () { if (await salir()) p.anadirExpansion(f); }}>${t("Añadir una expansión")}</button></div>`}
 
       ${durante.length > 0 && html`<div class="bloque" data-bloque="viaje">
         <h4>${t("Durante este viaje")} · ${durante.length}</h4>
