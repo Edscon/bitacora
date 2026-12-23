@@ -704,8 +704,9 @@
       .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
       .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
 
-    /* En un viaje el mapa solo busca el destino: el enlace va en ese mismo dato, sin apartado propio. */
-    var datoConMapa = mapa && f.categoria === "viajes" && datos.find(function (x) { return x[0].id === "destino" || x[0].id === "pais"; });
+    /* Sin un punto guardado, el mapa solo busca lo escrito: el enlace va con la dirección o el destino, sin apartado propio. */
+    var datoConMapa = mapa && !mapa.exacto && ["direccion", "ciudad", "destino", "pais"].reduce(function (ya, id) {
+      return ya || datos.find(function (x) { return x[0].id === id; }); }, null);
     var aMaps = mapa && html`<a class=${datoConMapa ? "enlace a-maps" : "boton secundario pequeno"} href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>`;
 
     async function favorito() {
@@ -836,9 +837,7 @@
       ${mapa && !datoConMapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
         ${mapa.punto && html`<${U.MapaPunto} key=${f.id} punto=${mapa.punto} titulo=${f.titulo} />`}
         <div class="acciones">${aMaps}</div>
-        ${(mapa.enlace || mapa.punto || f.categoria === "comer") && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
-          : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
-          : t("Lo busca por nombre y ciudad.")}</span>`}
+        ${(mapa.enlace || mapa.punto) && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.") : t("Abre el punto que marcaste en el mapa.")}</span>`}
       </div>`}
 
       ${(datos.length > 0 || f.recomendado) && html`<div class="bloque"><h4>${t("Datos")}</h4>

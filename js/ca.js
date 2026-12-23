@@ -126,7 +126,6 @@
     "Separa con comas": "Separa amb comes",
     "Con quién": "Amb qui",
     "Favorito": "Preferit",
-    "Es un favorito": "És un preferit",
     "Marcar como favorito": "Marca com a preferit",
 
     /* --- Inici --- */
@@ -206,7 +205,6 @@
     "Ubicación": "Ubicació",
     "Abrir en Google Maps": "Obre a Google Maps",
     "Abre el punto exacto que guardaste.": "Obre el punt exacte que vas desar.",
-    "Lo busca por nombre y ciudad.": "El cerca pel nom i la ciutat.",
     "Abre el punto que marcaste en el mapa.": "Obre el punt que vas marcar al mapa.",
     "Está en Google Maps, en «Compartir». También valen unas coordenadas o un código plus.": "És a Google Maps, a «Comparteix». També valen unes coordenades o un codi plus.",
     "Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo por el nombre o pega su código plus (está en la ficha del sitio en Google Maps: «C5M2+2G Barcelona»).": "Amb aquest enllaç, la fitxa obrirà el lloc a Google Maps. Els enllaços curts no porten a dins on és: per veure'l també en aquest mapa, cerca'l pel nom o enganxa el seu codi plus (és a la fitxa del lloc a Google Maps: «C5M2+2G Barcelona»).",

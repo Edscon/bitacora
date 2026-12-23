@@ -260,9 +260,9 @@
     var libres = (p.sugerencias || []).filter(function (s) {
       return !valores.some(function (x) { return MR.normalizar(x) === MR.normalizar(s); });
     });
-    /* las de siempre, a un toque; al escribir, las que casan */
-    var buscado = MR.normalizar(txt);
-    var aMano = libres.filter(function (s) { return MR.normalizar(s).indexOf(buscado) >= 0; }).slice(0, 5);
+    /* las de siempre, a un toque (con «propias», solo esas); al escribir, todas las que casan */
+    var buscado = MR.normalizar(txt).trim();
+    var aMano = libres.filter(function (s) { return buscado ? MR.normalizar(s).indexOf(buscado) >= 0 : !p.propias || p.propias.has(s); }).slice(0, 5);
     return html`<div class="campo">
       <label for=${p.id}>${p.etiqueta}</label>
       <div class="chips">

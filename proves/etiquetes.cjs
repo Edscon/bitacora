@@ -59,11 +59,14 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.getByRole("button", { name: es ? "Descartar" : "Descarta", exact: true }).click(); await p.waitForFunction(() => !document.querySelector(".hoja"));
   await p.evaluate(async () => { const posa = (t, e) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: t, etiquetas: e, fin: "2020-01-01" })));
     for (let i = 0; i < 9; i++) await posa("Usada " + i, i < 1 ? ["zeta", "abans"] : ["zeta"]); });
-  await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta"); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("n"); await p.waitForSelector("#f-titulo");
+  await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta"); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("n"); await p.waitForSelector("#f-titulo"); await p.click("[data-cat='libros']");
   if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
   const aMa = () => p.evaluate(() => Array.from(document.querySelector("#f-etiquetas").closest(".campo").querySelectorAll("[data-usada]")).map((e) => e.dataset.usada));
   const primeres = await aMa();
   ok("les etiquetes que més es fan servir, primer i no més de cinc", primeres[0] === "zeta" && primeres.length <= 5, primeres.join());
+  await p.click("[data-cat='comer']"); const alBar = await aMa(); await p.click("[data-cat='libros']");
+  ok("i només les d'aquella categoria: en un lloc per menjar, les dels llibres no hi surten", !alBar.includes("zeta"), alBar.join());
+  await p.click("[data-favorito]"); ok("la preferida es marca a dalt, com a la fitxa", (await p.getAttribute(".hoja-cab [data-favorito]", "aria-pressed")) === "true"); await p.click("[data-favorito]");
   await p.fill("#f-etiquetas", "aba"); const casen = await aMa();
   ok("en escriure, només les que casen", casen.length >= 1 && casen.every((x) => x.includes("aba")), casen.join());
   await p.click("[data-usada='abans']");

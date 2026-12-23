@@ -7,10 +7,10 @@
 
   /* Valores ya usados, para sugerirlos. */
   function sugerencias(fichas, categoria) {
-    var etiquetas = new Map(), personas = new Map(), campos = {}, uso = {};
+    var etiquetas = new Map(), deAqui = new Map(), personas = new Map(), campos = {}, uso = {};
     function sumar(mapa, v) { if (!v) return; var k = MR.normalizar(v), x = mapa.get(k); if (x) x.n++; else mapa.set(k, { v: String(v), n: 1 }); }
     fichas.forEach(function (f) {
-      (f.etiquetas || []).forEach(function (x) { sumar(etiquetas, x); });
+      (f.etiquetas || []).forEach(function (x) { sumar(etiquetas, x); if (f.categoria === categoria) sumar(deAqui, x); });
       (f.con || []).forEach(function (x) { sumar(personas, x); });
       if (f.recomendado) sumar(personas, f.recomendado);
       /* cuántas veces se ha elegido cada opción, por lista (películas y series comparten la suya) */
@@ -34,7 +34,9 @@
       if (!c.sugerir) return;
       porCampo[c.id] = lista(campos[c.id] || new Map());
     });
-    return { etiquetas: lista(etiquetas), personas: lista(personas), campos: porCampo, uso: uso };
+    /* las etiquetas de esta categoría van delante, y son las que se ofrecen a un toque */
+    var propias = lista(deAqui).map(function (x) { return etiquetas.get(MR.normalizar(x)).v; }), sonPropias = new Set(propias);
+    return { etiquetas: propias.concat(lista(etiquetas).filter(function (x) { return !sonPropias.has(x); })), etiquetasPropias: sonPropias, personas: lista(personas), campos: porCampo, uso: uso };
   }
 
   /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. De las listas largas se ven
@@ -647,7 +649,10 @@
       <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${f.estado === "pendiente" ? t("Lo que quieras recordar cuando llegue el momento") : MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
         onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
     </div>`;
-    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}
+    /* la estrella, en el mismo sitio que en la ficha */
+    var favorito = html`<button type="button" class="boton-icono" data-favorito="1" aria-pressed=${!!f.favorito} aria-label=${f.favorito ? t("Quitar de favoritos") : t("Marcar como favorito")}
+      onClick=${function () { cambiar({ favorito: !f.favorito }); }}><${Icono} n="estrella" /></button>`;
+    return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} acciones=${favorito} id="formulario-cuerpo" alPegar=${alPegar}
       alTeclear=${function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.repeat && !e.isComposing) { e.preventDefault(); guardar(); } }}>
       ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo, elige la categoría y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
@@ -812,23 +817,18 @@
             })}
           </fieldset>`}
 
-          <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}
+          <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas} propias=${sug.etiquetasPropias}
             marcador=${t("Separa con comas")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
+          <div class=${f.estado !== "pendiente" ? "dos-col" : ""}>
           <${U.EntradaChips} id="f-con" etiqueta=${t("Con quién")} valores=${f.con} sugerencias=${sug.personas}
             marcador=${t("Separa con comas")} alCambiar=${function (v) { cambiar({ con: v }); }} />
-          <div class="campo">
-            <div class="opciones">
-              <button type="button" class="opcion" data-favorito="1" aria-pressed=${!!f.favorito} onClick=${function () { cambiar({ favorito: !f.favorito }); }}>
-                <${Icono} n="estrella" t=${15} />${f.favorito ? t("Es un favorito") : t("Marcar como favorito")}</button>
-            </div>
-          </div>
-
           ${f.estado !== "pendiente" && html`<div class="campo">
             <label for="f-recomendado2">${t("Quién me lo recomendó")}</label>
             <input class="entrada" id="f-recomendado2" type="text" value=${f.recomendado || ""} list="f-recomendado2-lista" autocomplete="off"
               onInput=${function (e) { cambiar({ recomendado: e.target.value }); }} />
             <datalist id="f-recomendado2-lista">${sug.personas.map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
           </div>`}
+          </div>
 
           <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
             puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}

@@ -199,8 +199,8 @@ async function recorregut(navegador, nom, mida) {
   f = await fitxa(p, "Can Prova");
   ok("desat sense punt", f && f.det.punto === undefined && f.det.ciudad === "Barcelona");
   await p.waitForSelector(".hoja .ficha-cabeza");
-  href = await p.getAttribute("[data-bloque='mapa'] a.boton", "href");
-  ok("sense punt, la fitxa torna a cercar per nom i ciutat i no ensenya mapa", (await p.locator("[data-bloque='mapa'] .mapa").count()) === 0 && decodeURIComponent(href.split("query=")[1]) === "Can Prova, Carrer de Prova, 5, Barcelona" && (await p.textContent("[data-bloque='mapa']")).includes("El cerca pel nom i la ciutat."), href);
+  href = await p.getAttribute("[data-dato='direccion'] a", "href");
+  ok("sense punt, la fitxa torna a cercar per nom i ciutat i no ensenya mapa", (await p.locator("[data-bloque='mapa']").count()) === 0 && decodeURIComponent(href.split("query=")[1]) === "Can Prova, Carrer de Prova, 5, Barcelona", href);
   await p.click(".hoja-cab button[aria-label='Tanca']");
 
   /* --- la ubicació del mòbil --- */

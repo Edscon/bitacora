@@ -56,7 +56,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **En acabar o deixar una cosa**, el formulari comença per la nota i la data; la resta queda darrere d'un botó.
 - **Títol repetit.** Si ja hi ha una fitxa amb el mateix títol i categoria, el formulari ho avisa i ofereix afegir-hi una repetició o obrir-la.
 - **Cerca.** Mira el títol, l'opinió, les etiquetes, les persones, les dades, la categoria i els anys, sense accents i en els dos idiomes. Si res no coincideix, ensenya el que s'hi assembla i ofereix apuntar-ho. Es manté en passar d'una llista a una altra i es treu en anar a una altra pantalla.
-- **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir són a un toc.
+- **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc.
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta o les envia a la paperera, i es pot desfer.
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».

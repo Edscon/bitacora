@@ -526,10 +526,10 @@ async function enCatala(navegador, nom, mida) {
   await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(150);
   ok("i tornant-lo a tocar (o amb «Totes») es treu", (await targetes()) === 3 && (await p.getAttribute("[data-faceta-valor='']", "aria-pressed")) === "true" && !(await p.textContent("[data-filtros]")).includes("("));
   await p.click(".tarjeta[aria-label^='Ramen Kumo']");
-  await p.waitForSelector("[data-bloque='mapa'] a");
-  let href = await p.getAttribute("[data-bloque='mapa'] a", "href");
+  await p.waitForSelector("[data-dato='direccion'] a");
+  let href = await p.getAttribute("[data-dato='direccion'] a", "href");
   ok("mapa sense enllaç: cerca per nom, adreça i ciutat", href.startsWith("https://www.google.com/maps/search/?api=1&query=") && decodeURIComponent(href.split("query=")[1]) === "Ramen Kumo, Calle del Pez, 12, Madrid", href);
-  ok("l'enllaç del mapa s'obre a part", (await p.getAttribute("[data-bloque='mapa'] a", "target")) === "_blank" && (await p.getAttribute("[data-bloque='mapa'] a", "rel")).includes("noopener"));
+  ok("l'enllaç del mapa s'obre a part", (await p.getAttribute("[data-dato='direccion'] a", "target")) === "_blank" && (await p.getAttribute("[data-dato='direccion'] a", "rel")).includes("noopener"));
   await p.waitForTimeout(300);
   await c.captura(p, "general-" + nom + "-c05-fitxa-mapa");
   await p.click("[data-accion='editar']");
