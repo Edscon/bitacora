@@ -310,6 +310,7 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarLaDeArriba(); });
   MR.capas = {
+    hay: function () { return capas.length > 0; },
     /* capa: { cerrar, el } (el: su elemento, hijo directo de .app). Devuelve la función que la quita. */
     poner: function (capa) {
       capas.push(capa); aislar(); citar();

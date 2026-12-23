@@ -117,6 +117,12 @@ img { max-width: 100%; }
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
+/* Lo primero con el tabulador: pasar de largo el menú. Solo se ve cuando tiene el foco. */
+.saltar { position: fixed; top: 10px; left: 10px; z-index: 90; }
+.saltar:not(:focus) { transform: translateY(-300%); }
+.principal:focus-visible { outline-offset: -2px; }
+kbd { display: none; font: inherit; font-size: 12px; font-weight: 600; line-height: 1; padding: 4px 7px; border: 1px solid currentColor; border-radius: 6px; }
+@media (hover: hover) and (pointer: fine) { kbd { display: inline-block; } }
 .lateral { display: none; }
 .barra {
   display: flex; align-items: center; gap: 10px;

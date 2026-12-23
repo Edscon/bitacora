@@ -184,6 +184,33 @@ async function recorregut(navegador, nom, mida) {
     await MR.store.guardar(MR.conVez(f, { id: MR.nuevoId(), fecha: MR.hoy(), nota: 8, comentario: "Segona vegada" }));
   });
   ok("sense res obert, tot es pot enfocar", !(await aillat()).algun);
+
+  /* dreceres i salt al contingut */
+  await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta");
+  await p.evaluate(() => { const b = document.querySelector(".saltar"); b.focus(); b.blur(); });
+  const saltAmagat = await p.evaluate(() => document.querySelector(".saltar").getBoundingClientRect().bottom <= 0);
+  await p.focus(".saltar"); await p.waitForTimeout(250);
+  ok("«Salta al contingut» és el primer de la pàgina i només es veu amb el focus", saltAmagat && await p.evaluate(() => {
+    const b = document.querySelector(".saltar"), r = b.getBoundingClientRect();
+    return document.querySelector(".app button") === b && r.top >= 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b;
+  }));
+  await p.keyboard.press("Enter"); await p.keyboard.press("Tab");
+  ok("i porta al contingut: el tabulador següent ja hi és", await p.evaluate(() => document.activeElement.closest("#principal") !== null && document.activeElement.id !== "principal"));
+  await p.evaluate(() => document.activeElement.blur());
+  await p.keyboard.press("/");
+  const caixaCerca = () => p.evaluate(() => { const a = document.activeElement; return /^buscar-/.test(a.id) && a.offsetParent ? a.value : null; });
+  ok("«/» porta al camp de cerca, sense escriure-hi res", (await caixaCerca()) === "", String(await caixaCerca()));
+  await p.keyboard.type("n/n");
+  ok("mentre s'escriu, les dreceres són lletres", (await caixaCerca()) === "n/n" && (await p.locator(".hoja").count()) === 0, String(await caixaCerca()));
+  await p.keyboard.press("Control+A"); await p.keyboard.press("Delete"); await p.evaluate(() => document.activeElement.blur());
+  await p.keyboard.press("Control+n"); await p.keyboard.press("Alt+n"); await p.waitForTimeout(150);
+  ok("amb Ctrl o Alt no fan res", (await p.locator(".hoja").count()) === 0);
+  await p.keyboard.press("n"); await p.waitForSelector("#f-titulo");
+  ok("«n» obre una fitxa nova, amb el títol buit i a punt per escriure", await p.evaluate(() => document.activeElement.id === "f-titulo" && document.activeElement.value === ""));
+  await p.focus(".hoja-cab button"); await p.keyboard.press("n"); await p.keyboard.press("/"); await p.waitForTimeout(150);
+  ok("amb un full obert, tampoc fan res", (await p.locator(".hoja").count()) === 1 && (await onEsElFocus()) === "full");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.waitForSelector(".tarjeta"); await p.evaluate(() => document.activeElement.blur());
   await obrir("Joc de prova");
   ok("en obrir una fitxa el focus hi entra", (await onEsElFocus()) === "full");
   let a = await aillat();

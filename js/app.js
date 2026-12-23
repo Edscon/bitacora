@@ -177,6 +177,22 @@
       return function () { window.removeEventListener("hashchange", alCambiar); };
     }, []);
 
+    /* Atajos: «/» va a buscar y «n» añade. No hacen nada mientras se escribe, con algo abierto o con Ctrl, Alt o Cmd. */
+    var alAtajo = P.useRef(null);
+    alAtajo.current = function (e) {
+      if (S.fase !== "listo" || e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || MR.capas.hay()) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "/") {
+        var caja = ["buscar-global", "buscar-lista"].map(function (id) { return document.getElementById(id); }).find(function (x) { return x && x.offsetParent; });
+        if (caja) { e.preventDefault(); caja.focus(); caja.select(); }
+      } else if (e.key === "n" || e.key === "N") { e.preventDefault(); anadir(); }
+    };
+    useEffect(function () {
+      function tecla(e) { alAtajo.current(e); }
+      document.addEventListener("keydown", tecla);
+      return function () { document.removeEventListener("keydown", tecla); };
+    }, []);
+
     /* Si quedó algo a medio escribir (fallo al guardar, recarga), se recupera al abrir. */
     var listo = S.fase === "listo";
     useEffect(function () {
@@ -287,9 +303,10 @@
     }
 
     return html`<div class="app">
+      <button type="button" class="boton saltar" onClick=${function () { document.getElementById("principal").focus(); }}>${t("Saltar al contenido")}</button>
       <aside class="lateral">
         <span class="marca">${t("Bitácora")}</span>
-        <button type="button" class="boton ancho" onClick=${function () { anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}</button>
+        <button type="button" class="boton ancho" aria-keyshortcuts="n" onClick=${function () { anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}<kbd aria-hidden="true">N</kbd></button>
         <nav class="nav-lista" aria-label=${t("Secciones")}>
           ${NavItem({ ruta: "inicio", icono: "inicio", texto: t("Inicio"), activo: ruta === "inicio" })}
           ${NavItem({ ruta: "fichas", icono: "fichas", texto: t("Todas las fichas"), activo: ruta === "fichas", cuenta: fichas.length })}
@@ -314,13 +331,14 @@
         <label class="busqueda busqueda-ancha">
           <${Icono} n="buscar" t=${18} />
           <span class="solo-lector">${t("Buscar en todas las fichas")}</span>
-          <input type="search" id="buscar-global" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${busqueda} onInput=${function (e) { buscar(e.target.value); }} />
+          <input type="search" id="buscar-global" aria-keyshortcuts="/" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${busqueda} onInput=${function (e) { buscar(e.target.value); }} />
+          ${!busqueda && html`<kbd aria-hidden="true">/</kbd>`}
           ${busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { setBusqueda(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
         </label>
         <${Sinc} S=${S} />
       </header>
 
-      <main class="principal" id="principal">
+      <main class="principal" id="principal" tabindex="-1">
         ${S.errorGuardado && html`<div class="pagina" style="padding-bottom:0"><div class="banda aviso" role="alert">
           <${Icono} n="aviso" /><p>${S.errorGuardado}</p></div></div>`}
         <${U.Red} de=${ruta}>${vista}</${U.Red}>

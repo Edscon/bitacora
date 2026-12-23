@@ -83,6 +83,10 @@ Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seves fitxes, de qualsevol categoria. A sobre es veu què s'hi està filtrant, amb un botó per tornar-les a veure totes.
 
+## Teclat
+
+A l'ordinador, `/` porta al camp de cerca i `n` obre una fitxa nova. No fan res mentre s'escriu ni amb una fitxa oberta. El primer tabulador ensenya «Salta al contingut», per no passar per tot el menú.
+
 ## Cerca
 
 Busca al títol, l'opinió, les etiquetes, les persones, les dades de la fitxa, la categoria i els anys, sense mirar accents i en els dos idiomes. Si res no coincideix, ensenya els títols i les persones que s'assemblen al que s'ha escrit (una lletra de més, de menys o canviada) i ho diu.

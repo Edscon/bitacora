@@ -791,6 +791,9 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* teclat */
+    "Saltar al contenido": "Salta al contingut",
+
     /* cerca */
     "Nada coincide con «{texto}». Esto es lo que más se parece:": "Res no coincideix amb «{texto}». Això és el que més s'hi assembla:",
 
