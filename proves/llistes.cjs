@@ -42,6 +42,26 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("i diu quants n'hi ha de posats", / \(1\)$/.test(await p.getAttribute("[data-filtros]", "aria-label")) && (await p.textContent("[data-filtros]")).includes("(1)"));
   ok("amb un filtre posat, tampoc no es desborda", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
 
+  /* a l'inici, cap nom de categoria es parteix enmig d'una paraula */
+  await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForSelector(".cat-boton");
+  for (const ample of mobil ? [390, 360] : [1366, 1000, 740]) {
+    await p.setViewportSize({ width: ample, height: mida.height }); await p.waitForTimeout(120);
+    const partits = await p.evaluate(() => Array.from(document.querySelectorAll(".cat-boton .nombre")).filter((e) => {
+      const linies = e.getClientRects().length && Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+      return e.scrollWidth > e.clientWidth + 1 || linies > e.textContent.trim().split(" ").length;
+    }).map((e) => e.textContent));
+    ok("inici a " + ample + " px: els noms de les categories hi caben sencers", partits.length === 0, partits.join(" | "));
+    ok("inici a " + ample + " px: sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  }
+  await p.setViewportSize(mida);
+  if (mobil) {
+    await p.evaluate(() => { location.hash = "tiempo"; }); await p.waitForSelector(".lt-mini .portada");
+    ok("a la línia temporal, les portades petites no porten res tallat", await p.evaluate(() => Array.from(document.querySelectorAll(".lt-mini .portada")).every((e) => {
+      const q = e.getBoundingClientRect();
+      return Array.from(e.querySelectorAll(".anio-portada, .icono, .portada-titulo")).every((x) => { const r = x.getBoundingClientRect(); return !r.width || (r.right <= q.right + 1 && r.left >= q.left - 1); });
+    })));
+  }
+
   await vesA("pendientes");
   await p.locator(".fichas-cats .ficha-cat", { hasText: es ? "Películas" : "Pel·lícules" }).click();
   await p.click(mobil ? ".nav-mas" : ".cabecera-pagina .boton"); await p.waitForSelector("#f-titulo");

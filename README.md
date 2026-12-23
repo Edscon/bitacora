@@ -189,7 +189,7 @@ npm test               # totes les proves (uns 4 minuts)
 npm test -- sessio pwa # només algunes
 ```
 
-`npm test` executa fins a quatre proves alhora (tantes com nuclis tingui l'ordinador), cadascuna amb els seus emuladors en uns ports propis (a partir del 9200): els que tinguis engegats no es toquen. En acabar en fa el resum i ho atura tot, i surt amb error si alguna prova falla. Amb `npm test -- --carrils=1` van una darrere l'altra.
+`npm test` executa fins a quatre proves alhora (tantes com nuclis tingui l'ordinador), cadascuna amb els seus emuladors en uns ports propis (a partir del 9200): els que tinguis engegats no es toquen. En acabar en fa el resum i ho atura tot, i surt amb error si alguna prova falla. Si una s'encalla, s'atura al cap de vuit minuts i s'ensenya el que portava escrit. Amb `npm test -- --carrils=1` van una darrere l'altra.
 
 Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinador (1366×860) contra els emuladors, amb dades inventades. Fan servir [Playwright](https://playwright.dev/): el que ja tingui l'ordinador o, si no, el d'`eines/`.
 

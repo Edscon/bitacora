@@ -205,9 +205,10 @@ async function recorregut(navegador, nom, mida) {
   await p.keyboard.press("Control+A"); await p.keyboard.press("Delete"); await p.evaluate(() => document.activeElement.blur());
   await p.keyboard.press("Control+n"); await p.keyboard.press("Alt+n"); await p.waitForTimeout(150);
   ok("amb Ctrl o Alt no fan res", (await p.locator(".hoja").count()) === 0);
-  const aPunt = p.evaluate(() => new Promise((fet) => { new MutationObserver((_, o) => { const i = document.querySelector("#f-titulo"); if (i) { o.disconnect(); fet(document.activeElement === i); } }).observe(document.body, { childList: true, subtree: true }); }));
+  /* (primer es deixa posat qui mira i després es prem: si no, el formulari podria sortir abans) */
+  await p.evaluate(() => { window.aPunt = null; new MutationObserver((_, o) => { const i = document.querySelector("#f-titulo"); if (i) { o.disconnect(); window.aPunt = document.activeElement === i; } }).observe(document.body, { childList: true, subtree: true }); });
   await p.keyboard.press("n"); await p.waitForSelector("#f-titulo");
-  ok("i el focus hi és tan bon punt surt", await aPunt);
+  ok("i el focus hi és tan bon punt surt", await p.evaluate(() => window.aPunt === true));
   ok("«n» obre una fitxa nova, amb el títol buit i a punt per escriure", await p.evaluate(() => document.activeElement.id === "f-titulo" && document.activeElement.value === ""));
   await p.focus(".hoja-cab button"); await p.keyboard.press("n"); await p.keyboard.press("/"); await p.waitForTimeout(150);
   ok("amb un full obert, tampoc fan res", (await p.locator(".hoja").count()) === 1 && (await onEsElFocus()) === "full");

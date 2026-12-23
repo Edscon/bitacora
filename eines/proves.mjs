@@ -28,6 +28,9 @@ const suites = triades.length ? SUITES.filter((s) => triades.includes(s)) : SUIT
 const demanats = Number((args.find((a) => a.startsWith("--carrils=")) || "").slice(10));
 const CARRILS = Math.min(suites.length, demanats > 0 ? demanats : Math.max(1, Math.min(4, cpus().length)));
 
+/* El temps màxim d'una prova: la més llarga tarda uns tres minuts. */
+const LIMIT = Number(process.env.BITACOLA_LIMIT) || 8 * 60000;
+
 async function respon(url) {
   try { await fetch(url, { signal: AbortSignal.timeout(1500) }); return true; } catch (e) { return false; }
 }
@@ -91,7 +94,10 @@ async function executa(suite, ports) {
   engegats.push(proces);
   let text = "";
   for (const s of [proces.stdout, proces.stderr]) s.on("data", (t) => { text += t; });
+  /* Una prova encallada no pot fer esperar per sempre: s'atura i s'ensenya el que portava escrit. */
+  const rellotge = setTimeout(() => { text += "\nERROR DE PROVA: encallada; aturada al cap de " + durada(LIMIT) + ".\n"; proces.kill("SIGKILL"); }, LIMIT);
   const codi = await acabat(proces);
+  clearTimeout(rellotge);
   console.log("\n════ " + suite + " ════\n" + text.trimEnd());
   const resums = [...text.matchAll(/(\d+) comprovacions, (\d+) fallades/g)].pop();
   return { suite, ms: Date.now() - t0, codi, comprovacions: resums ? Number(resums[1]) : 0, fallades: resums ? Number(resums[2]) : 0 };
