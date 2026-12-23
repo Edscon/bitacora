@@ -550,7 +550,7 @@
           ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${!!cat} abrir=${eligiendo ? alternar : p.abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
         </div>`}
 
-        ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class="tabla">
+        ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class=${"tabla" + (cat ? " con-portadas" : "")}>
           <thead><tr><th>${t("Título")}</th><th>${t("Estado")}</th><th class="der">${t("Nota")}</th><th class="der">${t("Fecha")}</th></tr></thead>
           <tbody>
             ${visibles.map(function (f) {
@@ -558,7 +558,7 @@
               function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : p.abrir)(f.id); }
               return html`<tr key=${f.id} data-de=${f.estado} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
-                  ${eligiendo && varias.marca(f.id)}<${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
+                  ${eligiendo && varias.marca(f.id)}${cat ? html`<span class="lt-mini" aria-hidden="true"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>` : html`<${U.Sello} categoria=${f.categoria} />`}${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
                 <td class="t-estado"><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
                 <td class="der t-nota"><${U.Nota} ficha=${f} /></td>
                 <td class="der t-fecha">${MR.vecesDe(f).length ? MR.fmtFecha(MR.ultimaFecha(f)) : MR.textoFechas(f)}</td>

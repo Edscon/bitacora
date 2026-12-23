@@ -441,6 +441,10 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
 .tabla tbody tr:hover { background: var(--superficie-2); }
 .tabla .t-titulo { font-weight: 600; }
 .tabla .t-titulo button { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; display: flex; align-items: center; gap: 10px; }
+.tabla .t-estado .pildora, .tabla .t-estado .ayuda { vertical-align: middle; }
+/* en una sola categoría, el icono no diría nada: va la portada, pequeña */
+.tabla.con-portadas .lt-mini { width: 30px; }
+.tabla.con-portadas .t-titulo { padding-top: 5px; padding-bottom: 5px; }
 .tabla .der { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* en el móvil no caben cuatro columnas: cada ficha en dos líneas (título y nota; fecha y estado). El estado
    solo si no está terminada, como en las portadas: para quien oye la página sigue estando. */
@@ -455,6 +459,10 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
   .tabla .t-nota { grid-area: 1 / 3; }
   .tabla .t-estado { grid-area: 2 / 2 / auto / span 2; }
   .tabla tr[data-de="terminado"] .t-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla.con-portadas tbody tr { position: relative; padding-left: 56px; min-height: 60px; align-content: center; }
+  .tabla.con-portadas .t-titulo { padding: 0; }
+  .tabla.con-portadas .lt-mini { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 32px; }
+  .tabla.con-portadas .t-fecha { padding-left: 0; }
   .tabla .t-fecha { grid-area: 2 / 1; padding-left: 34px; text-align: left; font-size: 0.8125rem; color: var(--tinta-2); }
 }
 

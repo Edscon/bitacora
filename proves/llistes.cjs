@@ -124,6 +124,15 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("si els filtres no troben res, ho diu sense parlar de cap cerca ni comptar zero", !/cerca|búsqueda/i.test(buit) && compte.ample <= 1, buit.replace(/\n+/g, " | "));
   await c.captura(p, "llistes-" + nom + "-sense-resultats");
   await p.click("#principal .vacio .acciones button"); await p.waitForSelector("#principal .tarjeta");
+  await vesA("libros"); await p.click("[data-vista='tabla']"); await p.waitForSelector(".tabla.con-portadas .lt-mini .portada");
+  ok("a la llista d'una sola categoria hi va la portada petita, sense tapar el títol", await p.evaluate(() => Array.from(document.querySelectorAll(".tabla tbody tr")).every((r) => {
+    const q = r.getBoundingClientRect(), m = r.querySelector(".lt-mini").getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(r.querySelector(".t-titulo button")); g.setStartAfter(r.querySelector(".lt-mini"));
+    return !r.querySelector(".sello") && m.top >= q.top && m.bottom <= q.bottom + 0.5 && g.getBoundingClientRect().left >= m.right + 4;
+  })) && (await c.desbordaments(p)).length === 0);
+  await c.captura(p, "llistes-" + nom + "-taula-portades");
+  await vesA("fichas"); await p.waitForSelector(".tabla:not(.con-portadas) .sello");
+  ok("i on hi ha categories barrejades, la icona", (await p.locator(".tabla .lt-mini").count()) === 0);
+  await p.click("[data-vista='rejilla']"); await p.waitForSelector(".rejilla .tarjeta");
   /* en triar-ne diverses, un avís no tapa la barra; i a la paperera el títol té lloc */
   await p.evaluate(() => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: "Un títol prou llarg per ocupar", fin: "2024-05-01" })))); await p.waitForFunction(() => document.querySelector("#principal").textContent.includes("prou llarg"));
   await p.click("[data-accion='elegir']"); await p.locator("#principal .tarjeta", { hasText: "prou llarg" }).first().click(); await p.waitForSelector(".barra-varias");
