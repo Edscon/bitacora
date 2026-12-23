@@ -91,10 +91,12 @@ async function pantalla(navegador, nom, mida, opcions) {
   const cats = await p.evaluate(() => { const w = (n) => document.querySelector("[data-cat-resumen='" + n + "'] i").getBoundingClientRect().width; return w("videojuegos") / w("peliculas"); });
   ok("i les de les categories, l'amplada", Math.abs(cats - 1 / 3) < 0.02, cats.toFixed(3));
   ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const graella = await p.evaluate(() => { const f = (q) => Array.from(document.querySelectorAll(q)).map((e) => e.getBoundingClientRect()); const a = f(".principales .cifra-resumen"); const d = f("[data-seccion='cifras'] .cifra-resumen"); return { files: new Set(a.map((r) => Math.round(r.top))).size, n: a.length, forat: Math.round(document.querySelector("[data-seccion='cifras']").getBoundingClientRect().right - d[d.length - 1].right), portades: document.querySelectorAll("[data-seccion='mejores'] .fila .portada").length }; });
+  ok("les xifres principals en una fila, sense forats a sota, i el més ben puntuat amb portada", graella.n === 3 && graella.files === 1 && Math.abs(graella.forat) < 2 && graella.portades >= 4, JSON.stringify(graella));
   await c.captura(p, "resum-" + nom + "-01-any");
 
   const primer = p.locator("[data-seccion='mejores'] .fila").first();
-  ok("el més ben puntuat, a dalt: la repetició amb un 10", net(await primer.innerText()).startsWith("Bar") && net(await primer.innerText()).endsWith("10"), net(await primer.innerText()));
+  ok("el més ben puntuat, a dalt: la repetició amb un 10", net(await primer.locator(".fila-titulo").innerText()) === "Bar" && net(await primer.locator(".nota-resumen").innerText()) === "10", net(await primer.innerText()));
   await primer.click(); await p.waitForSelector(".hoja .ficha-cabeza");
   ok("prémer-lo obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Bar");
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });

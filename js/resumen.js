@@ -194,8 +194,8 @@
           <div class="seccion-cab"><h2>${t("Lo mejor puntuado")}</h2></div>
           <div class="lista">${r.mejores.map(function (x) {
             return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
-              <${U.Sello} categoria=${x.ficha.categoria} grande=${true} />
-              <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${x.fecha ? MR.fmtFecha(x.fecha) : t("Sin fecha")}</span></span>
+              <span class="lt-mini"><${U.Portada} ficha=${x.ficha} sinRotulo=${true} /></span>
+              <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub"><span class=${"lt-cat c" + MR.cat(x.ficha.categoria).slot}><${Icono} n=${MR.cat(x.ficha.categoria).icono} t=${13} />${t(MR.cat(x.ficha.categoria).singular)}</span><span>${x.fecha ? MR.fmtFecha(x.fecha) : t("Sin fecha")}</span></span></span>
               <b class="nota-resumen">${MR.fmtNota(x.nota)}</b></button>`;
           })}</div>
         </section>`}

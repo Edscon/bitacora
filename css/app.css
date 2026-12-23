@@ -551,6 +551,11 @@ input[type="range"].deslizador {
 .fila-acciones { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 
 .panel { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+/* ajustes: en pantalla ancha, a la izquierda lo que se elige y a la derecha los datos y la cuenta */
+.ajustes-cols, .ajustes-cols > div { display: flex; flex-direction: column; gap: inherit; }
+@media (min-width: 1100px) {
+  .ajustes-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
+}
 .panel h3 { font-size: 16px; font-weight: 700; }
 .panel p { color: var(--tinta-2); max-width: 65ch; }
 .explicacion > summary { list-style: none; display: flex; align-items: center; gap: 6px; min-height: var(--toque); margin: -6px 0; color: var(--tinta-2); font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -970,6 +975,16 @@ button.fila .cuenta { font-weight: 700; font-variant-numeric: tabular-nums; colo
 .cifra-resumen { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .cifra-resumen b { font-family: var(--fuente-titulo); font-weight: 900; font-size: 40px; line-height: 0.95; font-variant-numeric: tabular-nums; }
 .principales .cifra-resumen b { font-size: 56px; }
+/* en el móvil, sin huecos: las principales en una fila (de cuatro, dos y dos) y, de las otras, la que quede sola ocupa todo el ancho */
+@media (max-width: 599px) {
+  .cifras-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cifras-resumen:not(.principales) .cifra-resumen:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cifras-resumen.principales { gap: 8px; }
+  .principales .cifra-resumen { padding: 10px 12px; font-size: 14px; line-height: 1.2; }
+  .principales .cifra-resumen b { font-size: 40px; }
+  .cifras-resumen.principales:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cifras-resumen.principales:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+}
 .cifra-resumen small { font-size: 13px; color: var(--tinta-2); }
 .resumen-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 @media (min-width: 1000px) { .resumen-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 36px; } }

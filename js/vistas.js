@@ -1067,7 +1067,6 @@
     var e3 = useState(MR.tema), tema = e3[0], setTema = e3[1];
     var leyenda = borrador || actual;
     var ejemplos = p.fichas.filter(function (f) { return f.ejemplo; }).length;
-    var papelera = MR.store.papelera().length;
     var propias = Object.keys(MR.LISTAS).map(function (l) { return [l, MR.store.opcionesPropias(l)]; }).filter(function (x) { return x[1].length; });
 
     /* Solo se guarda lo que cambias; el resto sigue a la escala original del idioma elegido. */
@@ -1109,6 +1108,8 @@
     return html`<div class="pagina">
       <div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Ajustes")}</h1></div></div>
 
+      <div class="ajustes-cols">
+      <div>
       <section class="panel" data-panel="idioma">
         <h3>${t("Idioma")}</h3>
         <p>${t("Lo que escribes tú no se traduce.")}</p>
@@ -1177,17 +1178,12 @@
           </div>`;
         })}
       </section>`}
+      </div>
 
-      <${PanelInstalar} />
-
+      <div>
       <${PanelDatos} fichas=${p.fichas} />
-
-      <section class="panel">
-        <h3>${t("Papelera")}</h3>
-        <p>${t("Lo que borras se queda {n} días en la papelera, por si te arrepientes.", { n: MR.DIAS_PAPELERA })} ${t("Ahora hay {fichas}.", { fichas: MR.plural(papelera, "ficha", "fichas") })}</p>
-        <div class="acciones"><button type="button" class="boton secundario" data-accion="abrir-papelera" onClick=${function () { p.ir("papelera"); }}><${Icono} n="papelera" t=${17} />${t("Abrir la papelera")}</button></div>
-      </section>
-
+      <${PanelCuenta} />
+      <${PanelInstalar} />
       <section class="panel">
         <h3>${t("Fichas de ejemplo")}</h3>
         <p>${ejemplos ? t("Hay {fichas} de ejemplo. Al borrarlas no se tocan las tuyas.", { fichas: MR.plural(ejemplos, "ficha", "fichas") })
@@ -1198,8 +1194,8 @@
             : html`<button type="button" class="boton secundario" data-accion="crear-ejemplos" disabled=${ocupado} onClick=${function () { ejemplosAccion(true); }}>${t("Crear fichas de ejemplo")}</button>`}
         </div>
       </section>
-
-      <${PanelCuenta} />
+      </div>
+      </div>
     </div>`;
   };
 
