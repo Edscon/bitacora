@@ -41,6 +41,34 @@
     el.focus = function () { HTMLElement.prototype.focus.call(el, { preventScroll: true }); };
   }
 
+  /* De ver el mundo entero a ver un portal. (Del 19 en adelante no hay dibujo más fino: se agranda el que hay.) */
+  var ZOOM = { minZoom: 2, maxZoom: 21 };
+  function dibujo(L) { return L.tileLayer(M.TESELAS, { minZoom: 2, maxZoom: 21, maxNativeZoom: 19, attribution: ATRIBUCION }); }
+  /* La rueda del ratón acerca y aleja solo cuando ya se ha tocado el mapa: si no, atraparía a quien baja por la página. */
+  function conRueda(mapa) {
+    mapa.on("focus", function () { mapa.scrollWheelZoom.enable(); });
+    mapa.on("blur", function () { if (!mapa.aPantalla) mapa.scrollWheelZoom.disable(); });
+  }
+  /* El botón que pone un mapa a toda la pantalla y lo devuelve a su sitio. vivo.current.mapa: el mapa; quieto: si en su sitio no se arrastra. */
+  function usarPantalla(vivo, quieto) {
+    var e = useState(false), grande = e[0], setGrande = e[1];
+    useEffect(function () {
+      var mapa = vivo.current && vivo.current.mapa;
+      if (!mapa) return;
+      mapa.aPantalla = grande;
+      mapa.scrollWheelZoom[grande ? "enable" : "disable"]();
+      if (quieto) mapa.dragging[grande ? "enable" : "disable"]();
+      mapa.invalidateSize({ animate: false });
+      if (!grande) return;
+      function tecla(ev) { if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); setGrande(false); } }
+      window.addEventListener("keydown", tecla, true);
+      return function () { window.removeEventListener("keydown", tecla, true); };
+    }, [grande]);
+    var nombre = grande ? t("Cerrar el mapa grande") : t("Ver el mapa a toda la pantalla");
+    return { clase: grande ? " a-pantalla" : "", boton: html`<button type="button" class="mapa-ampliar" data-accion="ampliar-mapa" aria-pressed=${grande} aria-label=${nombre} title=${nombre}
+      onClick=${function () { setGrande(!grande); }}><${Icono} n=${grande ? "cerrar" : "ampliar"} t=${20} /></button>` };
+  }
+
   /* ---------- búsqueda de sitios y direcciones ---------- */
   var ultimaConsulta = 0;
   function pedir(url) {
@@ -69,6 +97,7 @@
     return {
       caja: cajaBien ? caja : null, conNumero: !!txt(a.house_number),
       punto: punto, nombre: nombre.slice(0, 120), resto: trozos.slice(0, 6).join(", ").slice(0, 200),
+      osm: /^[nwr]/.test(txt(x.osm_type)) && /^\d+$/.test(String(x.osm_id)) ? x.osm_type.charAt(0).toUpperCase() + x.osm_id : "", tipo: txt(x.type),
       ciudad: (txt(a.city) || txt(a.town) || txt(a.village) || txt(a.municipality) || txt(a.hamlet)).slice(0, 80),
       direccion: (calle ? calle + (txt(a.house_number) ? ", " + txt(a.house_number) : "") : "").slice(0, 120)
     };
@@ -86,6 +115,14 @@
   M.direccionDe = function (punto) {
     return pedir(M.BUSCADOR + "/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=" + encodeURIComponent(MR.idioma)
       + "&lat=" + punto.lat + "&lon=" + punto.lng).then(lugar);
+  };
+
+  /* Qué se come en un sitio de OpenStreetMap, dicho por su número («N123»): «italian;pizza», o "" si no lo dice. */
+  M.cocinaDe = function (numero) {
+    return pedir(M.BUSCADOR + "/lookup?format=jsonv2&extratags=1&osm_ids=" + numero).then(function (d) {
+      var e = Array.isArray(d) && d[0] && d[0].extratags;
+      return e && typeof e.cuisine === "string" ? e.cuisine.toLowerCase() : "";
+    });
   };
 
   /* Por dónde empieza el mapa si la ficha no tiene punto: cerca del último que marcaste. */
@@ -136,10 +173,11 @@
         if (!activo || !caja.current) return;
         var q = ultimo.current, ed = !!q.editable;
         var ini = q.punto ? { lat: q.punto.lat, lng: q.punto.lng, zoom: ed ? 17 : 16 } : M.inicio();
-        mapa = L.map(caja.current, { center: [ini.lat, ini.lng], zoom: ini.zoom, scrollWheelZoom: false, boxZoom: false,
-          dragging: ed, touchZoom: ed, doubleClickZoom: ed, keyboard: ed });
+        mapa = L.map(caja.current, { center: [ini.lat, ini.lng], zoom: ini.zoom, scrollWheelZoom: false, boxZoom: false, minZoom: ZOOM.minZoom, maxZoom: ZOOM.maxZoom,
+          dragging: ed, keyboard: ed });   /* (el de la ficha no se arrastra con un dedo, para poder bajar por la página; con dos, se acerca) */
+        if (ed) conRueda(mapa);
         mapa.attributionControl.setPrefix(false); sinSaltos(mapa);
-        var capa = L.tileLayer(M.TESELAS, { maxZoom: 19, attribution: ATRIBUCION }).addTo(mapa);
+        var capa = dibujo(L).addTo(mapa);
         var buenas = 0;
         capa.on("tileload", function () { buenas++; if (activo) setSinDibujo(false); });
         capa.on("tileerror", function () { if (activo && !buenas) setSinDibujo(true); });
@@ -161,7 +199,7 @@
         pintar(q.punto, false);
         /* Si el hueco cambia de tamaño (al desplegar «Más detalles», al girar el móvil), el mapa se recoloca. */
         if (window.ResizeObserver) { obs = new ResizeObserver(function () { if (mapa) mapa.invalidateSize(); }); obs.observe(caja.current); }
-        vivo.current = { pintar: pintar, vista: q.vista };
+        vivo.current = { mapa: mapa, pintar: pintar, vista: q.vista };
         M.ultimo = mapa;
         setFase("listo");
       }, function () { if (activo) setFase("error"); });
@@ -180,12 +218,36 @@
       m.pintar(p.punto, centrar);
     }, [lat, lng, p.vista, fase]);
 
-    return html`<div class=${"mapa" + (p.pequeno ? " pequeno" : "")} data-mapa=${fase} role="group" aria-label=${p.etiqueta}>
+    var pantalla = usarPantalla(vivo, !p.editable);
+    return html`<div class=${"mapa" + (p.pequeno ? " pequeno" : "") + pantalla.clase} data-mapa=${fase} role="group" aria-label=${p.etiqueta}>
       <div class="mapa-lienzo" ref=${caja}></div>
+      ${fase === "listo" && pantalla.boton}
       ${fase === "cargando" && html`<p class="mapa-nota">${t("Cargando el mapa…")}</p>`}
       ${fase === "error" && html`<p class="mapa-nota" role="alert">${t("No se ha podido cargar el mapa. Si hay un punto guardado, no se pierde.")}</p>`}
       ${fase === "listo" && sinDibujo && html`<p class="mapa-nota abajo">${t("Sin conexión no se ve el dibujo del mapa; el punto se guarda igual.")}</p>`}
     </div>`;
+  }
+
+  /* Junta los sitios por zonas: los que caen a menos de 25 km de otro. Cada una se llama como la ciudad que más sale.
+     { lista (la que más tiene, primero), lejos: si hay demasiada distancia para verlas todas a la vez, primera: por cuál empezar } */
+  function zonasDe(con) {
+    var grupos = [];
+    con.forEach(function (x) {
+      var juntos = grupos.filter(function (g) { return g.some(function (y) { return MR.distancia(x.punto, y.punto) < 25000; }); });
+      grupos = grupos.filter(function (g) { return juntos.indexOf(g) < 0; });
+      grupos.push([].concat.apply([x], juntos));
+    });
+    var nombres = {};
+    var lista = grupos.map(function (g) {
+      var veces = {}, mejor = "";
+      g.forEach(function (x) { var c = typeof x.ficha.det.ciudad === "string" && x.ficha.det.ciudad.trim(); if (c) { veces[c] = (veces[c] || 0) + 1; if (!mejor || veces[c] > veces[mejor]) mejor = c; } });
+      return { nombre: mejor || g[0].ficha.titulo, puntos: g.map(function (x) { return x.punto; }) };
+    }).sort(function (a, b) { return b.puntos.length - a.puntos.length || MR.comparar(a.nombre, b.nombre); });
+    lista.forEach(function (z) { if (nombres[z.nombre]) z.nombre += " " + (++nombres[z.nombre]); else nombres[z.nombre] = 1; });
+    var lejos = lista.some(function (z) { return MR.distancia(z.puntos[0], lista[0].puntos[0]) > 300000; });
+    var u = MR.puntoLimpio(MR.local.leer("ultimo-punto", null));
+    var primera = u && lista.find(function (z) { return z.puntos.some(function (q) { return MR.distancia(q, u) < 25000; }); }) || lista[0] || null;
+    return { lista: lista, lejos: lejos, primera: primera };
   }
 
   /* El mapa de una ficha: solo enseña el punto. */
@@ -219,10 +281,16 @@
         setFalloYo(e && e.code === 1 ? t("No tengo permiso para ver tu ubicación. Puedes darlo en los ajustes del navegador.") : t("No he podido saber dónde estás. Vuelve a probar."));
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     }
+    /* Las zonas donde tienes sitios, para ir de una a otra. Si están muy lejos entre sí, verlos todos a la vez no
+       enseña nada: se empieza por la zona del último punto que marcaste. */
+    var zonas = zonasDe(con), e6 = useState(null), elegida = e6[0], setElegida = e6[1];
+    var zona = elegida === null ? (zonas.lejos ? zonas.primera : null) : zonas.lista.find(function (z) { return z.nombre === elegida; }) || null;
+    function verZona(n) { setYo(null); setElegida(n); }
+    var pantalla = usarPantalla(vivo, false);
     var cerca = yo ? con.map(function (x) { return { ficha: x.ficha, punto: x.punto, metros: MR.distancia(yo, x.punto) }; })
       .sort(function (a, b) { return a.metros - b.metros; }).slice(0, 5) : [];
     /* solo se vuelve a encuadrar cuando cambian los puntos, no cada vez que se guarda algo */
-    var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|") + (yo ? "|yo," + yo.lat + "," + yo.lng : "");
+    var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|") + (yo ? "|yo," + yo.lat + "," + yo.lng : zona ? "|zona," + zona.nombre : "");
     var comoSon = con.map(function (x) { return x.ficha.id + x.ficha.estado + x.ficha.titulo; }).sort().join("|");
 
     useEffect(function () {
@@ -231,19 +299,19 @@
       setFase("cargando");
       M.cargar().then(function (L) {
         if (!activo || !caja.current) return;
-        mapa = L.map(caja.current, { center: [M.CENTRO.lat, M.CENTRO.lng], zoom: M.CENTRO.zoom, scrollWheelZoom: false });
-        mapa.attributionControl.setPrefix(false); sinSaltos(mapa);
+        mapa = L.map(caja.current, { center: [M.CENTRO.lat, M.CENTRO.lng], zoom: M.CENTRO.zoom, scrollWheelZoom: false, minZoom: ZOOM.minZoom, maxZoom: ZOOM.maxZoom });
+        mapa.attributionControl.setPrefix(false); sinSaltos(mapa); conRueda(mapa);
         var grupo = L.featureGroup().addTo(mapa), marcaYo = null, dibujada = false, buenas = 0;
         function dibujar() {   /* (el dibujo se pide ya encuadrado, para no bajar trozos que no se van a ver) */
           if (dibujada) return;
           dibujada = true;
-          var capa = L.tileLayer(M.TESELAS, { maxZoom: 19, attribution: ATRIBUCION }).addTo(mapa);
+          var capa = dibujo(L).addTo(mapa);
           capa.on("tileload", function () { buenas++; if (activo) setSinDibujo(false); });
           capa.on("tileerror", function () { if (activo && !buenas) setSinDibujo(true); });
         }
         vivo.current = {
-          puntos: "",
-          pintar: function (lista, clave, yo, cerca) {
+          mapa: mapa, puntos: "",
+          pintar: function (lista, clave, yo, cerca, zona) {
             if (marcaYo) { marcaYo.remove(); marcaYo = null; }
             if (yo) marcaYo = L.marker([yo.lat, yo.lng], { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: "mapa-yo", iconSize: [20, 20] }) }).addTo(mapa);
             grupo.clearLayers();
@@ -262,7 +330,8 @@
             });
             if (this.puntos !== clave) { this.puntos = clave; 
               /* sabiendo dónde estoy, se enseña eso y los tres sitios más próximos; si no, todos */
-              mapa.fitBounds(yo ? L.latLngBounds([[yo.lat, yo.lng]].concat(cerca.slice(0, 3).map(function (x) { return [x.punto.lat, x.punto.lng]; }))) : grupo.getBounds(), { padding: [36, 44], maxZoom: 16, animate: false }); }
+              var ver = yo ? L.latLngBounds([[yo.lat, yo.lng]].concat(cerca.slice(0, 3).map(function (x) { return [x.punto.lat, x.punto.lng]; }))) : zona ? L.latLngBounds(zona.puntos.map(function (q) { return [q.lat, q.lng]; })) : grupo.getBounds();
+              mapa.fitBounds(ver, { padding: [36, 44], maxZoom: 16, animate: false }); }
             dibujar();
           }
         };
@@ -276,7 +345,7 @@
         if (mapa) { if (M.deSitios === mapa) M.deSitios = null; mapa.remove(); }
       };
     }, [hay]);
-    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales, yo, cerca); }, [cuales, comoSon, fase, MR.idioma]);
+    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales, yo, cerca, zona); }, [cuales, comoSon, fase, MR.idioma]);
 
     var quiero = con.filter(function (x) { return x.ficha.estado === "pendiente"; }).length;
     var listaSin = html`<div class="lista">${sin.map(function (f) {
@@ -284,8 +353,14 @@
           <span class="fila-cuerpo"><span class="fila-titulo">${f.titulo}</span>${f.det && typeof f.det.ciudad === "string" && f.det.ciudad && html`<span class="fila-sub">${f.det.ciudad}</span>`}</span><${Icono} n="derecha" t=${18} /></button>`;
       })}</div>`;
     return html`<div class="mapa-sitios">
-      ${hay && html`<div class="mapa grande" data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
+      ${hay && zonas.lista.length > 1 && html`<div class="faceta-ops mapa-zonas" role="group" aria-label=${t("Zona del mapa")}>
+        <button type="button" class="opcion" data-zona="" aria-pressed=${!zona && !yo} onClick=${function () { verZona(""); }}>${t("Todo")}</button>
+        ${zonas.lista.map(function (z) {
+          return html`<button type="button" class="opcion" key=${z.nombre} data-zona=${z.nombre} aria-pressed=${zona === z && !yo} onClick=${function () { verZona(z.nombre); }}>${z.nombre} <small>${z.puntos.length}</small></button>`;
+        })}</div>`}
+      ${hay && html`<div class=${"mapa grande" + pantalla.clase} data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
         <div class="mapa-lienzo" ref=${caja}></div>
+        ${fase === "listo" && pantalla.boton}
         ${fase === "cargando" && html`<p class="mapa-nota">${t("Cargando el mapa…")}</p>`}
         ${fase === "error" && html`<p class="mapa-nota" role="alert">${t("No se ha podido cargar el mapa. Si hay un punto guardado, no se pierde.")}</p>`}
         ${fase === "listo" && sinDibujo && html`<p class="mapa-nota abajo">${t("Sin conexión no se ve el dibujo del mapa.")}</p>`}
@@ -344,6 +419,11 @@
       .filter(function (x) { return typeof x === "string" && x.trim() && !/^https:\/\//.test(x.trim()); })
       .map(function (x) { return x.trim(); }).join(", ");
     var texto = q === null ? propuesto : q;
+    /* Si el punto llega de fuera (al elegir el sitio en el título), el mapa se abre y va hacia él. */
+    var cual = punto ? punto.lat + "," + punto.lng : "", mio = useRef(cual);
+    useEffect(function () {
+      if (cual && cual !== mio.current) { mio.current = cual; setAbierto(true); setResultados(null); setAviso(null); centrar(); }
+    }, [cual]);
     /* Hay enlace, pero no dice dónde está y todavía no hay punto: se explica y se ofrece buscarlo. */
     var delEnlace = enlaceBien && !punto ? MR.leerPunto(enlace.trim()) : null;   /* el enlace lo dice, pero el punto se quitó */
     var sinPunto = enlaceBien && !punto && !delEnlace;
@@ -351,6 +431,7 @@
     function vacio(k) { var d = ultimo.current.ficha.det || {}; return !(typeof d[k] === "string" && d[k].trim()); }
     /* Todo lo que este bloque cambia en la ficha pasa por aquí, de una sola vez por gesto. */
     function rellenar(fijos, siVacios) {
+      if (fijos.punto) mio.current = fijos.punto.lat + "," + fijos.punto.lng;
       var nombre = nombrePegado.current; nombrePegado.current = "";
       ultimo.current.alRellenar(fijos, siVacios, nombre);
     }
@@ -587,7 +668,7 @@
           onInput=${alEscribirEnlace} onChange=${alTerminarEnlace} onPaste=${alPegarEnlace}
           onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); alTerminarEnlace(e); } }} />
         ${enlaceMal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
-        ${!enlace.trim() && html`<span class="ayuda">${t("Está en Google Maps, en «Compartir». También valen unas coordenadas o un código plus.")}</span>`}
+        ${!enlace.trim() && !punto && html`<span class="ayuda">${t("Al elegir el sitio en el nombre, arriba, se pone solo en el mapa. Si no sale, pega aquí su enlace de Google Maps, unas coordenadas o su código plus.")}</span>`}
         ${sinPunto && html`<span class="ayuda" data-pista="sin-punto">${t("Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo por el nombre o pega su código plus (está en la ficha del sitio en Google Maps: «C5M2+2G Barcelona»).")}</span>`}`}
       ${(sinPunto || delEnlace || !abierto) && html`<div class="acciones">
         ${sinPunto && html`<button type="button" class="boton pequeno" data-accion="buscar-nombre" disabled=${!!tarea} onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo por el nombre")}</button>`}

@@ -372,11 +372,11 @@ async function recorregut(navegador, nom, mida) {
 
   /* --- canviar de categoria amb el títol ja escrit --- */
   await afegir();
-  await p.click("[data-cat='comer']");
+  await p.click("[data-cat='viajes']");
   let abans = vist.peticions.length;
   await escriu(p, "Torre de prova");
   await p.waitForTimeout(900);
-  ok("en un lloc per menjar no es busca res ni surt cap llista", vist.peticions.length === abans && (await p.locator("[data-sugerencias]").count()) === 0);
+  ok("en un viatge no es busca res ni surt cap llista", vist.peticions.length === abans && (await p.locator("[data-sugerencias]").count()) === 0);
   await obrirDetalls();
   ok("ni hi ha el botó de buscar portada", (await p.locator("[data-accion='buscar-portada']").count()) === 0);
   await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" }));

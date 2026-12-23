@@ -38,7 +38,7 @@ const AQUI = { latitude: 41.4036299, longitude: 2.1743558 };
 
 /* Simula OpenStreetMap en un context i apunta què s'hi demana. */
 async function simular(ctx) {
-  const vist = { tesseles: 0, cerques: [], inversos: [], altres: [], mode: "be", dibuix: "be" };
+  const vist = { tesseles: 0, cerques: [], inversos: [], fotons: [], fitxes: [], altres: [], mode: "be", dibuix: "be" };
   await ctx.route(/^https?:\/\//, (ruta) => {
     const u = new URL(ruta.request().url());
     if (u.hostname === "127.0.0.1" || u.hostname === "localhost") return ruta.continue();
@@ -49,12 +49,15 @@ async function simular(ctx) {
     if (u.hostname === "nominatim.openstreetmap.org") {
       const cap = { "access-control-allow-origin": "*" };
       if (u.pathname === "/reverse") { vist.inversos.push(u); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(INVERS) }); }
+      if (u.pathname === "/lookup") { vist.fitxes.push(u.searchParams.get("osm_ids")); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify([{ extratags: { cuisine: vist.cuina } }]) }); }
       vist.cerques.push(u);
       if (vist.mode === "falla") return ruta.abort("internetdisconnected");
       const propi = vist.perText ? vist.perText(u.searchParams.get("q")) : null;
       if (propi) return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(propi) });
       return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(vist.mode === "res" ? [] : TROBATS) });
     }
+    if (u.hostname === "photon.komoot.io" && vist.fotoCau) { vist.fotons.push(u); return ruta.abort("connectionreset"); }
+    if (u.hostname === "photon.komoot.io") { vist.fotons.push(u); return ruta.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: vist.llocs || [] }) }); }
     vist.altres.push(u.hostname);
     return ruta.abort("blockedbyclient");
   });
@@ -65,6 +68,7 @@ const fitxa = (p, titol) => p.evaluate((t) => MR.store.activas().find((f) => f.t
 const tancat = (p) => p.waitForFunction(() => !document.querySelector("#f-titulo"), null, { timeout: 20000 });
 const quiet = (p) => p.waitForFunction(() => MR.store.estado.sinSubir === 0 && MR.store.estado.guardando === 0, null, { timeout: 25000 });
 const aprop = (a, b, marge) => Math.abs(a - b) <= (marge || 0.00002);
+const net = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const filtreErrors = (e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_BLOCKED_BY_CLIENT/.test(e);
 /* On és la punta del marcador, en píxels dins del mapa. */
 const punta = (p) => p.evaluate(() => {
@@ -180,7 +184,7 @@ async function recorregut(navegador, nom, mida) {
   await obrirDetalls();
   await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
   ok("en editar, el mapa ve obert amb el marcador al seu lloc", await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), f = MR.store.activas().find((x) => x.titulo === "Can Prova"); return Math.abs(ce.lat - f.det.punto.lat) < 2e-5 && MR.mapa.ultimo.dragging.enabled(); }));
-  ok("i el camp de l'enllaç, buit, amb la seva ajuda", (await p.inputValue("#campo-mapa")) === "" && (await p.textContent("[data-campo='punto']")).includes("És a Google Maps, a «Comparteix»"));
+  ok("i el camp de l'enllaç, buit; amb el punt posat, no cal explicar com es posa", (await p.inputValue("#campo-mapa")) === "" && !(await p.textContent("[data-campo='punto']")).includes("En triar el lloc al nom"));
   await p.fill("#campo-mapa", "https://maps.app.goo.gl/AbC123xyz");
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo']");
@@ -385,7 +389,7 @@ async function perEnllac(navegador, nom, mida) {
   });
   ok("el bloc «Ubicació» comença per l'enllaç de Google Maps, un sol cop", ordre.dins && ordre.quants === 1 && ordre.abansDelBoto && ordre.etiqueta === "Enllaç de Google Maps / Enganxa l'enllaç de Google Maps", JSON.stringify(ordre));
   ok("i va abans de la ciutat i l'adreça, que pot omplir ell", ordre.abansDeCiutat);
-  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("És a Google Maps, a «Comparteix». També valen unes coordenades o un codi plus."));
+  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("En triar el lloc al nom, a dalt, es posa sol al mapa."));
   ok("fins que no s'enganxa res, no es carrega el mapa ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0 && vist.inversos.length === 0);
   await aLaVista();
   await c.captura(p, "enllac-" + nom + "-01-buit");
@@ -669,6 +673,62 @@ async function cercaDificil(navegador, nom, mida) {
   await D.ctx.close();
 }
 
+/* Escriure el nom del lloc, triar-lo i tenir-ho tot posat: el punt, la ciutat, l'adreça i la cuina. */
+const FOTO = (o) => ({ type: "Feature", geometry: { type: "Point", coordinates: o.c }, properties: Object.assign({ osm_type: "N", osm_key: "amenity", osm_value: "restaurant", country: "Espanya", countrycode: "ES" }, o.p) });
+async function pelNom(navegador, nom, mida, opcions) {
+  console.log("\n== mapa · pel nom · " + nom);
+  await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions || {}), p = D.pagina, vist = await simular(D.ctx);
+  vist.llocs = [FOTO({ c: [2.17, 41.38], p: { osm_id: 11, name: "Can Pep", street: "Carrer de Prova", housenumber: "7", city: "Barcelona" } }),
+    FOTO({ c: [2.82, 41.98], p: { osm_id: 12, name: "Can Pepet", osm_value: "bar", city: "Girona" } }), FOTO({ c: [2.35, 48.85], p: { osm_id: 13, name: "Can Pep Paris", city: "Paris", country: "França", countrycode: "FR" } }),
+    { type: "Feature", geometry: null, properties: { name: "Trencat" } }];
+  vist.cuina = "tapas;seafood";
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); MR.local.guardar("ultimo-punto", { lat: 41.38765, lng: 2.17012 }); location.hash = "sitios-de-comer"; });
+  const nou = async () => { await p.evaluate(() => { const b = Array.from(document.querySelectorAll(".nav-mas, .lateral .boton")).find((x) => x.offsetWidth); b.click(); }); await p.waitForSelector("#f-titulo"); await p.click("[data-cat='comer']"); };
+  await nou();
+  await p.click("#f-titulo"); await p.keyboard.type("can p", { delay: 20 });
+  await p.waitForSelector("[data-sug]");
+  const files = (await p.locator("[data-sug]").allInnerTexts()).map(net);
+  ok("en escriure el nom surten els llocs, amb l'adreça i la ciutat", files.join(" | ") === "Can Pep Carrer de Prova, 7 · Barcelona | Can Pepet Girona | Can Pep Paris Paris · França", files.join(" | "));
+  const q = vist.fotons[0].searchParams;
+  ok("s'envia el text i la zona, a un quilòmetre, no el lloc exacte; i només es demanen llocs per menjar", q.get("q") === "can p" && q.get("lat") === "41.39" && q.get("lon") === "2.17" && q.getAll("osm_tag").includes("amenity:restaurant") && q.getAll("osm_tag").every((x) => x.startsWith("amenity:")), vist.fotons[0].search);
+  await c.captura(p, "mapa-" + nom + "-40-pel-nom");
+  await p.click("[data-sug='osm:N11']");
+  if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary");
+  await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
+  await p.waitForTimeout(400);
+  ok("en triar-lo, el mapa s'obre sol al lloc, amb el punt posat", await p.evaluate(() => { const x = MR.mapa.ultimo.getCenter(); return Math.abs(x.lat - 41.38) < 1e-4 && Math.abs(x.lng - 2.17) < 1e-4 && MR.mapa.ultimo.getZoom() >= 16; }));
+  ok("i la ciutat i l'adreça", (await p.inputValue("#campo-ciudad")) === "Barcelona" && (await p.inputValue("#campo-direccion")) === "Carrer de Prova, 7");
+  await p.waitForFunction(() => /Tap/.test(Array.from(document.querySelectorAll(".opcion[aria-pressed='true']")).map((x) => x.textContent).join())).catch(() => {});
+  ok("el tipus de cuina, el que diu OpenStreetMap", /Tapes|Tapas/.test((await p.locator(".opcion[aria-pressed='true']").allInnerTexts()).join()) && vist.fitxes.join() === "N11", vist.fitxes.join());
+  await p.locator("[data-campo='punto']").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  await c.captura(p, "mapa-" + nom + "-41-triat");
+  await p.click("[data-guardar]"); await tancat(p); await quiet(p);
+  const f = await fitxa(p, "Can Pep");
+  ok("es desa com sempre: punt, ciutat, adreça i cuina", !!f && f.det.punto.lat === 41.38 && f.det.ciudad === "Barcelona" && f.det.cocina.join() === "Tapas,Marisco", JSON.stringify(f && f.det));
+  await nou(); await p.click("#f-titulo"); await p.keyboard.type("can pep", { delay: 15 }); await p.waitForSelector("[data-sug='osm:N11']");
+  ok("si ja el tens, ho diu", (await p.locator("[data-sug='osm:N11'] [data-ya]").count()) === 1);
+  /* si el cercador que suggereix no contesta, un botó pregunta a l'altre (que no admet una pregunta per lletra) */
+  await quiet(p); await p.fill("#f-titulo", "");
+  vist.fotoCau = true; const abans = vist.cerques.length;
+  await p.click("#f-titulo"); await p.keyboard.type("casa exemple", { delay: 15 });
+  await p.waitForSelector("[data-accion='buscar-sitio']");
+  ok("si no contesta, surt un botó per buscar-lo al mapa, i no s'ha preguntat sol", vist.cerques.length === abans);
+  await c.captura(p, "mapa-" + nom + "-42-no-contesta");
+  await p.click("[data-accion='buscar-sitio']"); await p.waitForSelector("[data-sug]");
+  const q2 = vist.cerques[vist.cerques.length - 1].searchParams;
+  ok("en prémer-lo, una sola pregunta, i surten els llocs per triar", vist.cerques.length === abans + 1 && q2.get("q") === "casa exemple" && (await p.locator("[data-sug]").count()) > 0);
+  await p.waitForTimeout(3600);
+  ok("i la llista no se'n va quan l'altre es torna a provar", (await p.locator("[data-sug]").count()) > 0);
+  await p.click("[data-sug]"); await p.waitForTimeout(500);
+  ok("en triar-ne un, també queden el punt i la ciutat", (await p.locator(".hoja .mapa .mapa-pin").count()) === 1 && (await p.inputValue("#campo-ciudad")).length > 0);
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir, cap error i res demanat a ningú més", falten.length === 0 && vist.altres.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join() + vist.altres.join() + D.errors.filter(filtreErrors).join());
+  ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await D.ctx.close();
+}
+
 /* En castellà i en mode fosc, per veure els textos i els colors. */
 async function foscICastella(navegador) {
   console.log("\n== mapa · castellà i mode fosc");
@@ -683,7 +743,7 @@ async function foscICastella(navegador) {
   await p.fill("#f-titulo", "Casa Ejemplo");
   if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary");
   ok("en castellà: «Ubicación», «Pega el enlace de Google Maps» i «Buscar o marcar en el mapa»", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicación" && (await p.getAttribute("#campo-mapa", "placeholder")) === "Pega el enlace de Google Maps"
-    && (await p.textContent("[data-accion='abrir-mapa']")).includes("Buscar o marcar en el mapa") && (await p.textContent("[data-campo='punto']")).includes("Está en Google Maps, en «Compartir»"));
+    && (await p.textContent("[data-accion='abrir-mapa']")).includes("Buscar o marcar en el mapa") && (await p.textContent("[data-campo='punto']")).includes("Al elegir el sitio en el nombre"));
   await p.fill("#campo-mapa", CURT);
   await p.waitForSelector("[data-pista='sin-punto']");
   ok("la pista de l'enllaç curt, en castellà", (await p.textContent("[data-pista='sin-punto']")).includes("Los enlaces cortos no llevan dentro dónde está") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Buscarlo por el nombre"));
@@ -711,8 +771,8 @@ async function foscICastella(navegador) {
 
 (async () => {
   const navegador = await c.chromium.launch();
-  if (c.part(1)) { await perEnllac(navegador, "mobil", c.MOBIL); await recorregut(navegador, "mobil", c.MOBIL); await cercaDificil(navegador, "mobil", c.MOBIL); }
-  if (c.part(2)) { await perEnllac(navegador, "ordinador", c.ORDINADOR); await recorregut(navegador, "ordinador", c.ORDINADOR); await cercaDificil(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); }
+  if (c.part(1)) { await perEnllac(navegador, "mobil", c.MOBIL); await recorregut(navegador, "mobil", c.MOBIL); await cercaDificil(navegador, "mobil", c.MOBIL); await pelNom(navegador, "mobil", c.MOBIL); }
+  if (c.part(2)) { await perEnllac(navegador, "ordinador", c.ORDINADOR); await recorregut(navegador, "ordinador", c.ORDINADOR); await cercaDificil(navegador, "ordinador", c.ORDINADOR); await pelNom(navegador, "ordinador", c.ORDINADOR, { tema: "dark" }); await foscICastella(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

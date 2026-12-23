@@ -19,7 +19,7 @@ Un registre personal i privat de videojocs, pel·lícules, sèries, llibres, man
 | Firebase Authentication | Inici de sessió amb Google o amb correu i contrasenya. |
 | Cloud Firestore | Desa les fitxes, la configuració i les portades pujades, amb còpia local per treballar sense connexió. |
 | `sw.js` | Guarda la web al dispositiu perquè s'obri sense connexió i porta les versions noves: si l'app s'acaba d'obrir i no s'ha tocat res, es posa al dia sola; si s'està fent servir, surt un avís que es queda fins que es prem. |
-| OpenStreetMap | Dibuix dels mapes i cerca d'adreces, per ensenyar on és un lloc per menjar. |
+| OpenStreetMap (i Photon) | Dibuix dels mapes i cerca de llocs i adreces. |
 | Open Library, [MangaBaka](https://mangabaka.org), AniList, TVmaze, Wikipedia | Suggeriments en escriure el títol: portada, gèneres i altres dades (vegeu més avall). |
 | Wikidata | Diu quin número té un videojoc a Steam i com es diu a Twitch. Només rep els identificadors dels jocs suggerits. |
 | Steam, Twitch | Només la imatge de la caràtula dels videojocs: Steam rep el número del joc i Twitch, el seu nom. |
@@ -61,7 +61,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Cerca.** Mira el títol, l'opinió, les etiquetes, les persones, les dades, la categoria i els anys, sense accents i en els dos idiomes. Primer surten les fitxes que es diuen així (si no has triat un altre ordre). Si res no coincideix, ensenya el que s'hi assembla (una lletra malament o una paraula de més) i ofereix apuntar-ho. Al mòbil, la lupa de dalt hi porta des de qualsevol pantalla. Es manté en passar d'una llista a una altra i es treu en anar a una altra pantalla.
 - **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc.
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta, els canvia l'estat o les envia a la paperera, i es pot desfer. En canviar l'estat, la data no es toca, i no surten els estats que esborrarien notes o dates.
-- **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
+- **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. Un botó per zona (els llocs a menys de 25 km l'un de l'altre) hi porta el mapa; si n'hi ha a més de 300 km, s'obre per la de l'últim punt marcat. Qualsevol mapa es pot veure a tota la pantalla i va del món sencer al portal. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
 - **Jocs de Steam** (*Ajustos → Porta els meus jocs*, o des de l'inici si encara no hi ha res). Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
@@ -103,11 +103,13 @@ En triar-ne un, s'omplen el títol, la portada i el que la font sap. La nota, l'
 | Manga i manhwa | AniList | portada, autor, gènere, capítols o toms, publicació, demografia; i canvia sola entre manga i manhwa |
 | Sèries | TVmaze | portada, gènere, emissió, plataforma |
 | Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
+| Llocs per menjar | OpenStreetMap, amb el cercador [Photon](https://github.com/komoot/photon) | punt al mapa, ciutat, adreça, tipus de cuina |
 | Videojocs | Wikipedia en anglès; la caràtula, de Steam, de la Wikipedia o de Twitch, per aquest ordre | caràtula, gènere |
 
 - **Què s'envia.** Només el text del camp del títol, al servei de la categoria triada, a partir de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra triada (i l'autor, als llibres) pot anar a les fonts de més portades. Cap altra dada, ni galetes, ni l'adreça de la pàgina; com amb qualsevol web, el servei veu l'adreça IP. Es poden desactivar a *Configuració*; llavors, *Cerca una portada* continua buscant quan el prems.
 - **Primer, el més probable.** L'ordre surt de com s'assembla el títol i de com és de coneguda l'obra a cada font: amb «one», One Piece va davant d'un manga que es digui «One». Com que AniList i TVmaze només busquen paraules senceres, si el que s'escriu és el començament d'un títol de `js/famosas.js` («naru», «break») es demana també aquell títol. Les expansions (DLC) van darrere del seu joc i ho diuen.
 - **Només portades verticals.** Cada imatge es comprova abans d'ensenyar-la. Si la del suggeriment no serveix, es prova la següent i, en triar-lo, dues fonts més: [CheapShark](https://apidocs.cheapshark.com/) (diu el número de Steam) i Microsoft Store per als jocs, i Apple Books per als llibres. Només s'accepta el que es diu igual i, als llibres, és del mateix autor.
+- **Llocs per menjar.** Amb el nom s'envia també la zona de l'últim punt marcat, arrodonida a un quilòmetre, perquè surti primer el que hi ha a prop. Photon és un servei gratuït i sense garanties: si en 4,5 segons no contesta, o no troba res, el botó «Cerca aquest lloc al mapa» ho pregunta una vegada a Nominatim, que no admet consultes mentre s'escriu.
 - **On es desen.** Es copien, reduïdes, a la base de dades pròpia quan el servei ho permet; si no, se'n desa l'adreça i, si deixa de carregar, es veu la portada de color.
 - **wtr-lab.** No deixa que una altra web el consulti. En enganxar-ne l'enllaç, el títol i el capítol es llegeixen de la mateixa adreça.
 - **Si un servei no respon**, se'l deixa tranquil una estona i el formulari funciona igual, a mà.
@@ -115,7 +117,7 @@ En triar-ne un, s'omplen el títol, la portada i el que la font sap. La nota, l'
 
 ## Mapes i enllaços de Google Maps
 
-A part dels suggeriments, els mapes són l'única cosa que surt cap a un tercer, i només quan n'hi ha un a la vista o es busca un punt. A `tile.openstreetmap.org` se li demanen les imatges, i a `nominatim.openstreetmap.org` hi va el text que hi cerques (amb la zona que ensenya el mapa) o, si en falta la ciutat o l'adreça, les coordenades del punt.
+A part dels suggeriments, els mapes són l'única cosa que surt cap a un tercer, i només quan n'hi ha un a la vista o es busca un punt. A `tile.openstreetmap.org` se li demanen les imatges, i a `nominatim.openstreetmap.org` hi va el text que hi cerques (amb la zona que ensenya el mapa) o, si en falta la ciutat o l'adreça, les coordenades del punt. En triar un lloc pel nom, se li demana el tipus de cuina amb el número del lloc.
 
 L'enllaç de Google Maps es desa tal qual i a Google no se li demana res:
 

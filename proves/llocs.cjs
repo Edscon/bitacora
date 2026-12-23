@@ -93,6 +93,27 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => !document.querySelector(".mapa.grande .quiero"));
   ok("quan un lloc passa a visitat canvia de color i el mapa no es mou", (await centre()) === c1, c1 + " / " + (await centre()));
 
+  /* --- a tota la pantalla, i del món al portal --- */
+  await p.click("[data-accion='ampliar-mapa']"); await p.waitForTimeout(250);
+  const ple = () => p.evaluate(() => { const r = document.querySelector(".mapa.grande").getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight && document.elementFromPoint(innerWidth / 2, innerHeight - 40).closest(".mapa.grande") !== null; });
+  ok("el mapa es pot veure a tota la pantalla, per damunt de tot", await ple());
+  ok("va del món sencer al portal", await p.evaluate(() => MR.mapa.deSitios.getMinZoom() === 2 && MR.mapa.deSitios.getMaxZoom() === 21 && MR.mapa.deSitios.scrollWheelZoom.enabled()));
+  await c.captura(p, "llocs-" + nom + "-03-pantalla");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+  ok("Escape el torna al seu lloc", !(await ple()) && (await p.locator(".mapa.grande").count()) === 1);
+  /* --- les zones --- */
+  const zones = async () => (await p.locator("[data-zona]").allInnerTexts()).map(net).join("|");
+  ok("una zona per cada lloc on en tens, amb quants", (await zones()) === (es ? "Todo" : "Tot") + "|Barcelona 2|Vull anar-hi 1", await zones());
+  await p.click("[data-zona='Barcelona']"); await p.waitForTimeout(300);
+  ok("prémer una zona hi porta el mapa", await p.evaluate(() => { const b = MR.mapa.deSitios.getBounds(); return b.contains([41.38, 2.17]) && b.contains([41.41, 2.19]) && !b.contains([41.98, 2.82]); }));
+  await p.click("[data-zona='']"); await p.waitForTimeout(300);
+  ok("i «Tot» els torna a ensenyar", await dins());
+  await p.evaluate(async () => { MR.local.guardar("ultimo-punto", { lat: 41.39, lng: 2.18 }); await MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { id: "lluny", titulo: "Lluny", det: { ciudad: "Roma", punto: { lat: 41.9, lng: 12.49 } } }))); });
+  await p.click("[data-vista='rejilla']"); await p.click("[data-vista='mapa']"); await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]"); await p.waitForTimeout(400);
+  ok("amb llocs molt lluny, comença per la zona on vas marcar l'últim", (await p.getAttribute("[data-zona='Barcelona']", "aria-pressed")) === "true" && await p.evaluate(() => MR.mapa.deSitios.getZoom() > 10));
+  await c.captura(p, "llocs-" + nom + "-04-zones");
+  await p.evaluate(() => MR.store.eliminar("lluny")); await esperaPins("Bar Dos,Bar U,Vull anar-hi");
+
   /* --- què tinc a prop --- */
   const d = await p.evaluate(() => [MR.distancia({ lat: 41.38, lng: 2.17 }, { lat: 41.98, lng: 2.82 }), MR.distancia({ lat: 1, lng: 1 }, { lat: 1, lng: 1 }), [0, 344, 994, 995, 1249, 9949, 9950, 85600].map(MR.fmtDistancia).join()]);
   ok("distàncies: de Barcelona a Girona, uns 86 km; i com s'escriuen", Math.abs(d[0] - 85800) < 1000 && d[1] === 0 && d[2] === "10 m,340 m,990 m,1 km,1,2 km,9,9 km,10 km,86 km", d.join(" "));

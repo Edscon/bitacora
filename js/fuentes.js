@@ -777,9 +777,66 @@
     };
   }
 
+  /* ---------- OpenStreetMap: sitios de comer ----------
+     Photon es el buscador de OpenStreetMap hecho para ir escribiendo (el otro, Nominatim, no lo permite). Trae el punto,
+     la ciudad y la dirección; el tipo de cocina se pide al elegirlo. https://github.com/komoot/photon */
+  var COCINAS = [
+    [/tapas|pintxo/, "Tapas"], [/catalan/, "Catalana"], [/spanish|regional/, "Española"], [/mediterran/, "Mediterránea"], [/paella|rice/, "Arrocería"],
+    [/barbecue|grill|steak/, "Asador"], [/seafood|fish/, "Marisco"], [/pizza/, "Pizzería"], [/italian|pasta/, "Italiana"], [/ramen/, "Ramen"], [/sushi/, "Sushi"],
+    [/japanese/, "Japonesa"], [/chinese|dumpling/, "China"], [/korean/, "Coreana"], [/thai/, "Tailandesa"], [/indian/, "India"], [/mexican|tacos?/, "Mexicana"],
+    [/peruvian/, "Peruana"], [/kebab/, "Kebab"], [/arab|lebanese|moroccan|syrian/, "Árabe"], [/burger/, "Hamburguesas"], [/vegetarian|vegan/, "Vegetariana"],
+    [/brunch|breakfast/, "Brunch"], [/coffee/, "Cafetería"], [/ice_cream|cake|dessert|donut|crepe|waffle|pastry|chocolate/, "Postres"]
+  ];
+  var LOCALES = { restaurant: "", fast_food: "", food_court: "", cafe: "Cafetería", bar: "Bar", pub: "Bar", biergarten: "Bar", ice_cream: "Postres" };
+  function deCocina(tipo, cuisine) {
+    var l = COCINAS.filter(function (c) { return c[0].test(cuisine); }).map(function (c) { return c[1]; }).slice(0, 3);
+    return l.length ? l : LOCALES[tipo] ? [LOCALES[tipo]] : [];
+  }
+  function sitios(texto, senal) {
+    /* lo que cae cerca del último punto marcado, primero; se manda la zona (a 1 km), no el sitio */
+    var z = MR.mapa.zona(), zona = z ? { lat: z.lat.toFixed(2), lon: z.lng.toFixed(2), zoom: 12 } : {};
+    var url = "https://photon.komoot.io/api/?" + consulta(Object.assign({ q: texto.trim(), limit: 10 }, zona))
+      + Object.keys(LOCALES).map(function (k) { return "&osm_tag=amenity:" + k; }).join("");
+    return pedir("OpenStreetMap", url, null, senal).then(function (d) {
+      return ((d && d.features) || []).map(function (x, i) {
+        var a = x.properties || {}, c = (x.geometry && x.geometry.coordinates) || [], punto = MR.puntoLimpio({ lat: Number(c[1]), lng: Number(c[0]) });
+        if (!a.name || !punto || !c.length) return null;
+        var ciudad = a.city || a.town || a.village || a.locality || a.county || "";
+        var calle = a.street ? a.street + (a.housenumber ? ", " + a.housenumber : "") : "";
+        var det = { punto: punto, ciudad: String(ciudad).slice(0, 80), direccion: String(calle).slice(0, 120), cocina: deCocina(a.osm_value, "") };
+        var osm = /^[NWR]$/.test(a.osm_type) && /^\d+$/.test(String(a.osm_id)) ? a.osm_type + a.osm_id : "";
+        return {
+          clave: "osm:" + (osm || punto.lat + "," + punto.lng), fuente: "OpenStreetMap", titulo: String(a.name).trim().slice(0, 300), fama: 1000 / (i + 1),
+          linea: unir([calle, ciudad, a.countrycode && a.countrycode !== "ES" ? a.country : ""]), mini: "", portada: "", det: det,
+          completar: osm ? cocinaDe(osm, a.osm_value) : null
+        };
+      }).filter(Boolean);
+    });
+  }
+  function cocinaDe(osm, tipo) {
+    return function () {
+      return MR.mapa.cocinaDe(osm).then(function (cuisine) { var l = deCocina(tipo, cuisine); return l.length ? { cocina: l } : {}; });
+    };
+  }
+  /* Lo mismo con el buscador del mapa, que solo admite una pregunta cada vez: por eso va con un botón. */
+  function sitiosAMano(texto) {
+    var z = MR.mapa.zona();
+    return MR.mapa.buscar(texto, z ? { lat: Math.round(z.lat * 100) / 100, lng: Math.round(z.lng * 100) / 100 } : null).then(function (l) {
+      return l.map(function (x) {
+        return {
+          clave: "osm:" + (x.osm || x.punto.lat + "," + x.punto.lng), fuente: "OpenStreetMap", titulo: x.nombre, linea: unir([x.direccion, x.ciudad]) || x.resto, fama: 0, mini: "", portada: "",
+          det: { punto: x.punto, ciudad: x.ciudad, direccion: x.direccion, cocina: deCocina(x.tipo, "") }, completar: x.osm ? cocinaDe(x.osm, x.tipo) : null
+        };
+      });
+    });
+  }
+
   var FUENTES = {
     /* imagenes: de dónde más salen imágenes (solo reciben la petición de la imagen);
        enteros: por cuántos títulos conocidos se le pregunta además de por lo escrito (ver «completar»);
+       maximo: lo que se la espera, en ms, si es menos de lo normal; aMano: a quién preguntar con un botón cuando
+       no contesta o no sale nada (no se le puede preguntar con cada letra);
+       sinImagen: no trae ninguna, así que no se le piden portadas;
        repuesto: a quién se le pregunta lo mismo si no contesta ninguna;
        extra: a quién más se le pregunta por el título de una obra cuando hace falta otra portada */
     libros: [{ nombre: "Open Library", enteros: 1, buscar: openLibrary, extra: ["Apple Books"] }, { nombre: "MangaBaka", buscar: mangabaka }],
@@ -787,6 +844,7 @@
     manhwa: [{ nombre: "AniList", enteros: 2, buscar: anilist(["MANGA", "ONE_SHOT"]) }],
     series: [{ nombre: "TVmaze", enteros: 2, buscar: tvmaze }],
     peliculas: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("peliculas") }],
+    comer: [{ nombre: "OpenStreetMap", buscar: sitios, sinImagen: true, maximo: 4500, aMano: sitiosAMano }],
     videojuegos: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"], repuesto: juegosDeXbox }]
   };
 
@@ -849,7 +907,7 @@
     if (memoria.has(clave)) { alLlegar({ lista: memoria.get(clave), cargando: false, fallo: false }); return nada; }
     var control = new AbortController(), vivo = true, faltan = fuentes.length, fallos = 0;
     var partes = fuentes.map(function () { return null; });
-    var reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
+    var reloj = setTimeout(function () { control.abort(); }, fuentes[0].maximo || ESPERA_MAX);
     var enteros = completar(categoria, limpio);
     fuentes.forEach(function (f, i) {
       Promise.resolve().then(function () { return preguntar(f, limpio, enteros.slice(0, f.enteros || 0), control.signal); })
@@ -1053,6 +1111,8 @@
   MR.sugerencias = {
     MIN: MIN,
     hay: function (categoria) { return !!FUENTES[categoria]; },
+    aMano: function (categoria) { return (FUENTES[categoria] && FUENTES[categoria][0].aMano) || null; },
+    hayPortadas: function (categoria) { return !!FUENTES[categoria] && !FUENTES[categoria][0].sinImagen; },
     caratulaDeSteam: function (numero) { return deSteam(numero).ligera; },
     activas: function () { var a = MR.store && MR.store.estado.ajustes; return !(a && a.sugerencias === false); },
     /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes); con «deMas», también

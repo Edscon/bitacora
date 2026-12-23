@@ -263,7 +263,7 @@
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
     /* Al acabar algo desde su ficha, lo que toca es la nota y la fecha: qué es y su estado ya se saben, y se enseñan si se piden. */
     var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
-    var tecleado = useRef(!!p.sugerir), descartado = useRef(""), vivo = useRef(true);
+    var tecleado = useRef(!!p.sugerir), descartado = useRef(""), aMano = useRef(""), ultimoTitulo = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
     var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
     var refRelleno = useRef(null);
@@ -310,6 +310,7 @@
     var hayFuentes = MR.sugerencias.hay(f.categoria) && MR.store.estado.enLinea;
     var sugiere = hayFuentes && MR.sugerencias.activas();
     var claveBusqueda = f.categoria + "|" + textoTitulo;
+    ultimoTitulo.current = claveBusqueda;
     useEffect(function () { return function () { vivo.current = false; if (dejarCopia.current) dejarCopia.current(); if (dejarGaleria.current) dejarGaleria.current(); }; }, []);
     useEffect(function () {
       var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
@@ -320,7 +321,8 @@
       var dejar = null, veces = 0;
       function preguntar() {
         dejar = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
-          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando, fallo: r.fallo });
+          if (aMano.current === claveBusqueda) return;   /* (ya se ha buscado con el botón) */
+          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando, fallo: r.fallo, nada: !r.cargando && !r.fallo && !r.lista.length });
           setActivo(-1);
           /* (si no contesta nadie, se vuelve a probar solo cuando se pueda, un par de veces) */
           if (r.fallo && veces++ < 2) reloj = setTimeout(preguntar, r.espera);
@@ -330,6 +332,16 @@
       setCaja(function (c) { return c.cargando ? c : Object.assign({}, c, { cargando: true }); });
       return function () { clearTimeout(reloj); if (dejar) dejar(); };
     }, [textoTitulo, f.categoria, sugiere]);
+    /* El botón que pregunta una sola vez a quien no deja preguntar con cada letra (los sitios, si no salen solos). */
+    var preguntarAMano = sugiere && (caja.fallo || caja.nada) && MR.sugerencias.aMano(f.categoria);
+    function buscarAMano() {
+      var clave = claveBusqueda;
+      aMano.current = clave;
+      setCaja({ abierto: false, lista: [], cargando: true, aMano: "buscando" });
+      preguntarAMano(textoTitulo.trim()).then(function (l) { return { abierto: l.length > 0, lista: l, cargando: false, aMano: l.length ? "" : "nada" }; },
+        function () { return { abierto: false, lista: [], cargando: false, fallo: true, aMano: "fallo" }; })
+        .then(function (c) { if (vivo.current && aMano.current === clave && ultimoTitulo.current === clave) { setCaja(c); setActivo(-1); } });
+    }
     /* Se cierra al tocar fuera del campo del título. */
     useEffect(function () {
       if (!caja.abierto) return;
@@ -697,7 +709,9 @@
             </div>
           </div>`}
         </div>
-        ${caja.fallo && sugiere && html`<span class="ayuda" role="status" data-sin-sugerencias="1">${t("{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.", { fuentes: MR.sugerencias.nombres(f.categoria)[0] })}</span>`}
+        ${preguntarAMano && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="buscar-sitio" onClick=${buscarAMano}><${Icono} n="buscar" t=${15} />${caja.aMano === "fallo" ? t("No ha contestado: volver a buscar") : t("Buscar este sitio en el mapa")}</button></div>`}
+        ${caja.aMano === "nada" && html`<span class="ayuda" role="status" data-sin-sitio="1">${t("No sale ningún sitio con ese nombre. Prueba a añadir la ciudad, o márcalo en «Ubicación».")}</span>`}
+        ${caja.fallo && sugiere && !preguntarAMano && html`<span class="ayuda" role="status" data-sin-sugerencias="1">${t("{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.", { fuentes: MR.sugerencias.nombres(f.categoria)[0] })}</span>`}
         ${faltaTitulo && html`<span class="error-campo">${t("Escribe un título para poder guardar.")}</span>`}
         ${relleno && html`<p class="sug-hecho" role="status" data-relleno="1">
           <${Icono} n="terminado" t=${15} />
@@ -825,7 +839,7 @@
           </div>
 
           <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
-            puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
+            puedeBuscar=${hayFuentes && MR.sugerencias.hayPortadas(f.categoria) && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
             fuentes=${MR.sugerencias.nombres(f.categoria, true).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
             alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
         </div>
