@@ -704,6 +704,10 @@
       .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
       .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
 
+    /* En un viaje el mapa solo busca el destino: el enlace va en ese mismo dato, sin apartado propio. */
+    var datoConMapa = mapa && f.categoria === "viajes" && datos.find(function (x) { return x[0].id === "destino" || x[0].id === "pais"; });
+    var aMaps = mapa && html`<a class=${datoConMapa ? "enlace a-maps" : "boton secundario pequeno"} href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>`;
+
     async function favorito() {
       var x = MR.clonar(f); x.favorito = !f.favorito;
       try { await MR.store.guardar(x); }
@@ -829,11 +833,9 @@
         })}</div>
       </div>`}
 
-      ${mapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
+      ${mapa && !datoConMapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
         ${mapa.punto && html`<${U.MapaPunto} key=${f.id} punto=${mapa.punto} titulo=${f.titulo} />`}
-        <div class="acciones">
-          <a class="boton secundario pequeno" href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>
-        </div>
+        <div class="acciones">${aMaps}</div>
         ${(mapa.enlace || mapa.punto || f.categoria === "comer") && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.")
           : mapa.punto ? t("Abre el punto que marcaste en el mapa.")
           : t("Lo busca por nombre y ciudad.")}</span>`}
@@ -843,7 +845,7 @@
         <dl class="datos">
           ${datos.map(function (x) {
             var c = x[0];
-            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id}>${x[1]}</dd>`;
+            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id}>${x[1]}${x === datoConMapa && aMaps}</dd>`;
           })}
           ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd>${f.recomendado}</dd>`}
         </dl></div>`}
@@ -889,11 +891,12 @@
         ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
             texto=${t("Apunta lo que te recomienden o lo que quieras hacer más adelante.")} />`
         : html`
+          <div class="pend-cab">
           <${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
             elegidas=${filtro ? [filtro] : []} elegir=${setFiltro} />
-
-          <div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>
-            ${lista.length > 1 && !eligiendo && html`<button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Uno al azar")}</button>${varias.boton}`}</div>
+          <!-- (cuántos hay ya se lee en las categorías: aquí solo se anuncia al cambiar de una a otra) -->
+          <div class=${"cuenta-lista" + (lista.length > 1 && !eligiendo ? "" : " solo-lector")}><p class="solo-lector" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>
+            ${lista.length > 1 && !eligiendo && html`<button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Uno al azar")}</button>${varias.boton}`}</div></div>
 
           ${laElegida && !eligiendo && html`<button type="button" class="tocado" data-tocado=${laElegida.id} onClick=${function () { p.abrir(laElegida.id); }}>
             <span class="lt-mini"><${U.Portada} ficha=${laElegida} sinRotulo=${true} /></span>

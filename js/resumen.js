@@ -98,7 +98,7 @@
       return { id: c.id, n: x.n, repeticiones: x.repeticiones, media: media(x.notas), ids: x.ids };
     });
     r.media = media(puntuadas.map(function (x) { return x.nota; }));
-    puntuadas.forEach(function (x) { var i = Math.max(0, Math.min(10, Math.floor(x.nota))); r.notas[i]++; apuntar(r.idsNota[i], x.ficha.id); });
+    puntuadas.forEach(function (x) { var i = Math.max(0, Math.min(10, Math.floor(x.nota))); r.notas[i]++; apuntar(r.idsNota[i], x.ficha.id); if (x.nota % 1) r.conMedios = true; });
     var vistas = {};
     r.mejores = puntuadas.sort(function (a, b) { return b.nota - a.nota || MR.claveFecha(b.fecha).localeCompare(MR.claveFecha(a.fecha)); })
       .filter(function (x) { if (vistas[x.ficha.id]) return false; vistas[x.ficha.id] = true; return true; }).slice(0, 5);
@@ -140,6 +140,8 @@
     }
     var maxCat = Math.max.apply(null, [1].concat(r.categorias.map(function (c) { return c.n + c.repeticiones; })));
     var maxNota = Math.max.apply(null, [1].concat(r.notas));
+    /* El reparto empieza en el 5, o más abajo si hay alguna nota menor: lo vacío de la izquierda no dice nada. */
+    var menor = r.notas.findIndex(function (n) { return n > 0; }), desdeNota = menor < 0 ? 5 : Math.min(5, menor);
     var maxPersona = r.personas.length ? r.personas[0].n : 1;
     var hayNotas = r.media !== null;
     /* con menos de cinco notas el reparto no dice nada que no diga ya «Lo mejor puntuado» */
@@ -185,11 +187,12 @@
         ${conNota >= 5 && html`<section class="seccion" data-seccion="notas">
           <div class="seccion-cab"><h2>${t("Tus notas")}</h2></div>
           <ol class="reparto">${r.notas.map(function (n, i) {
+            if (i < desdeNota) return null;
             return html`<li key=${i} data-nota=${i} data-n=${n}><button type="button" disabled=${!n} aria-label=${t("Nota {nota}: {fichas}", { nota: i, fichas: MR.plural(n, "ficha", "fichas") })}
               onClick=${function () { ver("fichas", t("Nota {n}", { n: i }), r.idsNota[i]); }}>
               <span class="cuantas">${n || ""}</span><i style=${"--parte:" + n / maxNota}></i><span class="cual">${i}</span></button></li>`;
           })}</ol>
-          <p class="ayuda">${t("Los medios puntos van con su entero: un 8,5 está en el 8.")}</p>
+          ${r.conMedios && html`<p class="ayuda">${t("Los medios puntos van con su entero: un 8,5 está en el 8.")}</p>`}
         </section>`}
 
         ${r.mejores.length > 0 && html`<section class="seccion" data-seccion="mejores">

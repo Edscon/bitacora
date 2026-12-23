@@ -278,6 +278,8 @@ async function enCastella(navegador, nom, mida) {
   await p.waitForSelector(".titulo-pagina:text('Pendientes')");
   await c.captura(p, "general-" + nom + "-09-pendents");
   ok("pendents: 4, prioritat alta primer", (await p.locator(".lista .fila").count()) === 4 && (await p.locator(".lista .fila").first().textContent()).includes("Prioridad alta"));
+  const filaPend = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return Math.abs(r("[data-accion='azar']").top + r("[data-accion='azar']").height / 2 - r(".pend-cab .fichas-cats").top - r(".pend-cab .fichas-cats").height / 2); });
+  ok(mobil ? "els botons de Pendents, a sota de les categories" : "els botons de Pendents, a la fila de les categories", mobil ? filaPend > 30 : filaPend < 6, String(filaPend));
   await p.click("[data-accion='azar']");
   ok("l'atzar en tria un", (await p.textContent("[data-tocado]")).includes("Te ha tocado"));
   const tocat = await p.getAttribute("[data-tocado]", "data-tocado"); await p.click("[data-accion='azar']");
@@ -551,8 +553,9 @@ async function enCatala(navegador, nom, mida) {
   await p.click(".hoja-cab button[aria-label='Tanca']");
   await anar(p, "viajes");
   await p.click(".tarjeta[aria-label^='El Japó a la primavera']");
-  await p.waitForSelector("[data-bloque='mapa'] a");
-  href = await p.getAttribute("[data-bloque='mapa'] a", "href");
+  await p.waitForSelector("[data-dato='destino'] a");
+  href = await p.getAttribute("[data-dato='destino'] a", "href");
+  ok("viatges: el mapa va amb la destinació, sense apartat propi", (await p.locator("[data-bloque='mapa']").count()) === 0);
   ok("viatges: el mapa cerca la destinació i el país", decodeURIComponent(href.split("query=")[1]) === "Tòquio, Kyoto i Osaka, Japó", href);
   await p.click(".hoja-cab button[aria-label='Tanca']");
 
