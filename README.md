@@ -68,7 +68,7 @@ Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR
 
 ## Resum
 
-Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la seva nota mitjana, el repartiment de les notes, el més ben puntuat, amb qui, les hores jugades, les pàgines i els capítols llegits, i els llocs i els viatges amb els seus dies i la despesa. A l'ordinador és a la columna de l'esquerra; al mòbil, dins de *Més*.
+Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la seva nota mitjana, el repartiment de les notes, el més ben puntuat, amb qui, les hores jugades, les pàgines i els capítols llegits, i els llocs i els viatges amb els seus dies i la despesa. Prémer una categoria, una nota o una persona obre la llista amb les fitxes que hi ha al darrere. A l'ordinador és a la columna de l'esquerra; al mòbil, dins de *Més*.
 
 - **A quin any va cada cosa.** Al de la data en què es va acabar, deixar o visitar; una data aproximada compta al seu any, i cada repetició, l'any en què va passar. El que està pendent no compta; el que està en curs i el que no té data només surt a «Tot».
 - **El que s'ha llegit** és el total de l'obra si està acabada i, si no, per on s'anava. Un total de manga sense unitat («27») no se suma, perquè no diu si són capítols o toms.

@@ -242,6 +242,9 @@
       if (q && !esLista(ruta)) ir("fichas");
     }
 
+    /* Una lista con unas fichas concretas (las que hay detrás de una cifra del resumen). grupo: { texto, ids } */
+    function verGrupo(r, grupo) { V.ponerGrupo(r, grupo); setBusqueda(""); ir(r); }
+
     if (!listo) return html`<${Arranque} S=${S} /><${U.Avisos} />`;
 
     var fichas = MR.store.activas();
@@ -259,7 +262,7 @@
     else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
-    else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} />`;
+    else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} verGrupo=${verGrupo} />`;
     else if (ruta === "mas") vista = html`<${V.Mas} ...${comun} />`;
     else vista = html`<${V.Fichas} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} />`;
 

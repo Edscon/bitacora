@@ -46,18 +46,20 @@
   /* De más a menos veces; con las mismas, por orden alfabético. */
   function masRepetidos(textos) {
     var m = new Map();
-    textos.forEach(function (x) { var k = MR.normalizar(x), o = m.get(k); if (o) o.n++; else m.set(k, { texto: x, n: 1 }); });
+    textos.forEach(function (x) { var k = MR.normalizar(x), o = m.get(k); if (o) o.n++; else m.set(k, { texto: x, n: 1, clave: k }); });
     return Array.from(m.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(a.texto, b.texto); });
   }
   /* Las cuentas de un año («2024») o de todos (""). Una fecha aproximada cuenta en su año; una repetición, en el año en
-     que pasó; y lo pendiente no cuenta. Lo que no tiene fecha solo sale en el total. */
+     que pasó; y lo pendiente no cuenta. Lo que no tiene fecha solo sale en el total.
+     Los «ids» dicen qué fichas hay detrás de cada cifra: son los que enseña la lista al tocarla. */
   R.cuentas = function (fichas, anio) {
     function toca(fecha) { return !anio || (!!fecha && MR.anioDe(fecha) === anio); }
-    var r = { terminadas: 0, repeticiones: 0, abandonadas: 0, enCurso: 0, media: null, categorias: [], notas: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    var r = { terminadas: 0, repeticiones: 0, abandonadas: 0, enCurso: 0, media: null, categorias: [], notas: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], idsNota: [[], [], [], [], [], [], [], [], [], [], []],
       mejores: [], horas: 0, juegos: 0, paginas: 0, capitulos: 0, tomos: 0, sitios: 0, cocina: null, gastoSitios: 0,
       viajes: 0, dias: 0, paises: 0, gastoViajes: 0, personas: [] };
-    var porCat = {}, puntuadas = [], cocinas = [], paises = [], personas = [];
-    function cat(id) { return porCat[id] || (porCat[id] = { id: id, n: 0, repeticiones: 0, notas: [] }); }
+    var porCat = {}, puntuadas = [], cocinas = [], paises = [], personas = [], idsPersona = {};
+    function apuntar(ids, id) { if (ids.indexOf(id) < 0) ids.push(id); }
+    function cat(id) { return porCat[id] || (porCat[id] = { id: id, n: 0, repeticiones: 0, notas: [], ids: [] }); }
     function puntuar(f, nota, fecha) {
       if (nota === null || nota === undefined) return;
       cat(f.categoria).notas.push(nota);
@@ -67,7 +69,7 @@
       var d = f.det || {}, marcha = MR.enMarcha(f.estado), fecha = MR.fechaPrincipal(f);
       MR.vecesDe(f).forEach(function (v) {
         if (!toca(v.fecha)) return;
-        r.repeticiones++; cat(f.categoria).repeticiones++;
+        r.repeticiones++; cat(f.categoria).repeticiones++; apuntar(cat(f.categoria).ids, f.id);
         puntuar(f, v.nota, v.fecha);
       });
       if (marcha ? !!anio : !toca(fecha)) return;
@@ -78,9 +80,10 @@
       var l = R.leido(f);
       if (l) r[{ pagina: "paginas", capitulo: "capitulos", tomo: "tomos" }[l.u]] += l.n;
       if (f.estado !== "terminado") return;
-      r.terminadas++; cat(f.categoria).n++;
+      r.terminadas++; cat(f.categoria).n++; apuntar(cat(f.categoria).ids, f.id);
       puntuar(f, f.nota, fecha);
       personas = personas.concat(f.con || []);
+      (f.con || []).forEach(function (x) { var k = MR.normalizar(x); apuntar(idsPersona[k] || (idsPersona[k] = []), f.id); });
       if (f.categoria === "comer") {
         r.sitios++; cocinas = cocinas.concat(MR.listaDe(d.cocina).map(String));
         if (hayNumero(d.gasto)) r.gastoSitios += d.gasto;
@@ -92,16 +95,17 @@
     });
     r.categorias = MR.CATEGORIAS.filter(function (c) { return porCat[c.id]; }).map(function (c) {
       var x = porCat[c.id];
-      return { id: c.id, n: x.n, repeticiones: x.repeticiones, media: media(x.notas) };
+      return { id: c.id, n: x.n, repeticiones: x.repeticiones, media: media(x.notas), ids: x.ids };
     });
     r.media = media(puntuadas.map(function (x) { return x.nota; }));
-    puntuadas.forEach(function (x) { r.notas[Math.max(0, Math.min(10, Math.floor(x.nota)))]++; });
+    puntuadas.forEach(function (x) { var i = Math.max(0, Math.min(10, Math.floor(x.nota))); r.notas[i]++; apuntar(r.idsNota[i], x.ficha.id); });
     var vistas = {};
     r.mejores = puntuadas.sort(function (a, b) { return b.nota - a.nota || MR.claveFecha(b.fecha).localeCompare(MR.claveFecha(a.fecha)); })
       .filter(function (x) { if (vistas[x.ficha.id]) return false; vistas[x.ficha.id] = true; return true; }).slice(0, 5);
     r.cocina = masRepetidos(cocinas)[0] || null;
     r.paises = masRepetidos(paises).length;
     r.personas = masRepetidos(personas).slice(0, 5);
+    r.personas.forEach(function (x) { x.ids = idsPersona[x.clave]; });
     return r;
   };
 
@@ -124,6 +128,8 @@
     var anio = sel !== null && (sel === "" || anios.indexOf(sel) >= 0) ? sel : anios.indexOf(actual) >= 0 ? actual : "";
     var r = useMemo(function () { return R.cuentas(p.fichas, anio); }, [p.fichas, anio]);
     function elegir(a) { elegido = a; setSel(a); }
+    /* Tocar una cifra abre la lista con las fichas que hay detrás. */
+    function ver(ruta, cuales, ids) { p.verGrupo(ruta, { texto: cuales + " · " + (anio || t("Todo")), ids: ids }); }
 
     var cabecera = html`<div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Resumen")}</h1></div></div>`;
     if (!anios.length && !r.terminadas && !r.enCurso && !r.abandonadas) {
@@ -164,11 +170,11 @@
           <div class="seccion-cab"><h2>${t("Por categoría")}</h2>${hayNotas && html`<span class="cuenta">${t("cuántas y nota media")}</span>`}</div>
           <div class="barras-resumen">${r.categorias.map(function (c) {
             var x = MR.cat(c.id), n = c.n + c.repeticiones;
-            return html`<div class=${"barra-resumen c" + x.slot} key=${c.id} data-cat-resumen=${c.id}>
+            return html`<button type="button" class=${"barra-resumen c" + x.slot} key=${c.id} data-cat-resumen=${c.id} onClick=${function () { ver(x.ruta, t(x.nombre), c.ids); }}>
               <${U.Sello} categoria=${c.id} /><span class="nombre">${t(x.nombre)}</span>
               <span class="pista" aria-hidden="true"><i style=${"width:" + n / maxCat * 100 + "%"}></i></span>
               <b>${n}</b><span class="nota-media">${c.media === null ? "–" : decimal(c.media)}</span>
-            </div>`;
+            </button>`;
           })}</div>
           ${r.repeticiones > 0 && html`<p class="ayuda">${t("Aquí las repeticiones también suman.")}</p>`}
         </section>`}
@@ -176,8 +182,9 @@
         ${hayNotas && html`<section class="seccion" data-seccion="notas">
           <div class="seccion-cab"><h2>${t("Tus notas")}</h2></div>
           <ol class="reparto">${r.notas.map(function (n, i) {
-            return html`<li key=${i} data-nota=${i} data-n=${n} aria-label=${t("Nota {nota}: {fichas}", { nota: i, fichas: MR.plural(n, "ficha", "fichas") })}>
-              <span class="cuantas">${n || ""}</span><i style=${"--parte:" + n / maxNota}></i><span class="cual">${i}</span></li>`;
+            return html`<li key=${i} data-nota=${i} data-n=${n}><button type="button" disabled=${!n} aria-label=${t("Nota {nota}: {fichas}", { nota: i, fichas: MR.plural(n, "ficha", "fichas") })}
+              onClick=${function () { ver("fichas", t("Nota {n}", { n: i }), r.idsNota[i]); }}>
+              <span class="cuantas">${n || ""}</span><i style=${"--parte:" + n / maxNota}></i><span class="cual">${i}</span></button></li>`;
           })}</ol>
           <p class="ayuda">${t("Los medios puntos van con su entero: un 8,5 está en el 8.")}</p>
         </section>`}
@@ -194,8 +201,9 @@
 
         ${r.personas.length > 0 && html`<section class="seccion" data-seccion="personas">
           <div class="seccion-cab"><h2>${t("Con quién")}</h2></div>
-          <div class="barras">${r.personas.map(function (x) {
-            return html`<span key=${x.texto + "a"}>${x.texto}</span><span class="pista" key=${x.texto + "b"} aria-hidden="true"><i style=${"width:" + x.n / maxPersona * 100 + "%"}></i></span><b key=${x.texto + "c"}>${x.n}</b>`;
+          <div class="barras-resumen">${r.personas.map(function (x) {
+            return html`<button type="button" class="barra-resumen persona" key=${x.clave} data-persona=${x.texto} onClick=${function () { ver("fichas", t("Con {quien}", { quien: x.texto }), x.ids); }}>
+              <span class="nombre">${x.texto}</span><span class="pista" aria-hidden="true"><i style=${"width:" + x.n / maxPersona * 100 + "%"}></i></span><b>${x.n}</b></button>`;
           })}</div>
         </section>`}
       </div>

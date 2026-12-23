@@ -132,8 +132,14 @@
 
   /* ---------------- Listas ---------------- */
   /* (faceta: el valor elegido en el filtro propio de una categoría, y facetaDe, de qué categoría es) */
-  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "" };
+  /* (grupo: unas fichas concretas, { ruta, texto, ids }; vale solo en esa lista y se olvida al salir de ella) */
+  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "", grupo: null };
   var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), orden: "fecha_desc", verFiltros: false };
+  V.ponerGrupo = function (ruta, g) {
+    var ids = {};
+    g.ids.forEach(function (id) { ids[id] = true; });
+    memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, ids: ids } });
+  };
   var ORDENES = [
     ["fecha_desc", "Más recientes primero"], ["fecha_asc", "Más antiguas primero"],
     ["nota_desc", "Mejor nota primero"], ["nota_asc", "Peor nota primero"], ["titulo", "Título, de la A a la Z"]
@@ -169,6 +175,11 @@
     var centinela = useRef(null);
 
     function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(60); }
+    var ruta = cat ? cat.ruta : "fichas";
+    var grupo = filtros.grupo && filtros.grupo.ruta === ruta ? filtros.grupo : null;
+    useEffect(function () {
+      return function () { if (memoria.filtros.grupo && memoria.filtros.grupo.ruta === ruta) { memoria.filtros = Object.assign({}, memoria.filtros, { grupo: null }); setFiltrosE(memoria.filtros); } };
+    }, [ruta]);
     function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
@@ -215,6 +226,7 @@
     var lista = useMemo(function () {
       var palabras = q ? q.split(/\s+/) : [];
       var r = base.filter(function (f) {
+        if (grupo && !grupo.ids[f.id]) return false;
         if (filtros.estado && f.estado !== filtros.estado) return false;
         if (filtros.favoritos && !f.favorito) return false;
         if (filtros.notaMin !== "" && !(MR.notaDe(f) !== null && MR.notaDe(f) >= +filtros.notaMin)) return false;
@@ -323,6 +335,9 @@
           ${activos > 0 && html`<div class="campo"><span class="etq">${t("Quitar")}</span>
             <div><button type="button" class="boton secundario pequeno" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button></div></div>`}
         </div>`}
+
+        ${grupo && html`<div class="banda" data-grupo="1"><p>${t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
+          <button type="button" class="boton secundario pequeno" data-accion="quitar-grupo" onClick=${function () { setFiltros({ grupo: null }); }}>${t("Ver todas")}</button></div>`}
 
         <p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
 

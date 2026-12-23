@@ -795,6 +795,11 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* del resum a la llista */
+    "Del resumen: {cuales}": "Del resum: {cuales}",
+    "Con {quien}": "Amb {quien}",
+    "Nota {n}": "Nota {n}",
+
     /* mapa de tots els llocs */
     "Mapa": "Mapa",
     "Mapa con todos los sitios": "Mapa amb tots els llocs",
