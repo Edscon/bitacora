@@ -457,13 +457,14 @@
           <div class="campo ancho"><label class="solo-lector" for="fl-orden">${t("Orden")}</label>
             <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
               ${ORDENES.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></div>
+          <button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}><${Icono} n="estrella" t=${15} />${t("Favoritos")}</button>
           <div class=${"campo" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
             <select id="fl-estado" value=${filtros.estado} onChange=${function (e) { setFiltros({ estado: e.target.value }); }}>
               <option value="">${t("Estado")}</option>
               ${opciones.estados.map(function (e) { return html`<option key=${e} value=${e}>${cat ? MR.nombreEstado(cat.id, e) : t(MR.ESTADOS[e].nombre)}</option>`; })}</select></div>
           <div class=${"campo" + (filtros.notaMin ? " puesto" : "")}><label class="solo-lector" for="fl-nota">${t("Nota mínima")}</label>
             <select id="fl-nota" value=${filtros.notaMin} onChange=${function (e) { setFiltros({ notaMin: e.target.value }); }}>
-              <option value="">${t("Nota mínima")}</option>
+              <option value="">${t("Nota")}</option>
               ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}</select></div>
           <div class=${"campo" + (filtros.anio ? " puesto" : "")}><label class="solo-lector" for="fl-anio">${t("Año")}</label>
             <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
@@ -477,7 +478,6 @@
             <select id="fl-persona" value=${filtros.persona} onChange=${function (e) { setFiltros({ persona: e.target.value }); }}>
               <option value="">${t("Con quién")}</option>
               ${opciones.personas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}><${Icono} n="estrella" t=${15} />${t("Favoritos")}</button>
           ${activos > 0 && html`<button type="button" class="enlace" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}
         </div>`}
 

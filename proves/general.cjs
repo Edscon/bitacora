@@ -101,7 +101,7 @@ async function enCastella(navegador, nom, mida) {
   ok("llista amb 23 targetes", (await p.locator(".rejilla .tarjeta").count()) === 23);
   await p.click("[data-filtros]");
   const caixaFiltres = await p.evaluate(() => ({ alt: document.querySelector(".filtros").offsetHeight, noms: Array.from(document.querySelectorAll(".filtros select")).slice(1).map((e) => e.selectedOptions[0].textContent).join("|") }));
-  ok("els filtres són baixos i cadascun porta el seu nom dins", caixaFiltres.alt < (mobil ? 240 : 80) && caixaFiltres.noms === "Estado|Nota mínima|Año|Etiqueta|Con quién", JSON.stringify(caixaFiltres));
+  ok("els filtres són baixos i cadascun porta el seu nom dins", caixaFiltres.alt < (mobil ? 180 : 80) && caixaFiltres.noms === "Estado|Nota|Año|Etiqueta|Con quién", JSON.stringify(caixaFiltres));
   const tallats = await p.evaluate(() => Array.from(document.querySelectorAll(".filtros select")).filter((e) => { const s = getComputedStyle(e), x = document.createElement("canvas").getContext("2d"); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return x.measureText(e.selectedOptions[0].textContent).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 18; }).map((e) => e.id));
   ok("i cap nom de filtre surt tallat", tallats.length === 0, tallats.join(" | "));
   await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);

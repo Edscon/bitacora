@@ -88,11 +88,28 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
   await vesA("fichas");
   if (!(await p.locator("#fl-nota").isVisible())) await p.click(".herramientas [aria-expanded='false']");
+  if (mobil) {
+    if (await p.locator(".filtros .enlace").count()) await p.click(".filtros .enlace");
+    const f = await p.evaluate(() => { const r = document.querySelector(".filtros").getBoundingClientRect(), o = document.querySelector("#fl-orden"), x = document.createElement("canvas").getContext("2d"), s = getComputedStyle(o); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily;
+      return { alt: Math.round(r.height), sobra: Math.round(o.clientWidth - 24 - x.measureText(o.selectedOptions[0].text).width) }; });
+    ok("els filtres caben en tres files i l'ordre es llegeix sencer", f.alt <= 175 && f.sobra >= 0, JSON.stringify(f));
+  }
   await p.selectOption("#fl-nota", { index: 1 }); await p.waitForSelector("#principal .vacio");
   const buit = await p.innerText("#principal .vacio"), compte = await caixa(".cuenta-lista");
   ok("si els filtres no troben res, ho diu sense parlar de cap cerca ni comptar zero", !/cerca|búsqueda/i.test(buit) && compte.ample <= 1, buit.replace(/\n+/g, " | "));
   await c.captura(p, "llistes-" + nom + "-sense-resultats");
   await p.click("#principal .vacio .acciones button"); await p.waitForSelector("#principal .tarjeta");
+  /* en triar-ne diverses, un avís no tapa la barra; i a la paperera el títol té lloc */
+  await p.evaluate(() => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: "Un títol prou llarg per ocupar", fin: "2024-05-01" })))); await p.waitForFunction(() => document.querySelector("#principal").textContent.includes("prou llarg"));
+  await p.click("[data-accion='elegir']"); await p.locator("#principal .tarjeta", { hasText: "prou llarg" }).first().click(); await p.waitForSelector(".barra-varias");
+  await p.evaluate(() => MR.avisar("Avís de prova")); await p.waitForSelector(".avisos .aviso"); await p.waitForTimeout(300);
+  const topa = await p.evaluate(() => { const a = [...document.querySelectorAll(".avisos .aviso")].map((e) => e.getBoundingClientRect()), b = document.querySelector(".barra-varias").getBoundingClientRect(); return a.some((r) => r.bottom > b.top && r.top < b.bottom); });
+  ok("un avís no tapa els botons de triar-ne diverses", !topa); await c.captura(p, "llistes-" + nom + "-diverses-avis");
+  await p.evaluate(() => { const f = MR.store.activas().find((x) => /prou llarg/.test(x.titulo)); return MR.store.aPapelera(f.id); });
+  await p.evaluate(() => { location.hash = "papelera"; }); await p.waitForSelector(".fila-acciones");
+  const titol = await p.evaluate(() => { const t = document.querySelector(".fila-titulo").getBoundingClientRect(); return t.width; });
+  ok("a la paperera, el títol té lloc", titol > 200, titol + " px"); await c.captura(p, "llistes-" + nom + "-paperera");
+  await p.evaluate(() => MR.store.eliminarVarias(MR.store.papelera().map((f) => f.id)));
   await p.evaluate(() => { location.hash = "papelera"; }); await p.waitForFunction(() => location.hash === "#papelera" && document.querySelector("#principal .vacio") && !document.querySelector(".fichas-cats"));
   ok("la paperera buida s'explica una sola vegada", (await p.innerText("#principal")).match(/30/g).length === 1, await p.innerText("#principal"));
   const falten = await p.evaluate(() => Array.from(MR.faltan));
