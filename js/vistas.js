@@ -232,7 +232,7 @@
     var todasLasEtiquetas = useMemo(function () { return poniendo ? etiquetasDe(MR.store.activas()) : []; }, [poniendo]);
     var todas = suyas.length === posibles.length, nada = ocupado || !suyas.length;
     var yaFavoritas = suyas.length > 0 && suyas.every(function (f) { return f.favorito; });
-    useEffect(function () { if (poniendo && campo.current) campo.current.focus(); }, [poniendo]);
+    P.useLayoutEffect(function () { if (poniendo && campo.current) campo.current.focus(); }, [poniendo]);   /* antes de pintar: si no, lo primero que se escribe se pierde */
 
     /* cambiar(ficha) cambia la copia que recibe, o devuelve false si no hay nada que cambiar en ella */
     async function hacer(cambiar, aviso) {
@@ -982,6 +982,11 @@
     </section>`;
   }
 
+  /* Una explicación larga, plegada: a la vista queda solo lo que se toca. */
+  function Explicacion(p) {
+    return html`<details class="explicacion"><summary>${p.texto}<${Icono} n="abajo" t=${16} /></summary><div>${p.children}</div></details>`;
+  }
+
   function PanelDatos(p) {
     var S = MR.store.estado;
     var e1 = useState(""), ocupado = e1[0], setOcupado = e1[1];
@@ -1010,16 +1015,17 @@
     }
     return html`<section class="panel" data-panel="datos">
       <h3>${t("Tus datos")}</h3>
-      <p>${t("Las fichas se guardan en tu base de datos privada, ligada a tu cuenta: nadie puede leerlas sin iniciar sesión como tú. Son las mismas en el móvil y en el ordenador.")}</p>
-      ${MR.nube.persistente
-        ? html`<p>${t("Cada dispositivo guarda además una copia para abrir la web y apuntar cosas sin conexión. Lo apuntado se sube solo cuando la conexión vuelve.")}</p>`
-        : html`<div class="banda aviso"><${Icono} n="aviso" /><p>${t("Este navegador no deja guardar una copia en el dispositivo (suele pasar en modo privado). Sin conexión no se podrá apuntar nada.")}</p></div>`}
-      ${MR.nube.persistente && S.protegida !== null && html`<p data-copia-protegida=${S.protegida ? "si" : "no"}>${S.protegida
-        ? t("La copia de este dispositivo está protegida: el navegador no la borrará para hacer sitio.")
-        : t("El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.")}</p>`}
+      ${!MR.nube.persistente && html`<div class="banda aviso"><${Icono} n="aviso" /><p>${t("Este navegador no deja guardar una copia en el dispositivo (suele pasar en modo privado). Sin conexión no se podrá apuntar nada.")}</p></div>`}
       <p class="ayuda" data-resumen="1">${MR.plural(p.fichas.length, "ficha guardada", "fichas guardadas")} · ${t("formato de datos versión {v}", { v: MR.VERSION_ESQUEMA })}${S.sinSubir > 0 ? " · " + MR.plural(S.sinSubir, "cambio sin subir", "cambios sin subir") : ""}${S.provisional ? " · " + t("pendiente de confirmar con el servidor") : ""}</p>
+      <${Explicacion} texto=${t("Dónde se guardan")}>
+        <p>${t("Las fichas se guardan en tu base de datos privada, ligada a tu cuenta: nadie puede leerlas sin iniciar sesión como tú. Son las mismas en el móvil y en el ordenador.")}</p>
+        ${MR.nube.persistente && html`<p>${t("Cada dispositivo guarda además una copia para abrir la web y apuntar cosas sin conexión. Lo apuntado se sube solo cuando la conexión vuelve.")}</p>`}
+        ${MR.nube.persistente && S.protegida !== null && html`<p data-copia-protegida=${S.protegida ? "si" : "no"}>${S.protegida
+          ? t("La copia de este dispositivo está protegida: el navegador no la borrará para hacer sitio.")
+          : t("El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.")}</p>`}
+      </${Explicacion}>
       <h3>${t("Copia de seguridad")}</h3>
-      <p>${t("Descarga un archivo con todas tus fichas, tus ajustes y las portadas que has subido. Sirve para recuperarlo todo o para llevarlo a otra cuenta. Al importar una copia no se duplica nada: solo se añade lo que falta o lo que es más reciente.")}</p>
+      <p>${t("Un archivo con todo, para recuperarlo o llevarlo a otra cuenta. Al importarlo no se duplica nada.")}</p>
       <p class="ayuda" data-ultima-copia="1">${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) }) : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
       <div class="acciones">
         <button type="button" class="boton secundario" data-accion="descargar-copia" disabled=${!!ocupado} onClick=${descargar}><${Icono} n="descargar" t=${17} />${ocupado === "bajar" ? t("Preparando…") : t("Descargar copia")}</button>
@@ -1115,7 +1121,7 @@
 
       <section class="panel" data-panel="idioma">
         <h3>${t("Idioma")}</h3>
-        <p>${t("La web se ve en el idioma que elijas, en todos tus dispositivos. Lo que escribes tú no se traduce.")}</p>
+        <p>${t("Lo que escribes tú no se traduce.")}</p>
         <div class="opciones" role="group" aria-label=${t("Idioma")}>
           ${MR.IDIOMAS.map(function (x) {
             return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
@@ -1125,7 +1131,7 @@
 
       <section class="panel" data-panel="apariencia">
         <h3>${t("Apariencia")}</h3>
-        <p>${t("La web puede verse clara, oscura o como tengas puesto el dispositivo. Se guarda solo en este dispositivo.")}</p>
+        <p>${t("Solo para este dispositivo.")}</p>
         <div class="opciones" role="group" aria-label=${t("Apariencia")}>
           ${[["sistema", t("Sistema")], ["claro", t("Clara")], ["oscuro", t("Oscura")]].map(function (x) {
             return html`<button type="button" class="opcion" key=${x[0]} data-tema=${x[0]} aria-pressed=${tema === x[0]} onClick=${function () { MR.ponerTema(x[0]); setTema(MR.tema); }}>${x[1]}</button>`;
@@ -1135,17 +1141,22 @@
 
       <section class="panel" data-panel="sugerencias">
         <h3>${t("Sugerencias al escribir el título")}</h3>
-        <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
-        <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
-        <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
+        <p>${t("La web busca la obra y rellena la ficha. Para eso, el título que escribes se envía a otros servicios.")}</p>
         <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
           <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
           <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
         </div>
+        <${Explicacion} texto=${t("Qué se envía y a quién")}>
+          <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
+          <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
+          <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
+        </${Explicacion}>
       </section>
 
-      <section class="panel">
+      <section class="panel" data-panel="escala">
         <h3>${t("Qué significa cada nota")}</h3>
+        <p>${t("Del 10, «{alto}», al 0, «{bajo}».", { alto: actual["10"], bajo: actual["0"] })}</p>
+        <${Explicacion} texto=${t("Ver y cambiar la escala")}>
         <p>${t("Esta escala aparece al puntuar, para que un 7 de hoy signifique lo mismo que un 7 de dentro de tres años. Cámbiala a tu gusto.")}</p>
         <div class="leyenda-editar">
           ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) {
@@ -1159,12 +1170,12 @@
           ${borrador && html`<button type="button" class="boton secundario" onClick=${function () { setBorrador(null); }}>${t("Deshacer cambios")}</button>`}
           <button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setBorrador(MR.store.leyendaOriginal()); }}>${t("Volver a la original")}</button>
         </div>
+        </${Explicacion}>
       </section>
 
-      <section class="panel" data-panel="opciones">
+      ${propias.length > 0 && html`<section class="panel" data-panel="opciones">
         <h3>${t("Opciones que has añadido")}</h3>
-        <p>${t("En género, plataforma, tipo de cocina y campos parecidos eliges de una lista. Con el botón «Otra» del formulario añades las tuyas, y aquí puedes quitarlas. Quitar una no cambia las fichas que ya la usan.")}</p>
-        ${propias.length === 0 && html`<p class="ayuda">${t("Todavía no has añadido ninguna.")}</p>`}
+        <p>${t("Quitar una no cambia las fichas que ya la usan.")}</p>
         ${propias.map(function (x) {
           return html`<div class="campo" key=${x[0]}>
             <span class="etq">${t(MR.NOMBRES_LISTA[x[0]] || x[0])}</span>
@@ -1175,7 +1186,7 @@
             </div>
           </div>`;
         })}
-      </section>
+      </section>`}
 
       <${PanelInstalar} />
 

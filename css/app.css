@@ -526,6 +526,11 @@ input[type="range"].deslizador {
 .panel { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
 .panel h3 { font-size: 16px; font-weight: 700; }
 .panel p { color: var(--tinta-2); max-width: 65ch; }
+.explicacion > summary { list-style: none; display: flex; align-items: center; gap: 6px; min-height: var(--toque); margin: -6px 0; color: var(--tinta-2); font-weight: 600; font-size: 14px; cursor: pointer; }
+.explicacion > summary::-webkit-details-marker { display: none; }
+.explicacion > summary .icono { transition: transform 0.15s; }
+.explicacion[open] > summary .icono { transform: rotate(180deg); }
+.explicacion > div { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
 .leyenda-editar { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
 .leyenda-editar b { font-family: var(--fuente-titulo); font-size: 22px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 

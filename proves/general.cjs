@@ -212,6 +212,12 @@ async function enCastella(navegador, nom, mida) {
   /* configuració: escala de notes i exemples */
   await anar(p, "ajustes");
   await p.waitForSelector(".titulo-pagina:text('Ajustes')");
+  const alt = await p.evaluate(() => document.querySelector("#principal").scrollHeight);
+  ok("la configuració és curta: les explicacions, plegades", (await p.locator("details[open]").count()) === 0 && (await p.locator("details.explicacion").count()) === 3 && alt < 2600, alt + " px");
+  ok("que el títol s'envia a altres serveis es veu sense desplegar res", /se envía a otros servicios|s'envia a altres serveis/.test(await p.innerText("[data-panel='sugerencias']")) && !/Open Library/.test(await p.innerText("[data-panel='sugerencias']")));
+  await p.focus("[data-panel='sugerencias'] summary"); await p.keyboard.press("Enter");
+  ok("amb el teclat es desplega què s'envia i a qui", /Open Library/.test(await p.innerText("[data-panel='sugerencias']")));
+  await p.click("[data-panel='escala'] summary");
   await p.fill("#leyenda-10", "Inolvidable");
   await p.click("[data-accion='guardar-escala']");
   await p.waitForFunction(() => MR.store.leyenda()["10"] === "Inolvidable" && MR.store.estado.guardando === 0);

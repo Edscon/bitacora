@@ -281,7 +281,6 @@
     "El idioma se ha cambiado aquí, pero no se ha podido guardar para tus otros dispositivos.": "L'idioma s'ha canviat aquí, però no s'ha pogut desar per als teus altres dispositius.",
     "Opción quitada": "Opció treta",
     "Idioma": "Idioma",
-    "La web se ve en el idioma que elijas, en todos tus dispositivos. Lo que escribes tú no se traduce.": "El web es veu en l'idioma que triïs, a tots els teus dispositius. El que escrius tu no es tradueix.",
     "Qué significa cada nota": "Què vol dir cada nota",
     "Esta escala aparece al puntuar, para que un 7 de hoy signifique lo mismo que un 7 de dentro de tres años. Cámbiala a tu gusto.": "Aquesta escala apareix quan puntues, perquè un 7 d'avui vulgui dir el mateix que un 7 d'aquí a tres anys. Canvia-la al teu gust.",
     "Significado del {n}": "Significat de la nota {n}",
@@ -289,8 +288,6 @@
     "Deshacer cambios": "Desfés els canvis",
     "Volver a la original": "Torna a l'original",
     "Opciones que has añadido": "Opcions que has afegit",
-    "En género, plataforma, tipo de cocina y campos parecidos eliges de una lista. Con el botón «Otra» del formulario añades las tuyas, y aquí puedes quitarlas. Quitar una no cambia las fichas que ya la usan.": "A gènere, plataforma, tipus de cuina i camps semblants tries d'una llista. Amb el botó «Una altra» del formulari hi afegeixes les teves, i aquí les pots treure. Treure'n una no canvia les fitxes que ja la fan servir.",
-    "Todavía no has añadido ninguna.": "Encara no n'has afegit cap.",
     "Lo que borras se queda {n} días en la papelera, por si te arrepientes.": "El que esborres es queda {n} dies a la paperera, per si te'n penedeixes.",
     "Ahora hay {fichas}.": "Ara hi ha {fichas}.",
     "Abrir la papelera": "Obre la paperera",
@@ -609,7 +606,6 @@
     "cambio sin subir": "canvi sense pujar",
     "cambios sin subir": "canvis sense pujar",
     "Copia de seguridad": "Còpia de seguretat",
-    "Descarga un archivo con todas tus fichas, tus ajustes y las portadas que has subido. Sirve para recuperarlo todo o para llevarlo a otra cuenta. Al importar una copia no se duplica nada: solo se añade lo que falta o lo que es más reciente.": "Baixa un fitxer amb totes les teves fitxes, la configuració i les portades que has pujat. Serveix per recuperar-ho tot o per portar-ho a un altre compte. En importar una còpia no es duplica res: només s'hi afegeix el que falta o el que és més recent.",
     "Última copia descargada en este dispositivo: {fecha}.": "Última còpia baixada en aquest dispositiu: {fecha}.",
     "Todavía no has descargado ninguna copia en este dispositivo.": "Encara no has baixat cap còpia en aquest dispositiu.",
     "Descargar copia": "Baixa una còpia",
@@ -786,7 +782,6 @@
 
     /* el que és de cada dispositiu */
     "Apariencia": "Aparença",
-    "La web puede verse clara, oscura o como tengas puesto el dispositivo. Se guarda solo en este dispositivo.": "La web es pot veure clara, fosca o com tinguis posat el dispositiu. Es desa només en aquest dispositiu.",
     "Sistema": "Sistema",
     "Clara": "Clara",
     "Oscura": "Fosca",
@@ -795,6 +790,17 @@
 
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
+
+    /* configuració: els textos curts */
+    "Lo que escribes tú no se traduce.": "El que escrius tu no es tradueix.",
+    "Solo para este dispositivo.": "Només per a aquest dispositiu.",
+    "La web busca la obra y rellena la ficha. Para eso, el título que escribes se envía a otros servicios.": "La web busca l'obra i omple la fitxa. Per fer-ho, el títol que escrius s'envia a altres serveis.",
+    "Qué se envía y a quién": "Què s'envia i a qui",
+    "Del 10, «{alto}», al 0, «{bajo}».": "Del 10, «{alto}», al 0, «{bajo}».",
+    "Ver y cambiar la escala": "Mira i canvia l'escala",
+    "Quitar una no cambia las fichas que ya la usan.": "Treure'n una no canvia les fitxes que ja la fan servir.",
+    "Dónde se guardan": "On es desen",
+    "Un archivo con todo, para recuperarlo o llevarlo a otra cuenta. Al importarlo no se duplica nada.": "Un fitxer amb tot, per recuperar-ho o portar-ho a un altre compte. En importar-lo no es duplica res.",
 
     /* canviar diverses fitxes alhora */
     "Elegir varias": "Tria'n diverses",

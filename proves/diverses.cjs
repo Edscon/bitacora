@@ -46,7 +46,11 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("«Desfés» ho torna com estava, i la resta de la fitxa és igual", await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Un")[0]; return f.opinion === "opinió Un" && f.nota === 8 && f.fin === "2024-05-09"; }));
 
   await p.click("[data-accion='elegir']"); await tria("Un"); await tria("Dos");
-  await p.click("[data-accion='varias-etiqueta']"); await p.waitForSelector("[data-varias] input");
+  const deSeguida = await p.evaluate(() => new Promise((ok) => {
+    new MutationObserver((_, o) => { const i = document.querySelector("[data-varias] input"); if (i) { o.disconnect(); ok(document.activeElement === i); } }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector("[data-accion='varias-etiqueta']").click();
+  }));
+  ok("el camp té el focus tan bon punt surt: no es perd cap lletra", deSeguida);
   ok("el camp de l'etiqueta queda a punt per escriure, sense desbordaments", (await p.evaluate(() => document.activeElement.getAttribute("list"))) === "varias-etiquetas" && (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   const ample = await p.evaluate(() => document.querySelector("[data-varias] input").getBoundingClientRect().width);
   ok("i hi cap el que s'escriu", ample >= 180 && await dins(), Math.round(ample) + " px");

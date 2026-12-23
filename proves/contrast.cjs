@@ -38,7 +38,11 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(() => MR.store.cargarEjemplos()); await p.waitForFunction(() => MR.store.activas().length > 10);
   /* a la línia temporal, una barra i un punt de cada categoria, aquest any */
   await p.evaluate(() => Promise.all(MR.CATEGORIAS.map((k, i) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(k.id), { titulo: "Barra " + k.id, inicio: MR.hoy().slice(0, 4) + "-01-02", fin: MR.hoy().slice(0, 4) + "-01-25", nota: 7 }))))));
-  for (const h of ["inicio", "fichas", "pendientes", "tiempo", "resumen", "ajustes", "papelera"]) { await p.evaluate((x) => { location.hash = x; }, h); await mira(h); }
+  for (const h of ["inicio", "fichas", "pendientes", "tiempo", "resumen", "ajustes", "papelera"]) {
+    await p.evaluate((x) => { location.hash = x; }, h);
+    if (h === "ajustes") { await p.waitForSelector("[data-panel='datos']"); await p.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; })); }
+    await mira(h);
+  }
   await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta");
   await p.click("[data-vista='tabla']"); await p.click("[data-filtros]"); await mira("taula i filtres");
   await p.click("[data-vista='rejilla']"); await p.locator(".tarjeta").first().click(); await p.waitForSelector(".hoja"); await mira("fitxa oberta");

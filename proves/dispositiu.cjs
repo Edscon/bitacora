@@ -31,6 +31,7 @@ async function aparenca(navegador, nom, mida) {
   await anar("ajustes");
   await p.waitForSelector("[data-panel='apariencia']");
 
+  ok("sense opcions pròpies no hi ha tauler buit", (await p.locator("[data-panel='opciones']").count()) === 0);
   let a = await aspecte(p);
   ok("per defecte, l'aparença és la del sistema (aquí, clara)", a.atribut === null && a.fons === CLAR && a.barra === "#ffffff #191919" && (await triat(p)) === "sistema", JSON.stringify(a));
   ok("el tauler és en català", (await p.textContent("[data-panel='apariencia'] h3")) === "Aparença"
