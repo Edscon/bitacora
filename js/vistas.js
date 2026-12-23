@@ -489,7 +489,7 @@
           <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
 
         ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>${anadirBuscada("enlace")}`}
-        ${base.length > 0 && html`<div class="cuenta-lista"><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+        ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
           ${lista.length > 1 && !enMapa && !eligiendo && varias.boton}</div>`}
 
         ${lista.length === 0 && (base.length === 0
@@ -497,8 +497,8 @@
               boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
               texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes.", { cosa: cosa })
                 : t("Aquí aparecerá todo lo que apuntes.")} />`
-          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
-              <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? t("Quitar búsqueda y filtros") : t("Borrar búsqueda")}</button></div></div>`)}
+          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? (p.busqueda.trim() ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("Ninguna ficha cumple los filtros que has puesto.")) : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
+              <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? (p.busqueda.trim() ? t("Quitar búsqueda y filtros") : t("Quitar los filtros")) : t("Borrar búsqueda")}</button></div></div>`)}
 
         ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${p.abrir} />`}
 
@@ -1120,23 +1120,24 @@
       <div class="cabecera-pagina"><div><h1 class="titulo-pagina">${t("Ajustes")}</h1></div></div>
 
       <div class="ajustes-cols">
-      <div>
-      <section class="panel" data-panel="idioma">
-        <h3>${t("Idioma")}</h3>
-        <p>${t("Lo que escribes tú no se traduce.")}</p>
-        <div class="opciones" role="group" aria-label=${t("Idioma")}>
-          ${MR.IDIOMAS.map(function (x) {
-            return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
-          })}
-        </div>
-      </section>
-
+      <div>   <!-- lo que se usa a menudo, primero: en el móvil las dos columnas van una detrás de otra -->
+      <${PanelDatos} fichas=${p.fichas} />
       <section class="panel" data-panel="apariencia">
         <h3>${t("Apariencia")}</h3>
         <p>${t("Solo para este dispositivo.")}</p>
         <div class="opciones" role="group" aria-label=${t("Apariencia")}>
           ${[["sistema", t("Sistema")], ["claro", t("Clara")], ["oscuro", t("Oscura")]].map(function (x) {
             return html`<button type="button" class="opcion" key=${x[0]} data-tema=${x[0]} aria-pressed=${tema === x[0]} onClick=${function () { MR.ponerTema(x[0]); setTema(MR.tema); }}>${x[1]}</button>`;
+          })}
+        </div>
+      </section>
+
+      <section class="panel" data-panel="idioma">
+        <h3>${t("Idioma")}</h3>
+        <p>${t("Lo que escribes tú no se traduce.")}</p>
+        <div class="opciones" role="group" aria-label=${t("Idioma")}>
+          ${MR.IDIOMAS.map(function (x) {
+            return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
           })}
         </div>
       </section>
@@ -1154,7 +1155,9 @@
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
       </section>
+      </div>
 
+      <div>
       <section class="panel" data-panel="escala">
         <h3>${t("Qué significa cada nota")}</h3>
         <p>${t("Del 10, «{alto}», al 0, «{bajo}».", { alto: actual["10"], bajo: actual["0"] })}</p>
@@ -1189,10 +1192,6 @@
           </div>`;
         })}
       </section>`}
-      </div>
-
-      <div>
-      <${PanelDatos} fichas=${p.fichas} />
       <${PanelCuenta} />
       <${PanelInstalar} />
       <section class="panel">
@@ -1231,11 +1230,11 @@
     }
     return html`<div class="pagina">
       <div class="cabecera-pagina">
-        <div><h1 class="titulo-pagina">${t("Papelera")}</h1><p class="subtitulo">${t("Lo borrado se conserva {n} días y después desaparece.", { n: MR.DIAS_PAPELERA })}</p></div>
+        <div><h1 class="titulo-pagina">${t("Papelera")}</h1>${lista.length > 0 && html`<p class="subtitulo">${t("Lo borrado se conserva {n} días y después desaparece.", { n: MR.DIAS_PAPELERA })}</p>`}</div>
         ${lista.length > 0 && html`<button type="button" class="boton secundario" onClick=${vaciar}>${t("Vaciar la papelera")}</button>`}
       </div>
       ${lista.length === 0
-        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Lo que borres aparecerá aquí y podrás recuperarlo.")}</p></div>`
+        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Lo que borres se queda aquí {n} días, por si lo quieres recuperar.", { n: MR.DIAS_PAPELERA })}</p></div>`
         : html`<div class="lista">
             ${lista.map(function (f) {
               var quedan = Math.max(0, MR.DIAS_PAPELERA - MR.diasDesde(f.borrado));

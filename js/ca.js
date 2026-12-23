@@ -182,6 +182,7 @@
     "Añadir «{texto}»": "Afegeix «{texto}»",
     "Lo que quieras recordar cuando llegue el momento": "El que vulguis recordar quan arribi el moment",
     "Ninguna ficha cumple la búsqueda y los filtros que has puesto.": "Cap fitxa compleix la cerca i els filtres que has posat.",
+    "Ninguna ficha cumple los filtros que has puesto.": "Cap fitxa compleix els filtres que has posat.",
     "Quitar búsqueda y filtros": "Treu la cerca i els filtres",
     "Mostrar más (quedan {n})": "Mostra'n més (en queden {n})",
 
@@ -298,7 +299,7 @@
     "Papelera vacía": "Paperera buida",
     "Lo borrado se conserva {n} días y después desaparece.": "El que esborres es conserva {n} dies i després desapareix.",
     "La papelera está vacía": "La paperera és buida",
-    "Lo que borres aparecerá aquí y podrás recuperarlo.": "El que esborris apareixerà aquí i ho podràs recuperar.",
+    "Lo que borres se queda aquí {n} días, por si lo quieres recuperar.": "El que esborris es queda aquí {n} dies, per si ho vols recuperar.",
     "se borra en {tiempo}": "s'esborra d'aquí a {tiempo}",
     "Recuperar": "Recupera",
     "Borrar para siempre: {titulo}": "Esborra per sempre: {titulo}",

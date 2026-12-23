@@ -84,6 +84,17 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "Nova pendent"));
   const nova = await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Nova pendent")[0]; return f.categoria + " " + f.estado; });
   ok("a «Pendents», afegir crea un pendent de la categoria que es mira", nova === "peliculas pendiente", nova);
+  /* un filtre sense resultats parla dels filtres, i un toc en surt; la paperera buida s'explica una sola vegada */
+  await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
+  await vesA("fichas");
+  if (!(await p.locator("#fl-nota").isVisible())) await p.click(".herramientas [aria-expanded='false']");
+  await p.selectOption("#fl-nota", { index: 1 }); await p.waitForSelector("#principal .vacio");
+  const buit = await p.innerText("#principal .vacio"), compte = await caixa(".cuenta-lista");
+  ok("si els filtres no troben res, ho diu sense parlar de cap cerca ni comptar zero", !/cerca|búsqueda/i.test(buit) && compte.ample <= 1, buit.replace(/\n+/g, " | "));
+  await c.captura(p, "llistes-" + nom + "-sense-resultats");
+  await p.click("#principal .vacio .acciones button"); await p.waitForSelector("#principal .tarjeta");
+  await p.evaluate(() => { location.hash = "papelera"; }); await p.waitForFunction(() => location.hash === "#papelera" && document.querySelector("#principal .vacio") && !document.querySelector(".fichas-cats"));
+  ok("la paperera buida s'explica una sola vegada", (await p.innerText("#principal")).match(/30/g).length === 1, await p.innerText("#principal"));
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   const errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
