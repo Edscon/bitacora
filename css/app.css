@@ -825,6 +825,14 @@ a.boton { text-decoration: none; }
   min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--linea);
   background: var(--superficie); color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums;
 }
+/* en el ordenador, las categorías en una sola fila: el gráfico empieza antes */
+@media (min-width: 900px) {
+  .lt-pagina { gap: 18px; }
+  .lt-pagina > .fichas-cats { gap: 5px; }
+  .lt-pagina .ficha-cat { min-height: 34px; padding: 0 8px 0 5px; gap: 5px; font-size: 13px; }
+  .lt-pagina .ficha-cat .sello { width: 20px; height: 20px; }
+  .lt-pagina .ficha-cat.todas { padding-left: 12px; }
+}
 .lt-cab { flex-wrap: nowrap; align-items: center; }
 .lt-cab .conmutador { flex: none; margin-right: 0; }
 

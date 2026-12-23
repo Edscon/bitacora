@@ -140,6 +140,9 @@ async function ordinador(navegador) {
   const mangaObert = await marca(p, ".lt-barra[data-suceso='" + ids["Manga en curs"] + "']");
   ok("si només se sap el mes que va començar, la barra es veu aproximada", !!mangaObert && /aprox/.test(mangaObert.classe) && /abierto/.test(mangaObert.classe) && /data aproximada/.test(mangaObert.etiqueta), JSON.stringify(mangaObert));
 
+  const unaFila = await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".fichas-cats .ficha-cat")).map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  ok("les categories, en una sola fila damunt del gràfic", unaFila === 1, unaFila + " files");
+
   /* --- salt a un any --- */
   await p.selectOption("#lt-anio", String(A));
   await quieta(p);

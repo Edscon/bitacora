@@ -163,7 +163,7 @@ async function instalacio(navegador) {
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
   await p.evaluate(() => { location.hash = "ajustes"; });
   await p.waitForSelector("[data-panel='instalar']");
-  ok("si el navegador no ofereix instal·lar, s'explica com fer-ho a mà", (await p.textContent("[data-panel='instalar']")).includes("Afegeix a la pantalla d'inici"));
+  ok("si el navegador no ofereix instal·lar, s'explica com fer-ho a mà", (await p.textContent("[data-panel='instalar']")).includes("Afegeix a la pantalla d'inici") && !(await p.textContent("[data-panel='instalar']")).includes("barra d'adreces"));
   await p.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });
     e.prompt = () => { window.__demanat = true; }; e.userChoice = Promise.resolve({ outcome: "accepted" });

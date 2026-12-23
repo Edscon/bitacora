@@ -291,7 +291,6 @@
     "Borrar todas las fichas de ejemplo": "Esborra totes les fitxes d'exemple",
     "Crear fichas de ejemplo": "Crea fitxes d'exemple",
     "Tus datos": "Les teves dades",
-    "formato de datos versión {v}": "format de dades versió {v}",
     "pendiente de confirmar con el servidor": "pendent de confirmar amb el servidor",
 
     /* --- Paperera --- */
@@ -617,10 +616,11 @@
     /* --- Configuració: instal·lació --- */
     "Instalar como app": "Instal·la-la com a app",
     "Ya la estás usando como app instalada en este dispositivo.": "Ja la fas servir com a app instal·lada en aquest dispositiu.",
-    "Instálala para abrirla desde su propio icono, a pantalla completa y sin la barra del navegador. También se abre sin conexión.": "Instal·la-la per obrir-la des de la seva pròpia icona, a pantalla completa i sense la barra del navegador. També s'obre sense connexió.",
+    "Se abre desde su propio icono, a pantalla completa y también sin conexión.": "S'obre des de la seva pròpia icona, a pantalla completa i també sense connexió.",
     "Instalar Bitácora": "Instal·la Bitàcola",
     "En el iPhone o el iPad: abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».": "A l'iPhone o a l'iPad: obre aquesta pàgina al Safari, prem Comparteix i tria «Afegeix a la pantalla d'inici».",
-    "En el móvil (Chrome): menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación». En el ordenador (Chrome o Edge): icono de instalar, a la derecha de la barra de direcciones.": "Al mòbil (Chrome): menú ⋮ i «Afegeix a la pantalla d'inici» o «Instal·la l'aplicació». A l'ordinador (Chrome o Edge): icona d'instal·lar, a la dreta de la barra d'adreces.",
+    "En Chrome: menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación».": "A Chrome: menú ⋮ i «Afegeix a la pantalla d'inici» o «Instal·la l'aplicació».",
+    "En Chrome o Edge: icono de instalar, a la derecha de la barra de direcciones.": "A Chrome o Edge: icona d'instal·lar, a la dreta de la barra d'adreces.",
 
     /* --- Textos de les fitxes d'exemple --- */
     "El mundo abierto que más ganas me ha dado de perderme. Cada colina esconde algo.": "El món obert on més ganes he tingut de perdre'm. Cada turó amaga alguna cosa.",
@@ -684,7 +684,7 @@
     "Título puesto con {fuente}.": "Títol posat amb {fuente}.",
     "La he pasado a {categoria}.": "L'he passada a {categoria}.",
     "Sugerencias al escribir el título": "Suggeriments en escriure el títol",
-    "Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.": "Mentre escrius el títol d'un videojoc, una pel·lícula, una sèrie, un llibre, un manga o un manhwa, la web busca coincidències i te les proposa. En triar-ne una, la fitxa passa a ser aquella obra: s'hi posen el títol, la portada, els gèneres i altres dades. La teva nota, la teva opinió, les dates i les etiquetes no es toquen, i es pot desfer.",
+    "Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.": "En triar un suggeriment s'hi posen el títol, la portada, els gèneres i altres dades d'aquella obra. La teva nota, la teva opinió, les dates i les etiquetes no es toquen, i es pot desfer.",
     "Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.": "Per buscar-les, el que escrius al títol s'envia a {fuentes}. No s'envia res més de les teves fitxes; aquests serveis veuen la teva adreça IP, com qualsevol web que visites.",
     "Activadas": "Activats",
     "Desactivadas": "Desactivats",

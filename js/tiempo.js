@@ -449,9 +449,9 @@
           <button type="button" class="boton secundario pequeno" data-accion="hoy" onClick=${function () { saltar(hoyN, "centro"); }}>${t("Hoy")}</button>
           <button type="button" class="boton-icono" data-accion="despues" aria-label=${t("Más adelante")} disabled=${total <= ancho} onClick=${function () { mover(1); }}><${Icono} n="derecha" /></button>
         </div>
-        <label class="lt-salto"><span class=${p.dedo ? "solo-lector" : ""}>${t("Ir al año")}</span>
+        <label class="lt-salto"><span class="solo-lector">${t("Ir al año")}</span>
           <select id="lt-anio" value=${anioVisto} onChange=${function (e) { if (e.target.value) irAnio(e.target.value); }}>
-            ${zoom === "todo" && html`<option value="">${t("Año")}</option>`}
+            ${zoom === "todo" && html`<option value="">${t("Ir al año")}</option>`}
             ${p.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}
           </select></label>
       </div>
@@ -560,9 +560,9 @@
 
     return html`<div class="lt-listado" data-lista-tiempo="1">
       <div class="lt-herramientas">
-        <label class="lt-salto"><span>${t("Ir al año")}</span>
+        <label class="lt-salto"><span class="solo-lector">${t("Ir al año")}</span>
           <select id="lt-anio" value="" onChange=${function (e) { if (e.target.value) { irAnio(e.target.value); e.target.value = ""; } }}>
-            <option value="">${t("Año")}</option>
+            <option value="">${t("Ir al año")}</option>
             ${aniosCon.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}
           </select></label>
       </div>

@@ -1015,7 +1015,7 @@
     return html`<section class="panel" data-panel="datos">
       <h3>${t("Tus datos")}</h3>
       ${!MR.nube.persistente && html`<div class="banda aviso"><${Icono} n="aviso" /><p>${t("Este navegador no deja guardar una copia en el dispositivo (suele pasar en modo privado). Sin conexión no se podrá apuntar nada.")}</p></div>`}
-      <p class="ayuda" data-resumen="1">${MR.plural(p.fichas.length, "ficha guardada", "fichas guardadas")} · ${t("formato de datos versión {v}", { v: MR.VERSION_ESQUEMA })}${S.sinSubir > 0 ? " · " + MR.plural(S.sinSubir, "cambio sin subir", "cambios sin subir") : ""}${S.provisional ? " · " + t("pendiente de confirmar con el servidor") : ""}</p>
+      <p class="ayuda" data-resumen="1">${MR.plural(p.fichas.length, "ficha guardada", "fichas guardadas")}${S.sinSubir > 0 ? " · " + MR.plural(S.sinSubir, "cambio sin subir", "cambios sin subir") : ""}${S.provisional ? " · " + t("pendiente de confirmar con el servidor") : ""}</p>
       <${Explicacion} texto=${t("Dónde se guardan")}>
         <p>${t("Las fichas se guardan en tu base de datos privada, ligada a tu cuenta: nadie puede leerlas sin iniciar sesión como tú. Son las mismas en el móvil y en el ordenador.")}</p>
         ${MR.nube.persistente && html`<p>${t("Cada dispositivo guarda además una copia para abrir la web y apuntar cosas sin conexión. Lo apuntado se sube solo cuando la conexión vuelve.")}</p>`}
@@ -1059,12 +1059,14 @@
       <h3>${t("Instalar como app")}</h3>
       ${instalada
         ? html`<p>${t("Ya la estás usando como app instalada en este dispositivo.")}</p>`
-        : html`<p>${t("Instálala para abrirla desde su propio icono, a pantalla completa y sin la barra del navegador. También se abre sin conexión.")}</p>
+        : html`<p>${t("Se abre desde su propio icono, a pantalla completa y también sin conexión.")}</p>
           ${I.evento
             ? html`<div class="acciones"><button type="button" class="boton" data-accion="instalar" onClick=${instalar}><${Icono} n="movil" t=${17} />${t("Instalar Bitácora")}</button></div>`
             : ios
               ? html`<p class="ayuda">${t("En el iPhone o el iPad: abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».")}</p>`
-              : html`<p class="ayuda">${t("En el móvil (Chrome): menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación». En el ordenador (Chrome o Edge): icono de instalar, a la derecha de la barra de direcciones.")}</p>`}`}
+              : html`<p class="ayuda">${window.matchMedia("(pointer: coarse)").matches
+                ? t("En Chrome: menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación».")
+                : t("En Chrome o Edge: icono de instalar, a la derecha de la barra de direcciones.")}</p>`}`}
     </section>`;
   }
 
@@ -1147,7 +1149,7 @@
           <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
         </div>
         <${Explicacion} texto=${t("Qué se envía y a quién")}>
-          <p>${t("Mientras escribes el título de un videojuego, una película, una serie, un libro, un manga o un manhwa, la web busca coincidencias y te las propone. Al elegir una, la ficha pasa a ser esa obra: se ponen su título, su portada, los géneros y otros datos. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
+          <p>${t("Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
           <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
