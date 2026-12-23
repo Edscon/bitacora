@@ -543,6 +543,16 @@ input[type="range"].deslizador {
 .ficha-cabeza { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: end; }
 @media (min-width: 720px) { .ficha-cabeza { grid-template-columns: 190px minmax(0, 1fr); gap: 24px; } }
 .ficha-cabeza h3 { font-family: var(--fuente-titulo); font-weight: 900; text-transform: uppercase; font-size: clamp(26px, 5vw, 40px); line-height: 0.95; overflow-wrap: anywhere; }
+.ficha-resto { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.ficha-resto:empty { display: none; }
+/* con sitio, la portada y el título a un lado, siempre a la vista, y lo demás al otro */
+@media (min-width: 1000px) {
+  .hoja:has(#ficha-cuerpo) { max-width: 960px; }
+  #ficha-cuerpo { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px 36px; align-items: start; }
+  #ficha-cuerpo > * { grid-column: 1 / -1; }
+  #ficha-cuerpo > .ficha-cabeza { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 16px; position: sticky; top: 0; }
+  #ficha-cuerpo > .ficha-resto { grid-column: 2; }
+}
 .ficha-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
 .ficha-fechas { color: var(--tinta-2); margin-top: 8px; font-size: 14px; }
 .ficha-nota { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 16px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); }

@@ -55,6 +55,10 @@ async function enCastella(navegador, nom, mida) {
   ok("i és curt: com a molt, dues pantalles", inici.altura < 2 * mida.height, inici.altura + " px");
   /* la fitxa: primer el que més es fa servir */
   const obre = async (t) => { await p.evaluate((x) => Array.from(document.querySelectorAll(".carril .tarjeta")).find((e) => e.getAttribute("aria-label").startsWith(x)).click(), t); await p.waitForSelector(".hoja .ficha-cabeza"); await p.waitForTimeout(250); };
+  await obre("Berserk");
+  const fitxaOberta = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), a = r(".ficha-cabeza"), b = r(".ficha-resto"); return { costat: b.left >= a.right && Math.abs(a.top - b.top) < 4, sota: b.top >= a.bottom && Math.abs(a.left - b.left) < 4 }; });
+  ok(mobil ? "la fitxa oberta, al mòbil, va en una columna" : "la fitxa oberta, a l'ordinador, té la portada a un costat i la resta a l'altre", mobil ? fitxaOberta.sota : fitxaOberta.costat, JSON.stringify(fitxaOberta));
+  await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja")); await p.waitForTimeout(250);
   const tanca = async () => { await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); };
   const dalt = (q) => p.evaluate((x) => Math.round(document.querySelector(".hoja " + x).getBoundingClientRect().top), q);
   await obre("Berserk");

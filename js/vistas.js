@@ -752,6 +752,7 @@
       </div>
 
       <!-- Lo primero, lo que más se usa: por dónde vas, o la nota. Después, los botones. -->
+      <div class="ficha-resto">
       ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} />`}
       ${tieneNota && html`<div class="ficha-nota">
         <span class="cifra">${MR.fmtNota(un.nota)}<small> /10</small></span>
@@ -849,6 +850,7 @@
       ${(f.etiquetas || []).length > 0 && html`<div class="bloque"><h4>${t("Etiquetas")}</h4>
         <div class="opciones">${f.etiquetas.map(function (x) {
           return html`<button type="button" class="opcion" key=${x} data-etiqueta=${x} aria-label=${t("Ver las fichas con la etiqueta {etiqueta}", { etiqueta: x })} onClick=${function () { verTodas({ etiqueta: x }); }}>${x}</button>`; })}</div></div>`}
+      </div>
     <//>`;
   };
 
