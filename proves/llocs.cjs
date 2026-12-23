@@ -19,6 +19,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   await D.ctx.route("https://tile.openstreetmap.org/**", (r) => { tesseles++; return talla ? r.abort("internetdisconnected") : r.fulfill({ status: 200, contentType: "image/svg+xml", headers: { "cache-control": "no-store" }, body: TESSELA }); });
   const anar = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); };
   const pins = () => p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title.split(" · ")[0]).sort().join());
+  /* el mapa es repinta un moment després de filtrar: s'espera el resultat, no un temps fix (si no arriba, la comprovació falla) */
+  const esperaPins = async (quins) => { for (let i = 0; i < 40 && (await pins()) !== quins; i++) await p.waitForTimeout(100); await p.waitForTimeout(150); };
   /* tots els marcadors, dins del que es veu del mapa */
   const dins = () => p.evaluate(() => { const m = document.querySelector(".mapa.grande").getBoundingClientRect();
     return Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).every((x) => { const r = x.getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }); });
@@ -69,9 +71,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
 
   /* --- la cerca i els filtres de la llista valen també al mapa --- */
-  await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(400);
+  await p.click("[data-faceta-valor='Tapas']"); await esperaPins("Bar U,Vull anar-hi");
   ok("el filtre de cuina també filtra el mapa, que es torna a enquadrar", (await pins()) === "Bar U,Vull anar-hi" && await dins(), await pins());
-  await p.fill(CERCA, "bar u"); await p.waitForTimeout(400);
+  await p.fill(CERCA, "bar u"); await esperaPins("Bar U");
   ok("la cerca, també", (await pins()) === "Bar U" && await dins(), await pins());
   ok("un sol punt no s'acosta massa", (await p.evaluate(() => MR.mapa.deSitios.getZoom())) === 16);
   await p.fill(CERCA, "sense punt"); await p.waitForSelector(".mapa-sitios .vacio");
@@ -81,6 +83,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
   await p.fill(CERCA, ""); await p.click("[data-faceta-valor='']");
   await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]");
+  await esperaPins("Bar Dos,Bar U,Vull anar-hi");
   ok("en treure la cerca i el filtre, hi tornen a ser tots", (await pins()) === "Bar Dos,Bar U,Vull anar-hi", await pins());
 
   /* --- un canvi a la fitxa es veu al mapa sense moure'l --- */
