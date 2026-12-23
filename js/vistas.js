@@ -23,7 +23,8 @@
       setOcupado(false);
     }
     return html`<div class="banda">
-      <p>${t("Hay {fichas} de ejemplo para que veas cómo queda todo. Bórralas cuando quieras empezar con las tuyas.", { fichas: MR.plural(p.cuantas, "ficha", "fichas") })}</p>
+      <p>${p.propias ? t("Aún hay {fichas} de ejemplo, y cuentan en las listas y en el resumen. Al borrarlas no se tocan las tuyas.", { fichas: MR.plural(p.cuantas, "ficha", "fichas") })
+        : t("Hay {fichas} de ejemplo para que veas cómo queda todo. Bórralas cuando quieras empezar con las tuyas.", { fichas: MR.plural(p.cuantas, "ficha", "fichas") })}</p>
       <button type="button" class="boton secundario pequeno" data-borrar-ejemplos="1" disabled=${ocupado} onClick=${borrar}>${ocupado ? t("Borrando…") : t("Borrar los ejemplos")}</button>
     </div>`;
   }
@@ -127,7 +128,7 @@
         </div>
       </div>
 
-      <${BandaEjemplos} cuantas=${ejemplos} />
+      <${BandaEjemplos} cuantas=${ejemplos} propias=${ejemplos < fichas.length} />
       <${BandaCopia} fichas=${fichas} />
 
       ${enCurso.length > 0 && html`<section class="seccion">
@@ -660,7 +661,7 @@
     async function guardar(seguir) {
       setGuardando(true);
       p.alTocar(null);   /* (antes: la ficha ya sale con la nota mientras se guarda, y cerrarla no ha de preguntar nada) */
-      try { await MR.store.guardar(MR.prepararFicha(MR.clonar(x))); }
+      try { await MR.store.guardar(MR.yaPropia(MR.prepararFicha(MR.clonar(x)))); }
       catch (e) { p.alTocar(x); MR.avisarFallo(e, t("Lo que has escrito sigue aquí.")); setGuardando(false); return; }
       if (seguir) p.pasarA(p.siguientes[0].id); else p.alAcabar();
     }
@@ -699,7 +700,7 @@
     async function guardarVez(v) {
       setGuardandoVez(true);
       try {
-        await MR.store.guardar(MR.conVez(f, v));
+        await MR.store.guardar(MR.yaPropia(MR.conVez(f, v)));
         escrito.current = null; setVezForm(null);
         MR.avisar(t("Apuntado en el historial"));
       } catch (e) {

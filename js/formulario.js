@@ -581,7 +581,7 @@
         if (copiada) lista = MR.sugerencias.portadaCopiada(lista, copiada.puesta, copiada.id);
       }
       try {
-        var guardada = await MR.store.guardar(lista);
+        var guardada = await MR.store.guardar(MR.yaPropia(lista));
         MR.local.quitar("borrador");
         MR.local.guardar("ultima-categoria", lista.categoria);
         subidas.current.forEach(function (id) { if (id !== guardada.portada) MR.store.borrarPortada(id); });
@@ -610,7 +610,7 @@
 
     /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
        añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
-    var repetida = p.esNueva ? MR.mismoTitulo(MR.store.activas(), f.titulo, f.categoria, f.id)[0] || null : null;
+    var repetida = p.esNueva ? MR.mismoTitulo(MR.store.activas().filter(function (x) { return !x.ejemplo; }), f.titulo, f.categoria, f.id)[0] || null : null;
     async function irARepetida(conVez) {
       if (guardando) return;
       /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */

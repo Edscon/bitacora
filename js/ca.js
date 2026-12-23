@@ -123,6 +123,7 @@
 
     /* --- Inici --- */
     "Fichas de ejemplo borradas": "Fitxes d'exemple esborrades",
+    "Aún hay {fichas} de ejemplo, y cuentan en las listas y en el resumen. Al borrarlas no se tocan las tuyas.": "Encara hi ha {fichas} d'exemple, i compten a les llistes i al resum. En esborrar-les no es toquen les teves.",
     "Hay {fichas} de ejemplo para que veas cómo queda todo. Bórralas cuando quieras empezar con las tuyas.": "Hi ha {fichas} d'exemple perquè vegis com queda tot. Esborra-les quan vulguis començar amb les teves.",
     "Borrando…": "S'estan esborrant…",
     "Borrar los ejemplos": "Esborra els exemples",

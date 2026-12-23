@@ -364,12 +364,14 @@ async function enCastella(navegador, nom, mida) {
     MR.store.suscribir(() => { const n = MR.store.activas().length; if (n > menys) window.__tornen++; menys = Math.min(menys, n); }); });
   /* i una es desa just abans: tampoc no ha de quedar enrere */
   await p.evaluate(() => { MR.store.guardar(MR.clonar(MR.store.activas().find((f) => f.ejemplo))); });
+  /* les 3 que he afegit i els exemples que he editat pel camí, que ja són meus */
+  const meves = await p.evaluate(() => MR.store.activas().filter((f) => !f.ejemplo).length);
   await p.click("[data-accion='borrar-ejemplos']");
-  await p.waitForFunction(() => MR.store.activas().length === 3, null, { timeout: 25000 });
-  ok("esborrar els exemples deixa només les 3 meves", await p.evaluate(() => MR.store.activas().every((f) => !f.ejemplo)));
+  await p.waitForFunction((n) => MR.store.activas().length === n, meves, { timeout: 25000 });
+  ok("esborrar els exemples deixa les meves i els que he editat", meves > 3 && await p.evaluate(() => MR.store.activas().every((f) => !f.ejemplo)), String(meves));
   await quiet(p);
   ok("i cap no reapareix pel camí", (await p.evaluate(() => window.__tornen)) === 0, String(await p.evaluate(() => window.__tornen)));
-  ok("i al servidor també", (await llistar(usuari.uid, "fichas")).length === 3);
+  ok("i al servidor també", (await llistar(usuari.uid, "fichas")).length === meves);
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
   await D.ctx.close();
 }

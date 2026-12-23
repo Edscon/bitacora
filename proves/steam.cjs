@@ -140,6 +140,38 @@ async function expansions(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* Les fitxes d'exemple i les teves, alhora. */
+async function exemples(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const es = opcions.idioma === "es";
+  console.log("\n== steam · exemples · " + nom);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.click("[data-ejemplos]"); await p.waitForSelector("[data-borrar-ejemplos]"); await p.waitForFunction(() => MR.store.estado.sinSubir === 0);
+  const banda = () => p.evaluate(() => document.querySelector("[data-borrar-ejemplos]").closest(".banda").textContent);
+  ok("només amb exemples, l'avís diu per a què són", (await banda()).includes(es ? "para que veas" : "perquè vegis"), await banda());
+  const nou = async () => { await p.keyboard.press("n"); await p.waitForSelector("#f-titulo"); };
+  if (mida.width > 800) await nou(); else { await p.click(".nav-mas"); await p.waitForSelector("#f-titulo"); }
+  await p.click("[data-cat='videojuegos']"); await p.fill("#f-titulo", "Elden Ring"); await p.waitForTimeout(200);
+  ok("un exemple amb el mateix títol no compta com a repetit", (await p.locator("[data-duplicado]").count()) === 0);
+  await p.click("[data-guardar]"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.waitForFunction((x) => document.querySelector("[data-borrar-ejemplos]").closest(".banda").textContent.includes(x), es ? "cuentan en" : "compten a");
+  ok("quan ja en tens de teves, l'avís diu que els exemples també compten", true);
+  const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "exemples-" + nom);
+  const quin = await p.evaluate(() => { const f = MR.store.activas().find((x) => x.ejemplo && x.estado === "terminado" && x.categoria === "videojuegos"); return { id: f.id, t: f.titulo }; });
+  await p.evaluate(() => { location.hash = "videojuegos"; }); await p.click(".tarjeta[aria-label^=" + JSON.stringify(quin.t) + "]");
+  await p.click("[data-accion='editar']"); await p.waitForSelector("#f-opinion"); await p.fill("#f-opinion", "Ara és meva"); await p.click("[data-guardar]");
+  await p.waitForFunction((id) => MR.store.ficha(id).opinion === "Ara és meva" && !MR.store.ficha(id).ejemplo && MR.store.estado.sinSubir === 0, quin.id);
+  await p.evaluate(() => MR.store.borrarEjemplos()); await p.waitForFunction(() => MR.store.activas().length === 2);
+  ok("un exemple que has editat passa a ser teu, i en esborrar els exemples es queda", await p.evaluate((id) => !!MR.store.ficha(id), quin.id));
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 /* Posar nota als que han arribat sense, un darrere l'altre i sense obrir el formulari. */
 async function puntuar(navegador, nom, mida, opcions) {
   opcions = opcions || {};
@@ -196,6 +228,8 @@ async function puntuar(navegador, nom, mida, opcions) {
   await pantalla(navegador, "mobil", c.MOBIL);
   await pantalla(navegador, "ordinador", c.ORDINADOR);
   await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await exemples(navegador, "mobil", c.MOBIL);
+  await exemples(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await puntuar(navegador, "mobil", c.MOBIL);
   await puntuar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await expansions(navegador, "mobil", c.MOBIL);

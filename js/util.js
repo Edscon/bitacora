@@ -455,6 +455,9 @@
     });
   };
 
+  /* Una ficha de ejemplo que se edita, se puntúa o se repite pasa a ser del usuario: borrar los ejemplos no se la lleva. */
+  MR.yaPropia = function (f) { var x = Object.assign({}, f); delete x.ejemplo; return x; };
+
   /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. */
   MR.claveTitulo = function (titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); };
   /* Una expansión (un DLC) es un videojuego con el género «Expansión». Su juego es el que tiene el título por el que
