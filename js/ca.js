@@ -796,6 +796,20 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* canviar diverses fitxes alhora */
+    "Elegir varias": "Tria'n diverses",
+    "Dejar de elegir": "Deixa de triar",
+    "Fichas elegidas": "Fitxes triades",
+    "elegida": "triada",
+    "elegidas": "triades",
+    "Ninguna": "Cap",
+    "Poner": "Posa",
+    "ficha cambiada": "fitxa canviada",
+    "fichas cambiadas": "fitxes canviades",
+    "ficha enviada a la papelera": "fitxa enviada a la paperera",
+    "fichas enviadas a la papelera": "fitxes enviades a la paperera",
+    "No se han podido cambiar {n} fichas. Vuelve a intentarlo.": "No s'han pogut canviar {n} fitxes. Torna-ho a provar.",
+
     /* etiquetes i persones de la fitxa */
     "Ver las fichas con {quien}": "Mostra les fitxes amb {quien}",
     "Ver las fichas con la etiqueta {etiqueta}": "Mostra les fitxes amb l'etiqueta {etiqueta}",

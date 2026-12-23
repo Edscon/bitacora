@@ -80,6 +80,10 @@ Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
 A la fitxa, prémer una etiqueta o una persona obre la llista amb totes les seves fitxes, de qualsevol categoria. A sobre es veu què s'hi està filtrant, amb un botó per tornar-les a veure totes.
 
+## Canviar diverses fitxes alhora
+
+A qualsevol llista, «Tria'n diverses» deixa marcar-ne tantes com calgui (o totes les que surten amb la cerca i els filtres posats) i fer-les favorites, posar-los una etiqueta o enviar-les a la paperera d'una vegada. «Desfés» ho torna tot com estava, menys el que s'hagi tornat a canviar després.
+
 ## Mapa dels llocs per menjar
 
 A *Llocs per menjar*, la llista es pot veure com a portades, com a taula o com a mapa: tots els llocs amb punt marcat, amb un color per als visitats i un altre per als que es volen visitar. La cerca i els filtres de la llista també valen al mapa, i prémer un punt obre la fitxa. Els llocs sense punt surten comptats a sota. «Què tinc a prop» demana la ubicació, la marca al mapa i llista els cinc llocs més propers amb la distància en línia recta; la ubicació no es desa. La vista triada es recorda en aquell dispositiu.
@@ -192,6 +196,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `compartir` | el que arriba compartit des d'una altra app |
 | `copia` | recuperar una còpia de centenars de fitxes i buidar una paperera gran |
 | `llistes` | les capçaleres de les llistes al mòbil i el «+» de cada secció |
+| `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |

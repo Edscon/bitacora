@@ -1,0 +1,97 @@
+/* Triar diverses fitxes d'una llista i canviar-les alhora (favorites, etiqueta, paperera), i desfer-ho.
+   A mida de mòbil i d'ordinador, i en fosc i castellà. Dades inventades. */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+
+async function recorregut(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const es = opcions.idioma === "es";
+  console.log("\n== diverses · " + nom + " " + mida.width + "x" + mida.height);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  p.setDefaultTimeout(10000);
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(async () => {
+    MR.faltan = new Set();
+    await Promise.all(["Un", "Dos", "Tres", "Quatre", "Cinc", "Sis"].map((n, i) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"),
+      { titulo: n, fin: "2024-05-0" + (9 - i), etiquetas: i === 1 ? ["Clàssic"] : [], nota: i < 3 ? 8 : 4, opinion: "opinió " + n })))));
+    location.hash = "libros";
+  });
+  await p.waitForFunction(() => document.querySelectorAll(".tarjeta").length === 6);
+  const tria = (t) => p.click(".tarjeta[aria-label^='" + t + ",']");
+  const comptador = () => p.textContent(".varias-cab b");
+  const estat = (camp) => p.evaluate((k) => MR.store.activas().filter((f) => k === "favorito" ? f.favorito : f.etiquetas.length).map((f) => f.titulo + (k === "favorito" ? "" : ":" + f.etiquetas.join("+"))).sort().join("|"), camp);
+  const tancada = () => p.waitForSelector("[data-varias]", { state: "detached" });
+  const desfer = async () => { await p.locator("[data-aviso-accion]").last().click(); };
+  const quiet = () => p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0);
+
+  await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]");
+  ok("sense cap de triada no es pot fer res", await p.isDisabled("[data-accion='varias-papelera']") && await p.isDisabled("[data-accion='varias-etiqueta']"));
+  await tria("Un"); await tria("Dos"); await tria("Tres"); await tria("Tres");
+  ok("tocar una fitxa la tria o la deixa, i no l'obre", (await comptador()) === (es ? "2 elegidas" : "2 triades") && (await p.locator(".hoja").count()) === 0
+    && (await p.locator(".tarjeta[aria-pressed='true']").count()) === 2, await comptador());
+  const barra = await p.evaluate(() => { const r = document.querySelector("[data-varias]").getBoundingClientRect(), n = document.querySelector(".nav-mas"), t = n && n.offsetParent !== null ? n.closest("nav").getBoundingClientRect().top : innerHeight; return r.bottom <= t + 1 && r.top > 0; });
+  ok("la barra es veu sencera, per sobre de la de sota", barra);
+  ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const dins = () => p.evaluate(() => { const b = document.querySelector("[data-varias]").getBoundingClientRect(); return Array.from(document.querySelectorAll("[data-varias] button, [data-varias] input")).every((e) => { const r = e.getBoundingClientRect(); return r.left >= b.left + 8 && r.right <= b.right - 4 && e.scrollWidth <= e.clientWidth + 1; }); });
+  ok("els botons caben dins de la barra, amb marge", await dins());
+  ok("el cercle de triar no tapa l'any de la portada", await p.evaluate(() => Array.from(document.querySelectorAll(".tarjeta")).every((t) => { const y = t.querySelector(".portada .anio-portada"); return !y || getComputedStyle(y).visibility === "hidden"; })));
+  await c.captura(p, "diverses-" + nom + "-01-triades");
+
+  await p.click("[data-accion='varias-favorito']"); await tancada();
+  ok("favorites totes dues", (await estat("favorito")) === "Dos|Un", await estat("favorito"));
+  await desfer(); await p.waitForFunction(() => !MR.store.activas().some((f) => f.favorito)); await quiet();
+  ok("«Desfés» ho torna com estava, i la resta de la fitxa és igual", await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Un")[0]; return f.opinion === "opinió Un" && f.nota === 8 && f.fin === "2024-05-09"; }));
+
+  await p.click("[data-accion='elegir']"); await tria("Un"); await tria("Dos");
+  await p.click("[data-accion='varias-etiqueta']"); await p.waitForSelector("[data-varias] input");
+  ok("el camp de l'etiqueta queda a punt per escriure, sense desbordaments", (await p.evaluate(() => document.activeElement.getAttribute("list"))) === "varias-etiquetas" && (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const ample = await p.evaluate(() => document.querySelector("[data-varias] input").getBoundingClientRect().width);
+  ok("i hi cap el que s'escriu", ample >= 180 && await dins(), Math.round(ample) + " px");
+  await p.keyboard.type("classic"); await p.keyboard.press("Enter"); await tancada();
+  ok("l'etiqueta no es repeteix ni es duplica amb una altra grafia", (await estat("etiquetas")) === "Dos:Clàssic|Un:Clàssic", await estat("etiquetas"));
+
+  /* amb un filtre, «Totes» són les que es veuen */
+  await quiet(); await p.evaluate(() => { MR.local.guardar("vista", "tabla"); });
+  await p.click("[data-vista='tabla']"); await p.click("[data-filtros]"); await p.selectOption("#fl-nota", "5");
+  await p.waitForFunction(() => document.querySelectorAll(".tabla tbody tr").length === 3);
+  await p.click("[data-accion='elegir']"); await p.click("[data-accion='elegir-todas']");
+  ok("«Totes» són només les que deixa veure el filtre, també a la taula", (await comptador()).startsWith("3 ") && (await p.locator(".tabla tr.elegida").count()) === 3, await comptador());
+  ok("la taula, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "diverses-" + nom + "-02-taula");
+  await p.click("[data-accion='varias-papelera']"); await tancada(); await p.waitForFunction(() => MR.store.activas().length === 3);
+  ok("a la paperera d'una vegada, i les altres es queden", (await p.evaluate(() => MR.store.activas().map((f) => f.titulo).sort().join("|"))) === "Cinc|Quatre|Sis");
+  /* una que es torna a canviar abans de desfer: no es trepitja */
+  await p.evaluate(async () => { const f = Array.from(MR.store.estado.fichas.values()).filter((x) => x.titulo === "Tres")[0], x = MR.clonar(f); x.opinion = "nova"; await MR.store.guardar(x); });
+  await desfer(); await p.waitForFunction(() => MR.store.activas().length === 5);
+  ok("«Desfés» no trepitja la que s'ha tornat a canviar després", await p.evaluate(() => { const f = Array.from(MR.store.estado.fichas.values()).filter((x) => x.titulo === "Tres")[0]; return f.opinion === "nova" && !!f.borrado; }));
+  await quiet();
+
+  /* sortir-ne */
+  await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]"); await p.waitForTimeout(200); await p.keyboard.press("Escape"); await tancada();
+  ok("Escape deixa de triar", true);
+  await p.waitForTimeout(300); await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]"); await p.waitForTimeout(200); await p.goBack(); await tancada();
+  ok("i el botó d'enrere també, sense sortir de la llista", (await p.evaluate(() => location.hash)) === "#libros");
+
+  /* si el servidor no ho accepta */
+  await p.waitForTimeout(300); await p.click("[data-accion='elegir']"); await p.click("[data-accion='elegir-todas']");
+  const abans = await p.evaluate(() => MR.store.activas().length);
+  await c.posarRegles(c.REGLES_TANCADES); await p.click("[data-accion='varias-papelera']");
+  await p.waitForSelector(".aviso.error"); await c.posarRegles(c.REGLES);
+  ok("si no es pot desar, ho diu, tot queda com estava i segueixen triades", (await p.evaluate(() => MR.store.activas().length)) === abans && (await p.locator("[data-varias]").count()) === 1 && (await p.locator(".tabla tr.elegida").count()) === 2, String(abans));
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  const errors = D.errors.filter((e) => !/Failed to load resource|permission|PERMISSION/.test(e));
+  ok("sense errors a la consola", errors.length === 0, errors.slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+(async () => {
+  const navegador = await c.chromium.launch();
+  await recorregut(navegador, "mobil", c.MOBIL);
+  await recorregut(navegador, "ordinador", c.ORDINADOR);
+  await recorregut(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

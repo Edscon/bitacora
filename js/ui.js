@@ -51,7 +51,7 @@
       <span class="portada-int">
         <span class="portada-arriba">
           <span><${Icono} n=${c.icono} /> ${p.sinRotulo ? "" : t(c.singular)}</span>
-          <span>${f.favorito && html`<${Icono} n="estrella" />`}${anio}</span>
+          <span>${f.favorito && html`<${Icono} n="estrella" />`}<span class="anio-portada">${anio}</span></span>
         </span>
         <span class="portada-titulo" style=${"font-size:" + tamanoTitulo(f.titulo).toFixed(1) + "cqw"}>${f.titulo || t("Sin título")}</span>
       </span>
@@ -119,7 +119,11 @@
     var voy = MR.textoProgreso(pr, true);
     var etiqueta = f.titulo + ", " + t(MR.cat(f.categoria).singular) + (nota ? ", " + t("nota {n}", { n: MR.fmtNota(laNota) }) : "") + ", " + MR.nombreEstado(f.categoria, f.estado)
       + (voy ? ", " + MR.minus(MR.textoProgreso(pr)) : "");
-    return html`<button type="button" class="tarjeta" onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}>
+    /* p.elegida: solo mientras se eligen varias (true o false); entonces p.abrir la pone o la quita */
+    var eligiendo = p.elegida !== undefined;
+    return html`<button type="button" class=${"tarjeta" + (p.elegida ? " elegida" : "")} onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}
+      aria-pressed=${eligiendo ? p.elegida : undefined} disabled=${eligiendo && !MR.entendida(f)}>
+      ${eligiendo && html`<span class="marca-elegir">${p.elegida && html`<${Icono} n="hecho" t=${16} />`}</span>`}
       <${U.Portada} ficha=${f} />
       ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
       <span class="tarjeta-pie">

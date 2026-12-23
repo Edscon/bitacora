@@ -326,12 +326,43 @@
         return lote.commit();
       }, function () {
         return Promise.all(grupo.filter(function (c) { return c.id; }).map(function (c) { return eco(c.id, c.modificado); }));
-      });
+      }, function (e) { S.errorGuardado = mensajeError(e); });   /* apuntado sin conexión, y al subirlo no se ha aceptado */
       bien = true;
     } catch (e) { console.warn("grupo", e); }
     grupo.forEach(function (c) { if (c.acabar) c.acabar(bien); });
     emitir();
     return bien;
+  }
+
+  /* Guarda varias fichas de golpe. Devuelve las que se han guardado, tal como han quedado; si no son todas, lanza un
+     error con .mensaje y .guardadas. Las que esta versión no entiende no se tocan. */
+  async function guardarVarias(fichas) {
+    if (!refs) throw { mensaje: t("Ahora mismo no se pueden guardar datos.") };
+    var mias = refs, ahora = Date.now(), docs = [], buenas = [];
+    fichas.forEach(function (f) {
+      var anterior = S.fichas.get(f.id) || null, doc = MR.clonar(f);
+      if (!MR.entendida(doc) || (anterior && !MR.entendida(anterior))) return;
+      doc.v = MR.VERSION_ESQUEMA; doc.creado = doc.creado || ahora;
+      doc.modificado = anterior && anterior.modificado >= ahora ? anterior.modificado + 1 : ahora;
+      docs.push({
+        id: doc.id, modificado: doc.modificado, peso: JSON.stringify(doc).length,
+        poner: function (lote) { lote.set(FB.doc(mias.fichas, doc.id), MR.clonar(doc)); },
+        aplicar: function () { S.fichas.set(doc.id, doc); ultimaEscrita.set(doc.id, doc); borrandose.delete(doc.id); },
+        acabar: function (bien) {
+          if (ultimaEscrita.get(doc.id) === doc) ultimaEscrita.delete(doc.id);
+          if (bien) { buenas.push(doc); return; }
+          if (refs !== mias || delServidor.get(doc.id) === doc.modificado || S.fichas.get(doc.id) !== doc) return;
+          var real = fotoFichas.get(doc.id) || anterior;
+          if (real) S.fichas.set(doc.id, real); else S.fichas.delete(doc.id);
+        }
+      });
+    });
+    S.guardando++; emitir();
+    try {
+      var fallos = docs.length - await porGrupos(docs);
+      if (fallos) throw { mensaje: t("No se han podido cambiar {n} fichas. Vuelve a intentarlo.", { n: fallos }), guardadas: buenas };
+      return buenas;
+    } finally { S.guardando--; emitir(); }
   }
 
   async function eliminarVarias(ids) {
@@ -552,6 +583,7 @@
     iniciar: iniciar,
     reintentar: reintentar,
     guardar: guardar,
+    guardarVarias: guardarVarias,
     /* true si lo último guardado quedó apuntado en este dispositivo a la espera de conexión */
     ultimaFueLocal: function () { return ultimaLocal; },
     alRechazar: function (fn) { alRechazar = fn; },
