@@ -161,10 +161,12 @@
   MR.campoProgreso = function (categoria) {
     return MR.cat(categoria).campos.find(function (c) { return c.tipo === "progreso" || !!c.progreso; }) || null;
   };
-  /* La unidad con la que se empieza: la última que usaste en esa categoría en este dispositivo. */
-  MR.unidadPorDefecto = function (categoria, campo) {
-    var u = MR.local.leer("unidad-" + categoria, null);
-    return campo.unidades.indexOf(u) >= 0 ? u : campo.unidades[0];
+  /* La unidad con la que se empieza: la última que usaste en esa categoría en este dispositivo y, si no, la que tiene
+     su total apuntado (de un libro se suelen saber las páginas, no los capítulos). */
+  MR.unidadPorDefecto = function (f, campo) {
+    var u = MR.local.leer("unidad-" + f.categoria, null);
+    if (campo.unidades.indexOf(u) >= 0) return u;
+    return campo.unidades.find(function (x) { var de = campo.totales && campo.totales[x]; return de && f.det && f.det[de]; }) || campo.unidades[0];
   };
   /* Lo que hace falta para enseñarlo: { campo, n (o null), u, t (temporada, o null), total (o null), unidad, llano }.
      null si la categoría no lleva la cuenta. */
@@ -176,7 +178,7 @@
       return { campo: campo, n: MR.progresoLimpio(campo, bruto), u: campo.progreso, t: null, total: null, unidad: MR.UNIDADES[campo.progreso], llano: true };
     }
     var v = MR.progresoLimpio(campo, bruto);
-    var u = v ? v.u : (bruto && campo.unidades.indexOf(bruto.u) >= 0 ? bruto.u : MR.unidadPorDefecto(f.categoria, campo));
+    var u = v ? v.u : (bruto && campo.unidades.indexOf(bruto.u) >= 0 ? bruto.u : MR.unidadPorDefecto(f, campo));
     var total = null, deTotal = campo.totales ? campo.totales[u] : null;
     if (deTotal && f.det) {
       var x = f.det[deTotal];

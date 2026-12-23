@@ -34,6 +34,10 @@ async function recorregut(navegador, nom, mida) {
   /* --- una novel·la que es llegeix en una web, per capítols --- */
   await afegir();
   await p.fill("#f-titulo", "Novel·la de prova");
+  const unitats = await p.evaluate(() => { const u = (det) => MR.progreso(Object.assign(MR.fichaNueva("libros"), { det })).u, abans = MR.local.leer("unidad-libros", null); MR.local.quitar("unidad-libros");
+    const r = [u({}), u({ paginas: 320 }), u({ paginas: 320, capitulos: 12 })]; MR.local.guardar("unidad-libros", "porcentaje"); r.push(u({ paginas: 320 }));
+    if (abans) MR.local.guardar("unidad-libros", abans); else MR.local.quitar("unidad-libros"); return r.join(); });
+  ok("la unitat: la que has fet servir abans i, si no, la que té el total apuntat", unitats === "capitulo,pagina,capitulo,porcentaje", unitats);
   await p.click(".cat-opcion.c4");
   ok("acabat (per defecte): el veredicte va en passat", (await veredictes(p)).join(" | ") === "M'ha encantat | M'ha agradat | Ni fu ni fa | No m'ha agradat" && (await p.locator("[data-campo='voy']").count()) === 0, (await veredictes(p)).join(" | "));
   await p.click("[data-estado='en_curso']");
