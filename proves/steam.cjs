@@ -1,0 +1,109 @@
+/* Portar els jocs de Steam: el text enganxat (sense pantalla) i el full sencer, fins que les fitxes són desades.
+   A mida de mòbil i d'ordinador, i en fosc i castellà. La llista és inventada, amb la forma que dona Steam. */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+const filtreErrors = (e) => !/Failed to load resource/.test(e);
+const BASE = c.FIRESTORE + "/v1/projects/" + c.PROJECTE + "/databases/(default)/documents/";
+const ADMIN = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+function valor(x) {
+  if (x === null) return { nullValue: null };
+  if (typeof x === "string") return { stringValue: x };
+  if (typeof x === "boolean") return { booleanValue: x };
+  if (typeof x === "number") return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(valor) } };
+  const camps = {}; Object.keys(x).forEach((k) => { camps[k] = valor(x[k]); });
+  return { mapValue: { fields: camps } };
+}
+const posar = (uid, id, dades) => c.peticio(BASE + "usuarios/" + uid + "/fichas?documentId=" + id, { method: "POST", headers: ADMIN, body: JSON.stringify(valor(dades).mapValue) });
+const DIA = 86400, ARA = Math.floor(Date.now() / 1000);
+const LLISTA = { response: { game_count: 6, games: [
+  { appid: 11, name: "Joc Nou™", playtime_forever: 754, rtime_last_played: ARA - 3 * DIA },
+  { appid: 12, name: "Joc Vell", playtime_forever: 90, rtime_last_played: ARA - 400 * DIA },
+  { appid: 13, name: "Joc Antic", playtime_forever: 6000, rtime_last_played: DIA },
+  { appid: 14, name: "Provat i prou", playtime_forever: 59, rtime_last_played: ARA - DIA },
+  { appid: 15, name: "El Meu: Joc®", playtime_forever: 1200, rtime_last_played: ARA - 40 * DIA },
+  { appid: 16, name: "Pendent", playtime_forever: 300, rtime_last_played: ARA - 50 * DIA }
+] } };
+
+async function comptes(navegador) {
+  console.log("\n== steam · comptes");
+  const D = await c.dispositiu(navegador, c.ORDINADOR), p = D.pagina;
+  await p.goto(c.WEB); await p.waitForFunction(() => window.MR && MR.steam);
+  const r = await p.evaluate((L) => {
+    const falla = (x) => { try { MR.steam.leer(x); return "cap error"; } catch (e) { return e.mensaje; } };
+    const l = MR.steam.leer("  JSON\n" + JSON.stringify(L) + "\n");
+    const f = (o) => Object.assign({ id: o.titulo, categoria: "videojuegos", estado: "terminado", det: {}, portada: null }, o);
+    const k = MR.steam.comparar(l.juegos, [f({ titulo: "Un altre nom", portada: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/12/library_600x900.jpg", det: { horas: 1 } }),
+      f({ titulo: "el meu joc", det: { horas: 50 } }), f({ titulo: "Joc antic", ejemplo: true }), f({ titulo: "joc nou", categoria: "libros" }), f({ titulo: "Pendent", estado: "pendiente" })]);
+    return { jocs: l.juegos.map((j) => [j.nombre, j.horas, !!j.ultima].join(":")).join("|"), pocs: l.pocos, nous: k.nuevos.map((j) => j.app).join(), pugen: k.suben.map((x) => x.ficha.titulo + ":" + x.horas).join(), iguals: k.iguales,
+      text: falla("hola"), altre: falla("{\"a\":1}"), buit: falla("{\"response\":{}}"), senseNoms: falla("{\"response\":{\"games\":[{\"appid\":1,\"playtime_forever\":90}]}}") };
+  }, LLISTA);
+  ok("llegeix els jocs, sense ™, en hores i amb l'últim primer", r.jocs === "Joc Nou:13:true|El Meu: Joc:20:true|Pendent:5:true|Joc Vell:2:true|Joc Antic:100:false", r.jocs);
+  ok("els de menys d'una hora no surten, però es compten", r.pocs === 1);
+  ok("reconeix els que ja hi són, per la caràtula o pel nom; els exemples i les altres categories no compten", r.nous === "11,13" && r.pugen === "Un altre nom:2", r.nous + " · " + r.pugen);
+  ok("si ja hi tens més hores, o el tens pendent, no es toca", r.iguals === 2, String(r.iguals));
+  ok("cada text que no serveix diu què passa", new Set([r.text, r.buit, r.senseNoms]).size === 3 && r.altre === r.text && !/cap error/.test([r.text, r.buit, r.senseNoms].join()), JSON.stringify(r));
+  await D.ctx.close();
+}
+
+async function pantalla(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const es = opcions.idioma === "es";
+  console.log("\n== steam · " + nom + " " + mida.width + "x" + mida.height);
+  await c.netejar();
+  const { uid } = await c.nouUsuari("anna@example.com", CLAU);
+  await posar(uid, "elmeu00001", { titulo: "El meu joc", categoria: "videojuegos", estado: "terminado", inicio: null, fin: "2024-05-01", nota: 8, veredicto: "gusto", veredictoManual: false, subnotas: {}, opinion: "La meva opinió",
+    etiquetas: [], con: [], favorito: true, det: { plataforma: "PS5", horas: 12 }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 });
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  const obrir = async () => { await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-accion='steam']"); await p.waitForSelector("#steam-texto"); };
+  const fitxes = () => p.evaluate(() => MR.store.activas().map((f) => ({ t: f.titulo, e: f.estado, fi: f.fin, d: f.det, n: f.nota, o: f.opinion, fav: f.favorito, p: f.portada })));
+  const mirar = async (n) => { const d = await c.desbordaments(p); ok("sense desbordaments: " + n, d.length === 0, d.join(" | ")); await c.captura(p, "steam-" + n + "-" + nom); };
+  await obrir();
+  ok("sense la clau i el número, l'enllaç no es pot prémer", await p.locator("button[data-accion='steam-abrir']").isDisabled());
+  await p.fill("#steam-llave", "0123456789abcdef0123456789ABCDEF"); await p.fill("#steam-cuenta", "76561190000000000");
+  const a = await p.evaluate(() => { const x = document.querySelector("a[data-accion='steam-abrir']"); return x && { h: x.href, r: x.rel, t: x.target }; });
+  ok("amb tots dos, obre la llista de Steam en una altra pestanya, sense dir d'on ve", a && a.h.startsWith("https://api.steampowered.com/IPlayerService/GetOwnedGames/") && a.h.includes("steamid=76561190000000000") && a.t === "_blank" && a.r.includes("noreferrer"), JSON.stringify(a));
+  await mirar("passos");
+  await p.fill("#steam-texto", "qualsevol cosa"); await p.click("[data-accion='steam-ver']");
+  ok("un text que no és la llista ho diu al costat", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "no es la lista" : "no és la llista"));
+  await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
+  ok("el que ja hi era puja d'hores; els nous surten a part", (await p.textContent("[data-steam='suben'] .lista")) === "El meu joc12 → 20 h" && (await p.locator(".steam-juego").count()) === 4, await p.textContent("[data-steam='suben'] .lista"));
+  const estat = (app) => p.locator("[data-app='" + app + "'] select").inputValue();
+  ok("el jugat fa poc surt en curs i l'altre, acabat", (await estat(11)) === "en_curso" && (await estat(12)) === "terminado");
+  await p.selectOption("[data-app='12'] select", "abandonado");
+  await p.click("[data-app='13'] .steam-marca");
+  ok("en treure'n un, el botó diu quants se'n desen", (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && (await p.textContent("[data-accion='steam-guardar']")).includes("4"), await p.textContent("[data-accion='steam-guardar']"));
+  await mirar("llista");
+  await p.click("[data-accion='steam-guardar']"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.waitForFunction(() => MR.store.estado.sinSubir === 0);
+  let l = await fitxes(); const de = (t) => l.find((f) => f.t === t) || { d: {} };
+  ok("es desen amb les hores, la plataforma i la caràtula", l.length === 4 && de("Joc Nou").e === "en_curso" && de("Joc Nou").fi === null && de("Joc Nou").d.horas === 13 && de("Joc Nou").d.plataforma === "PC" && /\/apps\/11\//.test(de("Joc Nou").p)
+    && de("Joc Vell").e === "abandonado" && !!de("Joc Vell").fi, JSON.stringify(l));
+  const meu = de("El meu joc");
+  ok("de la fitxa que ja hi era només canvien les hores", meu.d.horas === 20 && meu.d.plataforma === "PS5" && meu.n === 8 && meu.o === "La meva opinió" && meu.fav === true && meu.fi === "2024-05-01" && meu.p === null, JSON.stringify(meu));
+  ok("la clau no es desa enlloc del dispositiu", !(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes("0123456789abcdef"));
+  await obrir();
+  ok("en tornar-hi, la clau no hi és", (await p.inputValue("#steam-llave")) === "");
+  await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
+  ok("repetir-ho no duplica res, i el que es va deixar fora continua sense marcar", (await p.locator(".steam-juego").count()) === 1 && (await p.getAttribute("[data-app='13'] .steam-marca", "aria-pressed")) === "false" && await p.locator("[data-accion='steam-guardar']").isDisabled());
+  await p.click("[data-accion='steam-todos']"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector(".hoja", { state: "detached" });
+  ok("i es pot afegir més tard", (await fitxes()).length === 5);
+  await p.click("[data-aviso-accion] >> nth=-1"); await p.waitForFunction(() => MR.store.activas().length === 4);
+  ok("es pot desfer", !(await fitxes()).some((f) => f.t === "Joc Antic"));
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
+(async () => {
+  const navegador = await c.chromium.launch();
+  await comptes(navegador);
+  await pantalla(navegador, "mobil", c.MOBIL);
+  await pantalla(navegador, "ordinador", c.ORDINADOR);
+  await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

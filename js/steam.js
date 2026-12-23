@@ -1,0 +1,151 @@
+/* Los juegos de Steam: la lista que Steam da de tu cuenta, pegada aquí, se convierte en fichas de videojuegos.
+   Steam no deja que otra web le pida esa lista, así que la web solo prepara el enlace y tú traes el texto. La clave y el
+   número de la cuenta no se guardan ni se envían a ningún otro sitio. */
+(function () {
+  var MR = window.MR, U = MR.ui;
+  var P = MR.P, html = P.html, useState = P.useState;
+  var Icono = U.Icono;
+  var t = MR.t;
+  var RECIENTE = 30;            /* días: lo jugado desde entonces sale «En curso» */
+  var DESCARTADOS = "steam-no"; /* los que se dejaron sin marcar, para no volver a proponerlos en este dispositivo */
+
+  /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. */
+  function clave(titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+
+  /* Lo pegado → [{ app, nombre, horas, ultima (o null) }], lo último jugado primero, y cuántos tienen menos de una hora. */
+  function leer(texto) {
+    var a = texto.indexOf("{"), b = texto.lastIndexOf("}"), datos = null;
+    try { datos = JSON.parse(texto.slice(a, b + 1)); } catch (e) {}
+    var r = datos && typeof datos === "object" ? datos.response : null;
+    if (!r || typeof r !== "object") throw { mensaje: t("Esto no es la lista de Steam. Copia todo el texto de la página y vuelve a pegarlo.") };
+    if (!Array.isArray(r.games)) throw { mensaje: t("Steam no ha dado ningún juego. Comprueba el número de tu cuenta y que la clave sea tuya.") };
+    var pocos = 0, vistos = {};
+    var juegos = r.games.map(function (g) {
+      var min = g && Number(g.playtime_forever), app = g && String(g.appid), nombre = g && typeof g.name === "string" ? g.name.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim().slice(0, 300) : "";
+      if (!nombre || !/^\d{1,10}$/.test(app) || vistos[app]) return null;
+      vistos[app] = true;
+      if (!(min >= 60)) { pocos++; return null; }
+      var seg = Number(g.rtime_last_played);   /* (de lo jugado hace muchos años, Steam no sabe el día y da uno inventado) */
+      return { app: app, nombre: nombre, horas: Math.round(min / 60), ultima: seg > 1041379200 ? MR.hoy(new Date(seg * 1000)) : null };
+    }).filter(Boolean).sort(function (x, y) { return (y.ultima || "").localeCompare(x.ultima || "") || y.horas - x.horas; });
+    if (!juegos.length && !pocos) throw { mensaje: t("La lista ha llegado sin los nombres de los juegos. Ábrela con el enlace de aquí.") };
+    return { juegos: juegos, pocos: pocos };
+  }
+
+  /* Qué es nuevo y qué ya está apuntado. De lo apuntado solo cambian las horas, y solo si en Steam hay más. */
+  function comparar(juegos, fichas) {
+    var porApp = {}, porTitulo = {}, r = { nuevos: [], suben: [], iguales: 0 };
+    fichas.forEach(function (f) {
+      if (f.categoria !== "videojuegos" || f.ejemplo || !MR.entendida(f)) return;
+      var m = /\/steam\/apps\/(\d+)\//.exec(f.portada || "") || /\/steam\/apps\/(\d+)\//.exec((f.sug && f.sug.portada) || "");
+      if (m && !porApp[m[1]]) porApp[m[1]] = f;
+      if (!porTitulo[clave(f.titulo)]) porTitulo[clave(f.titulo)] = f;
+    });
+    juegos.forEach(function (j) {
+      var f = porApp[j.app] || porTitulo[clave(j.nombre)];
+      if (!f) { r.nuevos.push(j); return; }
+      var antes = Number(f.det && f.det.horas) || 0;
+      if (f.estado !== "pendiente" && j.horas > antes) r.suben.push({ ficha: f, antes: antes, horas: j.horas });
+      else r.iguales++;
+    });
+    return r;
+  }
+  function estadoDe(j) { return j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
+  function aFicha(j, estado) {
+    var f = MR.fichaNueva("videojuegos");
+    f.titulo = j.nombre; f.estado = estado; f.fin = j.ultima;
+    f.det = { plataforma: "PC", horas: j.horas };
+    f.portada = MR.sugerencias.caratulaDeSteam(j.app);
+    return MR.prepararFicha(f);
+  }
+
+  U.HojaSteam = function (p) {
+    var e1 = useState(""), llave = e1[0], setLlave = e1[1];
+    var e2 = useState(""), cuenta = e2[0], setCuenta = e2[1];
+    var e3 = useState(""), texto = e3[0], setTexto = e3[1];
+    var e4 = useState(""), error = e4[0], setError = e4[1];
+    var e5 = useState(null), lista = e5[0], setLista = e5[1];   /* { nuevos, suben, iguales, pocos } */
+    var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
+    var e7 = useState({}), estados = e7[0], setEstados = e7[1];
+    var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
+    var buenas = /^[0-9a-f]{32}$/i.test(llave.trim()) && /^7656\d{13}$/.test(cuenta.trim());
+    var enlace = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" + llave.trim() + "&steamid=" + cuenta.trim() + "&include_appinfo=1&include_played_free_games=1&format=json";
+
+    function ver(ev) {
+      ev.preventDefault();
+      try {
+        var l = leer(texto), c = comparar(l.juegos, MR.store.activas()), no = {};
+        var antes = MR.local.leer(DESCARTADOS, []);
+        c.nuevos.forEach(function (j) { if (Array.isArray(antes) && antes.indexOf(j.app) >= 0) no[j.app] = true; });
+        c.pocos = l.pocos;
+        setError(""); setFuera(no); setEstados({}); setLista(c);
+      } catch (e) { setError(e.mensaje || t("No se ha podido completar. Vuelve a intentarlo.")); }
+    }
+    var elegidos = lista ? lista.nuevos.filter(function (j) { return !fuera[j.app]; }) : [];
+    var cuantos = elegidos.length + (lista ? lista.suben.length : 0);
+    async function guardar() {
+      setOcupado(true);
+      var nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j)); });
+      var antes = lista.suben.map(function (x) { return x.ficha; });
+      var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { horas: x.horas }); return f; });
+      try {
+        await MR.store.guardarVarias(nuevas.concat(cambiadas));
+        MR.local.guardar(DESCARTADOS, Object.keys(fuera).filter(function (k) { return fuera[k]; }));
+        p.alCerrar();
+        MR.avisar([nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
+          cambiadas.length ? MR.plural(cambiadas.length, "ficha con las horas al día", "fichas con las horas al día") : ""].filter(Boolean).join(" · "), {
+          accion: { texto: t("Deshacer"), hacer: function () {
+            Promise.all([MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })), antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);
+          } }
+        });
+      } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
+    }
+    function todos(si) { var x = {}; if (!si) lista.nuevos.forEach(function (j) { x[j.app] = true; }); setFuera(x); }
+
+    var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
+      <button type="button" class="boton" data-accion="steam-guardar" disabled=${ocupado || !cuantos} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantos })}</button>`;
+    return html`<${U.Hoja} titulo=${t("Mis juegos de Steam")} alCerrar=${p.alCerrar} pie=${pie} id="steam-cuerpo">
+      ${!lista && html`<form class="steam-pasos" onSubmit=${ver}>
+        <p>${t("Steam no deja que otra web lea tus juegos, así que la lista la traes tú. Son dos pasos.")}</p>
+        <h3>${t("1. Abre tu lista")}</h3>
+        <div class="campo"><label for="steam-llave">${t("Tu clave de Steam")}</label>
+          <input class="entrada" id="steam-llave" type="password" autocomplete="off" spellcheck=${false} value=${llave} onInput=${function (e) { setLlave(e.target.value); }} />
+          <span class="ayuda">${t("Te la da Steam gratis; si pide un dominio, escribe «localhost».")} <a class="enlace" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">${t("Ver mi clave")}</a></span></div>
+        <div class="campo"><label for="steam-cuenta">${t("El número de tu cuenta")}</label>
+          <input class="entrada" id="steam-cuenta" type="text" inputmode="numeric" autocomplete="off" placeholder="7656…" value=${cuenta} onInput=${function (e) { setCuenta(e.target.value); }} />
+          <span class="ayuda">${t("Son 17 cifras: salen arriba, bajo tu nombre.")} <a class="enlace" href="https://store.steampowered.com/account/" target="_blank" rel="noopener noreferrer">${t("Ver mi cuenta")}</a></span></div>
+        <div class="acciones">${buenas
+          ? html`<a class="boton secundario" data-accion="steam-abrir" href=${enlace} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${17} />${t("Abrir mi lista")}</a>`
+          : html`<button type="button" class="boton secundario" data-accion="steam-abrir" disabled><${Icono} n="fuera" t=${17} />${t("Abrir mi lista")}</button>`}</div>
+        <p class="ayuda">${t("La clave es como una contraseña: no se la des a nadie. Aquí no se guarda; solo se pone en el enlace, que queda en el historial del navegador.")}</p>
+        <h3>${t("2. Pega aquí todo el texto que sale")}</h3>
+        <div class="campo"><textarea id="steam-texto" class="entrada" rows="5" spellcheck=${false} aria-label=${t("Texto de la lista de Steam")} aria-invalid=${!!error} value=${texto} onInput=${function (e) { setTexto(e.target.value); setError(""); }}></textarea>
+          ${error && html`<span class="error-campo" role="alert">${error}</span>`}</div>
+        <div class="acciones"><button type="submit" class="boton" data-accion="steam-ver" disabled=${!texto.trim()}>${t("Ver mis juegos")}</button></div>
+      </form>`}
+      ${lista && html`<div class="steam-pasos">
+        ${lista.suben.length > 0 && html`<section data-steam="suben"><h3>${t("Ya los tienes: se ponen las horas al día")}</h3>
+          <div class="lista">${lista.suben.map(function (x) {
+            return html`<div class="fila" key=${x.ficha.id}><span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span></span><b class="num">${x.antes ? MR.fmtNumero(x.antes) + " → " : ""}${MR.fmtNumero(x.horas)} h</b></div>`; })}</div></section>`}
+        ${lista.nuevos.length > 0 ? html`<section data-steam="nuevos">
+          <div class="steam-cab"><h3>${t("Nuevos")} <span class="cuenta">${lista.nuevos.length}</span></h3>
+            <button type="button" class="enlace" data-accion="steam-todos" onClick=${function () { todos(elegidos.length < lista.nuevos.length); }}>${elegidos.length < lista.nuevos.length ? t("Marcar todos") : t("Desmarcar todos")}</button></div>
+          <p class="ayuda">${t("Steam no sabe si los has terminado: los jugados este último mes salen «En curso» y los demás, «Terminado». Cámbialo donde no sea así.")}</p>
+          <div class="lista">${lista.nuevos.map(function (j) {
+            var si = !fuera[j.app];
+            return html`<div class=${"fila steam-juego" + (si ? " elegida" : "")} key=${j.app} data-app=${j.app}>
+              <button type="button" class="fila-cuerpo steam-marca" aria-pressed=${si} onClick=${function () { var x = Object.assign({}, fuera); x[j.app] = si; setFuera(x); }}>
+                <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
+                <span><span class="fila-titulo">${j.nombre}</span><span class="fila-sub">${MR.fmtNumero(j.horas)} h${j.ultima ? " · " + MR.fmtFecha(j.ultima) : ""}</span></span></button>
+              <span class="campo"><select aria-label=${t("Estado de {titulo}", { titulo: j.nombre })} disabled=${!si} value=${estados[j.app] || estadoDe(j)} onChange=${function (e) { var x = Object.assign({}, estados); x[j.app] = e.target.value; setEstados(x); }}>
+                ${["en_curso", "terminado", "abandonado"].map(function (k) { return html`<option key=${k} value=${k}>${MR.nombreEstado("videojuegos", k)}</option>`; })}</select></span></div>`; })}</div></section>`
+          : !lista.suben.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3><p>${t("No hay juegos nuevos ni horas que cambiar.")}</p></div>`}
+        ${lista.pocos + lista.iguales > 0 && html`<p class="ayuda" data-steam="resto">${[
+          lista.iguales ? t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales }) : "",
+          lista.pocos ? t("Con menos de una hora, que no salen: {n}.", { n: lista.pocos }) : ""].filter(Boolean).join(" ")}</p>`}
+      </div>`}
+    </${U.Hoja}>`;
+  };
+
+  MR.steam = { leer: leer, comparar: comparar };
+})();

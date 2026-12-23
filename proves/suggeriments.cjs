@@ -942,8 +942,48 @@ async function foscICastella(navegador) {
   await D.ctx.close();
 }
 
+/* L'ordre: primer el que és més probable que s'estigui escrivint. Les fonts, simulades, contesten com les de debò:
+   només per paraules senceres i dient com és de coneguda cada obra. */
+async function ordre(navegador) {
+  console.log("\n== suggeriments · ordre");
+  const D = await c.dispositiu(navegador, c.ORDINADOR), p = D.pagina;
+  const demanat = [], json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
+  const MANGA = [["One", 209], ["One Piece", 239000], ["One Take", 1570], ["One-Punch Man", 180000], ["Fai One", 10098], ["Naruto", 190000], ["Naru al bosc", 12], ["Kiichi!!", 10098]];
+  await p.route("https://graphql.anilist.co/**", (r) => {
+    if (r.request().method() === "OPTIONS") return json(r, {});
+    const q = JSON.parse(r.request().postData()).variables.q.toLowerCase(); demanat.push(q);
+    const casa = MANGA.filter((m) => q.split(" ").every((w) => m[0].toLowerCase().split(/[ -]/).includes(w)) || m[0].toLowerCase() === q || (q === "one" && m[0] === "Kiichi!!"))
+      .map((m) => ({ id: MANGA.indexOf(m) + 1, popularity: m[1], title: { english: m[0] }, countryOfOrigin: "JP", startDate: { year: 2000 } }));
+    json(r, { data: { Page: { media: casa.slice(0, 2) }, fama: { media: casa } } });
+  });
+  await p.route("https://api.tvmaze.com/**", (r) => {
+    const q = new URL(r.request().url()).searchParams.get("q").toLowerCase();
+    json(r, (q === "break" ? [["Break Point", 70], ["Day Break", 90]] : q === "breaking bad" ? [["Breaking Bad", 98]] : []).map((x, i) => ({ show: { id: q.length * 10 + i, name: x[0], weight: x[1] } })));
+  });
+  await p.route("https://en.wikipedia.org/**", (r) => json(r, { query: { pages: [
+    { pageid: 1, index: 1, title: "Joc Provat: La gran ombra", description: "2024 video game expansion pack" }, { pageid: 2, index: 3, title: "Joc Provat", description: "2022 video game" },
+    { pageid: 3, index: 2, title: "Joc Provat 2", description: "2025 video game" }] } }));
+  await p.goto(c.WEB); await p.waitForFunction(() => window.MR && MR.sugerencias && MR.FAMOSAS);
+  const cerca = (cat, q) => p.evaluate(([k, x]) => new Promise((fet) => MR.sugerencias.buscar(k, x, (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo + (/Expansi/.test(s.linea) ? "*" : ""))); })), [cat, q]);
+  const un = await cerca("manga", "one");
+  ok("«one»: One Piece va davant de l'obra que es diu «One» i no coneix gairebé ningú", un.slice(0, 2).join() === "One Piece,One-Punch Man" && un.indexOf("One") > 0 && un.indexOf("One") < un.indexOf("Fai One"), un.join(" | "));
+  ok("el que no s'hi assembla no pren lloc a cap altra, per conegut que sigui", un.length === 5 && !un.includes("Kiichi!!"), un.join(" | "));
+  const na = await cerca("manga", "naru");
+  ok("amb la paraula a mitges («naru») surt Naruto", na[0] === "Naruto" && na.includes("Naru al bosc"), na.join(" | "));
+  demanat.length = 0; await cerca("manga", "naruto");
+  ok("si ja és escrit sencer, es pregunta una sola vegada", demanat.join() === "naruto", demanat.join());
+  const br = await cerca("series", "break");
+  ok("a les sèries, igual: «break» porta Breaking Bad i, després, per fama", br.join() === "Breaking Bad,Break Point,Day Break", br.join(" | "));
+  const jo = await cerca("videojuegos", "joc prov");
+  ok("una expansió va darrere del seu joc i diu que ho és", jo.join() === "Joc Provat 2,Joc Provat,Joc Provat: La gran ombra*", jo.join(" | "));
+  const rep = await p.evaluate(() => Object.keys(MR.FAMOSAS).filter((k) => new Set(MR.FAMOSAS[k]).size !== MR.FAMOSAS[k].length || !MR.CATEGORIAS.some((x) => x.id === k)));
+  ok("la llista de títols coneguts no té repetits", rep.length === 0, rep.join());
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
+  await ordre(navegador);
   await recorregut(navegador, "mobil", c.MOBIL);
   await recorregut(navegador, "ordinador", c.ORDINADOR);
   await foscICastella(navegador);

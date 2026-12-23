@@ -158,6 +158,7 @@
     var eU = useState(null), vuelta = eU[0], setVuelta = eU[1];
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
+    var eS = useState(false), steam = eS[0], setSteam = eS[1];   /* la hoja para traer los juegos de Steam */
     var eI = useState(null), imagen = eI[0], setImagen = eI[1];   /* el resumen de un año en una imagen: { anio, cuentas, cifras } */
     var S = MR.store.estado;
 
@@ -295,7 +296,7 @@
     var vista;
     if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} />`;
     else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} />`;
-    else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} />`;
+    else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} verSteam=${function () { setSteam(true); }} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
     else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} verGrupo=${verGrupo} verImagen=${setImagen} />`;
@@ -368,6 +369,7 @@
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
+      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}><${U.HojaSteam} alCerrar=${function () { setSteam(false); }} /></${U.Red}>`}
       ${imagen && html`<${U.Red} de=${imagen.anio} alCerrar=${function () { setImagen(null); }}><${U.ImagenDelAnio} ...${imagen} alCerrar=${function () { setImagen(null); }} /></${U.Red}>`}
       <${U.Avisos} />
       <${U.Dialogo} />

@@ -32,9 +32,11 @@ js/                     el codi de la web (identificadors en castellà)
   firebase-config.js    la configuració del projecte de Firebase
   nube.js, store.js     sessió i dades
   mapa.js               la ubicació d'un lloc: l'enllaç de Google Maps i el mapa
+  famosas.js            títols molt coneguts, per completar el que s'està escrivint
   fuentes.js            suggeriments en escriure el títol: què es demana a cada servei i com s'omple la fitxa
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
+  steam.js              els jocs de Steam: llegir la llista enganxada i triar-ne
   resumen.js            el resum per anys: les comptes i la pantalla
   idioma.js, ca.js      textos i traducció al català
   tema.js               l'aparença triada; es carrega a la capçalera, abans de pintar res
@@ -59,6 +61,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc.
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta o les envia a la paperera, i es pot desfer.
 - **Mapa dels llocs per menjar.** Visitats i pendents, amb la cerca i els filtres de la llista. «Què tinc a prop» llista els cinc més propers; la ubicació no es desa.
+- **Jocs de Steam** (*Ajustos → Porta els meus jocs*). Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
 - **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç.
 
@@ -96,6 +99,7 @@ En triar-ne un, s'omplen el títol, la portada i el que la font sap. La nota, l'
 | Videojocs | Wikipedia en anglès; la caràtula, de Steam, de la Wikipedia o de Twitch, per aquest ordre | caràtula, gènere |
 
 - **Què s'envia.** Només el text del camp del títol, al servei de la categoria triada, a partir de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra triada (i l'autor, als llibres) pot anar a les fonts de més portades. Cap altra dada, ni galetes, ni l'adreça de la pàgina; com amb qualsevol web, el servei veu l'adreça IP. Es poden desactivar a *Configuració*; llavors, *Cerca una portada* continua buscant quan el prems.
+- **Primer, el més probable.** L'ordre surt de com s'assembla el títol i de com és de coneguda l'obra a cada font: amb «one», One Piece va davant d'un manga que es digui «One». Com que AniList i TVmaze només busquen paraules senceres, si el que s'escriu és el començament d'un títol de `js/famosas.js` («naru», «break») es demana també aquell títol. Les expansions (DLC) van darrere del seu joc i ho diuen.
 - **Només portades verticals.** Cada imatge es comprova abans d'ensenyar-la. Si la del suggeriment no serveix, es prova la següent i, en triar-lo, dues fonts més: [CheapShark](https://apidocs.cheapshark.com/) (diu el número de Steam) i Microsoft Store per als jocs, i Apple Books per als llibres. Només s'accepta el que es diu igual i, als llibres, és del mateix autor.
 - **On es desen.** Es copien, reduïdes, a la base de dades pròpia quan el servei ho permet; si no, se'n desa l'adreça i, si deixa de carregar, es veu la portada de color.
 - **wtr-lab.** No deixa que una altra web el consulti. En enganxar-ne l'enllaç, el títol i el capítol es llegeixen de la mateixa adreça.
@@ -181,6 +185,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `contrast` | que tots els textos es llegeixin bé (contrast de 4,5 a 1), en clar i en fosc |
 | `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
+| `steam` | portar els jocs de Steam: el text enganxat, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
 

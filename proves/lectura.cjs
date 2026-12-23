@@ -85,8 +85,8 @@ async function recorregut(navegador, nom, mida) {
   const barra = () => p.evaluate(() => { const i = document.querySelector("[data-bloque='progreso'] .pista i"); return i ? parseFloat(i.style.width) : null; });
   ok("«Per on vaig»: capítol 245 de 1200, amb la barra al seu punt", (await p.textContent("[data-bloque='progreso'] h4")) === "Per on vaig" && (await p.inputValue("#progreso-n")) === "245"
     && (await p.textContent("[data-bloque='progreso']")).includes("Capítol") && (await p.textContent(".progreso-de")) === "de 1200" && Math.abs((await barra()) - 20.4) < 0.1);
-  ok("l'enllaç i el progrés no es repeteixen a «Dades»; el format i els capítols totals sí que hi són", (await p.locator("[data-dato='voy']").count()) === 0 && (await p.locator("[data-dato='enlace']").count()) === 0
-    && (await p.textContent("[data-dato='formato']")) === "A la web" && (await p.textContent("[data-dato='capitulos']")) === "1200" && !(await p.textContent("#ficha-cuerpo")).includes("exemple.cat"));
+  ok("l'enllaç i el progrés no es repeteixen a «Dades»; el total, tampoc; el format sí que hi és", (await p.locator("[data-dato='voy']").count()) === 0 && (await p.locator("[data-dato='enlace']").count()) === 0
+    && (await p.textContent("[data-dato='formato']")) === "A la web" && (await p.locator("[data-dato='capitulos']").count()) === 0 && !(await p.textContent("#ficha-cuerpo")).includes("exemple.cat"));
   await p.click("[data-accion='mas']");
   await esperaVoy("Novel·la de prova", 246);
   ok("«+» suma un capítol i el desa sense obrir el formulari", (await p.inputValue("#progreso-n")) === "246" && (await p.locator("#f-titulo").count()) === 0);
@@ -169,6 +169,7 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForSelector(".hoja .ficha-cabeza");
   ok("fitxa sense enllaç: no hi ha botó de llegir; el comptador va per pàgines", (await p.locator("[data-accion='leer']").count()) === 0 && (await p.textContent("[data-bloque='progreso']")).includes("Pàgina") && (await p.textContent(".progreso-de")) === "de 350"
     && (await p.getAttribute("[data-accion='mas']", "aria-label")) === "Una pàgina més");
+  ok("el total ja és al comptador i no es repeteix a «Dades»", (await p.textContent(".progreso-de")) === "de 350" && (await p.locator("[data-dato='paginas']").count()) === 0);
   await tancar();
   await afegir();
   await p.click(".cat-opcion.c4");

@@ -56,10 +56,18 @@
     });
     return todas ? 2 : 3;
   }
+  /* Para ordenar: delante, lo que es más probable que se esté escribiendo. Cuenta lo conocida que es la obra («fama»,
+     en la medida de cada fuente) y cuánto se parece su título: quien escribe «One» casi siempre busca «One Piece», y no
+     una obra que se llama «One» a secas y no conoce nadie. */
+  var PESO = [6, 1, 0.03, 0.001];
+  /* (otroNombre: la fuente sabe que se conoce por lo escrito, aunque su título no se parezca) */
+  function notaDe(texto, s) { return s.otroNombre ? Math.min(2, parecido(texto, s.titulo)) : parecido(texto, s.titulo); }
+  function puntos(fama, nota) { return (fama > 0 ? fama : 1) * PESO[nota]; }
+  /* Una expansión (un DLC) es parte de otro juego: va detrás de él y se dice lo que es. */
+  function esExpansion(descs) {
+    return descs.some(function (d) { return /\bexpansion\b|downloadable content|\bDLC\b|expansi[oó]n?\b|contenido descargable|contingut (?:descarregable|baixable)/i.test(d); });
+  }
   /* De los nombres de una obra, el que más se parece a lo que se ha escrito; si empatan, el primero. */
-  /* Para ordenar: delante lo que se llama igual o empieza igual; lo demás, en el orden en que lo da la fuente,
-     que sabe mejor que nosotros qué es más conocido. */
-  function grupo(nota) { return nota < 2 ? nota : 2; }
   function mejorTitulo(texto, candidatos) {
     var mejor = "", nota = 9;
     candidatos.forEach(function (c) {
@@ -232,8 +240,8 @@
     var q = consultaOpenLibrary(texto);
     if (!q) return Promise.resolve([]);
     var url = "https://openlibrary.org/search.json?" + consulta({
-      q: q, lang: MR.idioma, limit: 8,
-      fields: "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,editions,editions.title,editions.language,editions.cover_i"
+      q: q, lang: MR.idioma, limit: 20,
+      fields: "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,readinglog_count,subject,editions,editions.title,editions.language,editions.cover_i"
     });
     return pedir("Open Library", url, null, senal).then(function (d) {
       return ((d && d.docs) || []).map(function (x) {
@@ -249,7 +257,7 @@
         var g = generos(x.subject, GEN_LIBRO, "generos_libro", 3);
         if (g.length) det.genero = g;
         return {
-          clave: "ol:" + x.key, fuente: "Open Library", titulo: titulo,
+          clave: "ol:" + x.key, fuente: "Open Library", titulo: titulo, fama: x.readinglog_count,
           linea: unir([autores, x.first_publish_year]),
           mini: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-M.jpg" : "",
           portada: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-L.jpg" : "",
@@ -273,15 +281,21 @@
   ];
   var DEMOGRAFIAS = { shounen: "Shonen", seinen: "Seinen", shoujo: "Shojo", josei: "Josei" };
   var PREGUNTA_ANILIST = "query($q:String,$f:[MediaFormat]){Page(perPage:8){media(search:$q,type:MANGA,format_in:$f,isAdult:false," +
-    "sort:[SEARCH_MATCH,POPULARITY_DESC]){id title{romaji english} synonyms format countryOfOrigin status chapters volumes " +
-    "startDate{year} genres tags{name rank} coverImage{large extraLarge} staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}}}}";
+    "sort:[SEARCH_MATCH,POPULARITY_DESC]){...m}}fama:Page(perPage:8){media(search:$q,type:MANGA,format_in:$f,isAdult:false," +
+    "sort:[POPULARITY_DESC]){...m}}}fragment m on Media{id popularity title{romaji english} synonyms format countryOfOrigin status chapters volumes " +
+    "startDate{year} genres tags{name rank} coverImage{large extraLarge} staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}}";
   function anilist(formatos) {
     return function (texto, senal) {
       return pedir("AniList", "https://graphql.anilist.co", {
         method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ query: PREGUNTA_ANILIST, variables: { q: texto.trim(), f: formatos } })
       }, senal).then(function (d) {
-        var lista = (d && d.data && d.data.Page && d.data.Page.media) || [];
+        /* lo que mejor casa con lo escrito y, por si no estaba, lo más conocido que casa */
+        var r = (d && d.data) || {}, vistas = {};
+        var lista = ((r.Page && r.Page.media) || []).concat((r.fama && r.fama.media) || []).filter(function (m) {
+          if (!m || vistas[m.id]) return false;
+          return (vistas[m.id] = true);
+        });
         return lista.map(function (m) {
           var ti = m.title || {};
           var titulo = mejorTitulo(texto, [ti.english, ti.romaji].concat(m.synonyms || []));
@@ -311,7 +325,7 @@
           }
           var img = m.coverImage || {};
           return {
-            clave: "al:" + m.id, fuente: "AniList", titulo: titulo, categoria: destino,
+            clave: "al:" + m.id, fuente: "AniList", titulo: titulo, fama: m.popularity, categoria: destino,
             linea: unir([tipo, m.startDate && m.startDate.year, autores]),
             mini: img.large || img.extraLarge || "", portada: img.extraLarge || img.large || "", det: det
           };
@@ -351,7 +365,8 @@
         if (capitulos) det.capitulos = capitulos;
         det.genero = ["Novela"];
         var s = {
-          clave: "mb:" + x.id, fuente: "MangaBaka", titulo: titulo, categoria: "libros", det: det,
+          clave: "mb:" + x.id, fuente: "MangaBaka", titulo: titulo,
+          fama: 1e6 / (Number(x.popularity && x.popularity.global && x.popularity.global.current) || 1e6),   /* (da su puesto: el 1 es la más conocida) */ categoria: "libros", det: det,
           linea: unir([t("Novela"), anioDe([x.published && x.published.start_date]), autores, capitulos ? t("{c} capítulos", { c: capitulos }) : ""]),
           masImagenes: function () { return portadasDeAppleBooks(titulo, autores.split(", ")[0] || ""); }
         };
@@ -435,6 +450,7 @@
         var img = s.image || {};
         return {
           clave: "tv:" + s.id, fuente: "TVmaze", titulo: limpiarTitulo(s.name),
+          fama: Math.pow(10, (Number(s.weight) || 0) / 25),   /* (de 0 a 100, muy apretado por arriba) */
           linea: unir([String(s.premiered || "").slice(0, 4), cadena]),
           /* La imagen original pesa demasiado para enlazarla: se copia reducida; si no se puede, queda la pequeña. */
           mini: img.medium || "", portada: img.original || img.medium || "", ligera: img.medium || "", det: det
@@ -598,7 +614,7 @@
       return Promise.all(wikis.map(function (w) {
         var pares = {
           action: "query", format: "json", formatversion: 2, origin: "*", generator: "search",
-          gsrsearch: q + " hastemplate:\"" + conf.plantillas[w] + "\"", gsrlimit: 8,
+          gsrsearch: q + " hastemplate:\"" + conf.plantillas[w] + "\"", gsrlimit: 12,
           prop: "pageimages|description|pageprops" + (wikis.length > 1 ? "|langlinks" : ""),
           piprop: "thumbnail", pithumbsize: 500, pilicense: "any", ppprop: "wikibase_item"
         };
@@ -634,7 +650,13 @@
            idioma lo pone entre los dos primeros: suele ser la obra que allí se conoce por otro nombre (escribes
            «origen» y el artículo se llama «Inception»). El resto de los que no casan es ruido. */
         if (obras.some(function (o) { return o.nota < 3; })) obras = obras.filter(function (o) { return o.nota < 3 || o.cerca <= 2; });
-        obras.sort(function (a, b) { return grupo(a.nota) - grupo(b.nota) || a.indice - b.indice; });
+        /* No dice cuánta gente la mira, pero su orden ya lo tiene en cuenta. */
+        obras.forEach(function (o) {
+          if (o.nota === 3 && o.cerca <= 2) { o.otroNombre = true; o.nota = 2; }
+          o.expansion = categoria === "videojuegos" && esExpansion(Object.keys(o.descs).map(function (w) { return o.descs[w]; }));
+          o.fama = 1000 / o.indice * (o.expansion ? 0.1 : 1);
+        });
+        obras.sort(function (a, b) { return puntos(b.fama, b.nota) - puntos(a.fama, a.nota) || a.indice - b.indice; });
         obras = obras.slice(0, TOPE);
         /* A las que solo han salido en tu idioma les falta el cartel: se pide a la inglesa, todas de una vez. */
         var sin = obras.filter(function (o) { return !o.titulos.en && !o.minis.ca && o.paginas.en; });
@@ -669,8 +691,8 @@
           }
           var img = o.minis.en || o.minis.ca || "";
           var s = {
-            clave: "wp:" + o.clave, fuente: "Wikipedia", titulo: o.titulo,
-            linea: unir([anio, director]) || descs[0] || "", mini: img, portada: img, det: det
+            clave: "wp:" + o.clave, fuente: "Wikipedia", titulo: o.titulo, fama: o.fama, otroNombre: !!o.otroNombre,
+            linea: unir([anio, director, o.expansion ? t("Expansión") : ""]) || descs[0] || "", mini: img, portada: img, det: det
           };
           if (categoria === "videojuegos") {
             /* Por orden: Steam, Wikipedia (si es vertical) y Twitch. Si ninguna carga, al elegirlo se pregunta a las de más. */
@@ -706,18 +728,25 @@
 
   var FUENTES = {
     /* imagenes: de dónde más salen imágenes (solo reciben la petición de la imagen);
+       enteros: por cuántos títulos conocidos se le pregunta además de por lo escrito (ver «completar»);
        extra: a quién más se le pregunta por el título de una obra cuando hace falta otra portada */
-    libros: [{ nombre: "Open Library", buscar: openLibrary, extra: ["Apple Books"] }, { nombre: "MangaBaka", buscar: mangabaka }],
-    manga: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
-    manhwa: [{ nombre: "AniList", buscar: anilist(["MANGA", "ONE_SHOT"]) }],
-    series: [{ nombre: "TVmaze", buscar: tvmaze }],
-    peliculas: [{ nombre: "Wikipedia", buscar: wikipedia("peliculas") }],
-    videojuegos: [{ nombre: "Wikipedia", buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"] }]
+    libros: [{ nombre: "Open Library", enteros: 1, buscar: openLibrary, extra: ["Apple Books"] }, { nombre: "MangaBaka", buscar: mangabaka }],
+    manga: [{ nombre: "AniList", enteros: 2, buscar: anilist(["MANGA", "ONE_SHOT"]) }],
+    manhwa: [{ nombre: "AniList", enteros: 2, buscar: anilist(["MANGA", "ONE_SHOT"]) }],
+    series: [{ nombre: "TVmaze", enteros: 2, buscar: tvmaze }],
+    peliculas: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("peliculas") }],
+    videojuegos: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"] }]
   };
 
-  /* Junta lo de varias fuentes alternándolas, quita repetidos y sube lo que más se parece a lo escrito. */
+  /* Ordena lo de cada fuente por lo probable que es y lo junta alternándolas, porque cada una mide la fama a su manera.
+     Quita repetidos y deja al final lo que no se parece a lo escrito. */
   function mezclar(partes, texto, categoria) {
-    var listas = partes.filter(Boolean), todas = [], vistos = {};
+    var listas = partes.filter(Boolean).map(function (l) {
+      return l.map(function (s, i) {
+        /* (un manga cuando se busca un manhwa, o al revés, tiene que ser bastante más conocido para ir delante) */
+        return { s: s, i: i, p: puntos(s.fama, notaDe(texto, s)) * (s.categoria && s.categoria !== categoria ? 0.1 : 1) };
+      }).sort(function (a, b) { return b.p - a.p || a.i - b.i; }).map(function (x) { return x.s; });
+    }), todas = [], vistos = {};
     var largo = listas.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
     for (var i = 0; i < largo; i++) listas.forEach(function (l) { if (l[i]) todas.push(l[i]); });
     var unicas = todas.filter(function (s) {
@@ -727,9 +756,32 @@
       return true;
     });
     return unicas.map(function (s, i) {
-      return { s: s, i: i, n: grupo(parecido(texto, s.titulo)), c: s.categoria && s.categoria !== categoria ? 1 : 0 };
-    }).sort(function (a, b) { return a.n - b.n || a.c - b.c || a.i - b.i; })
+      return { s: s, i: i, n: notaDe(texto, s) < 3 ? 0 : 1 };
+    }).sort(function (a, b) { return a.n - b.n || a.i - b.i; })
       .slice(0, TOPE).map(function (x) { return x.s; });
+  }
+
+  /* Los títulos muy conocidos que empiezan por lo escrito («naru» → «Naruto»). Ninguno si ya está escrito entero. */
+  function completar(categoria, texto) {
+    var a = palabras(texto).join(" ");
+    if (a.length < MIN) return [];
+    var los = (MR.FAMOSAS[categoria] || []).map(function (n) { return { n: n, k: palabras(n).join(" ") }; }).filter(function (x) { return x.k.indexOf(a) === 0; });
+    return los.some(function (x) { return x.k === a; }) ? [] : los.map(function (x) { return x.n; });
+  }
+  /* Pregunta a una fuente por lo escrito y, a la vez, por esos títulos: los que encuentra van delante, en su orden. */
+  function preguntar(fuente, texto, enteros, senal) {
+    if (!enteros.length) return fuente.buscar(texto, senal);
+    return Promise.all([texto].concat(enteros).map(function (q) { return fuente.buscar(q, senal).catch(function (e) { return { fallo: e }; }); })).then(function (r) {
+      if (r.every(function (x) { return x.fallo; })) throw r[0].fallo;
+      var lista = [], vistas = {}, fama = 1;
+      r.forEach(function (l) { if (!l.fallo) l.forEach(function (s) { fama = Math.max(fama, s.fama || 0); }); });
+      enteros.forEach(function (n, i) {
+        var s = r[i + 1].fallo ? null : r[i + 1].filter(function (x) { return parecido(n, x.titulo) === 0; }).sort(function (a, b) { return (b.fama || 0) - (a.fama || 0); })[0] || r[i + 1][0];
+        if (!s || vistas[s.clave] || parecido(n, s.titulo) > 1) return;
+        vistas[s.clave] = true; s.fama = fama * 10 * (enteros.length - i); lista.push(s);
+      });
+      return lista.concat((r[0].fallo ? [] : r[0]).filter(function (s) { return !vistas[s.clave]; }));
+    });
   }
 
   /* Busca y va avisando: alLlegar({ lista, cargando, fallo }). Devuelve una función para dejarlo. */
@@ -743,8 +795,9 @@
     var control = new AbortController(), vivo = true, faltan = fuentes.length, fallos = 0;
     var partes = fuentes.map(function () { return null; });
     var reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
+    var enteros = completar(categoria, limpio);
     fuentes.forEach(function (f, i) {
-      Promise.resolve().then(function () { return f.buscar(limpio, control.signal); })
+      Promise.resolve().then(function () { return preguntar(f, limpio, enteros.slice(0, f.enteros || 0), control.signal); })
         .then(function (lista) { partes[i] = lista || []; }, function () { partes[i] = []; fallos++; })
         .then(function () {
           faltan--;
@@ -932,6 +985,7 @@
   MR.sugerencias = {
     MIN: MIN,
     hay: function (categoria) { return !!FUENTES[categoria]; },
+    caratulaDeSteam: function (numero) { return deSteam(numero).ligera; },
     activas: function () { var a = MR.store && MR.store.estado.ajustes; return !(a && a.sugerencias === false); },
     /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes); con «deMas», también
        las fuentes a las que solo se pregunta cuando hace falta otra portada */

@@ -703,8 +703,10 @@
     var enMarcha = MR.enMarcha(f.estado);
     var pr = MR.progreso(f);
     var lectura = MR.enlaceLectura(f);
-    /* (las horas de un juego en curso ya se ven arriba, con sus botones) */
-    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace" && c.tipo !== "punto" && c.tipo !== "progreso" && !(enMarcha && pr && c === pr.campo); })
+    /* (las horas de un juego en curso y el total de páginas o capítulos ya se ven arriba, con sus botones) */
+    var totalVisto = pr && pr.total !== null && !pr.unidad.tope && pr.campo.totales ? pr.campo.totales[pr.u] : null;
+    if (totalVisto && !/^\s*\d+\s*$/.test(String(f.det[totalVisto]))) totalVisto = null;   /* («120 capítulos, en publicación» dice más que el contador) */
+    var datos = cat.campos.filter(function (c) { return c.tipo !== "enlace" && c.tipo !== "punto" && c.tipo !== "progreso" && !(enMarcha && pr && (c === pr.campo || c.id === totalVisto)); })
       .map(function (c) { return [c, MR.textoCampo(c, f.det ? f.det[c.id] : null)]; })
       .filter(function (x) { return x[1] !== null && !/^https:\/\//.test(x[1]); });
 
@@ -1161,6 +1163,11 @@
           <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
+      </section>
+      <section class="panel" data-panel="steam">
+        <h3>${t("Juegos de Steam")}</h3>
+        <p>${t("Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.")}</p>
+        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("Traer mis juegos")}</button></div>
       </section>
       </div>
 
