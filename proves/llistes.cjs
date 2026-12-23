@@ -51,6 +51,11 @@ async function recorregut(navegador, nom, mida, opcions) {
       return e.scrollWidth > e.clientWidth + 1 || linies > e.textContent.trim().split(" ").length;
     }).map((e) => e.textContent));
     ok("inici a " + ample + " px: els noms de les categories hi caben sencers", partits.length === 0, partits.join(" | "));
+    /* (amb marge: cada sistema dibuixa la lletra una mica diferent) */
+    const marge = await p.evaluate(() => Math.min(...Array.from(document.querySelectorAll(".cat-boton .nombre")).filter((e) => !e.textContent.trim().includes(" ")).map((e) => {
+      const r = document.createRange(); r.selectNodeContents(e); return e.parentNode.getBoundingClientRect().right - parseFloat(getComputedStyle(e.parentNode).paddingRight) - r.getBoundingClientRect().right;
+    })));
+    ok("inici a " + ample + " px: i en sobra una mica", marge >= 6, Math.round(marge) + " px");
     ok("inici a " + ample + " px: sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   }
   await p.setViewportSize(mida);
