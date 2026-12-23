@@ -301,8 +301,8 @@
       if (zoom !== "todo") memoria.centro = centro;   /* (con todo a la vista no se mira ninguna época en particular: al volver a acercarse, la de antes) */
       var a = zoom === "todo" ? "" : T.aFecha(Math.round(Math.max(rango.desde, Math.min(rango.hasta, centro)))).slice(0, 4);
       if (a !== anioVisto) setAnioVisto(a);
-      var b = Math.floor(s / (ancho / 2));
-      if (b !== cubo.current) { cubo.current = b; setIzq(b * ancho / 2); }
+      var nueva = Math.floor(s / (ancho / 2)) * ancho / 2;   /* (en píxeles: si cambia el ancho, al girar el móvil, también cambia) */
+      if (nueva !== cubo.current) { cubo.current = nueva; setIzq(nueva); }
     }
     /* Deja a la vista lo que toca: el destino de un salto o, si no hay, lo que se estaba mirando (la primera vez, hoy). */
     function colocar() {

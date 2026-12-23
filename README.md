@@ -65,7 +65,7 @@ Ensenya què es feia a cada època. Hi surt tot el que té data; el que està pe
 - **Dins d'un viatge.** La fitxa d'un viatge amb dies exactes llista el que s'hi va fer: el que té data d'un d'aquells dies (llocs, pel·lícules, llibres acabats, repeticions). Prémer-ne un l'obre, i en tancar-lo es torna al viatge.
 - **Triar categories.** La primera que es prem es queda sola i les següents s'hi sumen; «Totes» les torna a ensenyar.
 - **Moure's.** Zoom de tot, d'un any (el de sortida) i d'un mes; fletxes, arrossegar amb el ratolí o la barra de desplaçament; salt a un any; i el botó «Avui». A la vista de tot, prémer un any s'hi acosta; a la d'un any, prémer un mes.
-- **Al mòbil, fet per al dit.** Per sota de 900 px d'amplada, les barres i els punts són més grans, de cada carril només hi ha la icona, i es llisca amb el dit; prémer una marca obre la fitxa.
+- **Al mòbil, fet per al dit.** Per sota de 900 px d'amplada, les barres i els punts són més grans, de cada carril només hi ha la icona, i es llisca amb el dit; prémer una marca obre la fitxa. Amb el mòbil tombat, el gràfic ocupa gairebé tota la pantalla.
 - **O una llista.** El botó del costat del títol canvia entre gràfic i llista, i cada aparell recorda l'última triada. A la llista surt el que està en curs ara mateix i, després, tot per anys i mesos del més nou al més antic (el que dura va al mes en què es va acabar, amb les dues dates).
 
 Les comptes (quin dia és cada cosa, en quina fila va, què s'agrupa) són a `MR.tiempo`, sense pantalla, i es proven a part.

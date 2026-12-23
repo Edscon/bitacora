@@ -149,7 +149,7 @@
     return html`<button type="button" class=${"tarjeta" + (p.elegida ? " elegida" : "")} onClick=${function () { p.abrir(f.id); }} aria-label=${etiqueta}
       aria-pressed=${eligiendo ? p.elegida : undefined} disabled=${eligiendo && !MR.entendida(f)}>
       ${eligiendo && html`<span class="marca-elegir">${p.elegida && html`<${Icono} n="hecho" t=${16} />`}</span>`}
-      <${U.Portada} ficha=${f} />
+      <${U.Portada} ficha=${f} sinRotulo=${p.sinCategoria} />
       ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
       <span class="tarjeta-pie">
         ${nota && html`<${U.Nota} ficha=${f} />`}

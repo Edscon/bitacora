@@ -23,7 +23,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   const caixa = (s) => p.evaluate((x) => { const e = Array.from(document.querySelectorAll("#principal " + x)).filter((y) => y.getBoundingClientRect().width)[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { dalt: Math.round(r.top), esq: r.left, dreta: r.right, ample: r.width, alt: r.height }; }, s);
   for (const h of ["fichas", "sitios-de-comer", "viajes"]) {
     await vesA(h);
-    const t = await caixa(".tarjeta"), marcada = await caixa(".fichas-cats [aria-pressed='true']");
+    const t = await caixa(".tarjeta"), marcada = mobil ? await caixa(".fichas-cats [aria-pressed='true']") : await p.evaluate(() => { const r = document.querySelector(".lateral [aria-current='page']").getBoundingClientRect(); return { esq: r.left, dreta: r.right }; });
     if (mobil) {
       ok(h + ": la primera fitxa surt a la meitat de dalt", t && t.dalt < (h === "sitios-de-comer" ? 370 : 300), t && t.dalt + " px");
       const files = await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".herramientas > *")).filter((e) => e.getBoundingClientRect().width).map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 / 6); })).size);

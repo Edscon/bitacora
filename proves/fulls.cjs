@@ -52,7 +52,7 @@ async function recorregut(navegador, nom, mida) {
   /* ================= una fitxa oberta ================= */
   await anar("fichas");
   /* un filtre posat i la llista desplaçada: han de continuar igual en tancar */
-  await p.click(".fichas-cats button:has-text('Llibres')").catch(() => {});
+  await p.locator(".fichas-cats button:visible, .lateral button:visible").filter({ hasText: "Llibres" }).first().click();
   await p.waitForTimeout(200);
   const rutaLlista = await seccio();
   await obrir("Llibre 20");   /* (per tocar-la, la llista baixa fins on és) */

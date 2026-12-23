@@ -70,7 +70,12 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-03-fitxes");
   ok("llista amb 23 targetes", (await p.locator(".rejilla .tarjeta").count()) === 23);
   await p.click("[data-filtros]");
+  const caixaFiltres = await p.evaluate(() => ({ alt: document.querySelector(".filtros").offsetHeight, noms: Array.from(document.querySelectorAll(".filtros select")).slice(1).map((e) => e.selectedOptions[0].textContent).join("|") }));
+  ok("els filtres són baixos i cadascun porta el seu nom dins", caixaFiltres.alt < (mobil ? 240 : 80) && caixaFiltres.noms === "Estado|Nota mínima|Año|Etiqueta|Con quién", JSON.stringify(caixaFiltres));
+  const tallats = await p.evaluate(() => Array.from(document.querySelectorAll(".filtros select")).filter((e) => { const s = getComputedStyle(e), x = document.createElement("canvas").getContext("2d"); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return x.measureText(e.selectedOptions[0].textContent).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 18; }).map((e) => e.id));
+  ok("i cap nom de filtre surt tallat", tallats.length === 0, tallats.join(" | "));
   await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
+  ok("i el que està posat es marca", (await p.locator(".filtros .puesto").count()) === 1);
   ok("filtre estat = pendent en deixa 4", (await p.locator(".rejilla .tarjeta").count()) === 4);
   await p.selectOption("#fl-estado", ""); await p.selectOption("#fl-nota", "9"); await p.waitForTimeout(150);
   ok("filtre nota ≥ 9", (await p.locator(".rejilla .tarjeta").count()) === await p.evaluate(() => MR.store.activas().filter((f) => f.nota >= 9).length));
@@ -100,10 +105,14 @@ async function enCastella(navegador, nom, mida) {
   await p.waitForSelector("table.tabla");
   await c.captura(p, "general-" + nom + "-05-taula");
   ok("taula amb 23 files", (await p.locator("table.tabla tbody tr").count()) === 23);
+  const taula = await p.evaluate(() => { const c = document.querySelector(".tabla-caja"), q = c.getBoundingClientRect(); return { surt: c.scrollWidth - c.clientWidth, partits: Array.from(document.querySelectorAll(".t-estado")).filter((e) => e.getBoundingClientRect().height > 34 && innerWidth < 900).length, notes: Array.from(document.querySelectorAll(".t-nota .nota, .t-fecha")).filter((e) => e.getBoundingClientRect().right > q.right).length }; });
+  ok("la taula hi cap sencera: ni es desplaça de costat ni parteix l'estat en dues línies", taula.surt <= 0 && taula.partits === 0 && taula.notes === 0, JSON.stringify(taula));
   await p.click("[data-vista='rejilla']");
-  await p.click(".fichas-cats >> text=Manga");
+  ok(mobil ? "al mòbil, les categories a dalt" : "a l'ordinador, les categories no es repeteixen: només a la barra", (await p.isVisible(".fichas-cats")) === mobil);
+  await p.locator(".fichas-cats button:visible, .lateral button:visible").filter({ hasText: "Manga" }).first().click();
   await p.waitForSelector(".titulo-pagina:text('Manga')");
   ok("la categoria Manga en té 3", (await p.locator(".rejilla .tarjeta").count()) === 3);
+  ok("dins d'una categoria, les portades no en repeteixen el nom", !/manga/i.test(await p.textContent(".rejilla")) && (await p.locator(".rejilla .portada-arriba .icono").count()) >= 3);
 
   await anar(p, "videojuegos");
   await p.waitForSelector(".titulo-pagina:text('Videojuegos')");

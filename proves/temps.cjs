@@ -471,6 +471,17 @@ async function mobil(navegador) {
   m = await gm();
   ok("amb «Tot», les marques segueixen sent grans i no surt res de la pantalla", m.alt >= 26 && m.talla >= 14 && m.fora === 0 && (await c.desbordaments(p)).length === 0, JSON.stringify(m));
   await p.locator(".conmutador [data-zoom='anio']").tap();
+  /* --- amb el mòbil tombat, el gràfic és el que més ocupa --- */
+  await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300);
+  const tombat = await p.evaluate(() => { const g = document.querySelector(".lt-cuadro").getBoundingClientRect(), n = document.querySelector(".navinf").getBoundingClientRect(), r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return (b.top + b.bottom) / 2; }; return { baix: Math.round(n.bottom), ample: document.documentElement.scrollWidth, part: (n.top - g.top) / innerHeight, fila: Math.abs(r(".fichas-cats") - r(".lt-cab .conmutador")) }; });
+  ok("amb el mòbil tombat, el gràfic ocupa més de la meitat de la pantalla", tombat.part > 0.5 && tombat.part < 0.8 && tombat.fila < 6 && tombat.baix <= 390 && tombat.ample <= 844, JSON.stringify(tombat));
+  const ambMarques = () => p.evaluate(() => { const v = document.querySelector(".lt-vista").getBoundingClientRect(); return Array.from(document.querySelectorAll(".lt-bloque-rotulo")).filter((e) => { const r = e.getBoundingClientRect(); return r.right > v.left && r.left < v.right; }).length; });
+  const girat = [await ambMarques()]; let tapat = 1;
+  for (const w of [700, 932, 1366, 844]) { await p.setViewportSize({ width: w, height: 390 }); await p.waitForTimeout(250); girat.push(await ambMarques()); if (w === 932) tapat = await p.evaluate(() => document.querySelector(".fichas-cats").getBoundingClientRect().right - document.querySelector(".lt-cab .conmutador").getBoundingClientRect().left); }
+  ok("en girar o canviar d'amplada, el gràfic no queda mai buit", girat.every((n) => n >= 1), girat.join(","));
+  ok("ni les categories tapen el botó de gràfic o llista", tapat <= 0, tapat + " px");
+  await c.captura(p, "temps-mobil-07-tombat");
+  await p.setViewportSize(c.MOBIL); await p.waitForTimeout(300);
 
   /* --- i la llista, a un toc --- */
   await p.locator("[data-vista-tiempo='lista']").tap();

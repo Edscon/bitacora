@@ -408,8 +408,9 @@
         ${cat && html`<button type="button" class="boton solo-ancho" onClick=${function () { p.anadir(cat.id); }}><${Icono} n="mas" t=${18} />${t("Añadir {cosa}", { cosa: cosa })}</button>`}
       </div>
 
-      <${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
-        elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} />
+      <!-- (en pantalla ancha ya están en la barra lateral) -->
+      <div class="solo-movil"><${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
+        elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} /></div>
 
       <div class="seccion">
         <div class="herramientas">
@@ -442,34 +443,31 @@
         </div>`}
 
         ${verFiltros && html`<div class="filtros">
-          <div class="campo"><label for="fl-orden">${t("Orden")}</label>
+          <div class="campo ancho"><label class="solo-lector" for="fl-orden">${t("Orden")}</label>
             <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
               ${ORDENES.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></div>
-          <div class="campo"><label for="fl-estado">${t("Estado")}</label>
+          <div class=${"campo" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
             <select id="fl-estado" value=${filtros.estado} onChange=${function (e) { setFiltros({ estado: e.target.value }); }}>
-              <option value="">${t("Cualquiera")}</option>
+              <option value="">${t("Estado")}</option>
               ${opciones.estados.map(function (e) { return html`<option key=${e} value=${e}>${cat ? MR.nombreEstado(cat.id, e) : t(MR.ESTADOS[e].nombre)}</option>`; })}</select></div>
-          <div class="campo"><label for="fl-nota">${t("Nota mínima")}</label>
+          <div class=${"campo" + (filtros.notaMin ? " puesto" : "")}><label class="solo-lector" for="fl-nota">${t("Nota mínima")}</label>
             <select id="fl-nota" value=${filtros.notaMin} onChange=${function (e) { setFiltros({ notaMin: e.target.value }); }}>
-              <option value="">${t("Cualquiera")}</option>
+              <option value="">${t("Nota mínima")}</option>
               ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}</select></div>
-          <div class="campo"><label for="fl-anio">${t("Año")}</label>
+          <div class=${"campo" + (filtros.anio ? " puesto" : "")}><label class="solo-lector" for="fl-anio">${t("Año")}</label>
             <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
-              <option value="">${t("Todos")}</option>
+              <option value="">${t("Año")}</option>
               ${opciones.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <div class="campo"><label for="fl-etiqueta">${t("Etiqueta")}</label>
+          <div class=${"campo" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
             <select id="fl-etiqueta" value=${filtros.etiqueta} onChange=${function (e) { setFiltros({ etiqueta: e.target.value }); }}>
-              <option value="">${t("Todas")}</option>
+              <option value="">${t("Etiqueta")}</option>
               ${opciones.etiquetas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <div class="campo"><label for="fl-persona">${t("Con quién")}</label>
+          <div class=${"campo" + (filtros.persona ? " puesto" : "")}><label class="solo-lector" for="fl-persona">${t("Con quién")}</label>
             <select id="fl-persona" value=${filtros.persona} onChange=${function (e) { setFiltros({ persona: e.target.value }); }}>
-              <option value="">${t("Cualquiera")}</option>
+              <option value="">${t("Con quién")}</option>
               ${opciones.personas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <fieldset class="campo"><legend>${t("Favoritos")}</legend>
-            <div class="opciones"><button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}>
-              <${Icono} n="estrella" t=${15} />${t("Solo favoritos")}</button></div></fieldset>
-          ${activos > 0 && html`<div class="campo"><span class="etq">${t("Quitar")}</span>
-            <div><button type="button" class="boton secundario pequeno" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button></div></div>`}
+          <button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}><${Icono} n="estrella" t=${15} />${t("Favoritos")}</button>
+          ${activos > 0 && html`<button type="button" class="enlace" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}
         </div>`}
 
         ${grupo && html`<div class="banda" data-grupo="1"><p>${t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
@@ -494,7 +492,7 @@
         ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${p.abrir} />`}
 
         ${lista.length > 0 && !enMapa && vista === "rejilla" && html`<div class="rejilla">
-          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${eligiendo ? alternar : p.abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
+          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${!!cat} abrir=${eligiendo ? alternar : p.abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
         </div>`}
 
         ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class="tabla">
@@ -506,9 +504,9 @@
               return html`<tr key=${f.id} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
                   ${eligiendo && varias.marca(f.id)}<${U.Sello} categoria=${f.categoria} />${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
-                <td><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
-                <td class="der"><${U.Nota} ficha=${f} /></td>
-                <td class="der">${MR.vecesDe(f).length ? MR.fmtFecha(MR.ultimaFecha(f)) : MR.textoFechas(f)}</td>
+                <td class="t-estado"><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
+                <td class="der t-nota"><${U.Nota} ficha=${f} /></td>
+                <td class="der t-fecha">${MR.vecesDe(f).length ? MR.fmtFecha(MR.ultimaFecha(f)) : MR.textoFechas(f)}</td>
               </tr>`;
             })}
           </tbody>
@@ -1224,8 +1222,7 @@
         ${lista.length > 0 && html`<button type="button" class="boton secundario" onClick=${vaciar}>${t("Vaciar la papelera")}</button>`}
       </div>
       ${lista.length === 0
-        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Cuando borres una ficha aparecerá aquí durante {n} días y podrás recuperarla.", { n: MR.DIAS_PAPELERA })}</p>
-            <button type="button" class="boton secundario" onClick=${function () { p.ir("ajustes"); }}>${t("Volver a ajustes")}</button></div>`
+        ? html`<div class="vacio"><h3>${t("La papelera está vacía")}</h3><p>${t("Cuando borres una ficha aparecerá aquí durante {n} días y podrás recuperarla.", { n: MR.DIAS_PAPELERA })}</p></div>`
         : html`<div class="lista">
             ${lista.map(function (f) {
               var quedan = Math.max(0, MR.DIAS_PAPELERA - MR.diasDesde(f.borrado));

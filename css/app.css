@@ -363,7 +363,18 @@ kbd { display: none; font: inherit; font-size: 12px; font-weight: 600; line-heig
 .herramientas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .herramientas .busqueda { flex: 1 1 220px; max-width: 420px; }
 .herramientas .hueco { margin-left: auto; }
-.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+/* (el nombre de cada filtro va dentro, como primera opción; con un valor puesto, se marca) */
+.filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
+.filtros .campo.puesto select { border-color: var(--tinta); font-weight: 600; box-shadow: inset 0 0 0 1px var(--tinta); }
+.filtros .opcion { justify-content: center; min-height: var(--toque); border-radius: var(--radio-s); }
+.filtros .enlace { grid-column: 1 / -1; min-height: 32px; }
+@media (min-width: 900px) {
+  .filtros { grid-template-columns: 1.75fr 1fr 1.3fr 0.9fr 1.05fr 1.15fr 1.1fr; }
+  .filtros > * { min-width: 0; }
+  .filtros .campo select { padding: 0 6px; font-size: 14px; }
+  .filtros .campo.ancho { grid-column: auto; }
+  .filtros .enlace { justify-self: start; }
+}
 /* El filtro propio de una categoría (el tipo de cocina en los sitios de comer): a un toque, sin abrir los filtros */
 .faceta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .faceta-etq { font-size: 13px; font-weight: 600; color: var(--tinta-2); }
@@ -400,6 +411,19 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
 .tabla .t-titulo { font-weight: 600; }
 .tabla .t-titulo button { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; display: flex; align-items: center; gap: 10px; }
 .tabla .der { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* en el móvil no caben cuatro columnas: cada ficha en dos líneas (título y nota; estado y fecha) */
+@media (max-width: 899px) {
+  table.tabla { display: block; min-width: 0; }
+  .tabla tbody { display: block; }
+  .tabla thead { display: none; }
+  .tabla tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); }
+  .tabla tbody tr:last-child { border-bottom: 0; }
+  .tabla td { padding: 0; height: auto; border: 0; }
+  .tabla .t-titulo { grid-area: 1 / 1; }
+  .tabla .t-nota { grid-area: 1 / 2; }
+  .tabla .t-estado { grid-area: 2 / 1; padding-left: 34px; }
+  .tabla .t-fecha { grid-area: 2 / 2; align-self: center; font-size: 13px; color: var(--tinta-2); }
+}
 
 /* ---------- campos ---------- */
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -940,6 +964,23 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt.dedo .lt-barra, .lt.dedo .lt-periodo { height: 28px; font-size: 13px; line-height: 28px; }
 .lt.dedo .lt-barra.aprox, .lt.dedo .lt-periodo { line-height: 25px; }
 .lt.dedo[data-zoom="anio"] .lt-tic { padding: 0; text-align: center; font-size: 11px; }
+
+/* con el móvil tumbado casi todo es para el gráfico: fuera el título y la barra de arriba (salvo si hay algo sin guardar),
+   y las categorías comparten fila con el botón de gráfico o lista */
+@media (max-height: 500px) and (max-width: 1099px) and (orientation: landscape) {
+  .app:has(.lt-pagina) > .barra:not(:has(.sinc.mal)) { display: none; }
+  .app:has(.lt-pagina) > .principal { grid-row: 2; }
+  .app:has(.lt-pagina) > .navinf { grid-row: 3; }
+  .app:has(.lt-pagina) .navinf { padding: 0 6px; }
+  .app:has(.lt-pagina) .navinf button { min-height: 42px; }
+  .app:has(.lt-pagina) .navinf .nav-mas span.redondo { width: 38px; height: 38px; }
+  .lt-pagina { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding-top: 8px; padding-bottom: 12px; }
+  .lt-pagina > * { grid-column: 1 / -1; }
+  .lt-pagina > .lt-cab { grid-area: 1 / 2; }
+  .lt-pagina > .lt-cab > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lt-pagina > .fichas-cats { grid-area: 1 / 1; padding-bottom: 0; flex-wrap: nowrap; overflow-x: auto; }
+  .lt-pagina .lt { gap: 8px; }
+}
 
 /* la lista por meses */
 .lt-listado { display: flex; flex-direction: column; gap: 22px; min-width: 0; }

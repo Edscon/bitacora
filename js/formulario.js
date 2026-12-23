@@ -765,6 +765,12 @@
       <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); MR.local.guardar("mas-detalles", e.target.open); }}>
         <summary>${t("Más detalles")} <${Icono} n="abajo" /></summary>
         <div class="plegable-cuerpo">
+          <div class="campo">
+            <label for="f-opinion">${t("Opinión")}</label>
+            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
+              onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
+          </div>
+
           <div class="dos-col">
             ${cat.campos.map(function (c) {
               if (c.tipo === "punto") {
@@ -779,12 +785,6 @@
             })}
           </div>
 
-          <div class="campo">
-            <label for="f-opinion">${t("Opinión")}</label>
-            <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
-              onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
-          </div>
-
           ${!sinNota && cat.subnotas.length > 0 && html`<fieldset class="campo">
             <legend>${t("Notas por apartado (opcionales)")}</legend>
             ${cat.subnotas.map(function (k) {
@@ -793,11 +793,6 @@
                 valor=${v === undefined ? null : v} alCambiar=${function (n) { cambiarSub(k, n); }} />`;
             })}
           </fieldset>`}
-
-          <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
-            puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
-            fuentes=${MR.sugerencias.nombres(f.categoria, true).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
-            alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
 
           <${U.EntradaChips} id="f-etiquetas" etiqueta=${t("Etiquetas")} valores=${f.etiquetas} sugerencias=${sug.etiquetas}
             marcador=${t("Escribe y pulsa Intro")} alCambiar=${function (v) { cambiar({ etiquetas: v }); }} />
@@ -817,6 +812,11 @@
               onInput=${function (e) { cambiar({ recomendado: e.target.value }); }} />
             <datalist id="f-recomendado2-lista">${sug.personas.map(function (s) { return html`<option key=${s} value=${s}></option>`; })}</datalist>
           </div>`}
+
+          <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
+            puedeBuscar=${hayFuentes && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
+            fuentes=${MR.sugerencias.nombres(f.categoria, true).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
+            alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
         </div>
       </details>
     <//>`;
