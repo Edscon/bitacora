@@ -210,6 +210,34 @@
     var palabras = m[1].toLowerCase().split("-").join(" ").slice(0, 200), n = m[2] ? Number(m[2]) : 0;
     return { titulo: palabras.charAt(0).toUpperCase() + palabras.slice(1), capitulo: n > 0 ? n : null };
   };
+  /* Lo que otra app ha compartido con esta ({ titulo, texto, enlace }, todo opcional): lo convierte en una ficha
+     nueva a medio rellenar. Un sitio de un mapa va a Sitios de comer; una página de lectura conocida, a Libros; de lo
+     demás solo se sabe el título, y la categoría es la que se pase. Nada se pierde: si el enlace no tiene campo
+     propio, queda escrito en la opinión. Devuelve null si no hay nada aprovechable. */
+  var MAPAS = /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.[a-z.]{2,6}\/|(?:www\.)?google\.[a-z.]{2,6}\/maps|maps\.apple\.com\/|(?:www\.)?openstreetmap\.org\/)/i;
+  MR.fichaCompartida = function (o, categoria) {
+    function limpio(x) { return typeof x === "string" ? x.trim().slice(0, 3000) : ""; }
+    var partes = [limpio(o.enlace), limpio(o.texto), limpio(o.titulo)], url = "", i, m;
+    for (i = 0; i < partes.length && !url; i++) { m = partes[i].match(/https:\/\/[^\s<>"]+/i); if (m) url = m[0].replace(/[.,;:!?)\]]+$/, ""); }
+    function lineas(x) {
+      return x.replace(/https?:\/\/\S+/gi, "\n").split(/[\r\n]+/)
+        .map(function (l) { return l.replace(/^[\s:·|–—-]+|[\s:·|–—-]+$/g, "").trim(); }).filter(Boolean);
+    }
+    var titulo = (lineas(partes[2])[0] || lineas(partes[1])[0] || "").slice(0, 200);
+    if (!titulo && !url) return null;
+    var enMapa = MAPAS.test(url), lee = url && !enMapa ? MR.leerEnlaceLectura(url) : null;
+    var f = MR.fichaNueva(enMapa ? "comer" : lee ? "libros" : categoria);
+    f.titulo = titulo; f.estado = "pendiente"; f.fin = null;
+    if (enMapa) {
+      var hay = MR.leerPunto(url);
+      f.det.mapa = url;
+      if (hay) f.det.punto = hay.punto;
+    } else if (lee) {
+      f.titulo = lee.titulo; f.det.enlace = url; f.det.formato = "online";
+      if (lee.capitulo) { f.estado = "en_curso"; f.det.voy = { n: lee.capitulo, u: "capitulo" }; }
+    } else if (url) f.opinion = url;
+    return f;
+  };
   /* El enlace de la página donde se lee, si la ficha lo tiene y es una dirección https. */
   MR.enlaceLectura = function (f) {
     var campo = MR.cat(f.categoria).campos.find(function (c) { return c.tipo === "enlace" && c.lectura; });

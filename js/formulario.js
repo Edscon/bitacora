@@ -226,7 +226,7 @@
     var e4 = useState(!!p.recuperado || !!p.modificada), tocado = e4[0], setTocado = e4[1];
     var e5 = useState(false), intentado = e5[0], setIntentado = e5[1];
     var e6 = useState(false), verLeyenda = e6[0], setVerLeyenda = e6[1];
-    var e7 = useState(function () { return !p.esNueva || MR.local.leer("mas-detalles", false); }), abierto = e7[0], setAbierto = e7[1];
+    var e7 = useState(function () { return !p.esNueva || !!p.compartida || MR.local.leer("mas-detalles", false); }), abierto = e7[0], setAbierto = e7[1];
     var e8 = useState(false), subiendo = e8[0], setSubiendo = e8[1];
     var e9 = useState(""), errorFoto = e9[0], setErrorFoto = e9[1];
     var e10 = useState({ abierto: false, lista: [], cargando: false }), caja = e10[0], setCaja = e10[1];   /* sugerencias para el título */
@@ -613,6 +613,7 @@
       <button type="button" class="boton" data-guardar="1" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}</button>`;
 
     return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : t("Editar ficha")} alCerrar=${cerrar} pie=${pie} id="formulario-cuerpo" alPegar=${alPegar}>
+      ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo, elige la categoría y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
         ? html`<div class="banda aviso" data-rechazada="1"><p>${t("Esto lo apuntaste sin conexión y, al subirlo, la base de datos no lo ha aceptado. Está tal como lo dejaste: vuelve a guardarlo.")}</p></div>`
         : html`<div class="banda"><p>${t("He recuperado lo que estabas escribiendo y no llegó a guardarse.")}</p></div>`)}

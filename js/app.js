@@ -8,6 +8,17 @@
   var RUTAS_FIJAS = ["inicio", "fichas", "pendientes", "tiempo", "resumen", "mas", "ajustes", "papelera"];
   /* #nueva es el atajo «Añadir una ficha» del icono de la app: abre el formulario directamente. */
   var atajoNueva = (window.location.hash || "") === "#nueva";
+  /* Lo que ha compartido otra app llega en la dirección (share_target del manifest). Se apunta en el dispositivo y la
+     dirección se limpia ya, antes de que haya historial: así no se abre dos veces, ni se pierde si primero hay que
+     entrar en la cuenta o acabar otra ficha. */
+  (function () {
+    try {
+      var q = new URLSearchParams(window.location.search), o = { titulo: q.get("titulo"), texto: q.get("texto"), enlace: q.get("enlace") };
+      if (!o.titulo && !o.texto && !o.enlace) return;
+      MR.local.guardar("compartido", { datos: o, cuando: Date.now() });
+      window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    } catch (e) {}
+  })();
   function leerRuta() {
     var h = (window.location.hash || "").replace(/^#/, "");
     if (RUTAS_FIJAS.indexOf(h) >= 0 || MR.catPorRuta(h)) return h;
@@ -203,6 +214,15 @@
       MR.local.guardar("borrador", { ficha: x.ficha, esNueva: !!x.esNueva, rechazada: true, cuando: Date.now() });
       setForm({ inicial: x.ficha, esNueva: !!x.esNueva, recuperado: true, rechazada: true });
     }, [listo, form, cola]);
+    /* Lo compartido, cuando no haya otra cosa a medias (el borrador y las rechazadas van primero). */
+    useEffect(function () {
+      if (!listo || form || MR.local.leer("borrador", null) || MR.local.leer("rechazadas", []).length) return;
+      var x = MR.local.leer("compartido", null);
+      if (!x) return;
+      MR.local.quitar("compartido");
+      var f = x.datos && Date.now() - (x.cuando || 0) < 86400000 ? MR.fichaCompartida(x.datos, MR.local.leer("ultima-categoria", "videojuegos")) : null;
+      if (f) setForm({ inicial: f, esNueva: true, modificada: true, compartida: true });
+    }, [listo, form, cola]);
 
     function ir(r) {
       if (leerRuta() === r) { var el = document.getElementById("principal"); if (el) el.scrollTop = 0; return; }
@@ -302,7 +322,7 @@
         <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
-        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada}
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
