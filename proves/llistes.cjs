@@ -76,6 +76,13 @@ async function recorregut(navegador, nom, mida, opcions) {
     })));
   }
 
+  ok("la icona de categoria damunt d'una imatge només hi és on hi ha categories barrejades", await p.evaluate(() => {
+    const e = document.createElement("div"); document.body.appendChild(e);
+    const f = Object.assign(MR.fichaNueva("videojuegos"), { titulo: "Amb imatge", portada: "https://upload.wikimedia.org/x.jpg" });
+    const n = [false, true].map((x) => { htmPreact.render(htmPreact.h(MR.ui.Tarjeta, { ficha: f, sinCategoria: x, abrir() {} }), e); return e.querySelectorAll(".con-foto").length + "/" + e.querySelectorAll(".foto-sello").length; });
+    htmPreact.render(null, e); e.remove();
+    return n.join() === "1/1,1/0";
+  }));
   ok("a les portades, un títol llarg hi cap i les línies no es toquen", await p.evaluate(() => {
     const e = document.createElement("div"); e.style.width = "148px"; document.body.appendChild(e);
     htmPreact.render(htmPreact.h(MR.ui.Portada, { ficha: Object.assign(MR.fichaNueva("peliculas"), { titulo: "¿Teléfono rojo? Volamos hacia Moscú o cómo aprendí a dejar de preocuparme y amar la bomba" }) }), e);

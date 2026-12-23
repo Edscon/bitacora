@@ -41,7 +41,7 @@
     if (src && rota !== foto) {
       return html`<span class=${"portada con-foto c" + c.slot}>
         <img src=${src} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError=${function () { setRota(foto); }} />
-        <span class="foto-sello"><${Icono} n=${c.icono} t=${14} /></span>
+        ${!p.sinRotulo && html`<span class="foto-sello"><${Icono} n=${c.icono} t=${14} /></span>`}
         ${f.favorito && html`<span class="foto-fav"><${Icono} n="estrella" t=${14} /></span>`}
       </span>`;
     }

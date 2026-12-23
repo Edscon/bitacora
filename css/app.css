@@ -731,8 +731,8 @@ input[type="range"].deslizador {
 /* ---------- enlaces con forma de botón e idioma ---------- */
 a.boton { text-decoration: none; }
 
-/* en la muestra pequeña del formulario no se tapa la imagen con el sello */
-.portada-muestra .foto-sello, .portada-muestra .foto-fav { display: none; }
+/* en la muestra pequeña del formulario no se tapa la imagen */
+.portada-muestra .foto-fav { display: none; }
 
 /* ---------- entrada (inicio de sesión) ---------- */
 .entrada-pagina { height: 100%; overflow-y: auto; display: grid; place-items: center; padding: 24px 16px; }
@@ -997,7 +997,7 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-resumen .nota { font-size: 1.125rem; }
 .lt-mini { display: block; width: 42px; flex: none; }
 .lt-mini .portada { border-radius: 4px; }
-.lt-mini .foto-sello, .lt-mini .foto-fav, .lt-mini .portada-arriba { display: none; }   /* a 42 px no caben: la categoría y el año ya salen al lado */
+.lt-mini .foto-fav, .lt-mini .portada-arriba { display: none; }   /* a 42 px no caben: la categoría y el año ya salen al lado */
 .lt-mini .portada-titulo { margin-top: auto; }
 .lt-lista { display: flex; flex-direction: column; max-height: 320px; overflow: hidden; }
 .lt-lista-cab { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--linea-suave); }
