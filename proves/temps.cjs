@@ -660,6 +660,12 @@ async function comptes(navegador) {
         const k = T.carril(tres, 3, T.deFecha("2020-01-01"));
         return k.filas + ":" + k.marcas.map((m) => m.fila).join("");
       })(),
+      moltes: (function () {   /* deu barres curtes seguides i una de llarga, i dues més de juntes: dos comptadors i la llarga */
+        const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: "barra", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false, fecha: de });
+        const deu = Array.from({ length: 10 }, (_, i) => b("s" + i, "2020-03-" + (10 + i), 5)).concat([b("llarga", "2020-01-05", 400), b("x", "2022-03-01", 5), b("y", "2022-03-02", 5)]);
+        const k = T.carril(deu, 0.1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo);
+        return k.filas + ":" + k.marcas.map((m) => m.tipo + m.sucesos.length).sort().join() + ":" + k.marcas.reduce((n, m) => n + m.sucesos.length, 0);
+      })(),
       alCostat: (function () {   /* el nom al costat: a la dreta si hi cap, a l'esquerra si no, sense trepitjar ningú */
         const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: dies ? "barra" : "punto", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false });
         const k = T.carril([b("Curta amb lloc", "2020-01-10", 5), b("Llarga", "2020-06-01", 200), b("Final", "2021-12-20", 5)], 1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo, T.deFecha("2021-12-31"));
@@ -669,6 +675,7 @@ async function comptes(navegador) {
       mesos: (function () { const m = T.porMeses(s); return m.ahora.map((x) => x.clave).join(",") + " / " + m.grupos.map((x) => x.clave + "(" + x.sucesos.length + ")").join(" "); })()
     };
   });
+  ok("un carril ple de barres curtes: comptadors i les llargues a part, sense perdre'n cap", /^2:barra1,grupo10,grupo2:13$/.test(r.moltes), r.moltes);
   ok("el nom que no hi cap va al costat, on hi ha lloc; i si no n'hi ha, no es posa", r.alCostat === "dreta,dins,esquerra / sense,sense,sense,dreta", r.alCostat);
   ok("una barra va del primer dia a l'últim", r.a.t === "barra" && r.a.de === "2020-02-10" && r.a.a === "2020-03-01" && !r.a.ap, JSON.stringify(r.a));
   ok("una pel·lícula és sempre un punt al dia que es va veure", r.b.t === "punto" && r.b.de === "2020-03-01", JSON.stringify(r.b));

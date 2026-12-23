@@ -104,7 +104,7 @@
     return zoom === "todo" ? ancho / dias : zoom === "anio" ? ancho / 366 : Math.max(18, ancho / 31);
   };
 
-  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, MAX_FILAS = 8;
+  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, MAX_FILAS = 8, FILAS_SUELTAS = 3;
   /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan) */
   T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28 } };
   T.ALTO_FILA = T.MEDIDAS.raton.fila; T.MARGEN_CARRIL = MARGEN_CARRIL;
@@ -136,6 +136,7 @@
      Los puntos van en la fila de arriba; los que caen en la misma casilla de 22 px se juntan en un grupo con su
      contador (la casilla es fija, así que al desplazarse no cambian). Las barras y los periodos aproximados (un mes
      o un año entero, una sola marca por periodo aunque tenga muchas fichas) se reparten en filas sin pisarse.
+     Si en el carril son muchas las que no caben en tres filas, las barras más cortas que una casilla también se juntan en grupos.
      Si el nombre no cabe en su marca y al lado hay sitio libre (hasta el día «hasta»), se pone ahí: «rotulo».
      Devuelve { filas, marcas: [{ tipo: "punto" | "grupo" | "barra" | "periodo", x, ancho, fila, sucesos, rotulo }] }. */
   T.carril = function (sucesos, ppd, origen, medidas, hasta) {
@@ -144,10 +145,10 @@
     var celdas = {}, tramos = [], periodos = {}, hayPuntos = false, marcas = [];
     sucesos.forEach(function (s) {
       var x1 = x(s.desde), x2 = x(s.hasta + 1);
-      if (s.tipo === "barra") tramos.push({ tipo: "barra", x: x1, ancho: Math.max(ANCHO_MIN_BARRA, x2 - x1), sucesos: [s] });
+      if (s.tipo === "barra") tramos.push({ tipo: "barra", x: x1, ancho: Math.max(ANCHO_MIN_BARRA, x2 - x1), sucesos: [s], casilla: x2 - x1 < CELDA && !s.abierto ? Math.floor((x1 + x2) / 2 / CELDA) : null });
       else if (s.aprox && x2 - x1 >= ANCHO_PERIODO) {
         var k = s.desde + ":" + s.hasta;
-        if (!periodos[k]) { periodos[k] = { tipo: "periodo", x: x1, ancho: x2 - x1, sucesos: [] }; tramos.push(periodos[k]); }
+        if (!periodos[k]) { periodos[k] = { tipo: "periodo", x: x1, ancho: x2 - x1, sucesos: [], casilla: null }; tramos.push(periodos[k]); }
         periodos[k].sucesos.push(s);
       } else {
         var i = Math.floor((x1 + x2) / 2 / CELDA);
@@ -155,19 +156,39 @@
         hayPuntos = true;
       }
     });
+    tramos.sort(function (a, b) { return a.x - b.x || b.ancho - a.ancho; });
+    var finales = [];
+    function repartir() {
+      finales = [];
+      tramos.forEach(function (m) {
+        var f = 0;
+        while (f < finales.length && finales[f] > m.x - 2) f++;
+        if (f >= MAX_FILAS) { f = 0; for (var j = 1; j < finales.length; j++) if (finales[j] < finales[f]) f = j; }
+        finales[f] = m.x + m.ancho;
+        m.fila = f;
+      });
+    }
+    repartir();
+    /* un carril lleno de barras cortas: las que comparten casilla pasan a ser un grupo, como los puntos */
+    if (tramos.filter(function (m) { return m.fila >= FILAS_SUELTAS; }).length > tramos.length / 10) {
+      var cuantas = {};
+      Object.keys(celdas).forEach(function (i) { cuantas[i] = celdas[i].length; });
+      tramos.forEach(function (m) { if (m.casilla !== null) cuantas[m.casilla] = (cuantas[m.casilla] || 0) + 1; });
+      tramos = tramos.filter(function (m) {
+        if (m.casilla === null || cuantas[m.casilla] < 2) return true;
+        (celdas[m.casilla] = celdas[m.casilla] || []).push({ x: m.x + m.ancho / 2, s: m.sucesos[0] });
+        hayPuntos = true;
+        return false;
+      });
+      repartir();
+    }
     Object.keys(celdas).forEach(function (i) {
       var ps = celdas[i], ini = +i * CELDA;
       if (ps.length === 1) marcas.push({ tipo: "punto", x: Math.min(ini + CELDA - 8, Math.max(ini + 8, ps[0].x)), ancho: 0, fila: 0, sucesos: [ps[0].s] });
       else marcas.push({ tipo: "grupo", x: ini + CELDA / 2, ancho: 0, fila: 0, sucesos: ps.map(function (p) { return p.s; }).sort(porFecha) });
     });
-    tramos.sort(function (a, b) { return a.x - b.x || b.ancho - a.ancho; });
-    var finales = [];
     tramos.forEach(function (m) {
-      var f = 0;
-      while (f < finales.length && finales[f] > m.x - 2) f++;
-      if (f >= MAX_FILAS) { f = 0; for (var j = 1; j < finales.length; j++) if (finales[j] < finales[f]) f = j; }
-      finales[f] = m.x + m.ancho;
-      m.fila = f + (hayPuntos ? 1 : 0);
+      if (hayPuntos) m.fila++;
       if (m.tipo === "periodo") m.sucesos.sort(porFecha);
       marcas.push(m);
     });
