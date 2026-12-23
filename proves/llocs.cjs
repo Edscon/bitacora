@@ -1,0 +1,116 @@
+/* Tots els llocs per menjar en un sol mapa: la tercera manera de veure la llista. OpenStreetMap és simulat i les dades,
+   inventades. A mida de mòbil i d'ordinador, i en fosc i castellà. */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+const filtreErrors = (e) => !/Failed to load resource/.test(e);
+const net = (s) => String(s || "").replace(/\s+/g, " ").trim();
+const TESSELA = "<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><rect width='256' height='256' fill='#e8e4d8'/><path d='M0 70H256M90 0V256M0 190L256 150' stroke='#fff' stroke-width='12'/></svg>";
+
+async function recorregut(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== llocs · " + nom + " " + mida.width + "x" + mida.height);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina, es = opcions.idioma === "es";
+  p.setDefaultTimeout(8000);
+  const CERCA = mida.width < 900 ? "#buscar-lista" : "#buscar-global";
+  let tesseles = 0, talla = false;
+  await D.ctx.route("https://tile.openstreetmap.org/**", (r) => { tesseles++; return talla ? r.abort("internetdisconnected") : r.fulfill({ status: 200, contentType: "image/svg+xml", headers: { "cache-control": "no-store" }, body: TESSELA }); });
+  const anar = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); };
+  const pins = () => p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title.split(" · ")[0]).sort().join());
+  /* tots els marcadors, dins del que es veu del mapa */
+  const dins = () => p.evaluate(() => { const m = document.querySelector(".mapa.grande").getBoundingClientRect();
+    return Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).every((x) => { const r = x.getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }); });
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); });
+  await p.evaluate(async () => {
+    const posa = (o) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria || "comer"), o)));
+    await posa({ titulo: "Bar U", nota: 8, det: { cocina: ["Tapas"], punto: { lat: 41.38, lng: 2.17 }, ciudad: "Barcelona" } });
+    await posa({ titulo: "Bar Dos", nota: 6, det: { cocina: ["Ramen"], punto: { lat: 41.41, lng: 2.19 } } });
+    await posa({ titulo: "Vull anar-hi", estado: "pendiente", det: { cocina: ["Tapas"], punto: { lat: 41.98, lng: 2.82 } } });
+    await posa({ titulo: "Sense punt", det: { cocina: ["Tapas"], ciudad: "Girona" } });
+    await posa({ titulo: "Una peli", categoria: "peliculas" });
+  });
+  await anar("peliculas"); await p.waitForSelector(".rejilla .tarjeta");
+  ok("a les pel·lícules no hi ha la vista de mapa", (await p.locator("[data-vista='mapa']").count()) === 0);
+  await anar("sitios-de-comer"); await p.waitForSelector(".rejilla .tarjeta");
+  ok("als llocs per menjar, sí; i mentre no es tria no es demana res a OpenStreetMap", (await p.locator("[data-vista='mapa']").count()) === 1 && tesseles === 0 && !(await p.evaluate(() => !!window.L)));
+  await p.click("[data-vista='mapa']");
+  await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]"); await p.waitForTimeout(400);
+  ok("un punt per cada lloc que en té", (await pins()) === "Bar Dos,Bar U,Vull anar-hi", await pins());
+  ok("tots a la vista, sense haver de moure el mapa", await dins());
+  ok("i ara sí que es veu el dibuix", tesseles > 0, String(tesseles));
+  const colors = await p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title + "=" + getComputedStyle(x).color));
+  const color = (t) => (colors.find((x) => x.startsWith(t)) || "").split("=")[1];
+  ok("un color per als visitats i un altre per als que vull anar", color("Bar U") === color("Bar Dos") && color("Bar U") !== color("Vull"), colors.join(" | "));
+  const llegenda = net(await p.innerText(".mapa-leyenda"));
+  ok("la llegenda diu quin és quin i quants n'hi ha", llegenda === (es ? "Visitado 2 Quiero ir 1" : "Visitat 2 Hi vull anar 1"), llegenda);
+  const sense = net(await p.innerText(".mapa-sin summary"));
+  ok("els que no tenen punt es compten a sota", sense === (es ? "1 sitio sin punto en el mapa" : "1 lloc sense punt al mapa"), sense);
+  ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "llocs-" + nom + "-01-mapa");
+
+  /* --- obrir una fitxa, amb el dit o el ratolí i amb el teclat --- */
+  const centre = () => p.evaluate(() => { const x = MR.mapa.deSitios.getCenter(); return x.lat.toFixed(4) + "," + x.lng.toFixed(4) + "," + MR.mapa.deSitios.getZoom(); });
+  await p.evaluate(() => MR.mapa.deSitios.setView([41.95, 2.8], 12, { animate: false })); await p.waitForTimeout(200);
+  const abans = await centre();
+  /* (amb la pàgina a dalt de tot i el ratolí de debò: abans, en prémer, la pàgina saltava i el clic es perdia) */
+  await p.evaluate(() => { document.getElementById("principal").scrollTop = 0; });
+  const lloc = await p.locator("[data-sitio][title^='Vull']").boundingBox();
+  await p.mouse.move(lloc.x + 15, lloc.y + 14); await p.mouse.down();
+  ok("en prémer un punt, la pàgina no salta", (await p.evaluate(() => document.getElementById("principal").scrollTop)) === 0);
+  await p.mouse.up(); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("tocar un punt obre la seva fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Vull anar-hi");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  ok("en tancar-la, el mapa és on era", (await centre()) === abans, abans + " / " + (await centre()));
+  await p.focus("[data-sitio][title^='Vull']"); await p.keyboard.press("Enter"); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("també amb el teclat", (await p.textContent(".hoja .ficha-cabeza h3")) === "Vull anar-hi");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+
+  /* --- la cerca i els filtres de la llista valen també al mapa --- */
+  await p.click("[data-faceta-valor='Tapas']"); await p.waitForTimeout(400);
+  ok("el filtre de cuina també filtra el mapa, que es torna a enquadrar", (await pins()) === "Bar U,Vull anar-hi" && await dins(), await pins());
+  await p.fill(CERCA, "bar u"); await p.waitForTimeout(400);
+  ok("la cerca, també", (await pins()) === "Bar U" && await dins(), await pins());
+  ok("un sol punt no s'acosta massa", (await p.evaluate(() => MR.mapa.deSitios.getZoom())) === 16);
+  await p.fill(CERCA, "sense punt"); await p.waitForSelector(".mapa-sitios .vacio");
+  ok("si cap dels que queden té punt, ho diu", (await p.locator(".mapa.grande").count()) === 0 && (await p.locator("[data-sin-punto='1']").count()) === 1);
+  await p.click(".mapa-sin summary"); await p.click(".mapa-sin .fila"); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("i des de la llista dels que no en tenen s'obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Sense punt");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.fill(CERCA, ""); await p.click("[data-faceta-valor='']");
+  await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]");
+  ok("en treure la cerca i el filtre, hi tornen a ser tots", (await pins()) === "Bar Dos,Bar U,Vull anar-hi", await pins());
+
+  /* --- un canvi a la fitxa es veu al mapa sense moure'l --- */
+  await p.evaluate(() => MR.mapa.deSitios.setView([41.95, 2.8], 12, { animate: false }));
+  const c1 = await centre();
+  await p.evaluate(async () => { const f = MR.clonar(MR.store.activas().find((x) => x.titulo === "Vull anar-hi")); f.estado = "terminado"; await MR.store.guardar(MR.prepararFicha(f)); });
+  await p.waitForFunction(() => !document.querySelector(".mapa.grande .quiero"));
+  ok("quan un lloc passa a visitat canvia de color i el mapa no es mou", (await centre()) === c1, c1 + " / " + (await centre()));
+
+  /* --- es recorda, i les altres llistes no canvien --- */
+  await anar("peliculas"); ok("les altres categories segueixen amb portades", (await p.locator(".rejilla .tarjeta").count()) === 1);
+  await p.reload(); await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo", null, { timeout: 20000 });
+  await p.evaluate(() => { MR.faltan = new Set(); });
+  talla = true;
+  await anar("sitios-de-comer"); await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]");
+  ok("en tornar a obrir la web, els llocs segueixen al mapa", (await p.getAttribute("[data-vista='mapa']", "aria-pressed")) === "true");
+  await p.waitForSelector(".mapa.grande .mapa-nota.abajo");
+  ok("sense connexió ho diu, i els punts hi són igual", (await pins()).split(",").length === 3);
+  await p.click("[data-vista='tabla']");
+  ok("i es pot tornar a la taula", (await p.locator(".tabla").count()) === 1 && (await p.locator(".mapa.grande").count()) === 0);
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+(async () => {
+  const navegador = await c.chromium.launch();
+  await recorregut(navegador, "mobil", c.MOBIL);
+  await recorregut(navegador, "ordinador", c.ORDINADOR);
+  await recorregut(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

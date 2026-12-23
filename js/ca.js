@@ -792,6 +792,15 @@
     "La copia de este dispositivo está protegida: el navegador no la borrará para hacer sitio.": "La còpia d'aquest dispositiu està protegida: el navegador no l'esborrarà per fer lloc.",
     "El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.": "El navegador podria esborrar la còpia d'aquest dispositiu si es queda sense lloc. El que ja s'ha pujat no es perd, i instal·lar la web com a app ajuda a protegir-la.",
 
+    /* mapa de tots els llocs */
+    "Mapa": "Mapa",
+    "Mapa con todos los sitios": "Mapa amb tots els llocs",
+    "Sin conexión no se ve el dibujo del mapa.": "Sense connexió no es veu el dibuix del mapa.",
+    "Ningún sitio tiene punto en el mapa": "Cap lloc té punt al mapa",
+    "Abre una ficha, pulsa Editar y marca su ubicación: aparecerá aquí.": "Obre una fitxa, prem Edita i marca'n la ubicació: sortirà aquí.",
+    "1 sitio sin punto en el mapa": "1 lloc sense punt al mapa",
+    "{n} sitios sin punto en el mapa": "{n} llocs sense punt al mapa",
+
     /* resum */
     "Resumen": "Resum",
     "Cuánto has hecho cada año y qué te ha gustado más": "Quant has fet cada any i què t'ha agradat més",

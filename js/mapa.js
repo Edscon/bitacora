@@ -11,7 +11,8 @@
     BUSCADOR: "https://nominatim.openstreetmap.org",
     CENTRO: { lat: 40.2, lng: -3.2, zoom: 5 },   /* vista de partida cuando todavía no hay ningún punto */
     PAUSA: 1100,                                  /* el buscador pide no pasar de una consulta por segundo */
-    ultimo: null                                  /* el último mapa creado (para diagnóstico y pruebas) */
+    ultimo: null,                                 /* el último mapa creado (para diagnóstico y pruebas) */
+    deSitios: null                                /* y el que enseña todos los sitios, si está a la vista */
   };
   var ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
   var PIN = '<svg viewBox="0 0 30 38" width="30" height="38" aria-hidden="true"><path d="M15 1C7.27 1 1 7.2 1 14.85 1 24.5 12.3 35 14.2 36.7a1.2 1.2 0 0 0 1.6 0C17.7 35 29 24.5 29 14.85 29 7.2 22.73 1 15 1z" fill="currentColor" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14.6" r="5" fill="#fff"/></svg>';
@@ -32,6 +33,13 @@
     });
     return carga;
   };
+
+  /* Al pulsar, Leaflet enfoca el mapa y el navegador desplaza la página para enseñarlo entero: el dedo o el ratón se
+     queda en otro sitio y el toque se pierde. Se enfoca igual, pero sin mover la página. */
+  function sinSaltos(mapa) {
+    var el = mapa.getContainer();
+    el.focus = function () { HTMLElement.prototype.focus.call(el, { preventScroll: true }); };
+  }
 
   /* ---------- búsqueda de sitios y direcciones ---------- */
   var ultimaConsulta = 0;
@@ -130,7 +138,7 @@
         var ini = q.punto ? { lat: q.punto.lat, lng: q.punto.lng, zoom: ed ? 17 : 16 } : M.inicio();
         mapa = L.map(caja.current, { center: [ini.lat, ini.lng], zoom: ini.zoom, scrollWheelZoom: false, boxZoom: false,
           dragging: ed, touchZoom: ed, doubleClickZoom: ed, keyboard: ed });
-        mapa.attributionControl.setPrefix(false);
+        mapa.attributionControl.setPrefix(false); sinSaltos(mapa);
         var capa = L.tileLayer(M.TESELAS, { maxZoom: 19, attribution: ATRIBUCION }).addTo(mapa);
         var buenas = 0;
         capa.on("tileload", function () { buenas++; if (activo) setSinDibujo(false); });
@@ -181,6 +189,91 @@
   }
 
   /* El mapa de una ficha: solo enseña el punto. */
+  /* Todos los sitios de una lista en un solo mapa. Tocar un punto abre su ficha.
+     p: fichas (las que pasan la búsqueda y los filtros), categoria, abrir(id) */
+  U.MapaSitios = function (p) {
+    var caja = useRef(null), vivo = useRef(null), ultimo = useRef(p); ultimo.current = p;
+    var e1 = useState("cargando"), fase = e1[0], setFase = e1[1];
+    var e2 = useState(false), sinDibujo = e2[0], setSinDibujo = e2[1];
+    var con = [], sin = [];
+    p.fichas.forEach(function (f) { var pt = MR.puntoLimpio(f.det && f.det.punto); if (pt) con.push({ ficha: f, punto: pt }); else sin.push(f); });
+    var hay = con.length > 0;
+    /* solo se vuelve a encuadrar cuando cambian los puntos, no cada vez que se guarda algo */
+    var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|");
+    var comoSon = con.map(function (x) { return x.ficha.id + x.ficha.estado + x.ficha.titulo; }).sort().join("|");
+
+    useEffect(function () {
+      if (!hay) return;
+      var activo = true, mapa = null, obs = null;
+      setFase("cargando");
+      M.cargar().then(function (L) {
+        if (!activo || !caja.current) return;
+        mapa = L.map(caja.current, { center: [M.CENTRO.lat, M.CENTRO.lng], zoom: M.CENTRO.zoom, scrollWheelZoom: false });
+        mapa.attributionControl.setPrefix(false); sinSaltos(mapa);
+        var grupo = L.featureGroup().addTo(mapa), dibujada = false, buenas = 0;
+        function dibujar() {   /* (el dibujo se pide ya encuadrado, para no bajar trozos que no se van a ver) */
+          if (dibujada) return;
+          dibujada = true;
+          var capa = L.tileLayer(M.TESELAS, { maxZoom: 19, attribution: ATRIBUCION }).addTo(mapa);
+          capa.on("tileload", function () { buenas++; if (activo) setSinDibujo(false); });
+          capa.on("tileerror", function () { if (activo && !buenas) setSinDibujo(true); });
+        }
+        vivo.current = {
+          puntos: "",
+          pintar: function (lista, clave) {
+            grupo.clearLayers();
+            lista.forEach(function (x) {
+              var nombre = x.ficha.titulo + " · " + MR.nombreEstado(x.ficha.categoria, x.ficha.estado);
+              var m = L.marker([x.punto.lat, x.punto.lng], { title: nombre, alt: nombre, riseOnHover: true, autoPanOnFocus: false,
+                icon: L.divIcon({ className: "mapa-pin" + (x.ficha.estado === "pendiente" ? " quiero" : ""), iconSize: [30, 38], iconAnchor: [15, 37], html: PIN }) });
+              m.on("click", function () { ultimo.current.abrir(x.ficha.id); });
+              m.addTo(grupo);
+              var el = m.getElement();
+              if (!el) return;
+              el.setAttribute("aria-label", nombre); el.dataset.sitio = x.ficha.id;
+              /* con el teclado, el mapa va hacia el punto enfocado; con el ratón no se mueve, que se perdería el clic */
+              el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); ultimo.current.abrir(x.ficha.id); } });
+              el.addEventListener("focus", function () { if (el.matches(":focus-visible")) mapa.panInside(m.getLatLng(), { padding: [36, 44], animate: false }); });
+            });
+            if (this.puntos !== clave) { this.puntos = clave; mapa.fitBounds(grupo.getBounds(), { padding: [36, 44], maxZoom: 16, animate: false }); }
+            dibujar();
+          }
+        };
+        if (window.ResizeObserver) { obs = new ResizeObserver(function () { if (mapa) mapa.invalidateSize(); }); obs.observe(caja.current); }
+        M.deSitios = mapa;
+        setFase("listo");
+      }, function () { if (activo) setFase("error"); });
+      return function () {
+        activo = false; vivo.current = null;
+        if (obs) obs.disconnect();
+        if (mapa) { if (M.deSitios === mapa) M.deSitios = null; mapa.remove(); }
+      };
+    }, [hay]);
+    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales); }, [cuales, comoSon, fase, MR.idioma]);
+
+    var quiero = con.filter(function (x) { return x.ficha.estado === "pendiente"; }).length;
+    return html`<div class="mapa-sitios">
+      ${hay && html`<div class="mapa grande" data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
+        <div class="mapa-lienzo" ref=${caja}></div>
+        ${fase === "cargando" && html`<p class="mapa-nota">${t("Cargando el mapa…")}</p>`}
+        ${fase === "error" && html`<p class="mapa-nota" role="alert">${t("No se ha podido cargar el mapa. Si hay un punto guardado, no se pierde.")}</p>`}
+        ${fase === "listo" && sinDibujo && html`<p class="mapa-nota abajo">${t("Sin conexión no se ve el dibujo del mapa.")}</p>`}
+      </div>
+      <div class="mapa-leyenda">
+        ${con.length > quiero && html`<span data-leyenda="visitado"><i class="mapa-pin"></i>${MR.nombreEstado(p.categoria, "terminado")} <b>${con.length - quiero}</b></span>`}
+        ${quiero > 0 && html`<span data-leyenda="quiero"><i class="mapa-pin quiero"></i>${MR.nombreEstado(p.categoria, "pendiente")} <b>${quiero}</b></span>`}
+      </div>`}
+      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3><p>${t("Abre una ficha, pulsa Editar y marca su ubicación: aparecerá aquí.")}</p></div>`}
+      ${sin.length > 0 && html`<details class="mapa-sin" data-sin-punto=${sin.length}>
+        <summary>${sin.length === 1 ? t("1 sitio sin punto en el mapa") : t("{n} sitios sin punto en el mapa", { n: sin.length })}</summary>
+        <div class="lista">${sin.map(function (f) {
+          return html`<button type="button" class="fila lt-enlace" key=${f.id} onClick=${function () { p.abrir(f.id); }}>
+            <span class="fila-cuerpo"><span class="fila-titulo">${f.titulo}</span>${f.det && typeof f.det.ciudad === "string" && f.det.ciudad && html`<span class="fila-sub">${f.det.ciudad}</span>`}</span><${Icono} n="derecha" t=${18} /></button>`;
+        })}</div>
+      </details>`}
+    </div>`;
+  };
+
   U.MapaPunto = function (p) {
     var punto = MR.puntoLimpio(p.punto);
     if (!punto) return null;

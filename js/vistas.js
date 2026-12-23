@@ -170,7 +170,12 @@
 
     function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(60); }
     function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
-    function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); }
+    /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
+    var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
+    var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });
+    var enMapa = tieneMapa && quiereMapa;
+    function ponerMapa(si) { if (si !== quiereMapa) { MR.local.guardar("vista-mapa", si); setQuiereMapa(si); } }
+    function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); if (tieneMapa) ponerMapa(false); }
     function setVerFiltros(v) { memoria.verFiltros = v; setVerFiltrosE(v); }
 
     var todas = p.fichas;
@@ -238,7 +243,7 @@
       }, { root: document.getElementById("principal"), rootMargin: "600px" });
       obs.observe(el);
       return function () { obs.disconnect(); };
-    }, [lista.length > tope, vista]);
+    }, [lista.length > tope, vista, enMapa]);
 
     var visibles = lista.slice(0, tope);
     var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
@@ -270,8 +275,9 @@
             <${Icono} n="filtros" t=${16} />${t("Filtros")}${activos ? " (" + activos + ")" : ""}</button>
           <span class="hueco"></span>
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
-            <button type="button" data-vista="rejilla" aria-pressed=${vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
-            <button type="button" data-vista="tabla" aria-pressed=${vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
+            <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
+            <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
+            ${tieneMapa && html`<button type="button" data-vista="mapa" aria-pressed=${enMapa} aria-label=${t("Mapa")} onClick=${function () { ponerMapa(true); }}><${Icono} n="lugar" t=${17} /></button>`}
           </div>
         </div>
 
@@ -328,11 +334,13 @@
           : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.")}</p>
               <button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${t("Quitar búsqueda y filtros")}</button></div>`)}
 
-        ${lista.length > 0 && vista === "rejilla" && html`<div class="rejilla">
+        ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${p.abrir} />`}
+
+        ${lista.length > 0 && !enMapa && vista === "rejilla" && html`<div class="rejilla">
           ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} />`; })}
         </div>`}
 
-        ${lista.length > 0 && vista === "tabla" && html`<div class="tabla-caja"><table class="tabla">
+        ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class="tabla">
           <thead><tr><th>${t("Título")}</th><th>${t("Estado")}</th><th class="der">${t("Nota")}</th><th class="der">${t("Fecha")}</th></tr></thead>
           <tbody>
             ${visibles.map(function (f) {
@@ -347,7 +355,7 @@
           </tbody>
         </table></div>`}
 
-        ${lista.length > tope && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: lista.length - tope })}</button></div>`}
+        ${lista.length > tope && !enMapa && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: lista.length - tope })}</button></div>`}
       </div>
     </div>`;
   };

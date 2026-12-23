@@ -75,6 +75,10 @@ Quant s'ha fet en un any, o en tots: quantes fitxes acabades per categoria i la 
 
 Les comptes són a `MR.resumen`, sense pantalla, i es proven a part.
 
+## Mapa dels llocs per menjar
+
+A *Llocs per menjar*, la llista es pot veure com a portades, com a taula o com a mapa: tots els llocs amb punt marcat, amb un color per als visitats i un altre per als que es volen visitar. La cerca i els filtres de la llista també valen al mapa, i prémer un punt obre la fitxa. Els llocs sense punt surten comptats a sota. La vista triada es recorda en aquell dispositiu.
+
 ## Suggeriments en escriure el títol
 
 Mentre escrius el títol surten coincidències amb la portada al costat. En triar-ne una, la fitxa passa a ser aquella obra: s'hi posen el títol, la portada i el que la font sap (gèneres, autor o director, any, capítols…), en lloc del que hi hagués; la nota, l'opinió, les dates, les etiquetes i els camps que la font no coneix no es toquen. «Desfés» torna la fitxa a com estava. El que ha posat un suggeriment queda apuntat a la fitxa (`sug`), de manera que si un dia se'n tria una altra obra es treu el que era de l'anterior. No cal cap clau ni cap compte: són serveis públics que es poden consultar directament des del navegador.
@@ -167,6 +171,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `suggeriments` | suggeriments en escriure el títol (amb els serveis simulats) |
 | `fase2` | per on vas (sèries, llibres, jocs), repeticions i títol repetit |
 | `temps` | la línia temporal: el gràfic a l'ordinador i la llista per mesos al mòbil |
+| `llocs` | tots els llocs per menjar en un mapa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |
 
 Cada prova és un fitxer de `proves/` i també es pot executar sola, amb els emuladors i el servidor engegats: `node ../proves/sessio.cjs`.
