@@ -1,0 +1,71 @@
+/* Les etiquetes i les persones d'una fitxa porten a la llista amb totes les seves. Dades inventades.
+   A mida de mòbil i d'ordinador, i en fosc i castellà. */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+
+async function recorregut(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const es = opcions.idioma === "es";
+  console.log("\n== etiquetes · " + nom + " " + mida.width + "x" + mida.height);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  p.setDefaultTimeout(10000);
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(async () => {
+    MR.faltan = new Set();
+    const posa = (o) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria), { fin: "2024-05-01" }, o)));
+    await Promise.all([
+      posa({ categoria: "peliculas", titulo: "Peli amb la Laura", con: ["Laura", "Pol"], etiquetas: ["clàssic"], nota: 9 }),
+      posa({ categoria: "comer", titulo: "Sopar amb la Laura", con: ["laura"], nota: 6 }),
+      posa({ categoria: "libros", titulo: "Llibre clàssic", etiquetas: ["Clàssic"] }),
+      posa({ categoria: "libros", titulo: "Llibre sol" })
+    ]);
+    location.hash = "peliculas";
+  });
+  const obre = async (t) => { await p.click(".tarjeta[aria-label^='" + t + "']"); await p.waitForSelector(".hoja .ficha-cabeza"); };
+  const titols = () => p.evaluate(() => Array.from(document.querySelectorAll(".tarjeta")).map((x) => MR.store.activas().filter((f) => x.getAttribute("aria-label").startsWith(f.titulo))[0].titulo).sort().join("|"));
+  const espera = (n) => p.waitForFunction((x) => !document.querySelector(".hoja") && location.hash === "#fichas" && document.querySelectorAll(".tarjeta").length === x, n);
+  await obre("Peli amb la Laura");
+  ok("les persones i les etiquetes són botons amb nom", (await p.getAttribute(".hoja [data-persona='Laura']", "aria-label")) === (es ? "Ver las fichas con Laura" : "Mostra les fitxes amb Laura") && (await p.locator(".hoja [data-etiqueta]").count()) === 1);
+  await p.locator(".hoja [data-etiqueta]").scrollIntoViewIfNeeded();
+  ok("sense desbordaments a la fitxa", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click(".hoja [data-persona='Laura']"); await espera(2);
+  ok("prémer una persona ensenya totes les seves, de qualsevol categoria", (await titols()) === "Peli amb la Laura|Sopar amb la Laura", await titols());
+  const banda = () => p.textContent("[data-filtro-puesto] p");
+  ok("i diu què s'està veient", (await banda()) === (es ? "Con quién: Laura" : "Amb qui: Laura"), await banda());
+  ok("sense desbordaments a la llista", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "etiquetes-" + nom + "-01-persona");
+  /* ja a la llista de totes: canvia de filtre sense sortir-ne */
+  await obre("Peli amb la Laura"); await p.click(".hoja [data-etiqueta]");
+  await p.waitForFunction(() => /: clàssic$/.test((document.querySelector("[data-filtro-puesto] p") || {}).textContent || "")); await espera(2);
+  ok("una etiqueta, també des de la mateixa llista, i substitueix el filtre d'abans", (await titols()) === "Llibre clàssic|Peli amb la Laura", await titols());
+  await p.click("[data-accion='quitar-filtro']"); await espera(4);
+  ok("«Mostra-les totes» treu el filtre", (await p.locator("[data-filtro-puesto]").count()) === 0);
+  /* des d'una categoria, enrere hi torna */
+  await p.evaluate(() => { location.hash = "sitios-de-comer"; }); await p.waitForFunction(() => document.querySelectorAll(".tarjeta").length === 1);
+  await obre("Sopar"); await p.click(".hoja [data-persona]"); await espera(2);
+  await p.waitForTimeout(400); await p.goBack();
+  await p.waitForFunction(() => location.hash === "#sitios-de-comer").then(() => ok("el botó d'enrere torna on era", true), () => ok("el botó d'enrere torna on era", false));
+  await p.evaluate(() => { location.hash = "fichas"; });
+  /* amb una repetició a mig escriure, ho pregunta */
+  await p.waitForFunction(() => document.querySelector(".tarjeta[aria-label^='Peli']")); await obre("Peli amb la Laura");
+  await p.click("[data-accion='repetir']"); await p.fill("[data-bloque='vez'] textarea", "a mitges");
+  await p.click(".hoja [data-persona='Pol']"); await p.waitForSelector("[role='alertdialog'], .dialogo");
+  await p.getByRole("button", { name: es ? "Seguir editando" : "Continua editant" }).click();
+  ok("si hi ha una repetició a mig escriure, no es perd sense preguntar", (await p.inputValue("[data-bloque='vez'] textarea")) === "a mitges");
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  const errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
+  ok("sense errors a la consola", errors.length === 0, errors.slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+(async () => {
+  const navegador = await c.chromium.launch();
+  await recorregut(navegador, "mobil", c.MOBIL);
+  await recorregut(navegador, "ordinador", c.ORDINADOR);
+  await recorregut(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

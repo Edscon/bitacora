@@ -181,6 +181,8 @@
     g.ids.forEach(function (id) { ids[id] = true; });
     memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, ids: ids } });
   };
+  /* Todas las fichas de una persona o de una etiqueta, con los mismos filtros que se ponen a mano: { persona } o { etiqueta }. */
+  V.ponerFiltro = function (c) { memoria.filtros = Object.assign({}, FILTROS_VACIOS, c); };
   var ORDENES = [
     ["fecha_desc", "Más recientes primero"], ["fecha_asc", "Más antiguas primero"],
     ["nota_desc", "Mejor nota primero"], ["nota_asc", "Peor nota primero"], ["titulo", "Título, de la A a la Z"]
@@ -380,6 +382,10 @@
         ${grupo && html`<div class="banda" data-grupo="1"><p>${t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
           <button type="button" class="boton secundario pequeno" data-accion="quitar-grupo" onClick=${function () { setFiltros({ grupo: null }); }}>${t("Ver todas")}</button></div>`}
 
+        ${!verFiltros && (filtros.persona || filtros.etiqueta) && html`<div class="banda" data-filtro-puesto="1">
+          <p>${[["Con quién", filtros.persona], ["Etiqueta", filtros.etiqueta]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ": " + x[1]; }).join(" · ")}</p>
+          <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
+
         <p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
 
         ${lista.length === 0 && (base.length === 0
@@ -565,14 +571,17 @@
         } } });
       }, fallo);
     }
-    async function cerrar() {
+    /* ¿Se puede salir de la ficha? (si hay algo escrito, lo pregunta) */
+    async function salir() {
       var e = escrito.current;
       if (e && (String(e.comentario || "").trim() || (e.nota !== null && e.nota !== undefined))) {
         var ok = await MR.confirmar({ titulo: t("¿Descartar lo que has escrito?"), texto: t("Si lo descartas no se puede recuperar."), aceptar: t("Descartar"), cancelar: t("Seguir editando"), peligro: true });
-        if (!ok) return;
+        if (!ok) return false;
       }
-      p.alCerrar();
+      return true;
     }
+    async function cerrar() { if (await salir()) p.alCerrar(); }
+    async function verTodas(filtro) { if (await salir()) p.verFiltro(filtro); }
     var durante = f.categoria === "viajes" ? MR.tiempo.duranteViaje(f, MR.store.activas(), MR.hoy()) : [];
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
     var mapa = MR.enlaceMapa(f);
@@ -730,9 +739,11 @@
         </dl></div>`}
 
       ${(f.con || []).length > 0 && html`<div class="bloque"><h4>${t("Con quién")}</h4>
-        <div class="opciones">${f.con.map(function (x) { return html`<span class="chip fija" key=${x}>${x}</span>`; })}</div></div>`}
+        <div class="opciones">${f.con.map(function (x) {
+          return html`<button type="button" class="opcion" key=${x} data-persona=${x} aria-label=${t("Ver las fichas con {quien}", { quien: x })} onClick=${function () { verTodas({ persona: x }); }}>${x}</button>`; })}</div></div>`}
       ${(f.etiquetas || []).length > 0 && html`<div class="bloque"><h4>${t("Etiquetas")}</h4>
-        <div class="opciones">${f.etiquetas.map(function (x) { return html`<span class="chip fija" key=${x}>${x}</span>`; })}</div></div>`}
+        <div class="opciones">${f.etiquetas.map(function (x) {
+          return html`<button type="button" class="opcion" key=${x} data-etiqueta=${x} aria-label=${t("Ver las fichas con la etiqueta {etiqueta}", { etiqueta: x })} onClick=${function () { verTodas({ etiqueta: x }); }}>${x}</button>`; })}</div></div>`}
     <//>`;
   };
 

@@ -152,6 +152,7 @@
     var e2 = useState(null), abierta = e2[0], setAbierta = e2[1];
     /* { id, vez }: la ficha que se abre con una repetición ya empezada (viene del aviso de título repetido) */
     var eR = useState(null), repetir = eR[0], setRepetir = eR[1];
+    var eL = useState(0), lista = eL[0], setLista = eL[1];
     var eU = useState(null), vuelta = eU[0], setVuelta = eU[1];
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
@@ -248,6 +249,14 @@
     /* Una lista con unas fichas concretas (las que hay detrás de una cifra del resumen). grupo: { texto, ids } */
     function verGrupo(r, grupo) { V.ponerGrupo(r, grupo); setBusqueda(""); ir(r); }
 
+    /* Desde una ficha, todas las de una persona o una etiqueta. Se navega con la ficha ya cerrada (su capa del
+       historial, retirada), y la lista se vuelve a montar por si ya se estaba en ella. */
+    function verFiltro(filtro) {
+      V.ponerFiltro(filtro); setBusqueda(""); setLista(function (n) { return n + 1; });
+      setAbierta(null); setVuelta(null); setRepetir(null);
+      setTimeout(function () { ir("fichas"); }, 0);
+    }
+
     if (!listo) return html`<${Arranque} S=${S} /><${U.Avisos} />`;
 
     var fichas = MR.store.activas();
@@ -267,7 +276,7 @@
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
     else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} verGrupo=${verGrupo} />`;
     else if (ruta === "mas") vista = html`<${V.Mas} ...${comun} />`;
-    else vista = html`<${V.Fichas} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} />`;
+    else vista = html`<${V.Fichas} key=${"lista" + lista} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} />`;
 
     function NavItem(n) {
       return html`<button type="button" class="nav-item" aria-current=${n.activo ? "page" : undefined} onClick=${function () { ir(n.ruta); }}>
@@ -325,7 +334,7 @@
       </nav>
 
       ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
-        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} editar=${editar}
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}

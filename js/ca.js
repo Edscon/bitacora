@@ -796,6 +796,10 @@
     /* compartit des d'una altra app */
     "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
 
+    /* etiquetes i persones de la fitxa */
+    "Ver las fichas con {quien}": "Mostra les fitxes amb {quien}",
+    "Ver las fichas con la etiqueta {etiqueta}": "Mostra les fitxes amb l'etiqueta {etiqueta}",
+
     /* fitxa d'un viatge */
     "Durante este viaje": "Durant aquest viatge",
 
