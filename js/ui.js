@@ -139,6 +139,7 @@
   U.Tarjeta = function (p) {
     var f = p.ficha, laNota = MR.notaDe(f);
     var nota = laNota !== null && laNota !== undefined;
+    var acabada = MR.ultimaFecha(f);   /* la fecha, como la nota, ya dice que está terminada */
     /* mientras se está en ello, por dónde vas: «Cap. 245», «T2 · Cap. 5», «12 h» */
     var pr = MR.enMarcha(f.estado) ? MR.progreso(f) : null;
     var voy = MR.textoProgreso(pr, true);
@@ -153,9 +154,9 @@
       ${f.portada && html`<span class="tarjeta-titulo">${f.titulo}</span>`}
       <span class="tarjeta-pie">
         ${nota && html`<${U.Nota} ficha=${f} />`}
-        ${(f.estado !== "terminado" || !nota) && !(voy && (nota || p.sinEstado)) && html`<${U.Estado} ficha=${f} />`}
+        ${(f.estado !== "terminado" || !(nota || acabada)) && !(voy && (nota || p.sinEstado)) && html`<${U.Estado} ficha=${f} />`}
         ${voy && html`<span class="voy" data-voy="1">${voy}</span>`}
-        ${f.estado === "terminado" && html`<span class="fecha">${MR.fmtFecha(MR.ultimaFecha(f))}</span>`}
+        ${f.estado === "terminado" && acabada && html`<span class="fecha">${MR.fmtFecha(acabada)}</span>`}
       </span>
     </button>`;
   };

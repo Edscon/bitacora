@@ -76,6 +76,15 @@ async function recorregut(navegador, nom, mida, opcions) {
     })));
   }
 
+  ok("al peu d'una targeta, la data ja diu que està acabada; sense data ni nota, ho diu l'estat", await p.evaluate(() => {
+    const e = document.createElement("div"); document.body.appendChild(e);
+    const n = [["terminado", "2024-05-01", null], ["terminado", "", null], ["abandonado", "2024-05-01", null], ["terminado", "2024-05-01", 8]].map((x) => {
+      htmPreact.render(htmPreact.h(MR.ui.Tarjeta, { ficha: Object.assign(MR.fichaNueva("libros"), { titulo: "Peu", estado: x[0], fin: x[1], nota: x[2] }), abrir() {} }), e);
+      return [".pildora", ".fecha", ".nota"].map((s) => e.querySelectorAll(".tarjeta-pie " + s).length).join("");
+    });
+    htmPreact.render(null, e); e.remove();
+    return n.join();
+  }) === "010,100,100,011");
   ok("la icona de categoria damunt d'una imatge només hi és on hi ha categories barrejades", await p.evaluate(() => {
     const e = document.createElement("div"); document.body.appendChild(e);
     const f = Object.assign(MR.fichaNueva("videojuegos"), { titulo: "Amb imatge", portada: "https://upload.wikimedia.org/x.jpg" });

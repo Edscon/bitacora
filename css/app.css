@@ -341,7 +341,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .tarjeta-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 24px; font-size: 0.8125rem; color: var(--tinta-2); }
 .tarjeta-pie .fecha { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tarjeta-pie .voy { margin-left: auto; white-space: nowrap; font-weight: 600; color: var(--tinta); }
-.tarjeta-pie .voy:first-child { margin-left: 0; }   /* sin nota ni estado delante, a la izquierda */
+.tarjeta-pie .voy:first-child, .tarjeta-pie .fecha:first-child { margin-left: 0; }   /* sin nota ni estado delante, a la izquierda */
 .nota { display: inline-flex; align-items: center; gap: 5px; font-family: var(--fuente-titulo); font-weight: 800; font-size: 1.3125rem; line-height: 1; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .nota .icono { color: var(--tinta-2); }
 .pildora {

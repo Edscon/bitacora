@@ -477,7 +477,7 @@
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""} · ${MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}${lista.length > 1 && " · " + MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</p>
             ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
