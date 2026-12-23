@@ -201,12 +201,13 @@
     var v = veredictoDe(s);
     return html`<span class="nota">${MR.fmtNota(s.nota)}${v && html`<${Icono} n=${v.icono} t=${15} />`}</span>`;
   }
-  /* Las etiquetas pequeñas de un suceso: repetición, fecha aproximada, abandonado y el viaje durante el que pasó. */
+  /* Las etiquetas pequeñas de un suceso: repetición, fecha aproximada (en la lista no: ya se lee en la fecha), abandonado y
+     el viaje durante el que pasó. */
   function Detalles(p) {
     var s = p.suceso, f = s.ficha, viaje = T.viajeDe(p.viajes || [], s);
     return html`
       ${s.repeticion && html`<span class="pildora" data-detalle="repeticion"><${Icono} n="repetir" t=${12} />${t("Repetición")}</span>`}
-      ${s.aprox && html`<span class="pildora aprox" data-detalle="aprox">${t("Fecha aproximada")}</span>`}
+      ${s.aprox && !p.enLista && html`<span class="pildora aprox" data-detalle="aprox">${t("Fecha aproximada")}</span>`}
       ${f.estado === "abandonado" && !s.repeticion && html`<span class="pildora" data-detalle="estado">${MR.nombreEstado(f.categoria, f.estado)}</span>`}
       ${viaje && html`<span class="pildora c8 lt-de-viaje" data-detalle="viaje"><${Icono} n="viajes" t=${12} />${t("Durante el viaje: {viaje}", { viaje: viaje.titulo })}</span>`}`;
   }
@@ -247,7 +248,7 @@
         <span class="fila-sub">
           ${p.conPortada && html`<span class=${"lt-cat c" + c.slot}><${Icono} n=${c.icono} t=${13} />${t(c.singular)}</span>`}
           <span>${T.textoFecha(s)}</span>${pr && html`<span data-voy="1">${pr}</span>`}
-          <${Detalles} suceso=${s} viajes=${p.viajes} />
+          <${Detalles} suceso=${s} viajes=${p.viajes} enLista=${true} />
         </span>
       </span>
       <${NotaSuceso} suceso=${s} />
@@ -255,7 +256,7 @@
   }
 
   /* ======================= el gráfico ======================= */
-  var memoria = { zoom: "anio", elegidas: [], vista: MR.local.leer("vista-tiempo", "grafico") === "lista" ? "lista" : "grafico", centro: null };
+  var memoria = { zoom: "anio", elegidas: [], vista: MR.local.leer("vista-tiempo", "grafico") === "lista" ? "lista" : "grafico", centro: null, conHoy: true };
 
   function LEYENDA() {
     return html`<ul class="lt-leyenda" aria-label=${t("Qué significa cada marca")}>
@@ -298,7 +299,7 @@
     function apuntar(s) {
       if (!ancho) return;
       var centro = rango.desde + (s + ancho / 2) / ppd;
-      if (zoom !== "todo") memoria.centro = centro;   /* (con todo a la vista no se mira ninguna época en particular: al volver a acercarse, la de antes) */
+      if (zoom !== "todo") { memoria.centro = centro; memoria.conHoy = s <= x(hoyN) && x(hoyN) <= s + ancho; }   /* (con todo a la vista no se mira ninguna época en particular: al volver a acercarse, la de antes) */
       var a = zoom === "todo" ? "" : T.aFecha(Math.round(Math.max(rango.desde, Math.min(rango.hasta, centro)))).slice(0, 4);
       if (a !== anioVisto) setAnioVisto(a);
       var nueva = Math.floor(s / (ancho / 2)) * ancho / 2;   /* (en píxeles: si cambia el ancho, al girar el móvil, también cambia) */
@@ -317,7 +318,11 @@
     useLayoutEffect(colocar, [zoom, ancho, rango.desde, rango.hasta]);
 
     function cerrarTodo() { if (resumen) setResumen(null); if (lista) setLista(null); }
-    function setZoom(z) { memoria.zoom = z; cerrarTodo(); setZoomE(z); }
+    /* si hoy estaba a la vista, se sigue mirando hoy; si se miraba otra época, esa */
+    function setZoom(z) {
+      if (z !== zoom && memoria.conHoy) memoria.centro = null;
+      memoria.zoom = z; cerrarTodo(); setZoomE(z);
+    }
     function saltar(dia, donde, otroZoom) {
       destino.current = { dia: dia, donde: donde };
       cerrarTodo();

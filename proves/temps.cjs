@@ -346,6 +346,14 @@ async function ordinador(navegador) {
   g = await grafic(p);
   ok("en canviar de zoom es queda mirant la mateixa època", g.any === String(B) && Math.abs(g.esq + g.ample / 2 - x(B + "-01-16", ppdAny)) < 12, JSON.stringify(g));
 
+  /* si es mira avui, en acostar-se se segueix mirant avui */
+  const veuAvui = () => p.evaluate(() => { const h = document.querySelector(".lt-hoy").getBoundingClientRect(), v = document.querySelector(".lt-vista").getBoundingClientRect(); return h.left >= v.left && h.left <= v.right; });
+  await p.click("[data-accion='hoy']"); await quieta(p); await p.click("[data-zoom='mes']"); await quieta(p);
+  ok("d'un any a un mes, si es veia avui se segueix veient avui", await veuAvui());
+  await p.click("[data-zoom='todo']"); await quieta(p); await p.click("[data-zoom='mes']"); await quieta(p);
+  ok("i passant per «Tot», també", await veuAvui());
+  await p.click("[data-zoom='anio']"); await quieta(p);
+
   /* --- filtre de categories --- */
   await p.selectOption("#lt-anio", String(A));
   await quieta(p);
@@ -495,7 +503,7 @@ async function mobil(navegador) {
   ok("en tornar a obrir la web, recorda que es volia la llista", (await p.locator("[data-lista-tiempo]").count()) === 1);
   await p.evaluate(() => { MR.faltan = new Set(); });
   const araMateix = await p.evaluate(() => Array.from(document.querySelectorAll(".lt-anio[data-anio='ahora'] .lt-item")).map((x) => x.textContent.replace(/\s+/g, " ").trim()));
-  ok("a dalt, el que està en curs ara mateix, amb des de quan i per on vaig", araMateix.length === 3 && /Joc en curs.*Inici: \d+ \S+ \d{4}.*12 h/.test(araMateix[0]) && araMateix.some((t) => /Sèrie al dia.*T2 · Cap\. 5/.test(t)) && araMateix.some((t) => /Manga en curs.*Inici: gen\.? \d{4}.*Cap\. 120.*Data aproximada/.test(t)), araMateix.join(" || "));
+  ok("a dalt, el que està en curs ara mateix, amb des de quan i per on vaig", araMateix.length === 3 && /Joc en curs.*Inici: \d+ \S+ \d{4}.*12 h/.test(araMateix[0]) && araMateix.some((t) => /Sèrie al dia.*T2 · Cap\. 5/.test(t)) && araMateix.some((t) => /Manga en curs.*Inici: gen\.? \d{4}.*Cap\. 120/.test(t) && !/Data aproximada/.test(t)), araMateix.join(" || "));
   const anys = await p.evaluate(() => Array.from(document.querySelectorAll(".lt-anio[data-anio]")).map((s) => s.dataset.anio));
   ok("després, per anys, del més nou al més antic", anys.slice(0, 3).join(",") === ["ahora", Y, A].join(","), anys.join(","));
   const mesos = await p.evaluate((a) => Array.from(document.querySelectorAll(".lt-anio[data-anio='" + a + "'] .lt-mes")).map((s) => s.dataset.mes + "=" + s.querySelector("h3").textContent.trim()), String(A));
@@ -505,7 +513,7 @@ async function mobil(navegador) {
     && /Peli de viatge.*12 jul\.? \d{4}.*Durant el viatge: Viatge de prova.*7,5/.test(juliol[2]) && /Restaurant de viatge.*Durant el viatge: Viatge de prova/.test(juliol[3]), juliol.join(" || "));
   ok("el viatge mateix no diu que és «durant el viatge»", !/Durant el viatge/.test(juliol[1]));
   const octubre = net(await p.textContent(".lt-mes[data-mes='" + A + "-10']"));
-  ok("el que només té mes surt al seu mes, marcat com a data aproximada", /Peli d'un mes.*oct\.? \d{4}.*Data aproximada/.test(octubre), octubre);
+  ok("el que només té mes surt al seu mes, i la data ja diu que és aproximada", /Peli d'un mes.*oct\.? \d{4}/.test(octubre) && !/Data aproximada/.test(octubre), octubre);
   const novembre = net(await p.textContent(".lt-mes[data-mes='" + A + "-11']"));
   ok("la repetició surt al dia que es va repetir, amb la seva nota", /Peli repetida.*2 nov\.? \d{4}.*Repetició.*9/.test(novembre), novembre);
   ok("i la primera vegada, al seu dia, amb la seva", /Peli repetida.*10 maig \d{4}.*7/.test(net(await p.textContent(".lt-mes[data-mes='" + B + "-05']"))) && !/Repetició/.test(await p.textContent(".lt-mes[data-mes='" + B + "-05']")));
@@ -526,7 +534,7 @@ async function mobil(navegador) {
   const salt = await p.evaluate((a) => { const s = document.querySelector(".lt-anio[data-anio='" + a + "']").getBoundingClientRect(), m = document.querySelector(".principal").getBoundingClientRect(); return { dalt: s.top - m.top, titol: document.querySelector(".lt-anio[data-anio='" + a + "'] .lt-anio-titulo").textContent }; }, String(C));
   ok("el salt a un any porta la llista fins a aquell any", Math.abs(salt.dalt) < 40 && salt.titol === String(C), JSON.stringify(salt));
   const anyNomes = net(await p.textContent(".lt-mes[data-mes='" + B + "']"));
-  ok("el que només té l'any va en un grup a part d'aquell any, com a data aproximada", /Algun moment del/.test(anyNomes) && /Joc d'un any/.test(anyNomes) && /Sèrie de fa anys/.test(anyNomes) && /Data aproximada/.test(anyNomes), anyNomes);
+  ok("el que només té l'any va en un grup a part d'aquell any", /Algun moment del/.test(anyNomes) && /Joc d'un any/.test(anyNomes) && /Sèrie de fa anys/.test(anyNomes), anyNomes);
   await p.evaluate(() => { const m = document.querySelector(".principal"); m.scrollTop = m.scrollHeight; });
   await p.waitForFunction(() => document.querySelectorAll(".lt-listado .lt-item").length >= 91, null, { timeout: 8000 }).catch(() => {});
   for (let i = 0; i < 4 && (await p.locator(".lt-listado .lt-item").count()) < 91; i++) { await p.evaluate(() => { const m = document.querySelector(".principal"); m.scrollTop = m.scrollHeight; }); await p.waitForTimeout(400); }

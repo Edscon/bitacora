@@ -781,6 +781,11 @@ a.boton { text-decoration: none; }
 /* ---------- por dónde voy (lecturas) ---------- */
 .progreso { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px; }
 .progreso-grupo { display: flex; align-items: flex-end; gap: 8px; }
+/* en una serie, temporada y capítulo comparten fila mientras quepan */
+.progreso:has([data-grupo]) { gap: 12px; }
+.progreso:has([data-grupo]) .progreso-grupo { flex: 1 1 9.8rem; max-width: 230px; gap: 6px; }
+.progreso:has([data-grupo]) .progreso-numero { flex: 1; min-width: 0; align-items: center; }
+.progreso:has([data-grupo]) .entrada { width: 100%; padding: 0 4px; }
 .progreso .paso {
   width: var(--toque); height: var(--toque); flex: none; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--linea); background: transparent; color: var(--tinta);

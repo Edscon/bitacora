@@ -163,6 +163,8 @@ async function recorregut(navegador, nom, mida) {
   ok("la targeta de la llista també diu «T2 · Cap. 5»", (await p.textContent(".rejilla .tarjeta[aria-label^='Sèrie de prova'] [data-voy]")) === "T2 · Cap. 5");
   ok("fitxa de la sèrie: «Per on vaig» amb la temporada 2 i el capítol 5", (await p.textContent("[data-bloque='progreso'] h4")) === "Per on vaig" && (await p.inputValue("#progreso-t")) === "2" && (await p.inputValue("#progreso-n")) === "5"
     && net(await p.textContent("[data-bloque='progreso']")).includes("Temporada") && net(await p.textContent("[data-bloque='progreso']")).includes("Capítol") && (await p.locator("[data-dato='voy']").count()) === 0);
+  const mides = await p.evaluate(() => { const r = [...document.querySelectorAll("[data-bloque='progreso'] .progreso-grupo")].map((e) => e.getBoundingClientRect()); return { dalt: r.map((x) => Math.round(x.top)), camps: [...document.querySelectorAll("[data-bloque='progreso'] .entrada")].map((e) => Math.round(e.getBoundingClientRect().width)) }; });
+  ok("temporada i capítol, a la mateixa fila i amb lloc per escriure-hi", mides.dalt[0] === mides.dalt[1] && mides.camps.every((x) => x >= 50), JSON.stringify(mides));
   await p.click("[data-accion='mas']");
   await esperaDet("Sèrie de prova", "voy", { n: 6, u: "capitulo", t: 2 });
   ok("«+» del capítol en suma un i deixa la temporada", (await p.inputValue("#progreso-n")) === "6" && (await p.inputValue("#progreso-t")) === "2");
