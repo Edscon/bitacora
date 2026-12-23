@@ -31,6 +31,7 @@
   var temporizador = null;
   var delServidor = new Map();   // id → modificado, según la última foto de la base de datos
   var fotoFichas = new Map();    // id → ficha, tal cual venía en esa foto
+  var borrandose = new Set();     // ids que se están borrando y cuyo borrado todavía no ha acabado
   var ultimaEscrita = new Map(); // id → lo último que se ha mandado guardar de esa ficha y todavía no ha acabado
   var esperas = [];
   var enVuelo = 0, pendientesFoto = 0, pendientesAjustes = false;
@@ -105,7 +106,7 @@
     clearTimeout(temporizador);
     bajas.forEach(function (b) { try { b(); } catch (e) {} });
     bajas = []; refs = null; purgado = false;
-    ultimaEscrita.clear(); fotoFichas = new Map();
+    ultimaEscrita.clear(); borrandose.clear(); fotoFichas = new Map();
     pendientesFoto = 0; pendientesAjustes = false; recontar();
   }
 
@@ -129,6 +130,8 @@
         var x = mapa.get(id);
         if (!x || (x.modificado || 0) < doc.modificado) visibles.set(id, doc);
       });
+      /* y lo que se está borrando no reaparece, aunque la foto lo traiga todavía */
+      borrandose.forEach(function (id) { visibles.delete(id); });
       S.fichas = visibles; fotoFichas = mapa; delServidor = vistos;
       pendientesFoto = pendientes; recontar();
       S.provisional = !!foto.metadata.fromCache;
@@ -229,7 +232,7 @@
     /* siempre posterior a la versión que había: dos guardados en el mismo milisegundo no pueden confundirse */
     doc.modificado = anterior && anterior.modificado >= ahora ? anterior.modificado + 1 : ahora;
     S.guardando++;
-    if (refs) { S.fichas.set(doc.id, doc); ultimaEscrita.set(doc.id, doc); }
+    if (refs) { S.fichas.set(doc.id, doc); ultimaEscrita.set(doc.id, doc); borrandose.delete(doc.id); }
     emitir();
     try {
       var como = await escribir(
@@ -278,7 +281,7 @@
   async function eliminar(id) {
     var anterior = S.fichas.get(id);
     S.guardando++;
-    if (refs) S.fichas.delete(id);
+    if (refs) { S.fichas.delete(id); ultimaEscrita.delete(id); borrandose.add(id); }
     emitir();
     try {
       await escribir(function () { return FB.deleteDoc(FB.doc(refs.fichas, id)); }, function () { return eco(id, null); });
@@ -287,7 +290,7 @@
       if (anterior && delServidor.has(id)) S.fichas.set(id, anterior);
       e.mensaje = mensajeError(e);
       throw e;
-    } finally { S.guardando--; emitir(); }
+    } finally { borrandose.delete(id); S.guardando--; emitir(); }
   }
   async function eliminarVarias(ids) {
     var resultados = await Promise.all(ids.map(function (id) { return eliminar(id).then(function () { return true; }, function () { return false; }); }));
