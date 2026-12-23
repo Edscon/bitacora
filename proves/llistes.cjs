@@ -1,0 +1,64 @@
+/* Les capçaleres de les llistes: al mòbil la primera fitxa surt aviat, les eines caben en una fila, la categoria
+   que es mira queda a la vista i el «+» de baix afegeix el que toca. A l'ordinador, els botons de sempre. */
+const c = require("./comu.cjs");
+const { ok } = c;
+const CLAU = "clau-de-prova-1";
+
+async function recorregut(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  const mobil = mida.width < 900, es = opcions.idioma === "es";
+  console.log("\n== llistes · " + nom + " " + mida.width + "x" + mida.height);
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  p.setDefaultTimeout(10000);
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(async () => {
+    MR.faltan = new Set();
+    const posa = (o) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria), { fin: "2024-05-01" }, o)));
+    await Promise.all(["viajes", "comer", "libros"].map((k) => posa({ categoria: k, titulo: "Fitxa " + k, det: k === "comer" ? { cocina: ["Tapas"] } : {} })).concat(
+      ["libros", "peliculas"].map((k) => posa({ categoria: k, titulo: "Pendent " + k, estado: "pendiente", fin: null }))));
+  });
+  const vesA = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForFunction((x) => location.hash === "#" + x && document.querySelector(".fichas-cats"), h); await p.waitForTimeout(250); };
+  const caixa = (s) => p.evaluate((x) => { const e = Array.from(document.querySelectorAll("#principal " + x)).filter((y) => y.getBoundingClientRect().width)[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { dalt: Math.round(r.top), esq: r.left, dreta: r.right, ample: r.width, alt: r.height }; }, s);
+  for (const h of ["fichas", "sitios-de-comer", "viajes"]) {
+    await vesA(h);
+    const t = await caixa(".tarjeta"), marcada = await caixa(".fichas-cats [aria-pressed='true']");
+    if (mobil) {
+      ok(h + ": la primera fitxa surt a la meitat de dalt", t && t.dalt < (h === "sitios-de-comer" ? 370 : 300), t && t.dalt + " px");
+      const files = await p.evaluate(() => new Set(Array.from(document.querySelectorAll(".herramientas > *")).filter((e) => e.getBoundingClientRect().width).map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 / 6); })).size);
+      const f = await caixa("[data-filtros]"), b = await caixa(".herramientas .busqueda");
+      ok(h + ": cerca, filtres i vista en una sola fila, i de bon prémer", files === 1 && f.ample >= 44 && b.ample >= 140, files + " files, cerca de " + Math.round(b.ample) + " px");
+      ok(h + ": un sol botó per afegir, el de baix", (await caixa(".cabecera-pagina .boton")) === null);
+    } else ok(h + ": " + (h === "fichas" ? "afegir és a la barra lateral" : "el botó d'afegir, a la capçalera"), (h === "fichas") === ((await caixa(".cabecera-pagina .boton")) === null));
+    ok(h + ": la categoria marcada és a la vista", marcada && marcada.esq >= 0 && marcada.dreta <= mida.width, marcada && Math.round(marcada.esq) + "-" + Math.round(marcada.dreta));
+    ok(h + ": sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+    await c.captura(p, "llistes-" + nom + "-" + h);
+  }
+  ok("el botó de filtres té nom encara que només es vegi la icona", (await p.getAttribute("[data-filtros]", "aria-label")) === (es ? "Filtros" : "Filtres"));
+  await p.click("[data-filtros]"); await p.selectOption("#fl-nota", "5");
+  ok("i diu quants n'hi ha de posats", / \(1\)$/.test(await p.getAttribute("[data-filtros]", "aria-label")) && (await p.textContent("[data-filtros]")).includes("(1)"));
+  ok("amb un filtre posat, tampoc no es desborda", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+
+  await vesA("pendientes");
+  await p.locator(".fichas-cats .ficha-cat", { hasText: es ? "Películas" : "Pel·lícules" }).click();
+  await p.click(mobil ? ".nav-mas" : ".cabecera-pagina .boton"); await p.waitForSelector("#f-titulo");
+  await p.fill("#f-titulo", "Nova pendent");
+  await p.locator(".hoja button", { hasText: es ? /^Guardar/ : /^Desa/ }).first().click();
+  await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "Nova pendent"));
+  const nova = await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Nova pendent")[0]; return f.categoria + " " + f.estado; });
+  ok("a «Pendents», afegir crea un pendent de la categoria que es mira", nova === "peliculas pendiente", nova);
+  const falten = await p.evaluate(() => Array.from(MR.faltan));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  const errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
+  ok("sense errors a la consola", errors.length === 0, errors.slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+(async () => {
+  const navegador = await c.chromium.launch();
+  await recorregut(navegador, "mobil", c.MOBIL);
+  await recorregut(navegador, "ordinador", c.ORDINADOR);
+  await recorregut(navegador, "mobil-petit-fosc-castella", { width: 360, height: 740 }, { tema: "dark", idioma: "es" });
+  await navegador.close();
+  process.exit(c.resum() ? 1 : 0);
+})().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

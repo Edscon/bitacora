@@ -328,7 +328,8 @@
       <nav class="navinf" aria-label=${t("Secciones")}>
         <button type="button" aria-current=${ruta === "inicio" ? "page" : undefined} onClick=${function () { ir("inicio"); }}><${Icono} n="inicio" t=${22} />${t("Inicio")}</button>
         <button type="button" aria-current=${esLista(ruta) ? "page" : undefined} onClick=${function () { ir("fichas"); }}><${Icono} n="fichas" t=${22} />${t("Fichas")}</button>
-        <button type="button" class="nav-mas" aria-label=${t("Añadir ficha")} onClick=${function () { anadir(); }}><span class="redondo"><${Icono} n="mas" t=${24} /></span></button>
+        <button type="button" class="nav-mas" aria-label=${ruta === "pendientes" ? t("Añadir pendiente") : t("Añadir ficha")}
+          onClick=${function () { if (ruta === "pendientes") anadir(V.pendientesDe || null, "pendiente"); else anadir(); }}><span class="redondo"><${Icono} n="mas" t=${24} /></span></button>
         <button type="button" data-nav="tiempo" aria-current=${ruta === "tiempo" ? "page" : undefined} onClick=${function () { ir("tiempo"); }}><${Icono} n="tiempo" t=${22} />${t("Línea")}</button>
         <button type="button" data-nav="mas" aria-current=${["mas", "pendientes", "resumen", "ajustes", "papelera"].indexOf(ruta) >= 0 ? "page" : undefined} onClick=${function () { ir("mas"); }}><${Icono} n="puntos" t=${22} />${t("Más")}</button>
       </nav>

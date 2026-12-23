@@ -191,6 +191,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `llocs` | tots els llocs per menjar en un mapa |
 | `compartir` | el que arriba compartit des d'una altra app |
 | `copia` | recuperar una còpia de centenars de fitxes i buidar una paperera gran |
+| `llistes` | les capçaleres de les llistes al mòbil i el «+» de cada secció |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
 | `resum` | el resum per anys: les comptes, a part, i la pantalla |

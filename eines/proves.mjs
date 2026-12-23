@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const eines = dirname(fileURLToPath(import.meta.url));
 const arrel = join(eines, "..");
 /* De la més llarga a la més curta: així els carrils acaben gairebé alhora. */
-const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "resum", "llocs", "compartir", "viatges", "copia", "etiquetes", "pwa", "dispositiu", "sessio"];
+const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "resum", "llocs", "compartir", "viatges", "copia", "etiquetes", "llistes", "pwa", "dispositiu", "sessio"];
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";
 
 const args = process.argv.slice(2);

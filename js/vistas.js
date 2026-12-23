@@ -124,7 +124,6 @@
           <h1 class="titulo-pagina">${t("Tu bitácora")}</h1>
           <p class="subtitulo">${t("Hoy es {fecha}.", { fecha: MR.fechaLargaHoy() })} ${t("{fichas}, {n} en curso y {pendientes}.", { fichas: MR.plural(fichas.length, "ficha", "fichas"), n: enCurso.length, pendientes: MR.plural(pendientes, "pendiente", "pendientes") })}</p>
         </div>
-        <button type="button" class="boton solo-movil" onClick=${function () { p.anadir(); }}><${Icono} n="mas" t=${18} />${t("Añadir ficha")}</button>
       </div>
 
       <${BandaEjemplos} cuantas=${ejemplos} />
@@ -223,6 +222,12 @@
     useEffect(function () {
       return function () { if (memoria.filtros.grupo && memoria.filtros.grupo.ruta === ruta) { memoria.filtros = Object.assign({}, memoria.filtros, { grupo: null }); setFiltrosE(memoria.filtros); } };
     }, [ruta]);
+    /* En el móvil las categorías van en una fila que se desliza: la que se está viendo, siempre a la vista. */
+    var tira = useRef(null);
+    useEffect(function () {
+      var el = tira.current, b = el && el.querySelector("[aria-pressed='true']");
+      if (b) el.scrollLeft = b.offsetLeft - el.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;
+    }, [ruta]);
     function setOrden(o) { memoria.orden = o; setOrdenE(o); setTope(60); }
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
@@ -304,13 +309,13 @@
     var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
     var cosa = cat ? MR.minus(t(cat.singular)) : "";
 
-    return html`<div class="pagina">
+    return html`<div class="pagina de-lista">
       <div class="cabecera-pagina">
         <div><h1 class="titulo-pagina">${titulo}</h1></div>
-        <button type="button" class=${"boton" + (cat ? "" : " solo-movil")} onClick=${function () { p.anadir(cat ? cat.id : null); }}><${Icono} n="mas" t=${18} />${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir ficha")}</button>
+        ${cat && html`<button type="button" class="boton solo-ancho" onClick=${function () { p.anadir(cat.id); }}><${Icono} n="mas" t=${18} />${t("Añadir {cosa}", { cosa: cosa })}</button>`}
       </div>
 
-      <nav class="fichas-cats" aria-label=${t("Categorías")}>
+      <nav class="fichas-cats" aria-label=${t("Categorías")} ref=${tira}>
         <button type="button" class="ficha-cat todas" aria-pressed=${!cat} onClick=${function () { p.ir("fichas"); }}>${t("Todas")} <span class="cuenta">${todas.length}</span></button>
         ${MR.CATEGORIAS.map(function (c) {
           return html`<button type="button" class="ficha-cat" key=${c.id} aria-pressed=${!!cat && cat.id === c.id} onClick=${function () { p.ir(c.ruta); }}>
@@ -326,8 +331,8 @@
             <input type="search" id="buscar-lista" placeholder=${t("Buscar en título, opinión y etiquetas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
             ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
           </label>
-          <button type="button" class=${"boton secundario pequeno"} data-filtros="1" aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
-            <${Icono} n="filtros" t=${16} />${t("Filtros")}${activos ? " (" + activos + ")" : ""}</button>
+          <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
+            <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
           <span class="hueco"></span>
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
@@ -766,10 +771,11 @@
     }
     var laElegida = elegida && lista.find(function (f) { return f.id === elegida; });
 
-    return html`<div class="pagina">
+    V.pendientesDe = filtro;   /* el «+» de la barra del móvil añade en la categoría que se está mirando */
+    return html`<div class="pagina de-lista">
       <div class="cabecera-pagina">
         <div><h1 class="titulo-pagina">${t("Pendientes")}</h1><p class="subtitulo">${t("Lo que quieres jugar, ver, leer o visitar.")}</p></div>
-        <button type="button" class="boton" onClick=${function () { p.anadir(filtro || null, "pendiente"); }}><${Icono} n="mas" t=${18} />${t("Añadir pendiente")}</button>
+        <button type="button" class="boton solo-ancho" onClick=${function () { p.anadir(filtro || null, "pendiente"); }}><${Icono} n="mas" t=${18} />${t("Añadir pendiente")}</button>
       </div>
 
       ${pendientes.length === 0
