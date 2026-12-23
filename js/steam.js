@@ -1,4 +1,6 @@
-/* Los juegos de Steam: la lista que Steam da de tu cuenta se convierte en fichas de videojuegos.
+/* Traer los juegos de Steam y de otras tiendas. De las otras se trae el archivo de Playnite, un programa de ordenador que
+   las junta todas (ninguna deja que otra web les pida tu lista).
+   Los de Steam: la lista que Steam da de tu cuenta se convierte en fichas de videojuegos.
    Steam no deja que otra web le pida esa lista. Si está puesto el puente (MR.STEAM_PUENTE, de eines/steam), basta con
    iniciar sesión en Steam y él la trae. Si no, la web solo prepara el enlace y tú traes el texto: la clave y el número de
    la cuenta no se guardan ni se envían a ningún otro sitio. */
@@ -32,6 +34,38 @@
     return { juegos: juegos, pocos: pocos };
   }
 
+  /* El archivo que deja en el ordenador el complemento «Playnite Library Exporter» → como leer(), y cada juego con su
+     tienda y su plataforma. Muchas tiendas no dicen las horas: esos van aparte, en sinHoras. */
+  var PLATAFORMAS = [[/switch 2/i, "Switch 2"], [/switch/i, "Switch"], [/playstation 5/i, "PS5"], [/playstation 4/i, "PS4"], [/xbox series/i, "Xbox Series"], [/xbox one/i, "Xbox One"], [/pc|windows|linux|mac/i, "PC"]];
+  function leerPlaynite(texto) {
+    var datos = null;
+    try { datos = JSON.parse(String(texto).replace(/^\uFEFF/, "")); } catch (e) {}
+    var l = Array.isArray(datos) ? datos : datos && datos.games;
+    if (!Array.isArray(l) || (l.length && !l.some(function (g) { return g && typeof g.name === "string" && "playniteId" in g; }))) throw { mensaje: t("Este no es el archivo de Playnite. Se llama «playnite-library.json».") };
+    var por = {}, orden = [];
+    l.forEach(function (g) {
+      var nombre = g && typeof g.name === "string" ? g.name.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim().slice(0, 300) : "", k = clave(nombre);
+      if (!k || g.hidden === true) return;
+      var horas = Math.max(0, Number(g.playtimeSeconds) || 0) / 3600, dia = Date.parse(g.lastActivity), plats = Array.isArray(g.platforms) ? g.platforms.join("|") : "";
+      var plat = PLATAFORMAS.find(function (x) { return x[0].test(plats); }), tienda = typeof g.sourceName === "string" ? g.sourceName.trim().slice(0, 40) : "";
+      var ultima = dia > 1356998400000 && dia < Date.now() + 86400000 ? MR.hoy(new Date(dia)) : null, x = por[k];
+      /* (el mismo juego en dos tiendas es uno: las horas se suman) */
+      if (!x) { x = por[k] = { app: "", nombre: nombre, horas: 0, ultima: null, tiendas: [], plataforma: plat ? plat[1] : "PC" }; orden.push(x); }
+      x.horas += horas;
+      if (ultima && (!x.ultima || ultima > x.ultima)) x.ultima = ultima;
+      if (tienda && x.tiendas.indexOf(tienda) < 0) x.tiendas.push(tienda);
+      if (Number.isInteger(g.steamAppId) && g.steamAppId > 0) x.app = String(g.steamAppId);
+      else if (!x.app) x.app = "p:" + k;
+    });
+    if (!orden.length) throw { mensaje: t("El archivo de Playnite no tiene ningún juego. Conecta tus tiendas en Playnite y vuelve a sacarlo.") };
+    var con = orden.filter(function (x) { return x.horas >= 1; }), sin = orden.filter(function (x) { return x.horas < 1; });
+    orden.forEach(function (x) { x.horas = Math.round(x.horas); });
+    con.sort(function (x, y) { return (y.ultima || "").localeCompare(x.ultima || "") || y.horas - x.horas; });
+    sin.forEach(function (x) { x.horas = 0; });
+    sin.sort(function (x, y) { return MR.comparar(x.nombre, y.nombre); });
+    return { juegos: con, sinHoras: sin, pocos: 0 };
+  }
+
   /* Qué es nuevo y qué ya está apuntado. De lo apuntado solo cambian las horas, y solo si en Steam hay más. */
   function comparar(juegos, fichas) {
     var porApp = {}, porTitulo = {}, r = { nuevos: [], suben: [], iguales: 0 };
@@ -50,13 +84,14 @@
     });
     return r;
   }
-  function estadoDe(j) { return j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
+  function estadoDe(j) { return !j.horas ? "pendiente" : j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
   function aFicha(j, estado, ahora) {
     var f = MR.fichaNueva("videojuegos");
     f.creado = ahora;   /* todas a la vez */
-    f.titulo = j.nombre; f.estado = estado; f.fin = j.ultima;
-    f.det = { plataforma: "PC", horas: j.horas };
-    f.portada = MR.sugerencias.caratulaDeSteam(j.app);
+    f.titulo = j.nombre; f.estado = estado; f.fin = estado === "pendiente" ? null : j.ultima;
+    f.det = { plataforma: j.plataforma || "PC" };
+    if (j.horas) f.det.horas = j.horas;
+    if (/^\d+$/.test(j.app)) f.portada = MR.sugerencias.caratulaDeSteam(j.app);
     return MR.prepararFicha(f);
   }
 
@@ -88,7 +123,10 @@
     });
   }
 
+  /* p: de ("steam" o "playnite"), alCerrar, puntuar(id) */
   U.HojaSteam = function (p) {
+    var playnite = p.de === "playnite", titulo = playnite ? t("Mis juegos de otras tiendas") : t("Mis juegos de Steam");
+    var refArchivo = P.useRef(null);
     var eV = useState(function () { var v = MR.steam.vuelta; MR.steam.vuelta = null; return v; }), vuelta = eV[0];
     var eT = useState(!!(vuelta && vuelta.pase)), trayendo = eT[0], setTrayendo = eT[1];
     var e1 = useState(""), llave = e1[0], setLlave = e1[1];
@@ -108,12 +146,24 @@
       traer(vuelta.pase).then(ensenar, function (e) { setError(e.mensaje); }).then(function () { setTrayendo(false); });
     }, []);
     function ver(ev) { ev.preventDefault(); ensenar(texto); }
+    function elegido(ev) {
+      var a = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (a) a.text().then(ensenar, function () { setError(t("No se ha podido leer el archivo.")); });
+    }
+    /* Los que no tienen horas no salen de entrada (suelen ser juegos regalados); se piden con un botón y llegan sin marcar. */
+    function conSinHoras() {
+      var c = comparar(lista.sinHoras, MR.store.activas()), no = Object.assign({}, fuera);
+      c.nuevos.forEach(function (j) { no[j.app] = true; });
+      setFuera(no);
+      setLista(Object.assign({}, lista, { nuevos: lista.nuevos.concat(c.nuevos), iguales: lista.iguales + c.iguales, sinHoras: [] }));
+    }
     function ensenar(texto) {
       try {
-        var l = leer(texto), c = comparar(l.juegos, MR.store.activas()), no = {};
+        var l = playnite ? leerPlaynite(texto) : leer(texto), c = comparar(l.juegos, MR.store.activas()), no = {};
         var antes = MR.local.leer(DESCARTADOS, []);
         c.nuevos.forEach(function (j) { if (Array.isArray(antes) && antes.indexOf(j.app) >= 0) no[j.app] = true; });
-        c.pocos = l.pocos;
+        c.pocos = l.pocos; c.sinHoras = l.sinHoras || [];
         setError(""); setFuera(no); setEstados({}); setLista(c);
       } catch (e) { setError(e.mensaje || t("No se ha podido completar. Vuelve a intentarlo.")); }
     }
@@ -126,7 +176,9 @@
       var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { horas: x.horas }); return f; });
       try {
         await MR.store.guardarVarias(nuevas.concat(cambiadas));
-        MR.local.guardar(DESCARTADOS, Object.keys(fuera).filter(function (k) { return fuera[k]; }));
+        /* (los de la otra lista se quedan como estaban) */
+        var previos = MR.local.leer(DESCARTADOS, []), aqui = lista.nuevos.map(function (j) { return j.app; });
+        MR.local.guardar(DESCARTADOS, (Array.isArray(previos) ? previos : []).filter(function (k) { return aqui.indexOf(k) < 0; }).concat(aqui.filter(function (k) { return fuera[k]; })));
         var texto = [nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
           cambiadas.length ? MR.plural(cambiadas.length, "ficha con las horas al día", "fichas con las horas al día") : ""].filter(Boolean).join(" · ");
         var deshacer = function () {
@@ -141,25 +193,37 @@
     }
     function todos(si) { var x = {}; if (!si) lista.nuevos.forEach(function (j) { x[j.app] = true; }); setFuera(x); }
 
-    if (hecho) return html`<${U.Hoja} titulo=${t("Mis juegos de Steam")} alCerrar=${p.alCerrar} id="steam-cuerpo"
+    if (hecho) return html`<${U.Hoja} titulo=${titulo} alCerrar=${p.alCerrar} id="steam-cuerpo"
       pie=${html`<button type="button" class="boton secundario" data-accion="steam-ahora-no" onClick=${p.alCerrar}>${t("Ahora no")}</button>
         <button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}>
       <div class="steam-pasos" data-steam="hecho"><h3 role="status">${hecho.texto}</h3>
-        <p>${t("Steam no trae tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
+        <p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
         <div class="acciones"><button type="button" class="enlace" data-accion="steam-deshacer" onClick=${function () { hecho.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
     </${U.Hoja}>`;
 
     var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
       <button type="button" class="boton" data-accion="steam-guardar" disabled=${ocupado || !cuantos} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantos })}</button>`;
-    return html`<${U.Hoja} titulo=${t("Mis juegos de Steam")} alCerrar=${p.alCerrar} pie=${pie} id="steam-cuerpo">
-      ${!lista && MR.STEAM_PUENTE && html`<div class="steam-pasos" data-steam="conectar">
+    return html`<${U.Hoja} titulo=${titulo} alCerrar=${p.alCerrar} pie=${pie} id="steam-cuerpo">
+      ${!lista && playnite && html`<div class="steam-pasos" data-steam="playnite">
+        <p>${t("Epic, GOG, Rockstar, Ubisoft, EA, Xbox o PlayStation no dejan que otra web lea tus juegos. Playnite, un programa gratuito para Windows, los junta todos y los deja en un archivo.")}</p>
+        <ol class="pasos-lista">
+          <li>${t("Instala Playnite y conecta tus tiendas.")} <a class="enlace" href="https://playnite.link" target="_blank" rel="noopener noreferrer">${t("Ir a Playnite")}</a></li>
+          <li>${t("En sus complementos, instala «Playnite Library Exporter». Deja el archivo en «Documentos», carpeta «PlayniteLibraryExport», y lo pone al día él solo.")}</li>
+          <li>${t("Elige aquí ese archivo. Las próximas veces, solo este paso.")}</li>
+        </ol>
+        ${error && html`<p class="error-campo" role="alert">${error}</p>`}
+        <div class="acciones"><button type="button" class="boton" data-accion="playnite-archivo" onClick=${function () { refArchivo.current.click(); }}><${Icono} n="descargar" t=${17} />${t("Elegir el archivo")}</button></div>
+        <input type="file" accept="application/json,.json" class="solo-lector" tabindex="-1" aria-hidden="true" data-archivo-playnite="1" ref=${refArchivo} onChange=${elegido} />
+        <p class="ayuda">${t("El archivo se lee aquí mismo: no se envía a ningún sitio.")}</p>
+      </div>`}
+      ${!lista && !playnite && MR.STEAM_PUENTE && html`<div class="steam-pasos" data-steam="conectar">
         ${trayendo ? html`<p role="status">${t("Trayendo tus juegos de Steam…")}</p>` : html`
           <p>${t("Inicia sesión en Steam y tus juegos vienen solos, con sus horas. Después eliges cuáles guardar.")}</p>
           ${error && html`<p class="error-campo" role="alert">${error}</p>`}
           <div class="acciones"><button type="button" class="boton" data-accion="steam-conectar" onClick=${conectar}><${Icono} n="fuera" t=${17} />${t("Conectar con Steam")}</button></div>
           <p class="ayuda">${t("La sesión se inicia en la página de Steam: aquí no se ve tu contraseña ni se guarda nada de tu cuenta.")}</p>`}
       </div>`}
-      ${!lista && !MR.STEAM_PUENTE && html`<form class="steam-pasos" onSubmit=${ver}>
+      ${!lista && !playnite && !MR.STEAM_PUENTE && html`<form class="steam-pasos" onSubmit=${ver}>
         <p>${t("Steam no deja que otra web lea tus juegos, así que la lista la traes tú. Son dos pasos.")}</p>
         <h3>${t("1. Abre tu lista")}</h3>
         <div class="campo"><label for="steam-llave">${t("Tu clave de Steam")}</label>
@@ -184,16 +248,17 @@
         ${lista.nuevos.length > 0 ? html`<section data-steam="nuevos">
           <div class="steam-cab"><h3>${t("Nuevos")} <span class="cuenta">${lista.nuevos.length}</span></h3>
             <button type="button" class="enlace" data-accion="steam-todos" onClick=${function () { todos(elegidos.length < lista.nuevos.length); }}>${elegidos.length < lista.nuevos.length ? t("Marcar todos") : t("Desmarcar todos")}</button></div>
-          <p class="ayuda">${t("Steam no sabe si los has terminado: los jugados este último mes salen «En curso» y los demás, «Terminado». Cámbialo donde no sea así.")}</p>
+          <p class="ayuda">${t("No se sabe si los has terminado: los jugados este último mes salen «En curso» y los demás, «Terminado». Cámbialo donde no sea así.")}</p>
           <div class="lista">${lista.nuevos.map(function (j) {
             var si = !fuera[j.app];
             return html`<div class=${"fila steam-juego" + (si ? " elegida" : "")} key=${j.app} data-app=${j.app}>
               <button type="button" class="fila-cuerpo steam-marca" aria-pressed=${si} onClick=${function () { var x = Object.assign({}, fuera); x[j.app] = si; setFuera(x); }}>
                 <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
-                <span><span class="fila-titulo">${j.nombre}</span><span class="fila-sub">${MR.fmtNumero(j.horas)} h${j.ultima ? " · " + MR.fmtFecha(j.ultima) : ""}</span></span></button>
+                <span><span class="fila-titulo">${j.nombre}</span><span class="fila-sub">${[j.horas ? MR.fmtNumero(j.horas) + " h" : "", j.ultima ? MR.fmtFecha(j.ultima) : "", (j.tiendas || []).join(", ")].filter(Boolean).join(" · ")}</span></span></button>
               <span class="campo"><select aria-label=${t("Estado de {titulo}", { titulo: j.nombre })} disabled=${!si} value=${estados[j.app] || estadoDe(j)} onChange=${function (e) { var x = Object.assign({}, estados); x[j.app] = e.target.value; setEstados(x); }}>
-                ${["en_curso", "terminado", "abandonado"].map(function (k) { return html`<option key=${k} value=${k}>${MR.nombreEstado("videojuegos", k)}</option>`; })}</select></span></div>`; })}</div></section>`
-          : !lista.suben.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3><p>${t("No hay juegos nuevos ni horas que cambiar.")}</p></div>`}
+                ${(j.horas ? [] : ["pendiente"]).concat("en_curso", "terminado", "abandonado").map(function (k) { return html`<option key=${k} value=${k}>${MR.nombreEstado("videojuegos", k)}</option>`; })}</select></span></div>`; })}</div></section>`
+          : !lista.suben.length && !lista.sinHoras.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3><p>${t("No hay juegos nuevos ni horas que cambiar.")}</p></div>`}
+        ${lista.sinHoras.length > 0 && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="playnite-sin-horas" onClick=${conSinHoras}>${t("Ver también los que no tienen horas ({n})", { n: lista.sinHoras.length })}</button></div>`}
         ${lista.pocos + lista.iguales > 0 && html`<p class="ayuda" data-steam="resto">${[
           lista.iguales ? t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales }) : "",
           lista.pocos ? t("Con menos de una hora, que no salen: {n}.", { n: lista.pocos }) : ""].filter(Boolean).join(" ")}</p>`}
@@ -201,5 +266,5 @@
     </${U.Hoja}>`;
   };
 
-  MR.steam = { leer: leer, comparar: comparar, vuelta: leerVuelta() };
+  MR.steam = { leer: leer, leerPlaynite: leerPlaynite, comparar: comparar, vuelta: leerVuelta() };
 })();

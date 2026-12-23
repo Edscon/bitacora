@@ -309,6 +309,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .steam-pasos { display: flex; flex-direction: column; gap: 16px; }
 .steam-pasos h3 { font-size: 1rem; font-weight: 700; }
 .steam-pasos section { display: flex; flex-direction: column; gap: 10px; }
+.pasos-lista { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
 .steam-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .steam-cab .cuenta { color: var(--tinta-3); }
 .fila .steam-marca { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }

@@ -1285,9 +1285,10 @@
       </section>
 
       <section class="panel" data-panel="steam">
-        <h3>${t("Juegos de Steam")}</h3>
+        <h3>${t("Mis juegos de Steam y otras tiendas")}</h3>
         <p>${t("Trae los juegos que has jugado, con sus horas y su carátula. Si lo repites más adelante, pone las horas al día sin duplicar nada.")}</p>
-        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("Traer mis juegos")}</button></div>
+        <div class="acciones"><button type="button" class="boton secundario" data-accion="steam" onClick=${p.verSteam}><${Icono} n="descargar" t=${17} />${t("De Steam")}</button>
+          <button type="button" class="boton secundario" data-accion="playnite" onClick=${function () { p.verSteam("playnite"); }}><${Icono} n="descargar" t=${17} />${t("De otras tiendas")}</button></div>
       </section>
 
       ${propias.length > 0 && html`<section class="panel" data-panel="opciones">
