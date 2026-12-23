@@ -386,6 +386,44 @@ async function drecera(navegador) {
   await E.ctx.close();
 }
 
+/* A l'inici, el recordatori de baixar la còpia: quan toca, i com es fa callar. */
+async function recordatori(navegador, mida, opcions) {
+  const es = (opcions || {}).idioma === "es";
+  console.log("\n== dades · recordatori de la còpia · " + mida.width + "x" + mida.height + (es ? " · fosc i castellà" : ""));
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions || {}), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { MR.faltan = new Set(); });
+  const toca = await p.evaluate(() => {
+    const D = 86400000, ara = 1000 * D, f = (n, dies, o) => Array.from({ length: n }, () => Object.assign({ creado: ara - dies * D }, o));
+    return { poques: MR.tocaCopia(f(19, 60), 0, 0, ara), exemples: MR.tocaCopia(f(30, 60, { ejemplo: true }), 0, 0, ara), noves: MR.tocaCopia(f(20, 10), 0, 0, ara), mai: MR.tocaCopia(f(20, 31), 0, 0, ara),
+      recent: MR.tocaCopia(f(20, 200), ara - 89 * D, 0, ara), vella: MR.tocaCopia(f(20, 200), ara - 91 * D, 0, ara), callada: MR.tocaCopia(f(20, 200), 0, ara - 29 * D, ara), tornada: MR.tocaCopia(f(20, 200), 0, ara - 31 * D, ara) };
+  });
+  ok("no toca amb poques fitxes, amb exemples, amb tot nou, amb una còpia recent ni si s'ha fet callar", ["poques", "exemples", "noves", "recent", "callada"].every((k) => !toca[k]), JSON.stringify(toca));
+  ok("sí que toca si no se n'ha fet mai cap en un mes, si és de fa més de 90 dies o si ja fa un mes que es va fer callar", toca.mai && toca.vella && toca.tornada, JSON.stringify(toca));
+  await p.evaluate(async () => { const vell = Date.now() - 40 * 86400000;
+    await Promise.all(Array.from({ length: 20 }, (_, i) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("peliculas"), { titulo: "Peli " + i, creado: vell }))))); });
+  await p.waitForSelector("[data-banda-copia]");
+  ok("a l'inici surt el recordatori", (await p.textContent("[data-banda-copia]")).includes(es ? "Todavía no has descargado ninguna copia" : "Encara no has baixat cap còpia"), await p.textContent("[data-banda-copia]"));
+  ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "dades-recordatori-" + mida.width + (es ? "-fosc" : ""));
+  await p.click("[data-accion='copia-luego']"); await p.waitForSelector("[data-banda-copia]", { state: "detached" });
+  await p.reload(); await p.waitForSelector("[data-seccion='recientes']");
+  ok("«Més endavant» el fa callar, també en tornar a obrir la web", (await p.locator("[data-banda-copia]").count()) === 0);
+  await p.evaluate(() => { MR.local.quitar("copia-callada"); MR.local.guardar("ultima-copia", Date.now() - 100 * 86400000); location.hash = "ajustes"; });
+  await p.waitForSelector("[data-ultima-copia]"); await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForSelector("[data-banda-copia]");
+  ok("amb una còpia vella, diu de quan és", (await p.textContent("[data-banda-copia]")).includes(es ? "Última copia descargada en este dispositivo: " : "Última còpia baixada"), await p.textContent("[data-banda-copia]"));
+  const [baixada] = await Promise.all([p.waitForEvent("download"), p.click("[data-accion='copia-ahora']")]);
+  await p.waitForSelector("[data-banda-copia]", { state: "detached" });
+  ok("el botó baixa la còpia i el recordatori se'n va", /^bitacola-.*\.json$/.test(baixada.suggestedFilename()) && JSON.parse(fs.readFileSync(await baixada.path(), "utf8")).fichas.length === 20);
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  const errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
+  ok("sense errors a la consola", errors.length === 0, errors.slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   const copia = await principal(navegador);
@@ -393,6 +431,9 @@ async function drecera(navegador) {
   await paperera(navegador);
   await senseCopia(navegador);
   await drecera(navegador);
+  await recordatori(navegador, c.MOBIL);
+  await recordatori(navegador, c.ORDINADOR);
+  await recordatori(navegador, c.MOBIL, { tema: "dark", idioma: "es" });
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

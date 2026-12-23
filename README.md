@@ -215,7 +215,7 @@ A cada `push`, GitHub Actions ([`.github/workflows/proves.yml`](.github/workflow
 
 ## Còpies de seguretat
 
-A *Configuració → Les teves dades* es pot baixar una còpia de totes les fitxes i portades en un fitxer i tornar-la a importar (també en un altre compte).
+A *Configuració → Les teves dades* es pot baixar una còpia de totes les fitxes i portades en un fitxer i tornar-la a importar (també en un altre compte). Amb vint fitxes o més, l'inici ho recorda si en aquell dispositiu no se n'ha baixat cap en 90 dies; «Més endavant» ho fa callar un mes.
 
 La còpia que cada dispositiu desa per treballar sense connexió és una altra cosa: en entrar, la web demana al navegador que no l'esborri quan li falti lloc, i el mateix tauler diu si ha quedat protegida.
 

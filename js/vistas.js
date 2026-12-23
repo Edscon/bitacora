@@ -27,6 +27,46 @@
     </div>`;
   }
 
+  /* Descarga la copia de seguridad y apunta cuándo. Devuelve el momento, o 0 si no se ha podido. */
+  async function descargarCopia() {
+    try {
+      var copia = await MR.store.exportar();
+      var enlace = document.createElement("a");
+      var dir = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }));
+      enlace.href = dir; enlace.download = "bitacola-" + MR.hoy() + ".json";
+      document.body.appendChild(enlace); enlace.click(); enlace.remove();
+      setTimeout(function () { URL.revokeObjectURL(dir); }, 60000);
+      var ahora = Date.now(); MR.local.guardar("ultima-copia", ahora);
+      MR.avisar(t("Copia descargada con {fichas}.", { fichas: MR.plural(copia.fichas.length, "ficha", "fichas") }));
+      return ahora;
+    } catch (e) { console.warn(e); MR.avisar(t("No se ha podido preparar la copia."), { error: true }); return 0; }
+  }
+  /* ¿Toca recordar la copia? Con 20 fichas propias o más, si la última descargada en este dispositivo tiene más de 90
+     días o, si no hay ninguna, cuando la primera ficha ya tiene un mes. «Más adelante» lo calla otros 30 días. */
+  var DIA = 86400000;
+  MR.tocaCopia = function (fichas, ultima, callada, ahora) {
+    var propias = fichas.filter(function (f) { return !f.ejemplo; });
+    if (propias.length < 20 || ahora - (callada || 0) < 30 * DIA) return false;
+    if (ultima) return ahora - ultima > 90 * DIA;
+    return propias.some(function (f) { return f.creado && ahora - f.creado > 30 * DIA; });
+  };
+  function BandaCopia(p) {
+    var e1 = useState(false), ocupado = e1[0], setOcupado = e1[1];
+    var otra = useState(0)[1];
+    var ultima = MR.local.leer("ultima-copia", 0);
+    if (!MR.tocaCopia(p.fichas, ultima, MR.local.leer("copia-callada", 0), Date.now())) return null;
+    async function bajar() { setOcupado(true); await descargarCopia(); setOcupado(false); }
+    function callar() { MR.local.guardar("copia-callada", Date.now()); otra(function (v) { return v + 1; }); }
+    return html`<div class="banda" data-banda-copia="1">
+      <p><b>${t("Copia de seguridad")}.</b> ${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) })
+        : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
+      <div class="acciones">
+        <button type="button" class="boton secundario pequeno" data-accion="copia-ahora" disabled=${ocupado} onClick=${bajar}><${Icono} n="descargar" t=${16} />${t("Descargar copia")}</button>
+        <button type="button" class="enlace" data-accion="copia-luego" onClick=${callar}>${t("Más adelante")}</button>
+      </div>
+    </div>`;
+  }
+
   function Vacio(p) {
     var est = useState(false), ocupado = est[0], setOcupado = est[1];
     async function ejemplos() {
@@ -88,6 +128,7 @@
       </div>
 
       <${BandaEjemplos} cuantas=${ejemplos} />
+      <${BandaCopia} fichas=${fichas} />
 
       ${enCurso.length > 0 && html`<section class="seccion">
         <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span></div>
@@ -819,16 +860,8 @@
     var archivo = useRef(null);
     async function descargar() {
       setOcupado("bajar");
-      try {
-        var copia = await MR.store.exportar();
-        var enlace = document.createElement("a");
-        var dir = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }));
-        enlace.href = dir; enlace.download = "bitacola-" + MR.hoy() + ".json";
-        document.body.appendChild(enlace); enlace.click(); enlace.remove();
-        setTimeout(function () { URL.revokeObjectURL(dir); }, 60000);
-        var ahora = Date.now(); MR.local.guardar("ultima-copia", ahora); setUltima(ahora);
-        MR.avisar(t("Copia descargada con {fichas}.", { fichas: MR.plural(copia.fichas.length, "ficha", "fichas") }));
-      } catch (e) { console.warn(e); MR.avisar(t("No se ha podido preparar la copia."), { error: true }); }
+      var cuando = await descargarCopia();
+      if (cuando) setUltima(cuando);
       setOcupado("");
     }
     async function importar(ev) {
