@@ -434,6 +434,11 @@ fieldset.campo { border: 0; margin: 0; padding: 0; }
   border: 1px solid var(--linea); background: var(--superficie);
   font-size: 12px; font-weight: 600; line-height: 1.1; text-align: center; color: var(--tinta-2);
 }
+/* en el móvil, los cuatro veredictos en una fila, con el icono encima */
+@media (max-width: 899px) {
+  .veredictos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .veredictos .opcion { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; border-radius: var(--radio); font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
+}
 .cat-opcion .icono { color: var(--cat); }
 .cat-opcion[aria-pressed="true"] { background: color-mix(in srgb, var(--cat) 16%, var(--superficie)); border-color: var(--cat); box-shadow: inset 0 0 0 1px var(--cat); color: var(--tinta); }
 
@@ -443,6 +448,7 @@ fieldset.campo { border: 0; margin: 0; padding: 0; }
 .nota-cifra { font-family: var(--fuente-titulo); font-weight: 900; font-size: 56px; line-height: 0.9; font-variant-numeric: tabular-nums; min-width: 1.6em; }
 .nota-cifra.vacia { color: var(--tinta-3); }
 .nota-texto { color: var(--tinta-2); font-weight: 500; }
+.nota-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .nota-fila { display: flex; align-items: center; gap: 8px; }
 .nota-fila .paso { width: var(--toque); height: var(--toque); border-radius: 50%; border: 1px solid var(--linea); background: var(--superficie); font-size: 22px; font-weight: 600; line-height: 1; flex: none; }
 .nota-control.compacta { flex-direction: row; align-items: center; gap: 10px; }
@@ -462,8 +468,11 @@ input[type="range"].deslizador {
 .leyenda b { font-variant-numeric: tabular-nums; color: var(--tinta); text-align: right; }
 
 /* fecha */
-.fecha-entrada { display: flex; flex-direction: column; gap: 8px; }
-.fecha-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* (el nombre y la precisión, en la misma línea: con «float», la leyenda se coloca como un elemento más) */
+.fecha-entrada { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
+.fecha-entrada > legend { float: left; flex: 1 1 auto; }
+.fecha-entrada > .ayuda { flex: 1 0 100%; }
+.fecha-fila { flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .fecha-fila .entrada, .fecha-fila select { width: auto; flex: 1 1 110px; }
 .precision { display: inline-flex; border: 1px solid var(--linea); border-radius: 999px; padding: 2px; background: var(--superficie); align-self: flex-start; }
 .precision button { border: 0; background: none; border-radius: 999px; height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--tinta-3); }

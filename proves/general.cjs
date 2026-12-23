@@ -134,6 +134,12 @@ async function enCastella(navegador, nom, mida) {
   /* més detalls i dates flexibles */
   await afegir();
   await p.fill("#f-titulo", "Chrono Trigger");
+  const forma = await p.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect(), mig = (e) => (r(e).top + r(e).bottom) / 2;
+    const v = Array.from(document.querySelectorAll("[data-veredicto]")), f = document.querySelector("#f-fin").closest("fieldset"), n = document.querySelector(".nota-pie");
+    return { files: new Set(v.map((e) => Math.round(r(e).top))).size, talls: v.filter((e) => e.scrollWidth > e.clientWidth + 1).length, linia: Math.abs(mig(f.querySelector("legend")) - mig(f.querySelector(".precision"))), peu: r(n).height };
+  });
+  ok("formulari: els quatre veredictes en una fila, i cada data amb la seva precisió a la mateixa línia", forma.files === 1 && forma.talls === 0 && forma.linia < 6 && forma.peu < 60, JSON.stringify(forma));
   await p.click("fieldset:has(legend:text('Fin')) .precision >> text=Solo año");
   await p.fill("#f-fin", "2009");
   if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");

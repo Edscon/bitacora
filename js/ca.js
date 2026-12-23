@@ -114,7 +114,6 @@
     "¿Qué significa cada nota?": "Què vol dir cada nota?",
     "Veredicto": "Veredicte",
     "Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.": "L'has triat a mà. Torna-hi a prémer perquè torni a seguir la nota.",
-    "Se propone solo según la nota; puedes cambiarlo.": "Es proposa sol segons la nota; el pots canviar.",
     "Prioridad": "Prioritat",
     "Quién me lo recomendó": "Qui m'ho va recomanar",
     "Por qué lo dejé": "Per què ho vaig deixar",
