@@ -256,9 +256,10 @@
       var f = MR.fichaNueva(c);
       if (estado === "pendiente") { f.estado = "pendiente"; f.fin = null; }
       if (titulo) f.titulo = titulo;
+      MR.quitarAvisos();
       setForm({ inicial: f, esNueva: true, sugerir: !!titulo });
     }
-    function editar(ficha, modificada) { setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
+    function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
     function abrirOtra(id) { setVuelta(abierta); setAbierta(id); }
     function cerrarFicha() { setAbierta(vuelta); setVuelta(null); setRepetir(null); }

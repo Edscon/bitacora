@@ -279,6 +279,10 @@
     useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales, yo, cerca); }, [cuales, comoSon, fase, MR.idioma]);
 
     var quiero = con.filter(function (x) { return x.ficha.estado === "pendiente"; }).length;
+    var listaSin = html`<div class="lista">${sin.map(function (f) {
+        return html`<button type="button" class="fila lt-enlace" key=${f.id} onClick=${function () { p.abrir(f.id); }}>
+          <span class="fila-cuerpo"><span class="fila-titulo">${f.titulo}</span>${f.det && typeof f.det.ciudad === "string" && f.det.ciudad && html`<span class="fila-sub">${f.det.ciudad}</span>`}</span><${Icono} n="derecha" t=${18} /></button>`;
+      })}</div>`;
     return html`<div class="mapa-sitios">
       ${hay && html`<div class="mapa grande" data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
         <div class="mapa-lienzo" ref=${caja}></div>
@@ -297,14 +301,11 @@
           return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
             <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.nombreEstado(x.ficha.categoria, x.ficha.estado)}</span></span><b class="distancia">${MR.fmtDistancia(x.metros)}</b></button>`;
         })}</div></section>`}`}
-      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3><p>${t("Abre una ficha, pulsa Editar y marca su ubicación: aparecerá aquí.")}</p></div>`}
-      ${sin.length > 0 && html`<details class="mapa-sin" data-sin-punto=${sin.length}>
+      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3><p>${t("Abre una de estas fichas, pulsa Editar y marca su ubicación: aparecerá aquí.")}</p></div>`}
+      ${sin.length > 0 && (hay ? html`<details class="mapa-sin" data-sin-punto=${sin.length}>
         <summary>${sin.length === 1 ? t("1 sitio sin punto en el mapa") : t("{n} sitios sin punto en el mapa", { n: sin.length })}</summary>
-        <div class="lista">${sin.map(function (f) {
-          return html`<button type="button" class="fila lt-enlace" key=${f.id} onClick=${function () { p.abrir(f.id); }}>
-            <span class="fila-cuerpo"><span class="fila-titulo">${f.titulo}</span>${f.det && typeof f.det.ciudad === "string" && f.det.ciudad && html`<span class="fila-sub">${f.det.ciudad}</span>`}</span><${Icono} n="derecha" t=${18} /></button>`;
-        })}</div>
-      </details>`}
+        ${listaSin}
+      </details>` : html`<div data-sin-punto=${sin.length}>${listaSin}</div>`)}
     </div>`;
   };
 

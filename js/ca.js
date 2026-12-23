@@ -825,7 +825,7 @@
     "Mapa con todos los sitios": "Mapa amb tots els llocs",
     "Sin conexión no se ve el dibujo del mapa.": "Sense connexió no es veu el dibuix del mapa.",
     "Ningún sitio tiene punto en el mapa": "Cap lloc té punt al mapa",
-    "Abre una ficha, pulsa Editar y marca su ubicación: aparecerá aquí.": "Obre una fitxa, prem Edita i marca'n la ubicació: sortirà aquí.",
+    "Abre una de estas fichas, pulsa Editar y marca su ubicación: aparecerá aquí.": "Obre una d'aquestes fitxes, prem Edita i marca'n la ubicació: sortirà aquí.",
     "1 sitio sin punto en el mapa": "1 lloc sense punt al mapa",
     "{n} sitios sin punto en el mapa": "{n} llocs sense punt al mapa",
 

@@ -136,6 +136,12 @@ async function recorregut(navegador, nom, mida) {
   await p.evaluate(() => { MR.store.guardar = window.__guardar; });
   await tancar();
 
+  /* un avís d'abans no tapa els camps del formulari */
+  await p.evaluate(() => MR.avisar("Ja està", { accion: { texto: "Desfés", hacer: function () {} } })); await p.waitForSelector(".aviso:has-text('Ja està')");
+  await p.click(mobil ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo");
+  ok("en obrir el formulari, l'avís d'abans se'n va", (await p.locator(".aviso:has-text('Ja està')").count()) === 0);
+  await p.click(".hoja-cab button[aria-label='Tanca']"); await p.waitForFunction(() => !document.querySelector(".hoja")); await p.waitForTimeout(200);
+
   /* ================= una pantalla que falla en pintar-se ================= */
   await p.evaluate(() => { window.__bona = MR.vistas.Pendientes; MR.vistas.Pendientes = function () { throw new Error("prova: pantalla"); }; });
   await anar("pendientes");

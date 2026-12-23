@@ -78,7 +78,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("un sol punt no s'acosta massa", (await p.evaluate(() => MR.mapa.deSitios.getZoom())) === 16);
   await p.fill(CERCA, "sense punt"); await p.waitForSelector(".mapa-sitios .vacio");
   ok("si cap dels que queden té punt, ho diu", (await p.locator(".mapa.grande").count()) === 0 && (await p.locator("[data-sin-punto='1']").count()) === 1);
-  await p.click(".mapa-sin summary"); await p.click(".mapa-sin .fila"); await p.waitForSelector(".hoja .ficha-cabeza");
+  await p.click("[data-sin-punto] .fila"); await p.waitForSelector(".hoja .ficha-cabeza");
   ok("i des de la llista dels que no en tenen s'obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Sense punt");
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
   await p.fill(CERCA, ""); await p.click("[data-faceta-valor='']");

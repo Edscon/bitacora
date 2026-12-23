@@ -412,6 +412,11 @@
       if (oyenteAvisos) oyenteAvisos(avisos);
     }, Math.max(opciones.accion ? 8000 : opciones.error ? 7000 : 3200, texto.length * 90));   /* los largos, el rato de leerlos */
   };
+  /* Al abrir el formulario: lo que ya se ha dicho no le tapa los campos (los errores y los fijos se quedan). */
+  MR.quitarAvisos = function () {
+    avisos = avisos.filter(function (x) { return x.fijo || x.error; });
+    if (oyenteAvisos) oyenteAvisos(avisos);
+  };
   /* Algo no se ha podido hacer: por qué, si se sabe, y qué hacer. */
   MR.avisarFallo = function (e, yMas) {
     MR.avisar(((e && e.mensaje) || t("No se ha podido completar. Vuelve a intentarlo.")) + (yMas ? " " + yMas : ""), { error: true });

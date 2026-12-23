@@ -602,7 +602,7 @@ input[type="range"].deslizador {
 .barras { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 8px 12px; align-items: center; font-size: 0.875rem; }
 .barras .pista { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; }
 .barras .pista i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
-.barras b { font-variant-numeric: tabular-nums; text-align: right; }
+.barras b { text-align: right; }
 .bloque { display: flex; flex-direction: column; gap: 8px; }
 .bloque h4 { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--tinta-3); }
 .opinion { white-space: pre-wrap; max-width: 65ch; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
