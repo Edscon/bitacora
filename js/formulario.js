@@ -517,19 +517,11 @@
     function ponerEstado(e) { setTocado(true); setF(function (a) { return MR.alCambiarEstado(a, e); }); }
     function ponerNota(n) {
       setTocado(true);
-      setF(function (a) {
-        var x = Object.assign({}, a, { nota: n });
-        if (!a.veredictoManual) x.veredicto = MR.veredictoDeNota(n);
-        return x;
-      });
+      setF(function (a) { return MR.conNota(a, n); });
     }
     function ponerVeredicto(id) {
       setTocado(true);
-      setF(function (a) {
-        var auto = MR.veredictoDeNota(a.nota);
-        if (a.veredicto === id && a.veredictoManual) return Object.assign({}, a, { veredicto: auto, veredictoManual: false });
-        return Object.assign({}, a, { veredicto: id, veredictoManual: id !== auto });
-      });
+      setF(function (a) { return MR.conVeredicto(a, id); });
     }
 
     /* Imagen de portada: se reduce y se sube en el momento; la ficha guarda solo su identificador. */
@@ -654,15 +646,7 @@
     var valoracion = !sinNota && html`<div class="campo valoracion">
         <label for="f-nota">${t("Nota")}</label>
         <${U.ControlNota} id="f-nota" valor=${f.nota} leyenda=${leyenda} alCambiar=${ponerNota} sinPie=${true} />
-        <fieldset>
-          <legend class="solo-lector">${t("Veredicto")}</legend>
-          <div class="opciones veredictos">
-            ${MR.VEREDICTOS.map(function (v) {
-              return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${f.veredicto === v.id} onClick=${function () { ponerVeredicto(v.id); }}>
-                <${Icono} n=${v.icono} t=${15} />${MR.nombreVeredicto(v, f.estado)}</button>`;
-            })}
-          </div>
-        </fieldset>
+        <${U.Veredictos} valor=${f.veredicto} estado=${f.estado} elegir=${ponerVeredicto} />
         ${f.veredictoManual && html`<span class="ayuda">${t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.")}</span>`}
         <div class="nota-pie">
           <button type="button" class="enlace" aria-expanded=${verLeyenda} onClick=${function () { setVerLeyenda(!verLeyenda); }}>

@@ -373,7 +373,8 @@
         if (grupo && !grupo.ids[f.id]) return false;
         if (filtros.estado && f.estado !== filtros.estado) return false;
         if (filtros.favoritos && !f.favorito) return false;
-        if (filtros.notaMin !== "" && !(MR.notaDe(f) !== null && MR.notaDe(f) >= +filtros.notaMin)) return false;
+        if (filtros.notaMin === "sin") { if (!MR.sinValorar(f)) return false; }
+        else if (filtros.notaMin !== "" && !(MR.notaDe(f) !== null && MR.notaDe(f) >= +filtros.notaMin)) return false;
         if (filtros.anio && !MR.fechasDe(f).some(function (x) { return MR.anioDe(x) === filtros.anio; })) return false;
         if (filtros.etiqueta && !(f.etiquetas || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.etiqueta); })) return false;
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
@@ -477,7 +478,8 @@
           <div class=${"campo" + (filtros.notaMin ? " puesto" : "")}><label class="solo-lector" for="fl-nota">${t("Nota mínima")}</label>
             <select id="fl-nota" value=${filtros.notaMin} onChange=${function (e) { setFiltros({ notaMin: e.target.value }); }}>
               <option value="">${t("Nota")}</option>
-              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}</select></div>
+              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}
+              <option value="sin">${t("Sin nota")}</option></select></div>
           <div class=${"campo" + (filtros.anio ? " puesto" : "")}><label class="solo-lector" for="fl-anio">${t("Año")}</label>
             <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
               <option value="">${t("Año")}</option>
@@ -649,6 +651,32 @@
     </form>`;
   }
 
+  /* Poner la nota sin abrir el formulario. Si quedan más sin valorar en la categoría, se pasa a la siguiente. */
+  function Puntuar(p) {
+    var e1 = useState(p.ficha), x = e1[0], setX = e1[1];
+    var e2 = useState(false), guardando = e2[0], setGuardando = e2[1];
+    var hay = (x.nota !== null && x.nota !== undefined) || !!x.veredicto, quedan = p.siguientes.length;
+    function poner(n) { setX(n); p.alTocar(n); }
+    async function guardar(seguir) {
+      setGuardando(true);
+      p.alTocar(null);   /* (antes: la ficha ya sale con la nota mientras se guarda, y cerrarla no ha de preguntar nada) */
+      try { await MR.store.guardar(MR.prepararFicha(MR.clonar(x))); }
+      catch (e) { p.alTocar(x); MR.avisarFallo(e, t("Lo que has escrito sigue aquí.")); setGuardando(false); return; }
+      if (seguir) p.pasarA(p.siguientes[0].id); else p.alAcabar();
+    }
+    return html`<div class="bloque valoracion" data-bloque="puntuar">
+      <h4>${t("Nota")}</h4>
+      <${U.ControlNota} id="puntuar-nota" valor=${x.nota} leyenda=${p.leyenda} sinPie=${true} alCambiar=${function (n) { poner(MR.conNota(x, n)); }} />
+      <${U.Veredictos} valor=${x.veredicto} estado=${x.estado} elegir=${function (id) { poner(MR.conVeredicto(x, id)); }} />
+      <div class="acciones">
+        ${quedan > 0 && html`<button type="button" class="boton pequeno" data-accion="puntuar-seguir" disabled=${!hay || guardando} onClick=${function () { guardar(true); }}>${t("Guardar y seguir")}</button>`}
+        <button type="button" class=${"boton pequeno" + (quedan ? " secundario" : "")} data-accion="puntuar-guardar" disabled=${!hay || guardando} onClick=${function () { guardar(false); }}>${guardando ? t("Guardando…") : t("Guardar")}</button>
+        ${quedan > 0 && html`<button type="button" class="enlace" data-accion="puntuar-saltar" disabled=${guardando} onClick=${function () { p.alTocar(null); p.pasarA(p.siguientes[0].id); }}>${t("Saltar")}</button>`}
+      </div>
+      ${quedan > 0 && html`<span class="ayuda">${t("Después quedan {n} sin nota.", { n: quedan })}</span>`}
+    </div>`;
+  }
+
   V.FichaAbierta = function (p) {
     var f = p.ficha, cat = MR.cat(f.categoria);
     var leyenda = MR.store.leyenda();
@@ -687,6 +715,14 @@
         } } });
       }, MR.avisarFallo);
     }
+    /* Ponerle nota aquí mismo; las que le siguen son las demás sin valorar de su categoría, de la más reciente a la más antigua. */
+    var eP = useState(!!p.puntuando), puntuando = eP[0], setPuntuando = eP[1];
+    var sinValorar = MR.sinValorar(f), siguientes = [];
+    if (sinValorar && puntuando) {
+      siguientes = ordenar(MR.store.activas().filter(function (x) { return x.categoria === f.categoria && MR.sinValorar(x); }), "fecha_desc");
+      var aqui = siguientes.findIndex(function (x) { return x.id === f.id; });
+      siguientes = siguientes.slice(aqui + 1).concat(siguientes.slice(0, aqui));
+    }
     /* ¿Se puede salir de la ficha? (si hay algo escrito, lo pregunta) */
     async function salir() {
       var e = escrito.current;
@@ -716,7 +752,7 @@
       return ya || datos.find(function (x) { return x[0].id === id; }); }, null);
     var aMaps = mapa && html`<a class=${datoConMapa ? "enlace a-maps" : "boton secundario pequeno"} href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>`;
 
-/* un juego enseña sus expansiones, y una expansión, su juego */
+    /* un juego enseña sus expansiones, y una expansión, su juego */
     var suJuego = MR.juegoDe(f, MR.store.activas()), suyas = suJuego ? [suJuego] : MR.expansionesDe(f, MR.store.activas());
     function filaDe(x, linea, nota, clave) {
       return html`<button type="button" class="fila lt-enlace" key=${clave} onClick=${function () { p.abrirOtra(x.id); }}>
@@ -725,7 +761,7 @@
         ${nota !== null && html`<b class="nota-resumen">${MR.fmtNota(nota)}</b>`}</button>`;
     }
 
-        async function favorito() {
+    async function favorito() {
       var x = MR.clonar(f); x.favorito = !f.favorito;
       try { await MR.store.guardar(x); }
       catch (e) { MR.avisarFallo(e); }
@@ -788,9 +824,12 @@
           ${!un.propia && html`<span class="ayuda" data-nota-de="ultima">${un.fecha ? t("Es la nota de la última vez ({fecha}).", { fecha: MR.fmtFecha(un.fecha) }) : t("Es la nota de la última vez.")}</span>`}
         </span>
       </div>`}
+      ${sinValorar && puntuando && html`<${Puntuar} key=${f.id} ficha=${f} leyenda=${leyenda} siguientes=${siguientes} pasarA=${p.pasarA}
+        alTocar=${function (x) { escrito.current = x && { nota: x.nota === null || x.nota === undefined ? x.veredicto : x.nota }; }} alAcabar=${function () { setPuntuando(false); }} />`}
       ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
 
-      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar || (puedeRepetir && !vezForm)) && html`<div class="acciones">
+      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar || (puedeRepetir && !vezForm)) && !(sinValorar && puntuando) && html`<div class="acciones">
+        ${sinValorar && !vezForm && html`<button type="button" class="boton pequeno" data-accion="puntuar" onClick=${function () { setPuntuando(true); }}><${Icono} n=${MR.veredicto("gusto").icono} t=${15} />${t("Poner nota")}</button>`}
         ${lectura && html`<a class=${"boton pequeno" + (enMarcha ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
           enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
         ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}

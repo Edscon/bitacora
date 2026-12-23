@@ -156,6 +156,7 @@
     var eR = useState(null), repetir = eR[0], setRepetir = eR[1];
     var eL = useState(0), lista = eL[0], setLista = eL[1];
     var eU = useState(null), vuelta = eU[0], setVuelta = eU[1];
+    var ePt = useState(null), puntuando = ePt[0], setPuntuando = ePt[1];
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var eS = useState(false), steam = eS[0], setSteam = eS[1];   /* la hoja para traer los juegos de Steam */
@@ -262,8 +263,10 @@
     }
     function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
+    /* de una sin nota a la siguiente: se cierra de una vez, sin volver por todas */
+    function pasarA(id) { setPuntuando(id); setAbierta(id); }
     function abrirOtra(id) { setVuelta(id === vuelta ? null : abierta); setAbierta(id); }   /* (volver a la de antes no deja otra debajo) */
-    function cerrarFicha() { setAbierta(vuelta); setVuelta(null); setRepetir(null); }
+    function cerrarFicha() { setPuntuando(null); setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
     useEffect(function () { if (!esLista(ruta)) setBusqueda(""); }, [ruta]);
     function buscar(q) {
@@ -362,7 +365,7 @@
       </nav>
 
       ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
-        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} verFiltro=${verFiltro} editar=${editar}
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} pasarA=${pasarA} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}

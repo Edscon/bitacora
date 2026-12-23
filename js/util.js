@@ -425,6 +425,15 @@
     var u = MR.ultimaNota(f);
     return u.propia ? (f.veredicto || null) : MR.veredictoDeNota(u.nota);
   };
+  /* La nota pone el veredicto, si no se ha elegido a mano; y pulsar otra vez el elegido a mano lo vuelve a dejar en el de la nota. */
+  MR.conNota = function (f, n) { return Object.assign({}, f, { nota: n }, f.veredictoManual ? null : { veredicto: MR.veredictoDeNota(n) }); };
+  MR.conVeredicto = function (f, id) {
+    var auto = MR.veredictoDeNota(f.nota);
+    if (f.veredicto === id && f.veredictoManual) return Object.assign({}, f, { veredicto: auto, veredictoManual: false });
+    return Object.assign({}, f, { veredicto: id, veredictoManual: id !== auto });
+  };
+  /* ¿Terminada y sin nota ni veredicto? */
+  MR.sinValorar = function (f) { return f.estado === "terminado" && MR.entendida(f) && MR.notaDe(f) === null && !MR.veredictoDe(f); };
   /* La ficha con una repetición añadida o cambiada (la que tenga su mismo id), lista para guardar. */
   MR.conVez = function (f, vez) {
     var x = MR.clonar(f);

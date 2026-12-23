@@ -136,12 +136,64 @@ async function expansions(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* Posar nota als que han arribat sense, un darrere l'altre i sense obrir el formulari. */
+async function puntuar(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== steam · posar nota · " + nom);
+  await c.netejar();
+  const { uid } = await c.nouUsuari("anna@example.com", CLAU);
+  const joc = (id, titulo, fin, mes) => posar(uid, id, Object.assign({ titulo, categoria: "videojuegos", estado: "terminado", inicio: null, fin, nota: null, veredicto: null, veredictoManual: false, subnotas: {}, opinion: "",
+    etiquetas: [], con: [], favorito: false, det: { horas: 5 }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 }, mes || {}));
+  await Promise.all([joc("sensenota01", "Joc u", "2024-05-04"), joc("sensenota02", "Joc dos", "2024-05-03", { det: { genero: ["Expansión"] } }), joc("sensenota03", "Joc tres", "2024-05-02"),
+    joc("ambnota0001", "Ja puntuat", "2024-05-05", { nota: 8, veredicto: "gusto" }), joc("ambveredic1", "Només veredicte", "2024-05-05", { veredicto: "no", veredictoManual: true }),
+    joc("pendent0001", "Per jugar", null, { estado: "pendiente" }), joc("pelicula001", "Una pel·lícula", "2024-05-01", { categoria: "peliculas", det: {} })]);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  await p.evaluate(() => { location.hash = "videojuegos"; });
+  await p.waitForSelector(".tarjeta");
+  await p.click("[data-filtros]"); await p.selectOption("#fl-nota", "sin");
+  const titols = () => p.evaluate(() => [...document.querySelectorAll(".tarjeta")].map((e) => e.getAttribute("aria-label").split(",")[0]).join("|"));
+  await p.waitForFunction(() => document.querySelectorAll(".tarjeta").length === 3);
+  ok("el filtre «Sense nota» deixa els acabats que no en tenen, ni nota ni veredicte", (await titols()) === "Joc u|Joc dos|Joc tres", await titols());
+  await p.selectOption("#fl-nota", "");
+  const titol = (x) => p.waitForFunction((y) => { const h = document.querySelector(".hoja .ficha-cabeza h3"); return h && h.textContent === y; }, x);
+  const fitxa = (id) => p.evaluate((x) => { const f = MR.store.ficha(x); return [f.nota, f.veredicto, f.veredictoManual].join(); }, id);
+  await p.click(".tarjeta[aria-label^='Joc u']"); await titol("Joc u");
+  await p.click("[data-accion='puntuar']");
+  ok("sense triar res, no es pot desar", await p.isDisabled("[data-accion='puntuar-seguir']"));
+  await p.click(".hoja [data-veredicto='encanto']");
+  const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "puntuar-" + nom);
+  await p.click("[data-accion='puntuar-seguir']"); await titol("Joc dos");
+  ok("es desa i passa al següent sense nota", (await fitxa("sensenota01")) === ",encanto,true", await fitxa("sensenota01"));
+  await p.click("[data-accion='puntuar-saltar']"); await titol("Joc tres");
+  await p.fill("#puntuar-nota", "9");
+  ok("la nota posa el veredicte", (await p.getAttribute(".hoja [data-veredicto='encanto']", "aria-pressed")) === "true");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja [data-respuesta], .dialogo, [role='alertdialog']");
+  ok("si es tanca amb una nota a mig posar, ho pregunta", true);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300); await titol("Joc tres");
+  await p.click("[data-accion='puntuar-seguir']"); await titol("Joc dos");
+  ok("i en acabar la llista torna al que s'havia saltat", (await fitxa("sensenota03")) === "9,encanto,false" && (await p.locator("[data-accion='puntuar-seguir']").count()) === 0, await fitxa("sensenota03"));
+  await p.click(".hoja [data-veredicto='regular']"); await p.click("[data-accion='puntuar-guardar']");
+  await p.waitForSelector("[data-bloque='puntuar']", { state: "detached" });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok("la fitxa es tanca d'un sol cop", (await p.locator(".hoja").count()) === 0);
+  await p.fill(mida.width > 800 ? "#buscar-global" : "#buscar-lista", opcions.idioma === "es" ? "expansión" : "expansió");
+  await p.waitForFunction(() => document.querySelectorAll(".tarjeta").length === 1);
+  ok("les expansions es troben cercant-les pel gènere", (await titols()) === "Joc dos", await titols());
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   await comptes(navegador);
   await pantalla(navegador, "mobil", c.MOBIL);
   await pantalla(navegador, "ordinador", c.ORDINADOR);
   await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await puntuar(navegador, "mobil", c.MOBIL);
+  await puntuar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await expansions(navegador, "mobil", c.MOBIL);
   await expansions(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await navegador.close();

@@ -194,6 +194,18 @@
     </div>`;
   };
 
+  U.Veredictos = function (p) {
+    return html`<fieldset>
+      <legend class="solo-lector">${t("Veredicto")}</legend>
+      <div class="opciones veredictos">
+        ${MR.VEREDICTOS.map(function (v) {
+          return html`<button type="button" class="opcion" key=${v.id} data-veredicto=${v.id} aria-pressed=${p.valor === v.id} onClick=${function () { p.elegir(v.id); }}>
+            <${Icono} n=${v.icono} t=${15} />${MR.nombreVeredicto(v, p.estado)}</button>`;
+        })}
+      </div>
+    </fieldset>`;
+  };
+
   /* Fecha con tres precisiones: día exacto, mes y año, o solo año.
      Lo que se ve sale siempre de la fecha guardada; aparte solo se recuerda la precisión elegida mientras
      no hay fecha y el año que se está tecleando a medias. Así no hay nada que sincronizar con retraso. */
