@@ -133,6 +133,7 @@
 
       <${BandaEjemplos} cuantas=${ejemplos} propias=${ejemplos < fichas.length} />
       <${BandaCopia} fichas=${fichas} />
+      <${U.BandaRepetidas} fichas=${fichas} ver=${p.verRepetidas} />
 
       ${enCurso.length > 0 && html`<section class="seccion">
         <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span>

@@ -55,9 +55,11 @@
   async function guardar(nuevas, cambiadas, antes) {
     var ahora = Date.now();
     nuevas.forEach(function (f, i) { f.creado = ahora - i; });
-    await MR.store.guardarVarias(nuevas.concat(cambiadas));
+    var hechas = await MR.store.guardarVarias(nuevas.concat(cambiadas));
     return function () {
-      Promise.all([nuevas.length ? MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })) : null, antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);
+      /* de las cambiadas, solo las que nadie ha vuelto a tocar desde entonces */
+      var vuelven = antes.filter(function (f) { var d = hechas.find(function (x) { return x.id === f.id; }), a = MR.store.ficha(f.id); return d && a && a.modificado === d.modificado; });
+      Promise.all([nuevas.length ? MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })) : null, vuelven.length ? MR.store.guardarVarias(vuelven) : null]).catch(MR.avisarFallo);
     };
   }
 

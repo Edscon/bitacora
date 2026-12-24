@@ -728,15 +728,14 @@
           <button type="button" class="enlace" data-accion="deshacer-sugerencia" onClick=${deshacerSugerencia}>${t("Deshacer")}</button>
         </p>`}
         ${repetida && html`<div class="banda duplicado" role="status" data-duplicado=${repetida.id}>
-          <p>${t("Ya tienes «{titulo}» en {categoria} ({detalle}).", { titulo: repetida.titulo, categoria: t(cat.nombre),
+          <p>${t("Ya tienes «{titulo}» ({detalle}).", { titulo: repetida.titulo,
             detalle: [MR.minus(MR.nombreEstado(repetida.categoria, repetida.estado)), MR.ultimaFecha(repetida) ? MR.fmtFecha(MR.ultimaFecha(repetida)) : "",
-              MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}
-            ${" "}${repetida.estado === "terminado" ? t("¿Es otra vez lo mismo? Añádele una repetición en vez de crear otra ficha: se lleva la fecha, la nota y la opinión que pongas aquí.") : t("Puedes abrirla en vez de crear otra.")}</p>
+              MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}</p>
           <div class="acciones">
             ${repetida.estado === "terminado" && html`<button type="button" class="boton pequeno" data-accion="duplicado-repetir" onClick=${function () { irARepetida(true); }}><${Icono} n="repetir" t=${15} />${t("Añadir una repetición")}</button>`}
             <button type="button" class="boton secundario pequeno" data-accion="duplicado-abrir" onClick=${function () { irARepetida(false); }}>${t("Abrir su ficha")}</button>
           </div>
-          <span class="ayuda">${t("Si es otra cosa que se llama igual, sigue: se guardará como una ficha nueva.")}</span>
+          <span class="ayuda">${t("¿Es otra cosa? Sigue y se guarda aparte.")}</span>
         </div>`}
       </div>
 

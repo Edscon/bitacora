@@ -427,8 +427,8 @@ async function recorregut(navegador, nom, mida) {
   await p.fill("#f-titulo", "pel·licula  DE prova");
   await p.waitForSelector("[data-duplicado]");
   let avis = net(await p.textContent("[data-duplicado]"));
-  ok("en escriure un títol que ja hi és (encara que canviïn majúscules o accents): avís amb la fitxa que ja tinc", (await p.getAttribute("[data-duplicado]", "data-duplicado")) === idPeli && avis.includes("Ja tens «Pel·lícula de prova» a Pel·lícules") && avis.includes("nota 6")
-    && avis.includes("Afegeix-hi una repetició en lloc de crear una altra fitxa") && avis.includes("Si és una altra cosa que es diu igual, continua"), avis);
+  ok("en escriure un títol que ja hi és (encara que canviïn majúscules o accents): avís amb la fitxa que ja tinc", (await p.getAttribute("[data-duplicado]", "data-duplicado")) === idPeli && avis.includes("Ja tens «Pel·lícula de prova» (") && avis.includes("nota 6")
+    && avis.includes("És una altra cosa? Continua") && await p.evaluate(() => document.querySelector("[data-duplicado]").getBoundingClientRect().height < 190), avis);
   ok("ofereix afegir una repetició o obrir la fitxa", net(await p.textContent("[data-accion='duplicado-repetir']")) === "Afegeix una repetició" && net(await p.textContent("[data-accion='duplicado-abrir']")) === "Obre la seva fitxa");
   await p.click(".cat-opcion.c3");
   ok("en una altra categoria no és cap repetició: l'avís desapareix", (await p.locator("[data-duplicado]").count()) === 0);
@@ -489,7 +489,7 @@ async function recorregut(navegador, nom, mida) {
   await p.fill("#f-titulo", "Pel·lícula pendent");
   await p.waitForSelector("[data-duplicado]");
   avis = net(await p.textContent("[data-duplicado]"));
-  ok("si la que ja tinc encara no està acabada, només ofereix obrir-la", (await p.locator("[data-accion='duplicado-repetir']").count()) === 0 && (await p.locator("[data-accion='duplicado-abrir']").count()) === 1 && avis.includes("La pots obrir en lloc de crear-ne una altra") && avis.includes("pendent"), avis);
+  ok("si la que ja tinc encara no està acabada, només ofereix obrir-la", (await p.locator("[data-accion='duplicado-repetir']").count()) === 0 && (await p.locator("[data-accion='duplicado-abrir']").count()) === 1 && avis.includes("pendent"), avis);
   await p.fill("#f-titulo", "Pel·lícula pendent 2");
   ok("i en canviar el títol l'avís se'n va", (await p.locator("[data-duplicado]").count()) === 0);
   await p.click(".hoja-cab button[aria-label='Tanca']");

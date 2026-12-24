@@ -38,6 +38,7 @@ js/                     el codi de la web (identificadors en castellà)
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
   anilist.js            les llistes d'AniList
+  repetidas.js          trobar les fitxes repetides i ajuntar-les
   titulos.js            pel·lícules i llibres coneguts que en castellà es diuen d'una altra manera
   archivo.js            els llibres de Goodreads i les pel·lícules de Letterboxd, amb el fitxer que en donen
   traer.js              el que comparteixen les pantalles de portar coses: triar d'una llista, desar i desfer
@@ -63,6 +64,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Repeticions.** Tornar a jugar, veure o visitar no duplica la fitxa: s'hi afegeix una vegada amb la seva data, nota i comentari (`veces`, una llista de `{ id, fecha, nota, comentario }`). La primera vegada és la mateixa fitxa. L'última és la que surt a les targetes i la que compta en ordenar i filtrar.
 - **En acabar o deixar una cosa**, el formulari comença per la nota i la data; la resta queda darrere d'un botó.
 - **Títol repetit.** La llista de suggeriments marca els que ja són a les teves fitxes. Si ja hi ha una fitxa amb el mateix títol i categoria (sense comptar majúscules ni signes), el formulari ho avisa i ofereix afegir-hi una repetició o obrir-la.
+- **Fitxes repetides.** Si una mateixa cosa és dues vegades (també amb el títol en l'altre idioma), l'inici ho diu. «Ajunta-les» en fa una de sola: les altres vegades que l'has acabada passen a repeticions, s'omple el que falta i no es perd cap nota ni opinió; les que sobren van a la paperera i es pot desfer. Si són coses diferents, no ho torna a dir en aquell aparell. Els viatges no compten.
 - **Cerca.** Mira el títol, l'opinió, les etiquetes, les persones, les dades, la categoria i els anys, sense accents i en els dos idiomes. Primer surten les fitxes que es diuen així (si no has triat un altre ordre). Si res no coincideix, ensenya el que s'hi assembla (una lletra malament o una paraula de més) i ofereix apuntar-ho. Al mòbil, la lupa de dalt hi porta des de qualsevol pantalla. Es manté en passar d'una llista a una altra i es treu en anar a una altra pantalla.
 - **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc.
 - **Diverses alhora.** «Tria'n diverses» les fa favorites, els posa o treu una etiqueta, els canvia l'estat o les envia a la paperera, i es pot desfer. En canviar l'estat, la data no es toca, i no surten els estats que esborrarien notes o dates.
@@ -218,6 +220,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
 | `anilist` | portar les llistes d'AniList amb el nom d'usuari (AniList simulat), repetir-ho i desfer-ho; i d'on s'ofereix portar coses |
 | `arxius` | portar el CSV de Goodreads i el `.zip` de Letterboxd, el que ja era pendent, repetir-ho, desfer-ho i els fitxers equivocats |
+| `repetides` | trobar les fitxes repetides, ajuntar-les sense perdre res, desfer-ho i dir que són diferents |
 | `portades` | buscar de cop les portades que falten (amb TVmaze simulat): què surt marcat, què es desa, desfer-ho i què passa si deixen de contestar |
 | `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el botó de connectar (amb el Worker de debò i Steam simulat), el text enganxat, el fitxer de Playnite, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |
