@@ -265,6 +265,8 @@
     var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
     var tecleado = useRef(!!p.sugerir), descartado = useRef(""), aMano = useRef(""), ultimoTitulo = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
+    /* La vuelta de un viaje nuevo empieza siendo hoy: mientras no la toques, va detrás de la salida que pongas. */
+    var vueltaMia = useRef(!p.esNueva || !!p.recuperado || p.inicial.fin !== MR.hoy());
     var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
     var refRelleno = useRef(null);
     refRelleno.current = relleno;
@@ -647,6 +649,9 @@
     var etqFin = cat.fechaUnica ? (f.estado === "abandonado" ? t("Cuándo la dejé") : t("Fecha"))
       : f.estado === "abandonado" ? t("Cuándo lo dejé") : (f.categoria === "viajes" ? t("Vuelta") : t("Fin"));
     var etqInicio = f.categoria === "viajes" ? t("Salida") : t("Inicio");
+    /* cuántos días dura el viaje, contando el de ida y el de vuelta: se ve enseguida si una fecha está mal */
+    var diasFuera = f.categoria === "viajes" && verFin && String(f.inicio || "").length === 10 && String(f.fin || "").length === 10
+      ? Math.round((Date.parse(f.fin) - Date.parse(f.inicio)) / 86400000) + 1 : 0;
     var faltaTitulo = intentado && !String(f.titulo || "").trim();
     var campoVoy = MR.campoProgreso(f.categoria);
     var verVoy = !!campoVoy && (MR.enMarcha(f.estado) || f.estado === "abandonado");
@@ -762,8 +767,9 @@
       ${!enMarcha && valoracion}
 
       ${(verInicio || verFin) && html`<div class="dos-col">
-        ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar({ inicio: v }); }} />`}
-        ${verFin && html`<${U.EntradaFecha} id="f-fin" etiqueta=${etqFin} valor=${f.fin} opcional=${true} alCambiar=${function (v) { cambiar({ fin: v }); }} />`}
+        ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar(v && f.categoria === "viajes" && verFin && !vueltaMia.current ? { inicio: v, fin: v } : { inicio: v }); }} />`}
+        ${verFin && html`<${U.EntradaFecha} id="f-fin" etiqueta=${etqFin} valor=${f.fin} opcional=${true} alCambiar=${function (v) { vueltaMia.current = true; cambiar({ fin: v }); }} />`}
+        ${diasFuera > 0 && html`<span class="ayuda" data-dias-fuera=${diasFuera}>${MR.fmtMiles(diasFuera)} ${diasFuera === 1 ? t("día") : t("días")}</span>`}
       </div>`}
 
       ${verVoy && (campoVoy.progreso

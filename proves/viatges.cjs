@@ -73,6 +73,21 @@ async function pantalla(navegador, nom, mida, opcions) {
   ok("tancar el viatge ho tanca tot", (await p.locator(".hoja").count()) === 0 && (await p.evaluate(() => location.hash)) === "#viajes");
   await obre("Viatge buit");
   ok("un viatge sense res apuntat no ensenya el bloc", (await p.locator("[data-bloque='viaje']").count()) === 0);
+  /* les dates d'un viatge nou */
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.click(mida.width < 900 ? ".nav-mas" : ".pagina .boton.solo-ancho"); await p.waitForSelector("#f-titulo"); await p.click(".cat-opcion.c8");
+  const dies = () => p.evaluate(() => { const e = document.querySelector("[data-dias-fuera]"); return e ? e.textContent.trim() : ""; });
+  ok("sense sortida, la tornada és avui i no es compten dies", (await p.inputValue("#f-fin")) === (await p.evaluate(() => MR.hoy())) && (await dies()) === "");
+  await p.fill("#f-inicio", "2024-07-28");
+  ok("en posar la sortida, la tornada comença allà mateix", (await p.inputValue("#f-fin")) === "2024-07-28" && (await dies()) === (es ? "1 día" : "1 dia"), await dies());
+  await p.fill("#f-fin", "2024-08-02");
+  ok("i diu quants dies són, comptant el d'anada i el de tornada", (await dies()) === (es ? "6 días" : "6 dies"), await dies());
+  await p.locator("#f-fin").scrollIntoViewIfNeeded(); await c.captura(p, "viatges-" + nom + "-02-dates");
+  await p.fill("#f-inicio", "2024-07-30");
+  ok("la tornada que has posat tu no es mou", (await p.inputValue("#f-fin")) === "2024-08-02" && (await dies()) === (es ? "4 días" : "4 dies"));
+  ok("sense desbordaments al formulari", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click(".cat-opcion.c1");
+  ok("en un joc no es compten dies", (await dies()) === "");
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
