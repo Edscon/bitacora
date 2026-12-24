@@ -57,6 +57,7 @@
     "Cancelar": "Cancel·la",
     "Aceptar": "D'acord",
     "Deshacer": "Desfés",
+    "Has llegado al final.": "Has arribat al final.",
     "Editar": "Edita",
     "Sí": "Sí",
     "No": "No",

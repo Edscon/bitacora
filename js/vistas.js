@@ -590,7 +590,7 @@
   }
 
   /* Por dónde vas (capítulo, página, horas… y, en las series, la temporada), con botones para sumar o restar uno
-     sin abrir el formulario. p: ficha, progreso (lo que devuelve MR.progreso) */
+     sin abrir el formulario. p: ficha, progreso (lo que devuelve MR.progreso), fin (el botón de darlo por terminado, si toca) */
   function Progreso(p) {
     var pr = p.progreso, conTemporada = !!pr.campo.temporada;
     var e1 = useState(null), tecleado = e1[0], setTecleado = e1[1];   /* { cual: "n" | "t", texto }: lo que se escribe y aún no se ha guardado */
@@ -663,6 +663,7 @@
         </div>
       </div>
       ${lleno !== null && html`<span class="pista" role="presentation"><i style=${"width:" + lleno + "%"}></i></span>`}
+      ${p.fin && html`<div class="progreso-fin"><span>${t("Has llegado al final.")}</span>${p.fin}</div>`}
     </div>`;
   }
 
@@ -843,6 +844,9 @@
       } } }); }
       catch (e) { MR.avisarFallo(e); }
     }
+    /* en el último capítulo o la última página, lo que toca es darlo por terminado: ese botón sube al lado de la cuenta
+       (si estás «al día», llegar al final no es acabar) */
+    var alFinal = !!pr && f.estado === "en_curso" && pr.total !== null && pr.n !== null && pr.n >= pr.total;
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
     var puedeEmpezar = entendida && f.estado === "pendiente" && cat.estados.indexOf("en_curso") >= 0;
@@ -853,6 +857,8 @@
       <button type="button" class="boton-icono" aria-pressed=${!!f.favorito} data-accion="favorito" aria-label=${f.favorito ? t("Quitar de favoritos") : t("Marcar como favorito")} onClick=${favorito}><${Icono} n="estrella" /></button>
       <button type="button" class="boton-icono" data-accion="papelera" aria-label=${t("Enviar a la papelera")} onClick=${borrar}><${Icono} n="papelera" /></button>
       <button type="button" class="boton pequeno" data-accion="editar" onClick=${function () { p.editar(f); }}><${Icono} n="editar" t=${16} />${t("Editar")}</button>`;
+
+    var botonTerminar = puedeTerminar && html`<button type="button" class=${"boton pequeno" + (alFinal || (f.estado === "pendiente" && !puedeEmpezar) ? "" : " secundario")} data-accion="terminar" onClick=${function () { terminar("terminado"); }}><${Icono} n="terminado" t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) })}</button>`;
 
     return html`<${U.Hoja} titulo=${t(cat.singular)} alCerrar=${cerrar} cierraFuera=${!vezForm} acciones=${acciones} id="ficha-cuerpo">
       ${!entendida && html`<div class="banda aviso" data-no-entendida="1"><${Icono} n="aviso" />
@@ -878,7 +884,7 @@
 
       <!-- Lo primero, lo que más se usa: por dónde vas, o la nota. Después, los botones. -->
       <div class="ficha-resto">
-      ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} />`}
+      ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} fin=${alFinal && botonTerminar} />`}
       ${tieneNota && html`<div class="ficha-nota">
         <span class="cifra">${MR.fmtNota(un.nota)}<small> /10</small></span>
         <span class="texto">
@@ -891,12 +897,12 @@
         alTocar=${function (x) { escrito.current = x && { nota: x.nota === null || x.nota === undefined ? x.veredicto : x.nota }; }} alAcabar=${function () { setPuntuando(false); }} />`}
       ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
 
-      ${(lectura || puedeEmpezar || puedeTerminar || puedeAbandonar || (puedeRepetir && !vezForm)) && !(sinValorar && puntuando) && html`<div class="acciones">
+      ${(lectura || puedeEmpezar || (puedeTerminar && !alFinal) || puedeAbandonar || (puedeRepetir && !vezForm)) && !(sinValorar && puntuando) && html`<div class="acciones">
         ${sinValorar && !vezForm && html`<button type="button" class="boton pequeno" data-accion="puntuar" onClick=${function () { setPuntuando(true); }}><${Icono} n=${MR.veredicto("gusto").icono} t=${15} />${t("Poner nota")}</button>`}
-        ${lectura && html`<a class=${"boton pequeno" + (enMarcha ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
+        ${lectura && html`<a class=${"boton pequeno" + (enMarcha && !alFinal ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
           enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
         ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
-        ${puedeTerminar && html`<button type="button" class=${"boton pequeno" + (f.estado === "pendiente" && !puedeEmpezar ? "" : " secundario")} data-accion="terminar" onClick=${function () { terminar("terminado"); }}><${Icono} n="terminado" t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) })}</button>`}
+        ${!alFinal && botonTerminar}
         ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
         ${puedeRepetir && !vezForm && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}
       </div>`}

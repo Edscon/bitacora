@@ -878,6 +878,7 @@ a.boton { text-decoration: none; }
 .progreso-numero { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .progreso-numero .entrada { width: 104px; text-align: center; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .progreso-de { align-self: flex-end; min-height: var(--toque); display: inline-flex; align-items: center; color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progreso-fin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; font-weight: 600; }
 [data-bloque="progreso"] .pista { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; }
 [data-bloque="progreso"] .pista i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
 .progreso-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }

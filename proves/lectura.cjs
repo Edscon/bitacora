@@ -121,6 +121,11 @@ async function recorregut(navegador, nom, mida) {
   ok("els botons del comptador fan prou per tocar-los amb el dit", await p.evaluate(() => Array.from(document.querySelectorAll(".progreso .paso")).every((b) => { const r = b.getBoundingClientRect(); return r.width >= 40 && r.height >= 40; })));
 
   /* --- acabar-lo: tot passa a passat --- */
+  ok("a mitges, «Marca com a acabat» és amb els altres botons", (await p.locator(".acciones [data-accion='terminar']").count()) === 1 && (await p.locator(".progreso-fin").count()) === 0);
+  await p.fill("#progreso-n", "1200"); await p.press("#progreso-n", "Enter"); await esperaVoy("Novel·la de prova", 1200); await p.waitForSelector(".progreso-fin");
+  ok("en arribar al final, puja al costat del compte, destacat i una sola vegada", (await p.textContent(".progreso-fin")).startsWith("Has arribat al final.") && (await p.getAttribute("[data-bloque='progreso'] [data-accion='terminar']", "class")) === "boton pequeno" && (await p.locator("[data-accion='terminar']").count()) === 1);
+  ok("sense desbordaments al final del compte", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.fill("#progreso-n", "300"); await p.press("#progreso-n", "Enter"); await esperaVoy("Novel·la de prova", 300); await p.waitForSelector(".acciones [data-accion='terminar']");
   await p.click("[data-accion='terminar']");
   await p.waitForSelector("#f-nota");
   ok("en marcar-lo com a acabat: veredicte en passat i sense «Per on vaig»", (await veredictes(p)).join(" | ") === "M'ha encantat | M'ha agradat | Ni fu ni fa | No m'ha agradat" && (await p.locator("[data-campo='voy']").count()) === 0);
