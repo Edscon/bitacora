@@ -1103,18 +1103,33 @@
     x.sug = sug;
     return { ficha: x, campos: campos, categoria: cambio, portada: portada, imagen: enlace ? m.imagen : null };
   }
+  /* ¿Es el mismo título con alguna letra mal? («Breking bat»). Los números han de ser los mismos: «Rocky 2» no es «Rocky 3». */
+  function esErrata(uno, otro) {
+    var a = MR.claveTitulo(uno).replace(/ /g, ""), b = MR.claveTitulo(otro).replace(/ /g, ""), tope = Math.min(3, Math.floor(b.length / 4)), fila = [], i, j;
+    if (a.replace(/\D/g, "") !== b.replace(/\D/g, "") || Math.abs(a.length - b.length) > tope) return false;
+    for (j = 0; j <= b.length; j++) fila[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var antes = fila[0];
+      fila[0] = i;
+      for (j = 1; j <= b.length; j++) { var arriba = fila[j]; fila[j] = Math.min(arriba + 1, fila[j - 1] + 1, antes + (a[i - 1] === b[j - 1] ? 0 : 1)); antes = arriba; }
+    }
+    return fila[b.length] <= tope;
+  }
   /* Tu título, escrito como en la fuente, si solo cambian las mayúsculas, los acentos o los signos y no llevaba más
-     mayúscula que la primera («breaking bad», «Spider man»). No se pierde ningún acento, ni pasa a ir todo en mayúsculas. */
-  function bienEscrito(mio, suyo) {
+     mayúscula que la primera («breaking bad», «Spider man»). No se pierde ningún acento, ni pasa a ir todo en mayúsculas.
+     elegida: es esa porque lo has dicho tú; entonces también se corrige una errata (un título en otro idioma, no). */
+  function bienEscrito(mio, suyo, elegida) {
     function tildes(x) { return x.normalize("NFD").replace(/[^\u0300-\u036f]/g, "").length; }
     var resto = mio.replace(/^[^\p{L}]*\p{L}/u, "");
+    if (elegida && MR.claveTitulo(mio) !== MR.claveTitulo(suyo) && esErrata(mio, suyo)) return suyo;
     return MR.claveTitulo(mio) === MR.claveTitulo(suyo) && resto === resto.toLowerCase() && suyo !== suyo.toUpperCase() && tildes(suyo) >= tildes(mio) ? suyo : mio;
   }
   /* Al revés que «aplicar»: a una ficha que ya está, solo lo que le falta. Se ponen la portada y los campos vacíos; lo
      que ya tiene se queda, aunque la fuente diga otra cosa. El título, si estaba escrito de cualquier manera, pasa a
      escribirse como allí. Queda apuntado en ficha.sug, igual que al elegirla a mano. imagen: la que ya se ha visto que vale, o null;
-     mas: lo que haya dado s.completar(). Devuelve { ficha, campos }, con las etiquetas de lo que se ha puesto. */
-  function rellenar(f, s, imagen, mas) {
+     mas: lo que haya dado s.completar(); elegida: la ha elegido el usuario entre varias. Devuelve { ficha, campos }, con las
+     etiquetas de lo que se ha puesto. */
+  function rellenar(f, s, imagen, mas, elegida) {
     var x = MR.clonar(f), campos = [], sug = apuntado(f.sug) || { portada: null, det: {} }, datos = Object.assign({}, s.det, mas);
     var enlace = imagen ? imagen.ligera || imagen.portada : "", deVoy = MR.campoProgreso(x.categoria);
     sug.clave = s.clave; sug.fuente = s.fuente; x.det = x.det || {};
@@ -1126,7 +1141,7 @@
       x.det[campo.id] = MR.clonar(v); sug.det[campo.id] = MR.clonar(v);
       campos.push(campo.etiqueta);
     });
-    x.titulo = bienEscrito(f.titulo, s.titulo);
+    x.titulo = bienEscrito(f.titulo, s.titulo, elegida);
     if (x.titulo !== f.titulo) campos.push("Título");
     if (campos.length) x.sug = sug;
     return { ficha: x, campos: campos };

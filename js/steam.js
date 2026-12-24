@@ -138,7 +138,7 @@
     });
   }
 
-  /* p: de ("steam" o "playnite"), alCerrar, puntuar(id) */
+  /* p: de ("steam" o "playnite"), alCerrar, puntuar(id), verMapa */
   U.HojaSteam = function (p) {
     var playnite = p.de === "playnite", titulo = playnite ? t("Mis juegos de otras tiendas") : t("Mis juegos de Steam");
     var refArchivo = P.useRef(null), leido = P.useRef("");   /* leido: el último texto que se ha leído */
@@ -152,7 +152,7 @@
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
     var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
-    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera, sinFoto }: ya guardado, con juegos por puntuar o sin carátula */
+    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera, sinFoto }: ya guardado, con juegos por puntuar */
     var buenas = /^[0-9a-f]{32}$/i.test(llave.trim()) && /^7656\d{13}$/.test(cuenta.trim());
     var enlace = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=" + llave.trim() + "&steamid=" + cuenta.trim() + "&include_appinfo=1&include_played_free_games=1&format=json";
 
@@ -200,10 +200,10 @@
           cambiadas.length ? MR.plural(cambiadas.length, "ficha con las horas al día", "fichas con las horas al día") : ""].filter(Boolean).join(" · ");
         /* los terminados llegan sin nota: se ofrece ponérsela ya, empezando por el más reciente */
         var acabados = nuevas.filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
-        var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(nuevas).map(function (f) { return f.id; }) : [];
-        if (acabados.length || sinFoto.length) { setHecho({ texto: texto, deshacer: deshacer, primera: acabados.length ? acabados[0].id : null, sinFoto: sinFoto }); return; }
-        p.alCerrar();
-        MR.avisar(texto, { accion: { texto: t("Deshacer"), hacer: deshacer } });
+        var r = { texto: texto, deshacer: deshacer, sinFoto: MR.traer.sinFoto(nuevas) };
+        if (!acabados.length) { MR.traer.seguir(r, p); return; }
+        if (r.sinFoto.length) MR.portadas.buscar(r.sinFoto);
+        setHecho(Object.assign(r, { primera: acabados[0].id }));
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
     function fila(j) {
@@ -216,11 +216,10 @@
 
     if (hecho) return html`<${U.Hoja} titulo=${titulo} alCerrar=${p.alCerrar} id="steam-cuerpo"
       pie=${html`<button type="button" class="boton secundario" data-accion="steam-ahora-no" onClick=${p.alCerrar}>${t("Ahora no")}</button>
-        ${hecho.primera && html`<button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}`}>
+        <button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}>
       <div class="traer-pasos" data-steam="hecho"><h3 role="status">${hecho.texto}</h3>
-        ${hecho.primera && html`<p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>`}
-        ${hecho.sinFoto.length > 0 && html`<p>${t("Fuera de Steam llegan sin carátula: se pueden buscar todas de una vez.")}</p>
-          <div class="acciones"><button type="button" class="boton secundario" data-accion="steam-portadas" onClick=${function () { p.alCerrar(); p.verPortadas(hecho.sinFoto); }}><${Icono} n="buscar" t=${17} />${t("Buscar portadas ({n})", { n: hecho.sinFoto.length })}</button></div>`}
+        <p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
+        ${hecho.sinFoto.length > 0 && html`<p class="ayuda">${t("Fuera de Steam llegan sin carátula: se están buscando.")}</p>`}
         <div class="acciones"><button type="button" class="enlace" data-accion="steam-deshacer" onClick=${function () { hecho.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
     </${U.Hoja}>`;
 

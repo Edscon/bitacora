@@ -290,7 +290,7 @@
     series: "The Bear T2 E5\nDark 9/10\nSeverance", libros: "1984 - George Orwell\nEl hobbit 8/10\nDune cap. 12", manga: "One Piece cap. 1100\nMonster 10/10\nVagabond",
     manhwa: "Solo Leveling cap. 179\nTower of God 9/10\nLookism", comer: "Can Paixano, Barcelona\nCasa Montaña, Valencia 8/10", viajes: "Roma, Italia\nLisboa 2019\nJapón"
   };
-  /* p: categoria, estado, texto (lo que ya viene escrito), alCerrar, verPortadas(ids), verMapa() */
+  /* p: categoria, estado, texto (lo que ya viene escrito), alCerrar, verMapa(buscar) */
   U.HojaLista = function (p) {
     var inicial = useRef(null);
     if (!inicial.current) {
@@ -303,15 +303,15 @@
     var e3 = useState(inicial.current.estado), estado = e3[0], setEstado = e3[1];
     var e4 = useState({}), fuera = e4[0], setFuera = e4[1];
     var e5 = useState(false), ocupado = e5[0], setOcupado = e5[1];
-    var e6 = useState(null), hecho = e6[0], setHecho = e6[1];
-    var area = useRef(null), listo = useRef(false);
+    var area = useRef(null), listo = useRef(false), ultima = useRef(null);
     useEffect(function () { if (area.current && !texto) area.current.focus(); }, []);
     P.useLayoutEffect(function () {   /* (antes de pintar: si se cierra enseguida, lo último escrito también queda) */
       if (listo.current) return;
       if (texto.trim()) MR.local.guardar(CLAVE, { texto: texto, categoria: cat, estado: estado }); else MR.local.quitar(CLAVE);
     }, [texto, cat, estado]);
     var cosas = useMemo(function () { return MR.leerLista(texto, cat, estado); }, [texto, cat, estado]);
-    var lista = useMemo(function () { return MR.traer.comparar(cosas, MR.store.activas()); }, [cosas, MR.store.estado.version]);
+    /* (mientras se guarda, la de antes: si no, por un momento todas salen como ya apuntadas) */
+    var lista = useMemo(function () { return ocupado ? ultima.current : (ultima.current = MR.traer.comparar(cosas, MR.store.activas())); }, [cosas, MR.store.estado.version, ocupado]);
     var nuevas = lista.nuevos.filter(function (x) { return !fuera[x.clave]; }), completar = lista.completan.filter(function (x) { return !fuera[x.clave]; });
     var cuantas = nuevas.length + completar.length + lista.acaban.length, hay = lista.nuevos.length + lista.completan.length + lista.acaban.length + lista.iguales.length;
     var cats = MR.CATEGORIAS.map(function (c) { return c.id; }).filter(function (id) { return cosas.some(function (x) { return x.ficha.categoria === id; }); });
@@ -319,7 +319,7 @@
     var suya = cosas.length > 0 && cosas.every(function (x) { return x.suya; }), suyo = cosas.length > 0 && cosas.every(function (x) { return x.suyo; }), deEstado = suya && cats.length === 1 ? cats[0] : cat;
     function cerrar() {
       if (ocupado) return;
-      if (!hecho && texto.trim()) MR.avisar(t("Lo que has escrito se queda aquí: al volver a abrir la lista, sigue ahí."));
+      if (texto.trim()) MR.avisar(t("Lo que has escrito se queda aquí: al volver a abrir la lista, sigue ahí."));
       p.alCerrar();
     }
     function pegar() {
@@ -331,12 +331,9 @@
       try {
         var r = await MR.traer.guardarComparada(nuevas.map(function (x) { return x.ficha; }), lista.acaban, completar);
         listo.current = true; MR.local.quitar(CLAVE); MR.local.guardar("ultima-categoria", cat);
-        if (r.sigue) { setHecho(r); setOcupado(false); return; }
-        p.alCerrar();
-        MR.avisar(r.texto, { accion: { texto: t("Deshacer"), hacer: r.deshacer } });
+        MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
-    if (hecho) return html`<${U.Traido} titulo=${t("Una lista escrita")} hecho=${hecho} alCerrar=${p.alCerrar} verPortadas=${p.verPortadas} verMapa=${p.verMapa} />`;
     var puedePegar = !!(navigator.clipboard && navigator.clipboard.readText);
     return html`<${U.Hoja} titulo=${t("Una lista escrita")} alCerrar=${cerrar} id="lista-cuerpo" pie=${hay > 0 && html`
       <button type="button" class="boton" data-accion="lista-guardar" disabled=${ocupado || !cuantas} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantas })}</button>`}>

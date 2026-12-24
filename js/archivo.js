@@ -188,14 +188,13 @@
       ir: "https://letterboxd.com/settings/data/", irTexto: function () { return t("Ir a Letterboxd"); },
       paso: function () { return t("En Letterboxd, abre los ajustes, apartado «Data», y pulsa «Export your data». Se descarga un .zip."); } }
   };
-  /* p: de ("goodreads", "letterboxd" o "googlemaps"), alCerrar, verPortadas(ids), verMapa() */
+  /* p: de ("goodreads", "letterboxd" o "googlemaps"), alCerrar, verMapa(buscar) */
   U.HojaArchivo = function (p) {
     var web = WEBS[p.de], cat = web.cat, deMapas = cat === "comer", ref = P.useRef(null);
     var e1 = useState(""), error = e1[0], setError = e1[1];
     var e2 = useState(false), ocupado = e2[0], setOcupado = e2[1];
     var e3 = useState(null), lista = e3[0], setLista = e3[1];
     var e4 = useState({}), fuera = e4[0], setFuera = e4[1];
-    var e5 = useState(null), hecho = e5[0], setHecho = e5[1];   /* lo que da guardarComparada */
     var e6 = useState(true), aqui = e6[0], setAqui = e6[1];   /* títulos en castellano, los que se conocen */
     var e7 = useState(false), estuve = e7[0], setEstuve = e7[1];   /* de Google Maps: los que no tienen nota ni reseña, ya visitados */
     function claves(l) { return l.nuevos.concat(l.completan).map(function (x) { return x.clave; }); }
@@ -223,13 +222,10 @@
       try {
         var r = await MR.traer.guardarComparada(nuevas, lista.acaban, completar);
         MR.traer.recordar(web.recuerdo, claves(lista), fuera);
-        if (r.sigue) { setHecho(r); return; }
-        p.alCerrar();
-        MR.avisar(r.texto, { accion: { texto: t("Deshacer"), hacer: r.deshacer } });
+        MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
     function fila(x) { return MR.traer.fila(x, aqui && x.aqui); }
-    if (hecho) return html`<${U.Traido} titulo=${web.titulo()} hecho=${hecho} alCerrar=${p.alCerrar} verPortadas=${p.verPortadas} verMapa=${p.verMapa} />`;
 
     var grupos = deMapas && lista && [
       { id: "de-comer", titulo: t("Sitios de comer"), cosas: lista.nuevos.filter(function (x) { return x.deComer || x.ficha.nota; }).map(fila) },

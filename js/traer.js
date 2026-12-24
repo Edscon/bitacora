@@ -1,5 +1,5 @@
-/* Lo que comparten las hojas para traer cosas (Steam, otras tiendas, AniList, Goodreads, Letterboxd, Google Maps, una lista escrita) y la de las
-   portadas que faltan: comparar con lo que ya hay, la lista para elegir, guardar con «Deshacer» y de dónde se pueden traer. */
+/* Lo que comparten las hojas para traer cosas (Steam, otras tiendas, AniList, Goodreads, Letterboxd, Google Maps, una lista escrita):
+   comparar con lo que ya hay, la lista para elegir, guardar con «Deshacer», lo que sigue y de dónde se pueden traer. */
 (function () {
   "use strict";
   var P = window.htmPreact, html = P.html, useState = P.useState, t = MR.t, U = MR.ui, Icono = U.Icono;
@@ -7,7 +7,7 @@
   var DE_ENTRADA = 60, MAS = 200;   /* filas que se pintan por grupo */
 
   /* p: grupos [{ id, titulo, ayuda, cosas: [{ clave, titulo, sub, imagen, lado(marcada) }] }], fuera { clave: true } (las que
-     no están marcadas), poner(fuera). Sin título, el grupo va sin cabecera; con la imagen vacía, se deja su hueco. */
+     no están marcadas), poner(fuera). Sin título, el grupo va sin cabecera. */
   U.ListaElegir = function (p) {
     var e1 = useState(""), texto = e1[0], setTexto = e1[1];
     var e2 = useState({}), topes = e2[0], setTopes = e2[1];
@@ -32,7 +32,7 @@
             return html`<div class=${"fila elegir-fila" + (si ? " elegida" : "")} key=${x.clave} data-clave=${x.clave} data-de=${x.titulo}>
               <button type="button" class="fila-cuerpo elegir-marca" aria-pressed=${si} onClick=${function () { marcar([x], !si); }}>
                 <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
-                ${x.imagen ? html`<img class="portada-hallada" src=${x.imagen} alt="" loading="lazy" referrerpolicy="no-referrer" />` : x.imagen === "" && html`<span class="portada-hallada"></span>`}
+                ${x.imagen ? html`<img class="portada-hallada" src=${x.imagen} alt="" loading="lazy" referrerpolicy="no-referrer" />` : ""}
                 <span><span class="fila-titulo">${x.titulo}</span><span class="fila-sub">${x.sub}</span></span></button>
               ${x.lado && x.lado(si)}</div>`; })}</div>
           ${quedan > 0 && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-ver-mas=${g.id} onClick=${function () { var n = Object.assign({}, topes); n[g.id] = tope + MAS; setTopes(n); }}>${t("Ver más ({n})", { n: quedan })}</button></div>`}
@@ -115,13 +115,24 @@
     if (n.veces && !MR.vecesDe(f).length) f.veces = MR.clonar(n.veces);
     return MR.prepararFicha(f);
   }
-  /* Guarda lo elegido de una comparación. → { texto, deshacer, sigue: "portadas" | "mapa" | "", sinFoto (ids), sinPunto (cuántos) } */
+  /* Guarda lo elegido de una comparación. → { texto, deshacer, sinFoto (ids de las que no tienen portada), sitios y sinPunto (cuántos) } */
   async function guardarComparada(nuevas, acaban, completan) {
     var deshacer = await guardar(nuevas, acaban.map(acabada).concat(completan.map(completada)), acaban.concat(completan).map(function (x) { return x.ficha; }));
-    var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(nuevas).map(function (f) { return f.id; }) : [], sitios = nuevas.concat(completan.map(completada)).filter(function (f) { return f.categoria === "comer"; });
-    return { deshacer: deshacer, sinFoto: sinFoto, sinPunto: sitios.filter(function (f) { return !f.det.punto; }).length, sigue: sinFoto.length ? "portadas" : sitios.length ? "mapa" : "",
+    var sitios = nuevas.concat(completan.map(completada)).filter(function (f) { return f.categoria === "comer"; });
+    return { deshacer: deshacer, sinFoto: sinFoto(nuevas), sitios: sitios.length, sinPunto: sitios.filter(function (f) { return !f.det.punto; }).length,
       texto: [nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", acaban.length ? MR.plural(acaban.length, "terminada", "terminadas") : "",
         completan.length ? MR.plural(completan.length, "completada", "completadas") : ""].filter(Boolean).join(" · ") };
+  }
+  /* (con las sugerencias desactivadas no se pregunta nada fuera sin que lo pidas) */
+  function sinFoto(fichas) { return MR.store.estado.enLinea && MR.sugerencias.activas() ? MR.portadas.faltan(fichas).map(function (f) { return f.id; }) : []; }
+  /* Después de guardar no se pregunta nada: se cierra la hoja, se dice lo hecho (con «Deshacer») y lo que falta sigue solo. Las
+     portadas se buscan de fondo; si son todo sitios, se ven en el mapa, que busca los que no tienen punto.
+     r: lo que da guardarComparada; p: lo que recibe la hoja (alCerrar, verMapa) */
+  function seguir(r, p) {
+    p.alCerrar();
+    if (r.sinFoto.length) MR.portadas.buscar(r.sinFoto);
+    else if (r.sitios) p.verMapa(r.sinPunto > 0);
+    MR.avisar(r.texto + (r.sinFoto.length ? " · " + t("buscando portadas…") : ""), { accion: { texto: t("Deshacer"), hacer: r.deshacer } });
   }
   /* Una cosa nueva, como fila para elegir. otro: el título que se enseña en lugar del suyo */
   function fila(x, otro) {
@@ -149,20 +160,6 @@
       <${U.ListaElegir} grupos=${grupos} fuera=${p.fuera} poner=${p.poner} />
       ${l.iguales.length > 0 && html`<p class="ayuda" data-iguales=${l.iguales.length}>${l.iguales.length > 6 ? t("Ya apuntados y sin cambios: {n}.", { n: l.iguales.length }) : t("Ya apuntados o repetidos: {titulos}.", { titulos: l.iguales.join(", ") })}</p>`}`;
   };
-  /* Después de guardar: qué se ha hecho, deshacerlo y lo que sigue (las portadas o el mapa).
-     p: titulo, hecho (lo que da guardarComparada), alCerrar, verPortadas(ids), verMapa(buscar los que no tienen punto) */
-  U.Traido = function (p) {
-    var h = p.hecho, mapa = h.sigue === "mapa";
-    return html`<${U.Hoja} titulo=${p.titulo} alCerrar=${p.alCerrar} id="archivo-cuerpo"
-      pie=${html`<button type="button" class="boton secundario" data-accion="archivo-ahora-no" onClick=${p.alCerrar}>${t("Ahora no")}</button>
-        ${mapa ? html`<button type="button" class="boton" data-accion="archivo-mapa" onClick=${function () { p.alCerrar(); p.verMapa(h.sinPunto > 0); }}><${Icono} n=${h.sinPunto ? "buscar" : "lugar"} t=${17} />${h.sinPunto ? t("Buscar dónde están") : t("Verlos en el mapa")}</button>`
-          : html`<button type="button" class="boton" data-accion="archivo-portadas" onClick=${function () { p.alCerrar(); p.verPortadas(h.sinFoto); }}><${Icono} n="buscar" t=${17} />${t("Buscar portadas ({n})", { n: h.sinFoto.length })}</button>`}`}>
-      <div class="traer-pasos" data-archivo="hecho"><h3 role="status">${h.texto}</h3>
-        <p>${!mapa ? t("Llegan sin portada. Al buscarlas se rellena también lo que falte: el autor, el año, los géneros…") : h.sinPunto ? t("Sin punto en el mapa: {n}. Se pueden buscar todos de una vez.", { n: h.sinPunto }) : t("Todos tienen ya su punto en el mapa.")}</p>
-        <div class="acciones"><button type="button" class="enlace" data-accion="archivo-deshacer" onClick=${function () { h.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
-    </${U.Hoja}>`;
-  };
-
   /* De dónde se pueden traer cosas, en un solo sitio para todas las pantallas. */
   var DE = [
     { id: "steam", nombre: function () { return "Steam"; }, texto: function () { return t("Juegos de Steam"); }, para: ["videojuegos"] },
@@ -188,5 +185,5 @@
     return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
       ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id, { categoria: p.categoria }); }}>${x.texto()}</button>`; })}</p>`;
   };
-  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, comparar: comparar, guardarComparada: guardarComparada, fila: fila, mismoSitio: mismoSitio };
+  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, comparar: comparar, guardarComparada: guardarComparada, sinFoto: sinFoto, seguir: seguir, fila: fila, mismoSitio: mismoSitio };
 })();

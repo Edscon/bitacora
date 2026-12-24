@@ -336,15 +336,16 @@
   }
 
   /* Guarda varias fichas de golpe. Devuelve las que se han guardado, tal como han quedado; si no son todas, lanza un
-     error con .mensaje y .guardadas. Las que esta versión no entiende no se tocan. */
-  async function guardarVarias(fichas) {
+     error con .mensaje y .guardadas. Las que esta versión no entiende no se tocan. deFondo: lo hace la web por su cuenta
+     (las portadas que faltan): no cuenta como haberlas tocado, así que en Inicio siguen en su sitio, ni dice «Guardando…». */
+  async function guardarVarias(fichas, deFondo) {
     if (!refs) throw { mensaje: t("No hay ninguna sesión abierta y no se puede guardar. Vuelve a entrar.") };
     var mias = refs, ahora = Date.now(), docs = [], buenas = [];
     fichas.forEach(function (f) {
       var anterior = S.fichas.get(f.id) || null, doc = MR.clonar(f);
       if (!MR.entendida(doc) || (anterior && !MR.entendida(anterior))) return;
       doc.v = MR.VERSION_ESQUEMA; doc.creado = doc.creado || ahora;
-      doc.modificado = anterior && anterior.modificado >= ahora ? anterior.modificado + 1 : ahora;
+      doc.modificado = anterior && (deFondo || anterior.modificado >= ahora) ? (anterior.modificado || 0) + 1 : ahora;
       docs.push({
         id: doc.id, modificado: doc.modificado, peso: JSON.stringify(doc).length,
         poner: function (lote) { lote.set(FB.doc(mias.fichas, doc.id), MR.clonar(doc)); },
@@ -358,12 +359,12 @@
         }
       });
     });
-    S.guardando++; emitir();
+    if (!deFondo) { S.guardando++; emitir(); }
     try {
       var fallos = docs.length - await porGrupos(docs);
       if (fallos) throw { mensaje: t("No se han podido cambiar {n} fichas. Vuelve a intentarlo.", { n: fallos }), guardadas: buenas };
       return buenas;
-    } finally { S.guardando--; emitir(); }
+    } finally { if (!deFondo) { S.guardando--; emitir(); } }
   }
 
   async function eliminarVarias(ids) {

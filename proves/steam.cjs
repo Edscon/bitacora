@@ -97,14 +97,15 @@ async function playnite(navegador, nom, mida, opcions) {
   await p.click(".elegir-fila:has-text('Regalat') .elegir-marca");
   ok("i, si en tries un, surt com a pendent", (await p.locator(".elegir-fila:has-text('Regalat') select").inputValue()) === "pendiente");
   await mirar("llista");
+  ok("el fitxer no s'envia enlloc", fora.length === 0, fora.join(" "));
   await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
+  ok("en desar, les caràtules que falten es busquen soles", /cercant|buscando/.test(await p.textContent("[data-steam='hecho']")));
   const f = await p.evaluate(() => Object.fromEntries(MR.store.activas().map((x) => [x.titulo, [x.estado, x.det.plataforma, x.det.horas || "", x.fin || "", /apps\/77\//.test(x.portada || "")].join(":")])));
   ok("es desen amb la plataforma, les hores i el dia; la caràtula, si són de Steam", f["Atracament Provat V"] === "en_curso:PC:120::false" && f["De consola"] === "terminado:PS5:40:2023-05-06:false" && f["De Steam"] === "terminado:PC:9::true" && f.Regalat === "pendiente:PC:::false", JSON.stringify(f));
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(400);
   PLAYNITE.games[0].playtimeSeconds += 36000;
   try { await obrir(); await tria(JSON.stringify(PLAYNITE)); await p.waitForSelector("[data-steam='suben']"); } finally { PLAYNITE.games[0].playtimeSeconds -= 36000; }
   ok("en repetir-ho només pugen les hores", (await p.textContent("[data-steam='suben'] .lista")).includes("120 → 130 h") && (await p.locator(".elegir-fila").count()) === 0);
-  ok("el fitxer no s'envia enlloc", fora.length === 0, fora.join(" "));
   const falten = await p.evaluate(() => Array.from(MR.faltan || []));
   ok("cap text sense traduir ni errors", falten.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join(" | ") + D.errors.filter(filtreErrors).join(" || "));
   await D.ctx.close();

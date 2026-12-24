@@ -93,8 +93,10 @@
     var cuentas = contar(fichas);
     var repintar = useState(0)[1], distintas = MR.local.leer("repetidas-no", []) || [];
     var repetidas = useMemo(function () { return MR.repetidas(fichas); }, [fichas, distintas.length]);
+    /* (por segundos: las que llegaron juntas siguen en su orden aunque a unas ya se les haya puesto la portada y a otras no) */
+    function tocada(f) { return Math.floor((f.modificado || 0) / 1000); }
     var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
-      .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0) || (b.creado || 0) - (a.creado || 0); });
+      .sort(function (a, b) { return tocada(b) - tocada(a) || (b.creado || 0) - (a.creado || 0); });
     /* lo que está en curso ya sale arriba: aquí, el resto */
     var recientes = fichas.filter(function (f) { return enCurso.indexOf(f) < 0; }).sort(porRecientes).slice(0, EN_CARRIL);
     var pendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
@@ -489,7 +491,8 @@
     }
     var ordenes = q && !(grupo && grupo.orden) ? [["encaje", "Más relevantes"]].concat(ORDENES) : ORDENES;
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
-    var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
+    /* (MR.mapa.alAbrir: se viene a ver el mapa, aunque la lista no se deje así) */
+    var e6 = useState(function () { var ya = MR.mapa.alAbrir; if (ya === "ver") MR.mapa.alAbrir = ""; return !!ya || MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
     var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });
     function ponerMapa(si) { if (si !== quiereMapa) { MR.local.guardar("vista-mapa", si); setQuiereMapa(si); } }
     function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); if (tieneMapa) ponerMapa(false); }
@@ -541,8 +544,8 @@
     var lista = encontradas.lista, aproximada = !!(encontradas.parecidas || encontradas.fuera), deUna = !!cat && !encontradas.fuera;   /* (deUna: todas las que salen son de esta categoría) */
     var enMapa = tieneMapa && quiereMapa && !encontradas.fuera;
     useEffect(function () { if (enMapa) dejarDeElegir(); }, [enMapa]);
-    var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(lista) : [];
-    var conOrden = lista.length > 1 && !aproximada && !enMapa, conPortadas = sinFoto.length > 0 && !aproximada && !enMapa && !eligiendo;
+    var sinFoto = useMemo(function () { return MR.portadas.faltan(lista); }, [lista]);
+    var conOrden = lista.length > 1 && !aproximada && !enMapa, conPortadas = MR.store.estado.enLinea && sinFoto.length > 0 && !aproximada && !enMapa && !eligiendo;
 
     /* los que solo salen si hay algo que elegir */
     var conFaceta = !!campoFaceta && !aLaVista && encontradas.facetas.length > 0, conEtiqueta = opciones.etiquetas.length > 0 || !!filtros.etiqueta, conPersona = opciones.personas.length > 0 || !!filtros.persona;
@@ -584,7 +587,7 @@
               <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
                 ${ordenes.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></label>`}
             ${conOrden && !eligiendo && varias.boton}
-            ${conPortadas && html`<button type="button" class="enlace" data-accion="portadas" onClick=${function () { p.verPortadas(sinFoto.map(function (f) { return f.id; })); }}>${t("Buscar portadas ({n})", { n: sinFoto.length })}</button>`}</div>`}
+            ${conPortadas && html`<${U.FaltanPortadas} fichas=${sinFoto} ver=${p.verPortadas} />`}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
             <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>

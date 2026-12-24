@@ -58,6 +58,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   const files = () => p.evaluate(() => [...document.querySelectorAll("[data-grupo-traer]")].map((g) => g.dataset.grupoTraer + ":" + [...g.querySelectorAll("[data-de]")].map((x) => x.dataset.de).join("+")).join("|"));
   const una = (titol) => p.evaluate((x) => { const f = MR.store.activas().find((y) => y.titulo === x); return f && { e: f.estado, fi: f.fin, n: f.nota, o: f.opinion, d: f.det, v: (f.veces || []).map((y) => [y.fecha, y.nota, y.comentario].join()).join("|") }; }, titol);
   const quieta = async () => { await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(300); };
+  /* en desar es tanca sol; el que s'ha fet es diu a l'avís, amb «Desfés» */
+  const desa = async () => { await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo]", { state: "detached" }); await quieta(); };
+  const avis = () => p.locator(".aviso", { hasText: /afegi|añadid|acabad|terminad|completad/ }).last();
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.waitForSelector("[data-accion='traer-de']");
   await p.evaluate(() => MR.store.guardarVarias([Object.assign(MR.fichaNueva("libros"), { titulo: "Ja el volia", estado: "pendiente", opinion: "Me'l van recomanar" })]));
 
@@ -74,8 +77,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("el que ja era pendent surt a part", (await p.textContent("[data-archivo='acaban']")).includes("Ja el volia"));
   await mirar("llibres");
   await p.click("[data-de='Llibre deixat'] .elegir-marca");
-  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await mirar("fet");
-  await p.click("[data-accion='archivo-ahora-no']"); await quieta();
+  await desa(); await mirar("fet");
+  ok("en desar es tanca i es diu què s'ha fet, amb «Desfés»", /3 (fitxes afegides|fichas añadidas) · 1 (acabada|terminada) · (cercant|buscando)/.test(await avis().textContent()) && /(Desfés|Deshacer)$/.test(await avis().textContent()), await avis().textContent());
   let f = await una("El far, provat");
   ok("ve amb la data, la nota sobre 10, la crítica neta, l'autor, les pàgines i el format", f && f.e === "terminado" && f.fi === "2021-05-31" && f.n === 10 && f.o === "Molt bo.\nI diu \"adéu\" & ja està." && f.d.autor === "Anna Provada" && f.d.paginas === 310 && f.d.formato === "papel", JSON.stringify(f));
   f = await una("Ja el volia");
@@ -93,18 +96,18 @@ async function recorregut(navegador, nom, mida, opcions) {
   const surt = await files();
   ok("del .zip surten les vistes i les pendents, i no les esborrades", surt === "terminado:El remake+El remake+La casa provada+Sense dia|pendiente:Per veure", surt);
   await mirar("pellicules");
-  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  await desa();
   f = await una("La casa provada");
   ok("la primera vegada és la fitxa, i la segona, una repetició amb la crítica", f && f.fi === "2023-01-01" && f.n === 8 && f.v === "2024-04-30,10,Millor, encara" && f.d.estreno === 2001, JSON.stringify(f));
   f = await una("Sense dia"); ok("sense diari, porta la nota i cap data inventada", f.n === 7 && f.fi === null, JSON.stringify(f));
   const n = () => p.evaluate(() => MR.store.activas().filter((x) => x.categoria === "peliculas").length);
   ok("dues pel·lícules amb el mateix títol i un altre any són dues", (await n()) === 5, await n());
-  await p.click("[data-accion='archivo-deshacer']"); await p.waitForFunction(() => !MR.store.activas().some((x) => x.categoria === "peliculas"));
+  await avis().locator("[data-aviso-accion]").click(); await p.waitForFunction(() => !MR.store.activas().some((x) => x.categoria === "peliculas"));
   ok("i es pot desfer", true); await quieta();
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar([fitxer("watchlist (1).csv", LB["watchlist.csv"]), fitxer("ratings.csv", LB["ratings.csv"])]); await p.waitForSelector("[data-archivo='lista']");
   ok("amb els .csv solts també va", /Per veure/.test(await files()) && /Sense dia/.test(await files()), await files());
-  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await p.click("[data-accion='archivo-portadas']"); await p.waitForSelector("[data-portadas]");
-  ok("en acabar es poden buscar les portades", true);
+  await p.evaluate(() => MR.quitarAvisos()); await desa(); await p.locator(".aviso", { hasText: /sense trobar|sin encontrar/ }).last().locator("[data-aviso-accion]").click(); await p.waitForSelector("[data-portadas]");
+  ok("les portades es busquen soles, i les que no surten es diuen", (await p.locator("[data-corregir='Per veure']").count()) === 1);
 
   /* Google Maps: el .zip de Takeout */
   await p.keyboard.press("Escape"); await p.waitForSelector("[data-portadas]", { state: "detached" }); await quieta();
@@ -113,35 +116,35 @@ async function recorregut(navegador, nom, mida, opcions) {
   const fora = () => p.evaluate(() => [...document.querySelectorAll("[data-de] .elegir-marca[aria-pressed='false']")].map((b) => b.closest("[data-de]").dataset.de).join("+"));
   ok("surten els llocs, un sol cop, i marcats només els que semblen de menjar", (await files()) === "de-comer:Restaurant Provat+Bar Vell+Pizzeria Provada|otros:Ferreteria Provada+Mirador Provat" && (await fora()) === "Ferreteria Provada+Mirador Provat", (await files()) + " / fora: " + (await fora()));
   await mirar("llocs");
-  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta(); await mirar("llocs-fet");
+  await desa(); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]"); await p.waitForSelector("[data-nada='1']"); await mirar("llocs-fet");
+  ok("en desar es van a veure al mapa, amb els punts posats, i ja busca el que en falta", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1 && /Pizzeria Provada/.test(await p.textContent("[data-nada='1']")));
   f = await una("Restaurant Provat");
   ok("el que té ressenya és visitat, amb la nota sobre 10, el text, l'adreça, la ciutat i el punt, i sense inventar el dia", f && f.e === "terminado" && f.fi === null && f.n === 8 && f.o === "Bones croquetes" && f.d.ciudad === "Barcelona" && f.d.punto.lat === 41.4036 && f.d.mapa === "https://maps.google.com/?cid=11", JSON.stringify(f));
   f = await una("Bar Vell"); ok("també amb els noms de camp antics", f && f.e === "pendiente" && f.d.ciudad === "Girona" && f.d.punto.lng === 2.8214, JSON.stringify(f));
-  f = await una("Pizzeria Provada"); ok("el d'una llista porta la nota escrita i l'enllaç, i el punt queda per buscar", f && f.o === "Diuen que és bona" && !f.d.punto && /^https:/.test(f.d.mapa) && /1/.test(await p.textContent("[data-archivo='hecho'] p")), JSON.stringify(f));
-  await p.click("[data-accion='archivo-mapa']"); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]");
-  ok("i «Cerca on són» porta al mapa, amb els punts posats, i ja busca el que en falta", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1 && /Pizzeria Provada/.test(await p.textContent("[data-nada='1']")));
+  f = await una("Pizzeria Provada"); ok("el d'una llista porta la nota escrita i l'enllaç, i el punt queda per buscar", f && f.o === "Diuen que és bona" && !f.d.punto && /^https:/.test(f.d.mapa), JSON.stringify(f));
+  await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForTimeout(300); await p.evaluate(() => { location.hash = "sitios-de-comer"; }); await p.waitForSelector(".rejilla .tarjeta");
+  ok("i la llista es continua veient com la tenies: el mapa no es queda posat", (await p.locator("[data-mapa]").count()) === 0);
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await posar(fitxer("Per anar.csv", GM["Takeout/Desats/Per anar.csv"])); await p.waitForSelector("[data-archivo='lista']");
   ok("amb una llista solta també va, i no repeteix el que ja hi és", (await files()) === "otros:Mirador Provat", await files());
-  await p.click("[data-de='Mirador Provat'] .elegir-marca"); await p.click("[data-accion='ya-estuve']"); await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  await p.click("[data-de='Mirador Provat'] .elegir-marca"); await p.click("[data-accion='ya-estuve']"); await desa();
   ok("«Ja he estat a tots» els desa com a visitats", (await una("Mirador Provat")).e === "terminado");
 
   /* els que ja hi eren: només s'hi posa el que falta */
-  await p.click("[data-accion='archivo-ahora-no']"); await p.waitForSelector("[data-archivo]", { state: "detached" });
+  await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   await p.evaluate(() => MR.store.guardarVarias([["Bar Sol", { ciudad: "Barcelona", cocina: ["japonesa"] }, 9, "La meva"], ["Cafè Doble", {}, null, ""], ["Bar Lluny", { ciudad: "Madrid" }, null, ""]].map((x) => Object.assign(MR.fichaNueva("comer"), { titulo: x[0], estado: "terminado", det: x[1], nota: x[2], opinion: x[3] }))));
   const mes = JSON.stringify({ features: [["Bar Sol", "Carrer U, 1, 08001 Barcelona", 2.1], ["Cafè Doble", "Carrer Dos, 2, 17001 Girona", 2.8], ["Cafè Doble", "Carrer Tres, 3, 43001 Tarragona", 1.25], ["Bar Lluny", "Carrer Quatre, 4, 08001 Barcelona", 2.11]].map((x, i) => lloc(x[2], 41.4, { google_maps_url: "http://maps.google.com/?cid=9" + i, location: { name: x[0], address: x[1] } })) });
   await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await posar(fitxer("Saved Places.json", mes)); await p.waitForSelector("[data-archivo='lista']");
   ok("el que ja hi és i li falten dades surt per completar; el que és en una altra ciutat, com a nou", (await files()) === "completar:Bar Sol+Cafè Doble|de-comer:Cafè Doble+Bar Lluny", await files());
   ok("si n'hi ha dos que es diuen igual, no es marca sol", (await fora()) === "Cafè Doble", await fora());
-  await mirar("completar");
-  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  await mirar("completar"); await desa();
   f = await una("Bar Sol");
   ok("es posa el punt, l'adreça i l'enllaç, i la nota, l'opinió i la resta no es toquen", f.d.punto.lng === 2.1 && f.d.direccion === "Carrer U, 1, 08001 Barcelona" && /cid=90$/.test(f.d.mapa) && f.d.ciudad === "Barcelona" && f.d.cocina.join() === "japonesa" && f.n === 9 && f.o === "La meva" && f.e === "terminado", JSON.stringify(f));
-  await p.click("[data-accion='archivo-deshacer']"); await p.waitForFunction(() => !MR.store.activas().find((x) => x.titulo === "Bar Sol").det.punto); await quieta();
+  await avis().locator("[data-aviso-accion]").click(); await p.waitForFunction(() => !MR.store.activas().find((x) => x.titulo === "Bar Sol").det.punto); await quieta();
   ok("i es pot desfer sense perdre la fitxa", (await una("Bar Sol")).n === 9 && (await p.evaluate(() => MR.store.activas().filter((x) => x.titulo === "Bar Lluny").length)) === 1);
 
   /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
-  await p.waitForSelector("[data-archivo]", { state: "detached" });
+  await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
   const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n";
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");
@@ -150,9 +153,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("i sota hi ha el títol d'allà", /Jaws/.test(await p.textContent("[data-de='Tiburón'] .fila-sub")));
   await mirar("titols");
   await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "terminado:Jaws+Jaws+Inception", await files());
-  await p.click("[data-accion='titulos-aqui']"); await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  await p.click("[data-accion='titulos-aqui']"); await desa();
   ok("i es desen amb el nom triat", (await una("Origen")) && (await una("Tiburón")) && (await una("El viaje de Chihiro")).e === "terminado" && !(await una("Inception")));
-  await p.click("[data-accion='archivo-ahora-no']");
   ok("els llibres casen per l'autor", await p.evaluate(() => MR.tituloAqui("libros", "The Hobbit", "J.R.R. Tolkien") === "El hobbit" && MR.tituloAqui("libros", "The Hobbit", "Un altre") === "" && MR.tituloAqui("libros", "One Hundred Years of Solitude", "Gabriel García Márquez") === "Cien años de soledad"));
 
   /* i a la resta de la web: es troba amb l'altre nom, i en apuntar-la a mà avisa que ja hi és */

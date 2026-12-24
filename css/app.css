@@ -318,8 +318,19 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .traer-de .fila-cuerpo > span:last-child { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; }
 .elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
-span.portada-hallada { background: none; border: 1.5px dashed var(--tinta-3); }
-[data-portadas] progress { width: 100%; accent-color: var(--tinta); }
+/* Una ficha que puede ser más de una obra: se toca la buena */
+.duda { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+.duda + .duda { border-top: 1px solid var(--linea); padding-top: 12px; }
+.duda-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cuales { display: grid; grid-template-columns: repeat(4, minmax(0, 112px)); gap: 10px; }
+.cual { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; text-align: left; color: var(--tinta-2); font-size: 0.8125rem; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer; }
+.cual b { display: block; color: var(--tinta); font-weight: 600; }
+.cual-foto { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--radio-s); border: 1px solid var(--linea); background: var(--superficie-2); }
+.cual-foto img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.cual:hover .cual-foto { border-color: var(--tinta); }
+.cual.elegida { color: var(--tinta); }
+.cual.elegida .cual-foto { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.cual .marca-elegir { position: absolute; right: 6px; top: 6px; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
 .traer-buscar { width: 100%; }
 .elegir-fila .campo { flex: none; margin: 0; }
 /* Pendientes: categorías y botones; en el ordenador, en la misma fila */
