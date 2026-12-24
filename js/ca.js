@@ -195,6 +195,7 @@
     "Sin fecha": "Sense data",
     "Estoy de viaje": "Estic de viatge",
     "Empezar hoy": "Comença avui",
+    "Retomar": "Reprèn",
     "Marcar como {estado}": "Marca com a {estado}",
     "Lo dejo": "Ho deixo",
     "Por apartado": "Per apartat",

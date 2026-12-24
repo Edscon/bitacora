@@ -836,8 +836,11 @@
         } } });
       } catch (e) { MR.avisarFallo(e); }
     }
+    /* Empezar algo pendiente o volver a lo que se dejó. De lo segundo, el porqué pasa a la opinión: no se pierde lo escrito. */
     async function empezar() {
-      var x = MR.prepararFicha(MR.alCambiarEstado(f, "en_curso"));
+      var x = MR.alCambiarEstado(f, "en_curso");
+      if (f.motivo) x.opinion = (f.opinion ? f.opinion + "\n" : "") + t("Por qué lo dejé") + ": " + f.motivo;
+      x = MR.prepararFicha(x);
       try { var hecha = await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) }), { accion: { texto: t("Deshacer"), hacer: function () {
         var a = MR.store.ficha(f.id);   /* vuelve también su prioridad; si se ha tocado después, se deja como está */
         if (a && !a.borrado && a.modificado === hecha.modificado) MR.store.guardar(f).catch(MR.avisarFallo);
@@ -849,7 +852,7 @@
     var alFinal = !!pr && f.estado === "en_curso" && pr.total !== null && pr.n !== null && pr.n >= pr.total;
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
-    var puedeEmpezar = entendida && f.estado === "pendiente" && cat.estados.indexOf("en_curso") >= 0;
+    var retomar = f.estado === "abandonado", puedeEmpezar = entendida && (f.estado === "pendiente" || retomar) && cat.estados.indexOf("en_curso") >= 0;
     var puedeTerminar = entendida && f.estado !== "terminado";
     var puedeAbandonar = entendida && (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
 
@@ -901,7 +904,7 @@
         ${sinValorar && !vezForm && html`<button type="button" class="boton pequeno" data-accion="puntuar" onClick=${function () { setPuntuando(true); }}><${Icono} n=${MR.veredicto("gusto").icono} t=${15} />${t("Poner nota")}</button>`}
         ${lectura && html`<a class=${"boton pequeno" + (enMarcha && !alFinal ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
           enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
-        ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
+        ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${retomar ? t("Retomar") : cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
         ${!alFinal && botonTerminar}
         ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
         ${puedeRepetir && !vezForm && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}

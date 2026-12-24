@@ -209,11 +209,17 @@ async function recorregut(navegador, nom, mida) {
   ok("escriure només la temporada comença pel capítol 1, i després es pot posar el capítol", (await p.inputValue("#progreso-n")) === "8");
   /* deixar-la a mitges: fins on vaig arribar */
   await p.click("[data-accion='abandonar']");
-  await p.waitForSelector("[data-campo='voy']");
+  await p.waitForSelector("[data-campo='voy']"); await p.fill("#f-motivo", "Se'm feia llarga");
   ok("abandonada: el formulari diu «Fins on vaig arribar» i conserva temporada i capítol", (await p.textContent("[data-campo='voy'] > legend")) === "Fins on vaig arribar" && (await p.inputValue("#campo-voy-t")) === "2" && (await p.inputValue("#campo-voy")) === "8");
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector(".hoja .ficha-cabeza");
   ok("a la fitxa: «Temporada 2, capítol 8», sense botons", (await p.textContent("[data-bloque='progreso'] .opinion")) === "Temporada 2, capítol 8" && (await p.locator(".progreso .paso").count()) === 0, await p.textContent("[data-bloque='progreso']"));
+  const deixada = () => p.evaluate(() => { const f = MR.store.activas().find((y) => y.titulo === "Sèrie de prova"); return [f.estado, !!f.fin, f.motivo, f.opinion.includes("Per què ho vaig deixar: Se'm feia llarga"), f.det.voy.n].join(); });
+  ok("el que has deixat es pot reprendre, i és el botó destacat", net(await p.textContent("[data-accion='empezar']")) === "Reprèn" && (await p.getAttribute("[data-accion='empezar']", "class")) === "boton pequeno");
+  await p.click("[data-accion='empezar']"); await p.waitForSelector("[data-bloque='progreso'] [data-accion='mas']"); await quiet(p);
+  ok("en reprendre-ho: en curs, pel mateix capítol, i el perquè passa a l'opinió", (await deixada()) === "en_curso,false,,true,8", await deixada());
+  await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().find((y) => y.titulo === "Sèrie de prova").estado === "abandonado"); await quiet(p);
+  ok("i es pot desfer, tal com estava", (await deixada()) === "abandonado,true,Se'm feia llarga,false,8", await deixada());
   await tancar();
 
   /* --- la fitxa del llibre: el percentatge i la seva barra --- */
