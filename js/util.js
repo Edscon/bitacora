@@ -122,6 +122,74 @@
       return es.has(clave(w)) || (!justo && r.length >= 4 && texto.indexOf(" " + r) >= 0);
     });
   };
+  /* Las épocas, como se dicen: «verano 2025», «hace dos años», «el mes pasado», «agosto del año pasado», «ayer».
+     Devuelve { tramos: [[desde, hasta]…], resto: las demás palabras }; null si no se habla de ninguna.
+     «suelta»: una estación sin decir de qué año; vale la de cualquiera. */
+  var NUMEROS = "un una uno|dos dues|tres|cuatro quatre|cinco cinc|seis sis|siete set|ocho vuit|nueve nou|diez deu".split("|").map(function (x) { return x.split(" "); });
+  var TEMPORADAS = [["primavera", "03-01", "06-30"], ["verano estiu", "06-01", "09-30"], ["otono tardor", "09-01", "12-20"], ["invierno hivern", "12-01", "03-31"],
+    ["navidad navidades nadal", "12-20", "01-07"]];
+  MR.epocaDe = function (busqueda, hoy) {
+    hoy = hoy || MR.hoy();
+    var s = " " + palabrasDe(busqueda).join(" ") + " ", anio = +hoy.slice(0, 4);
+    function saca(re) { var m = re.exec(s); if (m) s = s.replace(m[0], "  "); return m; }
+    function dia(y, m, d) { return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10); }
+    /* hace n días, semanas, meses o años */
+    function atras(n, unidad) {
+      var y = anio, m = +hoy.slice(5, 7) - 1, d = +hoy.slice(8, 10);
+      if (unidad[0] === "a") return [(y - n) + "-01-01", (y - n) + "-12-31"];
+      if (unidad[0] === "m") return [dia(y, m - n, 1), dia(y, m - n + 1, 0)];
+      if (unidad[0] === "d") return [dia(y, m, d - n), dia(y, m, d - n)];
+      var lunes = d - (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7 - 7 * n;
+      return [dia(y, m, lunes), dia(y, m, lunes + 6)];
+    }
+    var UNIDAD = "(anos?|anys?|mes(?:es|os)?|semanas?|setman(?:a|es)|dia|dias|dies)", tramo = null, deAnio = null, m;
+    if ((m = saca(new RegExp(" (?:hace|fa) (\\d{1,2}|\\p{L}+) " + UNIDAD + " ", "u")))
+      || (m = saca(new RegExp(" (?:hace|fa) un (par|parell) (?:de |d )" + UNIDAD + " ")))) {
+      var n = /^\d/.test(m[1]) ? +m[1] : /^par/.test(m[1]) ? 2 : NUMEROS.findIndex(function (x) { return x.indexOf(m[1]) >= 0; }) + 1;
+      if (!n) return null;
+      tramo = atras(n, m[2]);
+    }
+    else if ((m = saca(new RegExp(" " + UNIDAD + " (?:pasad[oa]|passa(?:t|da)) ")) || saca(new RegExp(" pasad[oa] " + UNIDAD + " ")))) tramo = atras(1, m[1]);
+    else if ((m = saca(new RegExp(" (?:est[ea]|aquest|aquesta) " + UNIDAD + " ")))) tramo = atras(0, m[1]);
+    else if (saca(/ enguany /)) tramo = atras(0, "a");
+    else if (saca(/ (ayer|ahir) /)) tramo = atras(1, "d");
+    else if (saca(/ (hoy|avui) /)) tramo = atras(0, "d");
+    if (tramo && tramo[0].slice(4) === "-01-01" && tramo[1].slice(4) === "-12-31") deAnio = +tramo[0].slice(0, 4);
+
+    /* una estación o un mes, de un año, del pasado o el último que hubo */
+    var tramos = tramo ? [tramo] : null, suelta = false;
+    if (!tramo || deAnio) {
+      var mes = 0, t = TEMPORADAS.find(function (x) { return x[0].split(" ").some(function (w) { return s.indexOf(" " + w + " ") >= 0 && (m = w); }); });
+      for (var i = 1; !t && i <= 12; i++) {
+        m = MR.nombresMes(i).map(MR.normalizar).find(function (w) { return s.indexOf(" " + w + " ") >= 0; });
+        if (m) { mes = i; t = ["", ("0" + i).slice(-2) + "-01", ("0" + i).slice(-2) + "-31"]; }
+      }
+      if (t) {
+        var da = t[2] < t[1];   /* da la vuelta al año */
+        var de = function (y) { return [y + "-" + t[1], (da ? y + 1 : y) + "-" + t[2]]; };
+        s = s.replace(" " + m + " ", " @ ");
+        var ultima = saca(/ @ (pasad[oa]|passat|passada) /) || saca(/ pasad[oa] @ /), esta = !ultima && saca(/ (este|esta|aquest|aquesta|estas|aquestes) @ /);
+        var y = deAnio || (!ultima && !esta && (saca(/ ((?:19|20)\d\d) /) || [])[1]);
+        s = s.replace("@", " ");
+        if (y) { y = +y; tramos = [de(y)]; if (t[1] === "12-01" && da) tramos.push(de(y - 1)); }
+        else if (ultima || esta) {
+          y = anio;
+          while (de(y)[0] > hoy || (ultima && de(y)[1] >= hoy)) y--;
+          tramos = [de(y)];
+        }
+        else if (mes) return null;   /* un mes a secas ya lo entiende loQueEs */
+        else { suelta = true; tramos = []; for (y = anio; y > anio - 80; y--) tramos.push(de(y)); }
+      }
+    }
+    return tramos && { tramos: tramos, suelta: suelta, resto: s.split(" ").filter(function (w) { return w && PEQUENAS.indexOf(w) < 0; }) };
+  };
+  /* Una fecha sin día o sin mes solo cuenta si toda ella cae dentro. */
+  MR.esDeEpoca = function (f, epoca) {
+    return MR.fechasDe(f).concat(f.inicio || []).some(function (x) {
+      var a = (x + "-01-01").slice(0, 10), b = x + ["-12-31", "-28", ""][x.split("-").length - 1];
+      return epoca.tramos.some(function (r) { return a >= r[0] && b <= r[1]; });
+    });
+  };
   /* Lo cerca que está una ficha de lo que se busca: 0, su título empieza así; 1, lo buscado son palabras de su título;
      2, son palabras de otro dato; 3, sale dentro de una palabra del título («man» en «Superman»); 4, solo dentro de una
      palabra de otro dato («one» en «emociones»). */

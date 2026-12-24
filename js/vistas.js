@@ -412,15 +412,25 @@
       var deEsta = function (f) { return !faceta || deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); }); };
       if (!palabras.length) return { lista: ordenar(filtradas.filter(deEsta), orden), facetas: facetasDe(filtradas) };
       var r = filtradas.filter(function (f) { return MR.encaja(f, palabras, true); });
+      /* «verano 2025», «viajes de hace dos años»: lo de entonces, detrás de lo que se llame o lo diga así */
+      var epoca = MR.epocaDe(palabras.join(" ")), deEntonces = [], casi = [];
+      if (epoca && !(epoca.suelta && r.length)) {
+        var resto = filtradas.filter(function (f) { return MR.encaja(f, epoca.resto); });
+        deEntonces = resto.filter(function (f) { return r.indexOf(f) < 0 && MR.esDeEpoca(f, epoca); });
+        var justas = deEntonces.filter(function (f) { return MR.encaja(f, epoca.resto, true); });   /* «viajes» no es «El viaje de Chihiro» */
+        if (justas.length) deEntonces = justas;
+        r = r.concat(deEntonces);
+        if (!r.length) casi = epoca.resto.length ? resto : [];   /* «zelda ayer», y fue anteayer */
+      }
       /* «aquel japonés de Madrid», «pelis favoritas»: sin las palabras pequeñas, y con otro plural o género */
-      if (!r.length) { palabras = MR.sinPequenas(palabras); r = filtradas.filter(function (f) { return MR.encaja(f, palabras); }); }
+      if (!r.length && !epoca) { palabras = MR.sinPequenas(palabras); r = filtradas.filter(function (f) { return MR.encaja(f, palabras); }); }
       /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
-      var cerca = new Map(r.map(function (f) { return [f, MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
+      var cerca = new Map(r.map(function (f) { return [f, deEntonces.indexOf(f) >= 0 || MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
       if (buenas.length) r = buenas;
       /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
-      var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
+      var parecidas = r.length ? [] : epoca ? casi : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
       /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
-      if (!r.length && !parecidas.length && palabras.length > 1) {
+      if (!r.length && !epoca && !parecidas.length && palabras.length > 1) {
         var largas = palabras.filter(function (w) { return w.length >= 4; });
         var salen = filtradas.map(function (f) { return largas.filter(function (w) { return MR.seParece(f, w); }).length; }), mas = Math.max.apply(null, [0].concat(salen));
         if (mas) parecidas = filtradas.filter(function (f, i) { return salen[i] === mas; });

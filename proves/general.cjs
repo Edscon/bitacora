@@ -170,6 +170,16 @@ async function enCastella(navegador, nom, mida) {
     ok("«" + q + "» troba el que diu", surten === toca && (await p.locator("[data-parecidas]").count()) === 0, surten + " / " + toca);
   }
   ok("«ramen bar», que no és cap nom, troba el lloc; i «kumo», només el que es diu així", (await troba("ramen bar")) === "Ramen Kumo" && (await troba("kumo")) === "Ramen Kumo");
+  const epoca = (q) => p.evaluate((q) => { const e = MR.epocaDe(q, "2026-12-24"); return e && e.tramos.slice(0, 2).map((t) => t.join("/")).join(" ") + " " + e.resto.join(" "); }, q);
+  for (const [q, vol] of [["verano 2025", "2025-06-01/2025-09-30 "], ["l'any passat", "2025-01-01/2025-12-31 "], ["fa dos anys", "2024-01-01/2024-12-31 "], ["hace tres meses", "2026-09-01/2026-09-30 "],
+    ["la setmana passada", "2026-12-14/2026-12-20 "], ["ayer", "2026-12-23/2026-12-23 "], ["verano pasado", "2026-06-01/2026-09-30 "], ["viajes de agosto del año pasado", "2025-08-01/2025-08-31 viajes"],
+    ["nadal 2024", "2024-12-20/2025-01-07 "], ["agosto", null], ["hace frío", null], ["one piece", null]])
+    ok("de quina època parla «" + q + "»", (await epoca(q)) === vol, await epoca(q));
+  ok("una data sense dia o sense mes només compta si hi cap sencera", await p.evaluate(() => { const e = MR.epocaDe("verano 2025"), f = (fin) => MR.esDeEpoca(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: "X", fin, estado: "terminado" })), e); return f("2025-08") && f("2025-06-30") && !f("2025") && !f("2024-08"); }));
+  const anys = await p.evaluate(() => MR.store.activas().filter((f) => f.categoria === "viajes" && MR.fechasDe(f).length).map((f) => [f.titulo, MR.fechasDe(f)[0]])[0]);
+  const quan = "viajes de hace " + (new Date().getFullYear() - +anys[1].slice(0, 4)) + " años";
+  ok("«viajes de hace N años» troba el viatge, i no el que es diu «El viaje…»", (await troba(quan)).split("|").includes(anys[0]) && !(await troba(quan)).includes("Chihiro"), quan + " → " + await troba(quan));
+  ok("si no va ser llavors, ensenya la fitxa i diu que no és exacte", (await troba("chihiro mañana")).includes("Chihiro") && (await troba("kumo ayer")) === "Ramen Kumo" && (await p.locator("[data-parecidas]").count()) === 1, await troba("kumo ayer"));
   ok("a mig escriure «favoritos», encara no surten totes les preferides", !(await troba("favo")).includes("Chihiro"), await troba("favo"));
   /* el que es busca i no hi és es pot apuntar allà mateix */
   await troba("Obra que no tinc");
