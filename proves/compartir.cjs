@@ -23,6 +23,8 @@ async function lectura(navegador) {
     ["un enllaç de mapa que diu on és posa el punt", { titulo: "Can Prova", enlace: LLARG }, ["comer", "Can Prova", "pendiente", { mapa: LLARG, punto: { lat: 41.4036, lng: 2.1743 } }, ""]],
     ["una pàgina de lectura coneguda: títol, capítol i «Llegint»", { titulo: "The Test Novel - Chapter 12 | web", enlace: NOVELLA }, ["libros", "The test novel", "en_curso", { enlace: NOVELLA, formato: "online", voy: { n: 12, u: "capitulo" } }, ""]],
     ["una altra pàgina: el títol, i l'enllaç no es perd", { titulo: "Una pel·lícula", texto: "https://exemple.cat/peli." }, ["peliculas", "Una pel·lícula", "pendiente", {}, "https://exemple.cat/peli"]],
+    ["l'enllaç d'un article que acaba en parèntesi es queda sencer", { titulo: "Dune", texto: "https://es.wikipedia.org/wiki/Dune_(novela)" }, ["peliculas", "Dune", "pendiente", {}, "https://es.wikipedia.org/wiki/Dune_(novela)"]],
+    ["i d'un enllaç entre parèntesis, se'n treuen", { titulo: "Una pel·lícula", texto: "(https://exemple.cat/peli)" }, ["peliculas", "Una pel·lícula", "pendiente", {}, "https://exemple.cat/peli"]],
     ["només text", { texto: "Una altra pel·lícula" }, ["peliculas", "Una altra pel·lícula", "pendiente", {}, ""]],
     ["un domini que s'assembla a un mapa no ho és", { titulo: "X", enlace: "https://maps.google.com.exemple.cat/a" }, ["peliculas", "X", "pendiente", {}, "https://maps.google.com.exemple.cat/a"]],
     ["una adreça javascript: no es desa com a enllaç", { enlace: "javascript:alert(1)", titulo: "Y" }, ["peliculas", "Y", "pendiente", {}, ""]],

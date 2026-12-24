@@ -361,10 +361,14 @@
      demás solo se sabe el título, y la categoría es la que se pase. Nada se pierde: si el enlace no tiene campo
      propio, queda escrito en la opinión. Devuelve null si no hay nada aprovechable. */
   var MAPAS = /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.[a-z.]{2,6}\/|(?:www\.)?google\.[a-z.]{2,6}\/maps|maps\.apple\.com\/|(?:www\.)?openstreetmap\.org\/)/i;
+  /* El primer enlace de un texto (el protocolo, http o https, según «re»), sin la puntuación que lo cierra. Un paréntesis final es suyo si lo abre él: «…/Dune_(novela)» */
+  MR.primerEnlace = function (texto, re) {
+    var m = String(texto || "").match(re || /https:\/\/[^\s<>"]+/i);
+    return m ? m[0].replace(m[0].indexOf("(") < 0 ? /[.,;:!?)\]]+$/ : /[.,;:!?\]]+$/, "") : "";
+  };
   MR.fichaCompartida = function (o, categoria) {
     function limpio(x) { return typeof x === "string" ? x.trim().slice(0, 3000) : ""; }
-    var partes = [limpio(o.enlace), limpio(o.texto), limpio(o.titulo)], url = "", i, m;
-    for (i = 0; i < partes.length && !url; i++) { m = partes[i].match(/https:\/\/[^\s<>"]+/i); if (m) url = m[0].replace(/[.,;:!?)\]]+$/, ""); }
+    var partes = [limpio(o.enlace), limpio(o.texto), limpio(o.titulo)], url = partes.reduce(function (r, x) { return r || MR.primerEnlace(x); }, "");
     function lineas(x) {
       return x.replace(/https?:\/\/\S+/gi, "\n").split(/[\r\n]+/)
         .map(function (l) { return l.replace(/^[\s:·|–—-]+|[\s:·|–—-]+$/g, "").trim(); }).filter(Boolean);

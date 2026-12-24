@@ -272,7 +272,6 @@
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
     /* Al acabar algo desde su ficha, lo que toca es la nota y la fecha: qué es y su estado ya se saben, y se enseñan si se piden. */
     var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
-    var eC = useState(!!p.esNueva), verCats = eC[0], setVerCats = eC[1];   /* al corregir una ficha, la categoría casi nunca cambia */
     var tecleado = useRef(!!p.sugerir), descartado = useRef(""), aMano = useRef(""), ultimoTitulo = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
     /* La vuelta de un viaje nuevo empieza siendo hoy: mientras no la toques, va detrás de la salida que pongas. */
@@ -573,8 +572,15 @@
       }
       setSubiendo(false);
     }
+    /* Varias cosas de una vez: se sigue en la hoja de la lista, con la categoría y el estado puestos aquí. Una lista pegada en el título va allí sola. */
+    var conLista = p.esNueva && p.verLista && !p.compartida && !p.recuperado && !p.sugerir;
+    function irALista(texto) {
+      MR.local.quitar("borrador");
+      p.verLista({ categoria: f.categoria, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
+    }
     function alPegar(e) {
-      var cd = e.clipboardData;
+      var cd = e.clipboardData, pegado = conLista && cd && e.target === refTitulo.current && !textoTitulo.trim() ? cd.getData("text") : "";
+      if (pegado && pegado.trim().split(/[\r\n]+/).length > 2) { e.preventDefault(); irALista(pegado.trim()); return; }
       if (!cd || !cd.files || !cd.files.length) return;
       var a = Array.prototype.find.call(cd.files, function (x) { return /^image\//.test(x.type); });
       if (!a) return;
@@ -728,7 +734,8 @@
         : html`<div class="banda"><p>${t("He recuperado lo que estabas escribiendo y no llegó a guardarse.")}</p></div>`)}
 
       ${verQue && html`<div class="campo" ref=${refCampoTitulo}>
-        <label for="f-titulo">${t("Título")}</label>
+        <div class="campo-cab"><label for="f-titulo">${t("Título")}</label>
+          ${conLista && !textoTitulo && html`<button type="button" class="enlace" data-accion="varias" onClick=${function () { irALista(""); }}>${t("Varias a la vez")}</button>`}</div>
         <div class=${"sug-ancla" + (caja.cargando ? " cargando" : "")}>
           <input class=${"entrada grande" + (faltaTitulo ? " mal" : "")} id="f-titulo" type="text" ref=${refTitulo} value=${f.titulo} autocomplete="off"
             placeholder=${t("¿Cómo se llama?")} aria-invalid=${faltaTitulo}
@@ -779,27 +786,8 @@
         </div>`}
       </div>
 
-      <fieldset class="campo">
-        <legend>${t("Categoría")}</legend>
-        ${!verCats && html`<div class=${"cat-puesta c" + cat.slot}><span><${Icono} n=${cat.icono} t=${20} />${t(cat.nombre)}</span>
-          <button type="button" class="enlace" data-accion="cambiar-categoria" onClick=${function () { setVerCats(true); }}>${t("Cambiar")}</button></div>`}
-        ${verCats && html`<div class="cats-form">
-          ${MR.CATEGORIAS.map(function (c) {
-            return html`<button type="button" key=${c.id} class=${"cat-opcion c" + c.slot} data-cat=${c.id} aria-pressed=${f.categoria === c.id}
-              onClick=${function () { ponerCategoria(c.id); }}><${Icono} n=${c.icono} t=${22} />${t(c.nombre)}</button>`;
-          })}
-        </div>`}
-      </fieldset>
-
-      <fieldset class="campo">
-        <legend>${t("Estado")}</legend>
-        <div class="opciones">
-          ${cat.estados.map(function (e) {
-            return html`<button type="button" class="opcion" key=${e} data-estado=${e} aria-pressed=${f.estado === e} onClick=${function () { ponerEstado(e); }}>
-              <${Icono} n=${MR.ESTADOS[e].icono} t=${15} />${MR.nombreEstado(cat.id, e)}</button>`;
-          })}
-        </div>
-      </fieldset>`}
+      <${U.ElegirCategoria} valor=${f.categoria} plegada=${!p.esNueva} elegir=${ponerCategoria} />   <!-- (al corregir una ficha, la categoría casi nunca cambia) -->
+      <${U.ElegirEstado} categoria=${cat.id} valor=${f.estado} elegir=${ponerEstado} />`}
 
       ${enMarcha ? progreso : valoracion}
 
@@ -857,7 +845,7 @@
               if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;
-              return html`<${Campo} key=${cat.id + c.id} campo=${c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} uso=${sug.uso[c.lista]} alCambiar=${cambiarDet}
+              return html`<${Campo} key=${cat.id + c.id} campo=${f.estado === "pendiente" && c.porHacer ? Object.assign({}, c, { etiqueta: c.porHacer }) : c} valor=${f.det ? f.det[c.id] : null} sugeridos=${sug.campos[c.id]} uso=${sug.uso[c.lista]} alCambiar=${cambiarDet}
                 nota=${c.lectura ? notaEnlace : ""} />`;
             })}
           </div>

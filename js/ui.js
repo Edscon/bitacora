@@ -122,6 +122,26 @@
     </nav>`;
   };
 
+  /* Elegir la categoría y el estado de lo que se apunta. ElegirCategoria: valor, elegir(id), plegada (de entrada solo se ve la
+     puesta) y plegar (se pliega al elegir). ElegirEstado: categoria, valor, elegir(id). */
+  U.ElegirCategoria = function (p) {
+    var e = useState(!p.plegada), abierta = e[0], abrir = e[1], cat = MR.cat(p.valor);
+    return html`<fieldset class="campo"><legend>${t("Categoría")}</legend>
+      ${!abierta ? html`<div class=${"cat-puesta c" + cat.slot}><span><${Icono} n=${cat.icono} t=${20} />${t(cat.nombre)}</span>
+          <button type="button" class="enlace" data-accion="cambiar-categoria" onClick=${function () { abrir(true); }}>${t("Cambiar")}</button></div>`
+        : html`<div class="cats-form">${MR.CATEGORIAS.map(function (c) {
+            return html`<button type="button" key=${c.id} class=${"cat-opcion c" + c.slot} data-cat=${c.id} aria-pressed=${p.valor === c.id}
+              onClick=${function () { if (p.plegar) abrir(false); p.elegir(c.id); }}><${Icono} n=${c.icono} t=${22} />${t(c.nombre)}</button>`; })}</div>`}
+    </fieldset>`;
+  };
+  U.ElegirEstado = function (p) {
+    return html`<fieldset class="campo"><legend>${t("Estado")}</legend>
+      <div class="opciones">${MR.cat(p.categoria).estados.map(function (e) {
+        return html`<button type="button" class="opcion" key=${e} data-estado=${e} aria-pressed=${p.valor === e} onClick=${function () { p.elegir(e); }}>
+          <${Icono} n=${MR.ESTADOS[e].icono} t=${15} />${MR.nombreEstado(p.categoria, e)}</button>`; })}</div>
+    </fieldset>`;
+  };
+
   /* (la nota que se enseña es la de la última vez: si se ha repetido y vuelto a puntuar, esa) */
   U.Nota = function (p) {
     var f = p.ficha, n = MR.notaDe(f);

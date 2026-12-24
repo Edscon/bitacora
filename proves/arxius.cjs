@@ -64,7 +64,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* Goodreads */
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   const llocs = await p.evaluate(() => [...document.querySelectorAll("[data-panel='steam'] [data-accion]")].map((b) => ({ id: b.dataset.accion, alt: b.getBoundingClientRect().height, y: b.getBoundingClientRect().top, sub: b.querySelector(".fila-sub").textContent })));
-  ok("a la configuració, un lloc per fila, amb el que en ve i prou alt per prémer-lo", llocs.map((x) => x.id).join() === "steam,playnite,anilist,goodreads,letterboxd,googlemaps" && llocs.every((x, i) => x.sub && x.alt >= 44 && (!i || x.y > llocs[i - 1].y)), JSON.stringify(llocs));
+  ok("a la configuració, un lloc per fila, amb el que en ve i prou alt per prémer-lo", llocs.map((x) => x.id).join() === "steam,playnite,anilist,goodreads,letterboxd,googlemaps,lista" && llocs.every((x, i) => x.sub && x.alt >= 44 && (!i || x.y > llocs[i - 1].y)), JSON.stringify(llocs));
   await p.click("[data-panel='steam'] [data-accion='goodreads']"); await p.waitForSelector("[data-archivo='pedir']");
   await mirar("goodreads");
   await posar(fitxer("foto.csv", "hola,adeu\n1,2\n")); await p.waitForSelector("[data-archivo] [role='alert']");
@@ -119,7 +119,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   f = await una("Bar Vell"); ok("també amb els noms de camp antics", f && f.e === "pendiente" && f.d.ciudad === "Girona" && f.d.punto.lng === 2.8214, JSON.stringify(f));
   f = await una("Pizzeria Provada"); ok("el d'una llista porta la nota escrita i l'enllaç, i el punt queda per buscar", f && f.o === "Diuen que és bona" && !f.d.punto && /^https:/.test(f.d.mapa) && /1/.test(await p.textContent("[data-archivo='hecho'] p")), JSON.stringify(f));
   await p.click("[data-accion='archivo-mapa']"); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]");
-  ok("i «Veure'ls al mapa» hi porta, amb els punts posats i el que falta per buscar", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1);
+  ok("i «Cerca on són» porta al mapa, amb els punts posats, i ja busca el que en falta", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1 && /Pizzeria Provada/.test(await p.textContent("[data-nada='1']")));
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await posar(fitxer("Per anar.csv", GM["Takeout/Desats/Per anar.csv"])); await p.waitForSelector("[data-archivo='lista']");
   ok("amb una llista solta també va, i no repeteix el que ja hi és", (await files()) === "otros:Mirador Provat", await files());

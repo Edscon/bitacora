@@ -118,7 +118,7 @@
           ? html`<div class="banda"><p>${t("Estoy comprobando si ya tienes fichas guardadas. Tarda unos segundos.")}</p></div>`
           : html`<${Vacio} titulo=${t("Aún no hay nada apuntado")} conEjemplos=${true} anadir=${p.anadir}
               texto=${t("Empieza con lo último que hayas jugado, visto, leído o visitado. Con el título y la categoría basta.")}
-              traer=${html`<${U.Traer} ver=${p.verSteam} copia=${function () { p.ir("ajustes"); }} />`} />`}
+              traer=${html`<${U.Traer} ver=${p.verTraer} copia=${function () { p.ir("ajustes"); }} />`} />`}
       </div>`;
     }
 
@@ -639,7 +639,7 @@
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
               boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
               texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes.", { cosa: cosa })
-                : t("Aquí aparecerá todo lo que apuntes.")} traer=${cat && html`<${U.Traer} ver=${p.verSteam} categoria=${cat.id} />`} />`
+                : t("Aquí aparecerá todo lo que apuntes.")} traer=${cat && html`<${U.Traer} ver=${p.verTraer} categoria=${cat.id} />`} />`
           : nadaCoincide(t("Ninguna ficha cumple los filtros que has puesto."), html`<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`))}
 
         ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${abrir} />`}
@@ -1130,7 +1130,7 @@
         <dl class="datos">
           ${datos.map(function (x) {
             var c = x[0];
-            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id} data-corrige=${"campo-" + c.id} onClick=${corrige("campo-" + c.id)}>${x[1]}${x === datoConMapa && aMaps}</dd>`;
+            return html`<dt key=${c.id + "t"}>${t((f.estado === "pendiente" && c.porHacer) || c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id} data-corrige=${"campo-" + c.id} onClick=${corrige("campo-" + c.id)}>${x[1]}${x === datoConMapa && aMaps}</dd>`;
           })}
           ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd data-corrige="f-recomendado" onClick=${corrige(f.estado === "pendiente" ? "f-recomendado" : "f-recomendado2")}>${f.recomendado}</dd>`}
         </dl></div>`}
@@ -1206,7 +1206,9 @@
 
       ${pendientes.length === 0 && !q
         ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
-            texto=${t("Apunta lo que te recomienden o lo que quieras hacer más adelante.")} />`
+            texto=${t("Apunta lo que te recomienden o lo que quieras hacer más adelante.")}
+            traer=${html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
+              <button type="button" class="enlace" data-traer="lista" onClick=${function () { p.verTraer("lista", { categoria: filtro || undefined, estado: "pendiente" }); }}>${t("Una lista escrita")}</button></p>`} />`
         : html`<div class="seccion">
           <div class="pend-cab">
           ${pendientes.length > 0 && html`<${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
@@ -1460,7 +1462,7 @@
       <section class="panel" data-panel="steam">
         <h3>${t("Traer lo que ya tienes")}</h3>
         <p>${t("Eliges qué guardar. Repetirlo no duplica.")}</p>
-        <${U.Traer} botones=${true} ver=${p.verSteam} />
+        <${U.Traer} botones=${true} ver=${p.verTraer} />
       </section>
 
       </div>

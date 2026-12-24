@@ -285,7 +285,11 @@
     var e1 = useState({}), hallado = e1[0], setHallado = e1[1];   /* id → { sitio, otros } | { nada } | { fallo } */
     var e2 = useState(false), buscando = e2[0], setBuscando = e2[1];
     var vivo = useRef(true);
-    useEffect(function () { vivo.current = true; return function () { vivo.current = false; }; }, []);
+    useEffect(function () {
+      vivo.current = true;
+      if (M.alAbrir === "buscar") { M.alAbrir = ""; buscarTodos(); }   /* (se ha pedido antes de llegar aquí) */
+      return function () { vivo.current = false; };
+    }, []);
     function apuntar(id, r) { setHallado(function (h) { var n = Object.assign({}, h); n[id] = r; return n; }); }
     /* seguro: es un sitio de comer y se ha buscado con su ciudad; solo esos se pueden poner todos de golpe */
     function candidato(lista, ciudad) { return lista.length ? { sitio: lista[0], otros: lista.slice(1), ciudad: ciudad, seguro: !!ciudad && M.deComer(lista[0]) } : { nada: true }; }

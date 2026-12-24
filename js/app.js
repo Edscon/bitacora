@@ -4,6 +4,7 @@
   var P = MR.P, html = P.html, useState = P.useState, useEffect = P.useEffect;
   var Icono = U.Icono;
   var t = MR.t;
+  var HOJAS_TRAER = { steam: U.HojaSteam, playnite: U.HojaSteam, anilist: U.HojaAnilist, lista: U.HojaLista };   /* (las demás se traen con un archivo) */
 
   var RUTAS_FIJAS = ["inicio", "fichas", "pendientes", "tiempo", "resumen", "mas", "ajustes", "papelera"];
   /* #nueva es el atajo «Añadir una ficha» del icono de la app: abre el formulario directamente. */
@@ -170,7 +171,8 @@
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var eD = useState(false), repetidas = eD[0], setRepetidas = eD[1];   /* la hoja de las fichas repetidas */
     var eP = useState(null), portadas = eP[0], setPortadas = eP[1];   /* las fichas (ids) a las que se les busca la portada */
-    var eS = useState(false), steam = eS[0], setSteam = eS[1];   /* la hoja para traer cosas: "steam", "playnite" (las otras tiendas), "anilist", "goodreads", "letterboxd" o "googlemaps" */
+    var eS = useState(null), traer = eS[0], setTraer = eS[1];   /* la hoja para traer cosas: { de: "steam", "playnite" (las otras tiendas), "anilist", "goodreads", "letterboxd", "googlemaps" o "lista", y con qué se abre } */
+    function verTraer(de, datos) { setTraer(Object.assign({}, datos, { de: de })); }
     var eI = useState(null), imagen = eI[0], setImagen = eI[1];   /* el resumen de un año en una imagen: { anio, cuentas, cifras } */
     var S = MR.store.estado;
 
@@ -248,14 +250,16 @@
       setForm({ inicial: x.ficha, esNueva: !!x.esNueva, recuperado: true, rechazada: true });
     }, [listo, form, cola]);
     /* De vuelta de iniciar sesión en Steam: se abre la hoja, que trae los juegos. */
-    useEffect(function () { if (listo && MR.steam.vuelta) setSteam("steam"); }, [listo]);
+    useEffect(function () { if (listo && MR.steam.vuelta) verTraer("steam"); }, [listo]);
     /* Lo compartido, cuando no haya otra cosa a medias (el borrador y las rechazadas van primero). */
     useEffect(function () {
       if (!listo || form || MR.local.leer("borrador", null) || MR.local.leer("rechazadas", []).length) return;
       var x = MR.local.leer("compartido", null);
       if (!x) return;
       MR.local.quitar("compartido");
-      var f = x.datos && Date.now() - (x.cuando || 0) < 86400000 ? MR.fichaCompartida(x.datos, MR.local.leer("ultima-categoria", "videojuegos")) : null;
+      var datos = x.datos && Date.now() - (x.cuando || 0) < 86400000 ? x.datos : null, lista = datos && MR.listaCompartida(datos);
+      if (lista) { verTraer("lista", { texto: lista }); return; }
+      var f = datos ? MR.fichaCompartida(datos, MR.local.leer("ultima-categoria", "videojuegos")) : null;
       if (f) setForm({ inicial: f, esNueva: true, modificada: true, compartida: true });
     }, [listo, form, cola]);
 
@@ -331,16 +335,23 @@
       if (aqui >= 0 && hay.length > 1) enSerie = { antes: hay[aqui - 1], despues: hay[aqui + 1], n: aqui + 1, total: hay.length };
     }
 
-    var comun = { fichas: fichas, abrir: abrir, anadir: anadir, ir: ir, provisional: S.provisional };
+    function cerrarTraer() { setTraer(null); }
+    function verMapa(buscar) {   /* los sitios recién traídos, en el mapa; y, si a alguno le falta el punto, se busca */
+      MR.mapa.alAbrir = buscar ? "buscar" : "";
+      MR.local.guardar("vista-mapa", true);
+      setBusqueda(""); setLista(function (n) { return n + 1; });
+      setTimeout(function () { ir(MR.cat("comer").ruta); }, 0);
+    }
+    var comun = { fichas: fichas, abrir: abrir, anadir: anadir, ir: ir, verTraer: verTraer, provisional: S.provisional };
     var vista;
-    if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verGrupo=${verGrupo} verSteam=${setSteam} verRepetidas=${function () { setRepetidas(true); }} />`;
+    if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verGrupo=${verGrupo} verRepetidas=${function () { setRepetidas(true); }} />`;
     else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} terminar=${terminar} busqueda=${busqueda} buscar=${buscar} />`;
-    else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} verSteam=${setSteam} />`;
+    else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
     else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} verGrupo=${verGrupo} verImagen=${setImagen} />`;
     else if (ruta === "mas") vista = html`<${V.Mas} ...${comun} />`;
-    else vista = html`<${V.Fichas} key=${"lista" + lista} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} verPortadas=${setPortadas} verSteam=${setSteam} />`;
+    else vista = html`<${V.Fichas} key=${"lista" + lista} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} verPortadas=${setPortadas} />`;
 
     function NavItem(n) {
       return html`<button type="button" class="nav-item" aria-current=${n.activo ? "page" : undefined} onClick=${function () { ir(n.ruta); }}>
@@ -405,13 +416,12 @@
         <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} serie=${enSerie} pasar=${pasar} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
-        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} verLista=${function (x) { setForm(null); verTraer("lista", x); }} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alCompletar=${function (x) { editar(x, true); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (form.enLista) MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(g.categoria, g.estado)) }), { accion: { texto: t("Abrir la ficha"), hacer: function () { setAbierta(g.id); } } }); else if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
-      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}>${steam === "goodreads" || steam === "letterboxd" || steam === "googlemaps" ? html`<${U.HojaArchivo} de=${steam} alCerrar=${function () { setSteam(false); }} verPortadas=${setPortadas}
-        verMapa=${function () { MR.local.guardar("vista-mapa", true); setBusqueda(""); setLista(function (n) { return n + 1; }); setTimeout(function () { ir(MR.cat("comer").ruta); }, 0); }} />` : steam === "anilist" ? html`<${U.HojaAnilist} alCerrar=${function () { setSteam(false); }} />` : html`<${U.HojaSteam} de=${steam} alCerrar=${function () { setSteam(false); }} puntuar=${pasarA} verPortadas=${setPortadas} />`}</${U.Red}>`}
+      ${traer && html`<${U.Red} de=${traer.de} alCerrar=${cerrarTraer}><${HOJAS_TRAER[traer.de] || U.HojaArchivo} ...${traer} alCerrar=${cerrarTraer} verPortadas=${setPortadas} puntuar=${pasarA} verMapa=${verMapa} /></${U.Red}>`}
       ${repetidas && html`<${U.Red} de="repetidas" alCerrar=${function () { setRepetidas(false); }}><${U.HojaRepetidas} fichas=${fichas} alCerrar=${function () { setRepetidas(false); }} /></${U.Red}>`}
       ${portadas && html`<${U.Red} de="portadas" alCerrar=${function () { setPortadas(null); }}><${U.HojaPortadas} fichas=${portadas} alCerrar=${function () { setPortadas(null); }} /></${U.Red}>`}
       ${imagen && html`<${U.Red} de=${imagen.anio} alCerrar=${function () { setImagen(null); }}><${U.ImagenDelAnio} ...${imagen} alCerrar=${function () { setImagen(null); }} /></${U.Red}>`}

@@ -314,6 +314,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .traer-cab .cuenta { color: var(--tinta-3); }
 .fila .elegir-marca, .traer-de .fila-cuerpo { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
 .traer-de .fila { padding-block: 2px; }
+@media (max-width: 599px) { .traer-de .fila { min-height: 50px; } }
 .traer-de .fila-cuerpo > span:last-child { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; }
 .elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
@@ -494,7 +495,7 @@ table.tabla { border-collapse: collapse; width: 100%; min-width: 560px; }
 
 /* ---------- campos ---------- */
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.campo > label, .campo > .etq, fieldset.campo > legend { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); padding: 0; }
+.campo > label, .campo > .etq, .campo-cab > label, fieldset.campo > legend { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); padding: 0; }
 fieldset.campo { border: 0; margin: 0; padding: 0; }
 fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con los legend) */
 .entrada, .campo select, .campo textarea {
@@ -503,6 +504,9 @@ fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con l
   font-size: 1rem; color: var(--tinta);
 }
 .campo textarea { padding: 10px 12px; min-height: 96px; resize: vertical; line-height: 1.45; }
+.campo .lista-texto { min-height: 150px; max-height: 40vh; field-sizing: content; }   /* una lista escrita: crece con ella */
+.campo-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.campo-cab .enlace { padding: 12px 0; margin: -12px 0; }   /* (un sitio bueno para el dedo, sin separar la fila) */
 .entrada:focus, .campo select:focus, .campo textarea:focus { outline: 2px solid var(--tinta); outline-offset: 0; border-color: var(--tinta); }
 .entrada.grande { font-size: 1.25rem; font-weight: 600; min-height: 52px; }
 .entrada.mal { border-color: var(--peligro); }

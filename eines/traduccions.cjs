@@ -12,7 +12,8 @@ function literales(src, archivo) {
   const rp = /MR\.plural\([^,]+,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\)/g;
   while ((m = rp.exec(src))) { suma(JSON.parse('"' + m[1] + '"'), archivo + " (plural)"); suma(JSON.parse('"' + m[2] + '"'), archivo + " (plural)"); }
 }
-for (const f of ["util.js", "store.js", "ui.js", "mapa.js", "fuentes.js", "formulario.js", "traer.js", "portadas.js", "steam.js", "anilist.js", "archivo.js", "repetidas.js", "vistas.js", "tiempo.js", "imagen.js", "resumen.js", "app.js"]) literales(fs.readFileSync(path.join(DIR, f), "utf8"), f);
+// (tots els fitxers de js/: un de nou no s'ha d'apuntar enlloc)
+for (const f of fs.readdirSync(DIR).filter(f => f.endsWith(".js") && f !== "ca.js")) literales(fs.readFileSync(path.join(DIR, f), "utf8"), f);
 ["Más recientes","Más antiguas","Mejor nota","Peor nota","De la A a la Z","Más relevantes"].forEach(k => suma(k, "vistas.js orden"));
 // configuración
 const ctx = { window: {}, document: { documentElement: {} }, console };
@@ -32,7 +33,7 @@ MR.CATEGORIAS.forEach(c => {
   if (c.repetir) suma(c.repetir, "config categoría");
   Object.values(c.nombresEstado || {}).forEach(v => suma(v, "config estado de " + c.id));
   c.campos.forEach(k => {
-    suma(k.etiqueta, "config campo"); if (k.ayuda) suma(k.ayuda, "config ayuda");
+    suma(k.etiqueta, "config campo"); suma(k.porHacer, "config campo"); if (k.ayuda) suma(k.ayuda, "config ayuda");
     (k.opciones || []).forEach(o => suma(o[1], "config opción")); (k.antes || []).forEach(o => suma(o, "config lista"));
   });
 });

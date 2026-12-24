@@ -32,10 +32,10 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
   await p.waitForSelector("[data-accion='traer-de']");
   const de = () => p.evaluate(() => [...document.querySelectorAll("[data-traer]")].map((x) => x.dataset.traer).join());
-  ok("el primer dia s'ofereix tot el que es pot portar", (await de()) === "steam,playnite,anilist,goodreads,letterboxd,googlemaps,copia", await de());
+  ok("el primer dia s'ofereix tot el que es pot portar", (await de()) === "steam,playnite,anilist,goodreads,letterboxd,googlemaps,lista,copia", await de());
   await mirar("inici");
   const buida = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(300); return de(); };
-  ok("en una categoria buida, només el que hi va", (await buida("videojuegos")) === "steam,playnite" && (await buida("manga")) === "anilist" && (await buida("viajes")) === "", await de());
+  ok("en una categoria buida, només el que hi va", (await buida("videojuegos")) === "steam,playnite,lista" && (await buida("manga")) === "anilist,lista" && (await buida("viajes")) === "lista", await de());
   await buida("manga"); await p.click("[data-traer='anilist']"); await p.waitForSelector("#anilist-usuario");
   await p.fill("#anilist-usuario", "Ningu"); await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("#anilist-cuerpo [role='alert'], [data-anilist] [role='alert']");
   ok("si no existeix o és privada, ho diu", /Ningu/.test(await p.textContent("[data-anilist] [role='alert']")));

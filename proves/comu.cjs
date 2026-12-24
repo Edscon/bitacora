@@ -69,6 +69,8 @@ const FONTS_BUIDES = {
   "es.wikipedia.org": { batchcomplete: true },
   "ca.wikipedia.org": { batchcomplete: true },
   "www.wikidata.org": { expandtemplates: { wikitext: "" } },
+  "nominatim.openstreetmap.org": [],
+  "photon.komoot.io": { features: [] },
   /* les fonts de més portades, que només es pregunten quan cal */
   "www.cheapshark.com": [],
   "displaycatalog.mp.microsoft.com": { Products: [] },

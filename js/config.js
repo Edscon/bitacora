@@ -82,6 +82,7 @@ MR.NOMBRES_LISTA = {
    progreso (en un campo numérico): ese número es el avance de la ficha mientras está en curso, contado en esa unidad
    (el orden: primero lo tuyo, que solo sabes tú; después lo de la obra, que casi siempre lo rellena la sugerencia)
    hecho: solo se sabe después; mientras está pendiente no se pregunta ("fin": hasta que se termina)
+   porHacer: cómo se llama mientras está pendiente
    medio: es corto; en el móvil comparte fila con el siguiente
    sugerir: ofrece los valores que ya has usado en otras fichas
    lectura: el enlace es el de la página donde se lee; la ficha lo abre con un botón
@@ -108,7 +109,7 @@ MR.CATEGORIAS = [
     nombresEstado: { terminado: "Vista", abandonado: "Abandonada" },
     filtro: "donde",
     campos: [
-      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"], hecho: true },
+      { id: "donde", etiqueta: "Dónde la vi", porHacer: "Dónde verla", tipo: "eleccion", lista: "video", antes: ["Cine"] },
       { id: "director", etiqueta: "Director", tipo: "texto", sugerir: true },
       { id: "estreno", etiqueta: "Año de estreno", tipo: "numero" },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true }

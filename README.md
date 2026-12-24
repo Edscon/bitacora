@@ -41,7 +41,8 @@ js/                     el codi de la web (identificadors en castellà)
   repetidas.js          trobar les fitxes repetides i ajuntar-les
   titulos.js            pel·lícules i llibres coneguts que en castellà es diuen d'una altra manera
   archivo.js            els llibres de Goodreads, les pel·lícules de Letterboxd i els llocs de Google Maps, amb el fitxer que en donen
-  traer.js              el que comparteixen les pantalles de portar coses: triar d'una llista, desar i desfer
+  lista.js              una llista ja escrita: què s'entén de cada línia i la seva pantalla
+  traer.js              el que comparteixen les pantalles de portar coses: comparar amb el que ja hi ha, triar, desar i desfer
   portadas.js           buscar de cop les portades que falten
   steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
   resumen.js            el resum per anys: les comptes i la pantalla
@@ -71,7 +72,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Ordre.** Surt al costat de quantes fitxes hi ha, i es canvia allà mateix: per data, per nota o pel títol. Cada llista recorda el seu, a cada aparell. En una cerca van davant les que més hi encaixen; si allà se'n tria un altre, val fins que s'esborra la cerca.
 - **Filtres.** Estat, nota, any, etiqueta, amb qui i el que toca a cada categoria (on la vas veure, plataforma, gènere…). Amb el tauler plegat es veu quins hi ha posats, i tocar-ne un el treu. El que no té res per triar no surt.
 - **D'una fitxa a la següent.** Oberta des d'una llista, al final hi ha l'anterior i la següent, amb l'ordre i els filtres que hi hagi. També lliscant el dit o amb les fletxes del teclat.
-- **Pendents.** Mentre una fitxa és pendent, «Més detalls» no pregunta el que només se sap després: què has demanat, què has gastat, on l'has vist o què ha estat el millor. Si ja hi havia alguna cosa escrita, es continua veient. A la llista, cada pendent té un botó amb el que toca: començar-lo o, si és una pel·lícula o un lloc, posar-hi la nota. Quan n'hi ha més de dotze, s'hi pot buscar i cada categoria té el seu filtre (la plataforma, el gènere…); «Un a l'atzar» tria entre els que es veuen.
+- **Pendents.** Mentre una fitxa és pendent, «Més detalls» no pregunta el que només se sap després: què has demanat, què has gastat o què ha estat el millor. Si ja hi havia alguna cosa escrita, es continua veient. A la llista, cada pendent té un botó amb el que toca: començar-lo o, si és una pel·lícula o un lloc, posar-hi la nota. Quan n'hi ha més de dotze, s'hi pot buscar i cada categoria té el seu filtre (la plataforma, el gènere…); «Un a l'atzar» tria entre els que es veuen.
 - **Dates d'un viatge.** En posar la sortida, la tornada comença el mateix dia (i no avui), i es veu quants dies són.
 - **Notes per apartat.** Són un botó. Si en poses en una categoria, allà ja surten obertes.
 - **Etiquetes i persones.** Prémer-ne una a la fitxa obre totes les que la tenen. Al formulari, les que més fas servir en aquella categoria són a un toc, sense les que ja es trien com a gènere o plataforma.
@@ -83,13 +84,17 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Llistes d'AniList.** Amb el nom d'usuari n'hi ha prou, si la llista és pública: manga, manhwa, novel·les, sèries i pel·lícules d'anime, amb l'estat, el capítol, la nota i les dates. En repetir-ho, puja el capítol del que s'està llegint. El nom només es recorda en aquest aparell.
 - **Llibres de Goodreads i pel·lícules de Letterboxd.** Cada web deixa baixar un fitxer amb tot el que hi tens; es tria aquí (el `.zip` de Letterboxd, sense descomprimir) i es llegeix sense enviar-lo enlloc. Venen l'estat, la data, la nota (de 5 a 10), la crítica, l'autor i les pàgines; les vegades que has tornat a veure una pel·lícula, com a repeticions. El que tenies pendent i allà ja consta acabat passa a acabat, sense tocar la teva nota ni la teva opinió. Aquestes webs donen els títols en anglès: els més coneguts (`js/titulos.js`) surten en castellà, i no es dupliquen si ja els tens amb un nom o amb l'altre. També es troben amb qualsevol dels dos noms en cercar, i el formulari avisa si apuntes l'altre.
 - **Llocs de Google Maps.** Google no deixa que una altra web demani els teus llocs, però [Google Takeout](https://takeout.google.com/) te'n dona un fitxer. Es tria aquí tal com arriba i no s'envia enlloc. Els destacats i les teves ressenyes porten l'adreça, el punt, la nota i el text; de les llistes, Google només diu el nom, i el punt es busca després al mapa, tots alhora. Google no diu què és cada lloc: surten marcats els que pel nom semblen de menjar o tenen nota teva, i la resta es marca a mà. Els que no has puntuat queden com a «Hi vull anar», o tots com a visitats amb un botó. Als que ja tenies apuntats només s'hi posa el que els falta: el punt, l'adreça, la ciutat o l'enllaç.
+- **Una llista escrita.** La nota del mòbil, un missatge o unes files d'un full de càlcul: s'enganxa i surt una fitxa per línia, per triar-les abans de desar. No s'envia enlloc.
+  - *Del costat del títol* s'entén la nota (`9/10`, `★★★★`, `8,5`), la data o l'any, per on vas (`T2 E5`, `cap. 1100`, `120/300`, `45%`), l'autor o el director, la ciutat i l'adreça, el país, el gènere o la plataforma, qui ho recomana, l'enllaç i les caselles marcades. El que no s'entén es queda al títol.
+  - *Una capçalera* («Pelis per veure:», «Llegits 2023:») diu de què són i en quin estat estan les de sota. Una sola línia amb comes també es parteix.
+  - *On és:* a *Ajustos → Porta el que ja tens*, a les categories buides, a «Unes quantes alhora» del formulari, i en enganxar al títol tres línies o més. El que s'ha escrit es queda en aquell aparell fins que es desa.
 - **Portades que falten.** A cada llista, «Cerca portades» les busca totes d'una tirada, a les mateixes fonts que els suggeriments. Surten marcades les que es diuen igual i són úniques; les dubtoses, sense marcar. Només s'hi posa la portada, i es pot desfer.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Mentrestant surten els títols coneguts que ja porta la web (`js/famosas.js`), sense portada. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
 - **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. «Afegeix una expansió», a la fitxa del joc, l'obre amb el títol començat. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
-- **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç.
+- **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç. Si són unes quantes línies, s'obre com una llista escrita.
 
 ## Línia temporal
 
@@ -230,6 +235,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
 | `anilist` | portar les llistes d'AniList amb el nom d'usuari (AniList simulat), repetir-ho i desfer-ho; i d'on s'ofereix portar coses |
 | `arxius` | portar el CSV de Goodreads, el `.zip` de Letterboxd i el de Google Maps, el que ja era pendent, repetir-ho, desfer-ho i els fitxers equivocats |
+| `escrita` | una llista ja escrita: què s'entén de cada línia, el que ja hi era, desar-la, desfer-ho i no perdre-la en tancar |
 | `repetides` | trobar les fitxes repetides, ajuntar-les sense perdre res, desfer-ho i dir que són diferents |
 | `portades` | buscar de cop les portades que falten (amb TVmaze simulat): què surt marcat, què es desa, desfer-ho i què passa si deixen de contestar |
 | `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el botó de connectar (amb el Worker de debò i Steam simulat), el text enganxat, el fitxer de Playnite, què és nou, què es desa, repetir-ho i desfer-ho |

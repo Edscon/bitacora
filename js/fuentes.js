@@ -842,6 +842,19 @@
   function pais(codigo, escrito) {
     try { return new Intl.DisplayNames([MR.idioma], { type: "region" }).of(codigo) || escrito || ""; } catch (e) { return escrito || ""; }
   }
+  /* El país que se ha escrito, en castellano, catalán o inglés, con su nombre en el idioma de la web; "" si no es ninguno.
+     Los que no salen en la lista de países y se escriben como si lo fueran se dejan tal cual. */
+  var comoPais = null, CASI = /^(?:escocia|inglaterra|anglaterra|gales|gal les|irlanda del nor(?:te|d)|holanda|ee ?uu|usa)$/;
+  MR.nombrePais = function (texto) {
+    if (!comoPais) {
+      comoPais = {};
+      ["es", "ca", "en"].forEach(function (i) {
+        try { var n = new Intl.DisplayNames([i], { type: "region" }); PAISES.forEach(function (c) { comoPais[MR.claveTitulo(n.of(c))] = c; }); } catch (e) { /* un navegador que no los sabe */ }
+      });
+    }
+    var k = MR.claveTitulo(texto);
+    return comoPais[k] ? pais(comoPais[k], texto) : CASI.test(k) ? texto.trim() : "";
+  };
   function destinos(texto, senal) {
     var q = MR.normalizar(texto.trim());
     var paises = PAISES.map(function (c) { return pais(c, ""); }).filter(function (n) { return n && MR.normalizar(n).indexOf(q) === 0; }).map(function (n) {
