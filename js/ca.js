@@ -57,6 +57,7 @@
     "Cancelar": "Cancel·la",
     "Aceptar": "D'acord",
     "Deshacer": "Desfés",
+    "Abrir la ficha": "Obre la fitxa",
     "Has llegado al final.": "Has arribat al final.",
     "Editar": "Edita",
     "Sí": "Sí",

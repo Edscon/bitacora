@@ -729,6 +729,20 @@
     </div>`;
   }
 
+  /* Empezar algo pendiente o volver a lo que se dejó. De lo segundo, el porqué pasa a la opinión: no se pierde lo escrito. */
+  async function empezar(f) {
+    var x = MR.alCambiarEstado(f, "en_curso");
+    if (f.motivo) x.opinion = (f.opinion ? f.opinion + "\n" : "") + t("Por qué lo dejé") + ": " + f.motivo;
+    x = MR.prepararFicha(x);
+    try { var hecha = await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) }), { accion: { texto: t("Deshacer"), hacer: function () {
+      var a = MR.store.ficha(f.id);   /* vuelve también su prioridad; si se ha tocado después, se deja como está */
+      if (a && !a.borrado && a.modificado === hecha.modificado) MR.store.guardar(f).catch(MR.avisarFallo);
+    } } }); }
+    catch (e) { MR.avisarFallo(e); }
+  }
+  function puedeEmpezarse(f) { return MR.entendida(f) && (f.estado === "pendiente" || f.estado === "abandonado") && MR.cat(f.categoria).estados.indexOf("en_curso") >= 0; }
+  function textoEmpezar(f) { return f.estado === "abandonado" ? t("Retomar") : f.categoria === "viajes" ? t("Estoy de viaje") : t("Empezar hoy"); }
+
   V.FichaAbierta = function (p) {
     var f = p.ficha, cat = MR.cat(f.categoria);
     var leyenda = MR.store.leyenda();
@@ -845,23 +859,12 @@
         } } });
       } catch (e) { MR.avisarFallo(e); }
     }
-    /* Empezar algo pendiente o volver a lo que se dejó. De lo segundo, el porqué pasa a la opinión: no se pierde lo escrito. */
-    async function empezar() {
-      var x = MR.alCambiarEstado(f, "en_curso");
-      if (f.motivo) x.opinion = (f.opinion ? f.opinion + "\n" : "") + t("Por qué lo dejé") + ": " + f.motivo;
-      x = MR.prepararFicha(x);
-      try { var hecha = await MR.store.guardar(x); MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "en_curso")) }), { accion: { texto: t("Deshacer"), hacer: function () {
-        var a = MR.store.ficha(f.id);   /* vuelve también su prioridad; si se ha tocado después, se deja como está */
-        if (a && !a.borrado && a.modificado === hecha.modificado) MR.store.guardar(f).catch(MR.avisarFallo);
-      } } }); }
-      catch (e) { MR.avisarFallo(e); }
-    }
     /* en el último capítulo o la última página, lo que toca es darlo por terminado: ese botón sube al lado de la cuenta
        (si estás «al día», llegar al final no es acabar) */
     var alFinal = !!pr && f.estado === "en_curso" && pr.total !== null && pr.n !== null && pr.n >= pr.total;
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
-    var retomar = f.estado === "abandonado", puedeEmpezar = entendida && (f.estado === "pendiente" || retomar) && cat.estados.indexOf("en_curso") >= 0;
+    var puedeEmpezar = puedeEmpezarse(f);
     var puedeTerminar = entendida && f.estado !== "terminado";
     var puedeAbandonar = entendida && (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
 
@@ -913,7 +916,7 @@
         ${sinValorar && !vezForm && html`<button type="button" class="boton pequeno" data-accion="puntuar" onClick=${function () { setPuntuando(true); }}><${Icono} n=${MR.veredicto("gusto").icono} t=${15} />${t("Poner nota")}</button>`}
         ${lectura && html`<a class=${"boton pequeno" + (enMarcha && !alFinal ? "" : " secundario")} data-accion="leer" href=${lectura} target="_blank" rel="noopener noreferrer"><${Icono} n="fuera" t=${15} />${
           enMarcha ? t("Seguir leyendo") : f.estado === "pendiente" ? t("Abrir para leerlo") : t("Abrir donde lo leí")}</a>`}
-        ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${empezar}><${Icono} n="empezar" t=${15} />${retomar ? t("Retomar") : cat.id === "viajes" ? t("Estoy de viaje") : t("Empezar hoy")}</button>`}
+        ${puedeEmpezar && html`<button type="button" class="boton pequeno" data-accion="empezar" onClick=${function () { empezar(f); }}><${Icono} n="empezar" t=${15} />${textoEmpezar(f)}</button>`}
         ${!alFinal && botonTerminar}
         ${puedeAbandonar && html`<button type="button" class="boton secundario pequeno" data-accion="abandonar" onClick=${function () { terminar("abandonado"); }}><${Icono} n="bandera" t=${15} />${t("Lo dejo")}</button>`}
         ${puedeRepetir && !vezForm && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}
@@ -999,6 +1002,13 @@
   };
 
   /* ---------------- Pendientes ---------------- */
+  /* Lo que toca con un pendiente, sin abrir la ficha: empezarlo o, si es de una sentada (una película, un sitio), la nota */
+  function SiguientePaso(p) {
+    var f = p.ficha, empieza = puedeEmpezarse(f);
+    var texto = empieza ? textoEmpezar(f) : t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, "terminado")) });
+    return html`<button type="button" class="boton-icono paso-siguiente" data-accion=${empieza ? "fila-empezar" : "fila-terminar"} aria-label=${texto + ": " + f.titulo} title=${texto}
+      onClick=${function () { if (empieza) empezar(f); else p.terminar(f); }}><${Icono} n=${empieza ? "empezar" : "terminado"} t=${20} /></button>`;
+  }
   V.Pendientes = function (p) {
     var e1 = useState(""), filtro = e1[0], setFiltro = e1[1];
     var e2 = useState(null), elegida = e2[0], setElegida = e2[1];
@@ -1054,6 +1064,7 @@
                     ${f.recomendado && html`<span>${t("Recomendado por {quien}", { quien: f.recomendado })}</span>`}
                   </span>
                 </button>
+                ${!eligiendo && MR.entendida(f) && html`<${SiguientePaso} ficha=${f} terminar=${p.terminar} />`}
               </div>`;
             })}
           </div>

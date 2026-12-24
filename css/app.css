@@ -646,6 +646,7 @@ input[type="range"].deslizador {
 .fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--linea-suave); min-height: 60px; }
 .fila:last-child { border-bottom: 0; }
 .fila-cuerpo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 0; text-align: left; }
+.paso-siguiente { flex: none; margin-right: -6px; }
 .fila-titulo { font-weight: 600; overflow-wrap: anywhere; }
 .fila-sub { font-size: 0.8125rem; color: var(--tinta-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .tocado { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--superficie); text-align: left; }

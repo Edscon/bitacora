@@ -114,7 +114,18 @@ async function recorregut(navegador, nom, mida, opcions) {
   await desfer(); await p.waitForFunction(() => MR.store.activas().find((x) => x.titulo === "P2").estado === "pendiente"); await quiet();
   ok("«Comença» es pot desfer, i torna la prioritat", (await p2()) === "pendiente,alta,", await p2());
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(300);
+  /* el pas següent, des de la mateixa llista */
+  ok("a cada pendent, el que toca: un llibre es comença i una pel·lícula es marca com a vista", (await p.locator("[data-accion='fila-empezar']").count()) === 2 && /^Marca(r como| com a) vista: P1$/.test(await p.getAttribute("[data-accion='fila-terminar']", "aria-label")), await p.getAttribute("[data-accion='fila-terminar']", "aria-label"));
+  await p.click("[data-accion='fila-empezar'][aria-label$='P2']"); await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 2); await quiet();
+  ok("començar-ne un no obre res, i es pot desfer", (await p.locator(".hoja").count()) === 0 && (await p2()).startsWith("en_curso"), await p2());
+  await desfer(); await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 3); await quiet();
+  await p.evaluate(() => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("peliculas"), { titulo: "P4", estado: "pendiente", fin: null })))); await p.waitForFunction(() => document.querySelectorAll(".lista .fila").length === 4);
+  await p.click("[data-accion='fila-terminar'][aria-label$='P4']"); await p.waitForSelector("#f-nota"); await p.click("[data-veredicto='gusto']"); await p.click("[data-guardar]"); await p.waitForSelector(".hoja", { state: "detached" }); await quiet();
+  const p4 = await p.evaluate(() => { const f = MR.store.activas().find((x) => x.titulo === "P4"); return [f.estado, f.veredicto, f.fin === MR.hoy()].join(); });
+  ok("tres tocs per apuntar una pel·lícula vista, i es torna a la llista", p4 === "terminado,gusto,true" && (await p.evaluate(() => location.hash)) === "#pendientes" && (await p.locator(".lista .fila").count()) === 3, p4);
+  await p.evaluate(() => MR.store.aPapelera(MR.store.activas().find((x) => x.titulo === "P4").id)); await quiet(); await p.waitForTimeout(300);
   await p.click("[data-accion='elegir']"); await p.waitForSelector("[data-varias]");
+  ok("mentre se'n trien diversos, aquests botons no hi són", (await p.locator(".paso-siguiente").count()) === 0);
   await p.click(".fila-cuerpo:has-text('P2')");
   ok("als pendents, tocar-ne un el tria i no l'obre", (await comptador()).startsWith("1 ") && (await p.locator(".hoja").count()) === 0 && (await p.locator(".fila.elegida").count()) === 1);
   await p.locator(".ficha-cat").nth(1).click(); await p.waitForTimeout(150);

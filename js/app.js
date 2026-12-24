@@ -279,6 +279,8 @@
       setForm({ inicial: f, esNueva: true, sugerir: true });
     }
     function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
+    /* Darlo por terminado desde una lista: la nota, y de vuelta a la lista. */
+    function terminar(ficha) { MR.quitarAvisos(); setForm({ inicial: MR.alCambiarEstado(ficha, "terminado"), esNueva: false, modificada: true, enLista: true }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
     /* de una sin nota a la siguiente: se cierra de una vez, sin volver por todas */
     function pasarA(id) { setPuntuando(id); setAbierta(id); }
@@ -319,7 +321,7 @@
     var comun = { fichas: fichas, abrir: setAbierta, anadir: anadir, ir: ir, provisional: S.provisional };
     var vista;
     if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verGrupo=${verGrupo} verSteam=${setSteam} verRepetidas=${function () { setRepetidas(true); }} />`;
-    else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} />`;
+    else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} terminar=${terminar} />`;
     else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} verSteam=${setSteam} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
@@ -393,7 +395,7 @@
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
-          alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
+          alGuardar=${function (g) { setForm(null); if (form.enLista) MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(g.categoria, g.estado)) }), { accion: { texto: t("Abrir la ficha"), hacer: function () { setAbierta(g.id); } } }); else if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
       ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}>${steam === "goodreads" || steam === "letterboxd" || steam === "googlemaps" ? html`<${U.HojaArchivo} de=${steam} alCerrar=${function () { setSteam(false); }} verPortadas=${setPortadas}
         verMapa=${function () { MR.local.guardar("vista-mapa", true); setBusqueda(""); setLista(function (n) { return n + 1; }); setTimeout(function () { ir(MR.cat("comer").ruta); }, 0); }} />` : steam === "anilist" ? html`<${U.HojaAnilist} alCerrar=${function () { setSteam(false); }} />` : html`<${U.HojaSteam} de=${steam} alCerrar=${function () { setSteam(false); }} puntuar=${pasarA} verPortadas=${setPortadas} />`}</${U.Red}>`}
       ${repetidas && html`<${U.Red} de="repetidas" alCerrar=${function () { setRepetidas(false); }}><${U.HojaRepetidas} fichas=${fichas} alCerrar=${function () { setRepetidas(false); }} /></${U.Red}>`}
