@@ -662,6 +662,10 @@
       <button type="button" class="boton" data-guardar="1" aria-keyshortcuts="Control+Enter Meta+Enter" onClick=${guardar} disabled=${guardando || subiendo}>${guardando ? t("Guardando…") : t("Guardar")}
         ${!guardando && html`<kbd aria-hidden="true">${/Mac/.test(window.navigator.platform) ? "⌘" : "Ctrl"} ↵</kbd>`}</button>`;
 
+    var progreso = verVoy && (campoVoy.progreso
+      /* (las horas de un juego: el mismo campo de siempre, pero aquí arriba mientras se está jugando) */
+      ? html`<${Campo} key=${cat.id + campoVoy.id} campo=${campoVoy} valor=${f.det ? f.det[campoVoy.id] : null} alCambiar=${cambiarDet} />`
+      : html`<${CampoProgreso} campo=${campoVoy} ficha=${f} alCambiar=${cambiarDet} />`);
     var opinion = html`<div class="campo">
       <label for="f-opinion">${t("Opinión")}</label>
       <textarea id="f-opinion" value=${f.opinion || ""} placeholder=${f.estado === "pendiente" ? t("Lo que quieras recordar cuando llegue el momento") : MR.enMarcha(f.estado) ? t("Qué te está pareciendo, con tus palabras") : t("Qué te ha parecido, con tus palabras")}
@@ -764,7 +768,7 @@
         </div>
       </fieldset>`}
 
-      ${!enMarcha && valoracion}
+      ${enMarcha ? progreso : valoracion}
 
       ${(verInicio || verFin) && html`<div class="dos-col">
         ${verInicio && html`<${U.EntradaFecha} id="f-inicio" etiqueta=${etqInicio} valor=${f.inicio} opcional=${true} alCambiar=${function (v) { cambiar(v && f.categoria === "viajes" && verFin && !vueltaMia.current ? { inicio: v, fin: v } : { inicio: v }); }} />`}
@@ -772,12 +776,9 @@
         ${diasFuera > 0 && html`<span class="ayuda" data-dias-fuera=${diasFuera}>${MR.fmtMiles(diasFuera)} ${diasFuera === 1 ? t("día") : t("días")}</span>`}
       </div>`}
 
-      ${verVoy && (campoVoy.progreso
-        /* (las horas de un juego: el mismo campo de siempre, pero aquí arriba mientras se está jugando) */
-        ? html`<${Campo} key=${cat.id + campoVoy.id} campo=${campoVoy} valor=${f.det ? f.det[campoVoy.id] : null} alCambiar=${cambiarDet} />`
-        : html`<${CampoProgreso} campo=${campoVoy} ficha=${f} alCambiar=${cambiarDet} />`)}
+      ${!enMarcha && progreso}
 
-      ${enMarcha && valoracion}   <!-- (de lo que se está haciendo, primero desde cuándo y por dónde se va) -->
+      ${enMarcha && valoracion}   <!-- (de lo que se está haciendo, primero por dónde se va y desde cuándo) -->
 
       ${f.estado === "pendiente" && html`<div class="dos-col">
         <fieldset class="campo">
@@ -817,7 +818,8 @@
                 return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
               }
               /* lo que solo se sabe después (qué pedí, lo mejor…) no se pregunta mientras está pendiente, si no hay nada escrito */
-              if (c.hecho && f.estado === "pendiente" && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;
+              /* (las temporadas vistas, tampoco mientras se está viendo: ya lo dice «por dónde voy») */
+              if (c.hecho && (f.estado === "pendiente" || (c.id === "temporadas" && verVoy)) && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;
               if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;

@@ -59,6 +59,11 @@ async function recorregut(navegador, nom, mida) {
     && (await p.evaluate(() => !document.querySelector("[data-campo='voy']").closest("details"))), net(await p.textContent("[data-campo='voy']")));
   const filaForm = await p.evaluate(() => ["#campo-voy-t", "#campo-voy"].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
   ok("al formulari, temporada i capítol també a la mateixa fila", filaForm[0][0] === filaForm[1][0] && filaForm.every((x) => x[1] >= 60), JSON.stringify(filaForm));
+  ok("primer, per on vas; després, des de quan", await p.evaluate(() => document.querySelector("#campo-voy").getBoundingClientRect().top < document.querySelector("#f-inicio").getBoundingClientRect().top));
+  ok("mentre es mira no es pregunten també les temporades vistes", (await p.locator("#campo-temporadas").count()) === 0);
+  const acaba = await p.evaluate(() => { const T = (det, cat, e) => { const x = MR.alCambiarEstado({ categoria: cat || "series", estado: "en_curso", det }, e || "terminado"); return x.det.temporadas === undefined ? "-" : x.det.temporadas; };
+    return [T({ voy: { n: 4, u: "capitulo", t: 3 } }), T({ voy: { t: "3" }, temporadas: 1 }), T({ voy: { t: 3 }, temporadas: 5 }), T({}), T({ voy: { t: 3 } }, "series", "abandonado"), T({ voy: { t: 3 } }, "manga")].join(); });
+  ok("en acabar-la, les temporades vistes surten de per on anaves, sense rebaixar les que ja hi hagi", acaba === "3,3,5,-,-,-", acaba);
   await p.fill("#campo-voy-t", "2");
   await p.fill("#campo-voy", "5");
   await p.evaluate(() => document.querySelector("[data-campo='voy']").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);

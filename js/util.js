@@ -651,6 +651,9 @@
     var c = MR.cat(f.categoria);
     if ((estado === "en_curso" || estado === "al_dia") && !x.inicio && !c.fechaUnica) x.inicio = hoy;
     if ((estado === "terminado" || estado === "abandonado") && !x.fin) x.fin = hoy;
+    /* una serie que se acaba se ha visto, como poco, hasta la temporada por la que se iba */
+    var voy = x.det && x.det.voy, van = voy && typeof voy === "object" ? Number(voy.t) : 0;
+    if (estado === "terminado" && van > 0 && c.campos.some(function (k) { return k.id === "temporadas"; }) && !(Number(x.det.temporadas) >= van)) x.det = Object.assign({}, x.det, { temporadas: van });
     return x;
   };
 
