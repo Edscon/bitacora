@@ -394,6 +394,7 @@
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
+          alCompletar=${function (x) { editar(x, true); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (form.enLista) MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(g.categoria, g.estado)) }), { accion: { texto: t("Abrir la ficha"), hacer: function () { setAbierta(g.id); } } }); else if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
       ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}>${steam === "goodreads" || steam === "letterboxd" || steam === "googlemaps" ? html`<${U.HojaArchivo} de=${steam} alCerrar=${function () { setSteam(false); }} verPortadas=${setPortadas}

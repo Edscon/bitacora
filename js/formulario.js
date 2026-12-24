@@ -657,6 +657,17 @@
       p.alIrA(repetida.id, conVez ? { fecha: MR.fechaValida(f.fin) ? f.fin : MR.hoy(), nota: f.nota === undefined ? null : f.nota, comentario: String(f.opinion || "") } : null);
     }
 
+    /* La que ya tienes está a medias o pendiente: se le pasa el estado nuevo y lo que se haya escrito aquí, y se sigue con ella. */
+    var completa = !!repetida && MR.entendida(repetida) && repetida.estado !== "terminado" && f.estado !== "pendiente" && f.estado !== repetida.estado;
+    function completarRepetida() {
+      if (guardando) return;
+      var x = MR.juntarFichas([repetida, f]);
+      x = MR.prepararFicha(MR.alCambiarEstado(Object.assign(x, { id: repetida.id, creado: repetida.creado, titulo: repetida.titulo, portada: repetida.portada || x.portada }), f.estado));
+      MR.local.quitar("borrador");
+      subidas.current.forEach(function (id) { if (id !== x.portada) MR.store.borrarPortada(id); });
+      p.alCompletar(x);
+    }
+
     var sinNota = f.estado === "pendiente";
     /* al darlo por terminado (o dejarlo) solo se pide la nota, cuándo y qué te ha parecido: cuándo empezaste ya se sabe */
     var verInicio = !cat.fechaUnica && f.estado !== "pendiente" && (verQue || !p.inicial.inicio);
@@ -757,6 +768,7 @@
               MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}</p>
           <div class="acciones">
             ${repetida.estado === "terminado" && html`<button type="button" class="boton pequeno" data-accion="duplicado-repetir" onClick=${function () { irARepetida(true); }}><${Icono} n="repetir" t=${15} />${t("Añadir una repetición")}</button>`}
+            ${completa && html`<button type="button" class="boton pequeno" data-accion="duplicado-completar" onClick=${completarRepetida}><${Icono} n=${MR.ESTADOS[f.estado].icono} t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, f.estado)) })}</button>`}
             <button type="button" class="boton secundario pequeno" data-accion="duplicado-abrir" onClick=${function () { irARepetida(false); }}>${t("Abrir su ficha")}</button>
           </div>
           <span class="ayuda">${t("¿Es otra cosa? Sigue y se guarda aparte.")}</span>

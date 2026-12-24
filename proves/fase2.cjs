@@ -515,7 +515,14 @@ async function recorregut(navegador, nom, mida) {
   await p.fill("#f-titulo", "Pel·lícula pendent");
   await p.waitForSelector("[data-duplicado]");
   avis = net(await p.textContent("[data-duplicado]"));
-  ok("si la que ja tinc encara no està acabada, només ofereix obrir-la", (await p.locator("[data-accion='duplicado-repetir']").count()) === 0 && (await p.locator("[data-accion='duplicado-abrir']").count()) === 1 && avis.includes("pendent"), avis);
+  ok("si la que ja tinc encara no està acabada, ofereix marcar-la com a vista o obrir-la, però no una repetició", (await p.locator("[data-accion='duplicado-repetir']").count()) === 0 && (await p.locator("[data-accion='duplicado-abrir']").count()) === 1 && net(await p.textContent("[data-accion='duplicado-completar']")) === "Marca com a vista" && avis.includes("pendent"), avis);
+  await obrirDetalls(); await p.fill("#f-opinion", "M'ha sorprès"); await p.click("[data-accion='duplicado-completar']"); await p.waitForSelector(".hoja-cab h2:text('Pel·lícula pendent')");
+  ok("es passa a la que ja hi era, amb el que s'havia escrit", (await p.inputValue("#f-opinion")) === "M'ha sorprès" && (await p.locator("#f-titulo").count()) === 0 && (await p.inputValue("#f-fin")) === avui());
+  const abansDe = await quantes(); await p.click("[data-guardar]"); await tancat(p); await quiet(p);
+  const feta = await p.evaluate(() => MR.store.activas().filter((y) => y.titulo === "Pel·lícula pendent").map((y) => y.estado + "/" + y.opinion).join());
+  ok("i en desar no se'n crea cap altra", feta === "terminado/M'ha sorprès" && (await quantes()) === abansDe, feta);
+  await p.evaluate(() => { const f = MR.store.activas().find((y) => y.titulo === "Pel·lícula pendent"); return MR.store.guardar(MR.prepararFicha(Object.assign(MR.clonar(f), { estado: "pendiente", opinion: "" }))); }); await quiet(p);
+  await tancar(); await afegir(); await p.click(".cat-opcion.c2"); await p.fill("#f-titulo", "Pel·lícula pendent"); await p.waitForSelector("[data-duplicado]");
   await p.fill("#f-titulo", "Pel·lícula pendent 2");
   ok("i en canviar el títol l'avís se'n va", (await p.locator("[data-duplicado]").count()) === 0);
   await p.click(".hoja-cab button[aria-label='Tanca']");
