@@ -196,7 +196,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
   .barra { padding: 10px 28px; min-height: 60px; background: var(--fondo); border-bottom-color: var(--linea-suave); }
   .barra .marca, .barra .solo-movil { display: none; }
   .barra .busqueda-ancha { display: flex; max-width: 460px; margin-right: auto; }
-  .herramientas .busqueda { display: none; }
+  .herramientas .busqueda, .pend-cab .busqueda { display: none; }
   .avisos { bottom: auto; top: 14px; }
   .sinc .sinc-texto { display: inline; }
   .pagina { padding: 24px 28px 56px; gap: 34px; }
@@ -329,7 +329,10 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 }
 .cuenta-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .cuenta-lista:not(.solo-lector) { min-height: 32px; }   /* (lo que mide «Elegir varias»: al quitarlo, la lista no salta) */
-[data-parecidas] + .enlace { align-self: flex-start; }
+.en-otras { align-self: flex-start; min-height: 32px; }
+.aviso-busqueda { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.aviso-busqueda .enlace { min-height: 32px; }
+.aviso-busqueda h2 { flex: 1 0 100%; margin-top: 10px; }
 .cuenta-lista > p { flex: 1 1 5rem; }
 .cuenta-lista .enlace { margin-left: auto; flex: none; min-height: 32px; }
 .barra-varias { position: sticky; bottom: 12px; z-index: 5; width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); }

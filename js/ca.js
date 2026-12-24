@@ -162,6 +162,10 @@
     "Peor nota": "Pitjor nota",
     "De la A a la Z": "De la A a la Z",
     "Más relevantes": "Més rellevants",
+    "Buscar pendientes": "Cerca pendents",
+    "Aquí no hay nada con «{texto}».": "Aquí no hi ha res amb «{texto}».",
+    "En tus otras fichas": "A les teves altres fitxes",
+    "Ver también {n} en tus otras fichas": "Mostra'n també {n} de les altres fitxes",
     "Nota mínima": "Nota mínima",
     "{n} o más": "{n} o més",
     "Todos": "Tots",
@@ -178,9 +182,7 @@
     "No tienes nada con «{texto}».": "No tens res amb «{texto}».",
     "Añadir «{texto}»": "Afegeix «{texto}»",
     "Lo que quieras recordar cuando llegue el momento": "El que vulguis recordar quan arribi el moment",
-    "Ninguna ficha cumple la búsqueda y los filtros que has puesto.": "Cap fitxa compleix la cerca i els filtres que has posat.",
     "Ninguna ficha cumple los filtros que has puesto.": "Cap fitxa compleix els filtres que has posat.",
-    "Quitar búsqueda y filtros": "Treu la cerca i els filtres",
     "Mostrar más (quedan {n})": "Mostra'n més (en queden {n})",
 
     /* --- Fitxa oberta --- */
@@ -360,7 +362,6 @@
     "Me lo recomendó": "M'ho va recomanar",
 
     /* --- Pendents --- */
-    "Lo que quieres jugar, ver, leer o visitar.": "El que vols jugar, veure, llegir o visitar.",
     "Añadir pendiente": "Afegeix un pendent",
     "Nada pendiente": "No hi ha res pendent",
     "Añadir un pendiente": "Afegeix un pendent",
@@ -947,7 +948,8 @@
     "Saltar al contenido": "Salta al contingut",
 
     /* cerca */
-    "Nada coincide con «{texto}». Esto es lo que más se parece:": "Res no coincideix amb «{texto}». Això és el que més s'hi assembla:",
+    "Nada coincide con «{texto}».": "Res no coincideix amb «{texto}».",
+    "Lo que más se parece": "El que més s'hi assembla",
 
     /* configuració: els textos curts */
     "Lo que escribes tú no se traduce.": "El que escrius tu no es tradueix.",

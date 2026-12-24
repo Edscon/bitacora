@@ -107,6 +107,37 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "Nova pendent"));
   const nova = await p.evaluate(() => { const f = MR.store.activas().filter((x) => x.titulo === "Nova pendent")[0]; return f.categoria + " " + f.estado; });
   ok("a «Pendents», afegir crea un pendent de la categoria que es mira", nova === "peliculas pendiente", nova);
+  /* amb pocs pendents no hi ha cercador ni filtre propi; amb molts, s'hi busca sense sortir-ne, no es pinten tots de cop i d'un es passa al següent */
+  await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
+  ok("amb quatre pendents, ni cercador ni filtre de la categoria", (await p.locator(".pend-cab .busqueda, #principal .faceta").count()) === 0);
+  await p.evaluate(() => MR.store.guardarVarias(Array.from({ length: 90 }, (_, i) => MR.prepararFicha(Object.assign(MR.fichaNueva("videojuegos"), { titulo: "Joc " + (i + 1), estado: "pendiente", det: { plataforma: [i % 3 ? "PC" : "Switch"] }, creado: 1e12 - i * 1000 })))));
+  await p.waitForSelector(".pend-cab .busqueda", { state: "attached" }); await p.locator(".fichas-cats .ficha-cat").first().click(); await p.waitForTimeout(150);
+  const files = () => p.locator("#principal .lista .fila-titulo").evaluateAll((l) => l.map((e) => e.textContent)), cercador = mobil ? "#buscar-lista" : "#buscar-global";
+  const primeres = (await files()).length;
+  await p.evaluate(() => { const e = document.querySelector("#principal"); e.scrollTop = e.scrollHeight; }); await p.waitForFunction((n) => document.querySelectorAll("#principal .lista .fila").length > n, primeres);
+  ok("amb 93 pendents, de primer se'n pinten uns quants i en baixar surten els altres", primeres === 24 && (await files()).length === 84, primeres + " → " + (await files()).length);
+  if (mobil) await p.click("[data-accion='buscar']"); else { await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("/"); }
+  ok("la lupa (o «/») busca aquí mateix, sense anar a una altra pantalla", "#" + await p.evaluate(() => document.activeElement.id) === cercador && (await p.evaluate(() => location.hash)) === "#pendientes");
+  await p.fill(cercador, "joc 9"); await p.waitForTimeout(200);
+  ok("i surten els pendents que es diuen així", (await files()).join() === "Joc 9,Joc 90,Joc 19,Joc 29,Joc 39,Joc 49,Joc 59,Joc 69,Joc 79,Joc 89" && (await p.evaluate(() => location.hash)) === "#pendientes", (await files()).join());
+  ok("la cerca als pendents, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.locator("#principal .lista .fila-cuerpo").first().click(); await p.waitForSelector(".ficha-pasar"); await p.click("[data-pasar='despues']");
+  await p.waitForFunction(() => document.querySelector(".hoja .ficha-cabeza").textContent.includes("Joc 90"));
+  ok("d'un pendent es passa al següent de la llista", /2 de 10/.test(await p.textContent(".ficha-pasar")));
+  await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
+  await p.fill(cercador, "fitxa viajes"); await p.waitForSelector("[data-fuera]");
+  ok("el que no és pendent surt a part, i ho diu", (await p.locator("#principal .rejilla .tarjeta").count()) === 1 && (await files()).length === 0 && (await p.locator("[data-fuera] [data-accion='anadir-buscada']").count()) === 1 && (await c.desbordaments(p)).length === 0);
+  await c.captura(p, "llistes-" + nom + "-pendents-a-fora");
+  await p.fill(cercador, ""); await p.locator(".fichas-cats .ficha-cat", { hasText: es ? "Videojuegos" : "Videojocs" }).click(); await p.click("[data-faceta-valor='Switch']"); await p.waitForTimeout(150);
+  const deSwitch = await p.locator("#principal .lista .fila .lt-cat").allTextContents(), diu = await p.textContent(".cuenta-lista p");
+  ok("una categoria amb molts pendents té el seu filtre, i cada fila diu de quina plataforma és", /^30 /.test(diu) && deSwitch.length === 24 && deSwitch.every((x) => x === "Switch"), diu + " " + deSwitch.slice(0, 3));
+  await p.click("[data-accion='azar']"); await p.waitForSelector("[data-tocado]");
+  ok("i l'atzar tria d'allà", await p.evaluate(() => String(MR.store.ficha(document.querySelector("[data-tocado]").dataset.tocado).det.plataforma)) === "Switch");
+  ok("el filtre dels pendents, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "llistes-" + nom + "-pendents-molts");
+  await p.locator(".fichas-cats .ficha-cat", { hasText: es ? "Películas" : "Pel·lícules" }).click(); await p.waitForTimeout(150);
+  ok("en canviar de categoria, el filtre es treu", (await files()).length === 2 && (await p.locator("#principal .faceta").count()) === 0);
+  await p.evaluate(() => MR.store.eliminarVarias(MR.store.activas().filter((f) => /^Joc \d/.test(f.titulo)).map((f) => f.id)));
   /* un filtre sense resultats parla dels filtres, i un toc en surt; la paperera buida s'explica una sola vegada */
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja"));
   await vesA("fichas");

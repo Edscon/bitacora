@@ -72,8 +72,19 @@
   MR.clonar = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
   MR.plural = function (n, uno, muchos) { return n + " " + MR.t(n === 1 ? uno : muchos); };
 
+  /* Lo que hace falta para buscar una ficha se calcula una vez, y no a cada letra que se escribe: una ficha guardada
+     no cambia, se pone otra en su lugar. Al cambiar de idioma se vuelve a calcular. */
+  function unaVez(calcular) {
+    var hechas = new WeakMap(), idioma = null;
+    return function (f, x) {
+      if (idioma !== MR.idioma) { idioma = MR.idioma; hechas = new WeakMap(); }
+      var suyas = hechas.get(f), k = x ? "si" : "no";
+      if (!suyas) hechas.set(f, suyas = {});
+      return k in suyas ? suyas[k] : (suyas[k] = calcular(f, x));
+    };
+  }
   /* Texto que se busca de una ficha (título, categoría, años, opinión, etiquetas, personas y datos propios). */
-  MR.textoBusqueda = function (f) {
+  MR.textoBusqueda = unaVez(function (f) {
     var c = MR.cat(f.categoria);
     var partes = [f.titulo, f.opinion, c.nombre, c.singular, MR.t(c.nombre), MR.t(c.singular), MR.anioDe(f.inicio)].concat(MR.fechasDe(f).map(MR.anioDe), f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }), MR.otrosNombres(f));
     var det = f.det || {};
@@ -85,7 +96,7 @@
       });
     }
     return MR.normalizar(partes.join(" "));
-  };
+  });
   /* Lo que se dice de una ficha sin que esté escrito en ella: cómo se llama también su categoría, su estado, si es favorita,
      quién la recomendó y en qué mes fue. Solo cuentan si se escriben enteras: así no salen mientras se teclea otra cosa. */
   var TAMBIEN = {
@@ -102,14 +113,14 @@
     var l = palabras.filter(function (w) { return PEQUENAS.indexOf(w) < 0; });
     return l.length ? l : palabras;
   };
-  MR.loQueEs = function (f, apodos) {
+  MR.loQueEs = unaVez(function (f, apodos) {
     var c = MR.cat(f.categoria), estados = [(MR.ESTADOS[f.estado] || {}).nombre, (c.nombresEstado || {})[f.estado]].filter(Boolean), partes = [c.nombre, c.singular].concat(apodos ? TAMBIEN[c.id] : [], estados);
     partes = partes.concat(partes.map(function (x) { return MR.CA[x]; }));
     if (f.favorito) partes.push("favorito preferit");
     if (f.recomendado) partes.push("recomendado recomanat recomendo recomano " + f.recomendado);
     MR.fechasDe(f).concat(f.inicio || []).forEach(function (x) { var m = +String(x).slice(5, 7); if (m) partes = partes.concat(MR.nombresMes(m)); });
     return new Set(MR.sinPequenas(palabrasDe(partes.filter(Boolean).join(" "))).map(clave));
-  };
+  });
   /* (lo que solo encaja por lo que la ficha es: ni es su título ni está escrito en ella) */
   MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f); return palabras.some(function (w) { return texto.indexOf(w) < 0; }); };
   /* ¿Sale todo lo buscado, contando también lo que la ficha es? «justo»: tal como se ha escrito; si no, vale otro plural o género, y «bar», «peli»… */

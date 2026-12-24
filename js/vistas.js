@@ -331,17 +331,145 @@
     </section>`;
   }
 
+  /* ---------------- El filtro propio de cada categoría (la plataforma, el tipo de cocina…) ---------------- */
+  function campoPropio(cat) { return cat && cat.campos.find(function (c) { return c.id === (cat.faceta || cat.filtro); }) || null; }
+  function valorPropio(f, campo) { return campo ? MR.listaDe(f.det && f.det[campo.id]) : []; }
+  function conValor(fichas, campo, valor) {
+    return !valor ? fichas : fichas.filter(function (f) { return valorPropio(f, campo).some(function (v) { return MR.mismoTexto(v, valor); }); });
+  }
+  /* Los valores que llevan a alguna de estas fichas, primero los que más: [{ valor, n }]. El puesto sale siempre. */
+  function valoresDe(fichas, campo, puesto) {
+    var usados = new Map();
+    fichas.forEach(function (f) {
+      valorPropio(f, campo).forEach(function (v) {
+        var k = MR.normalizar(v), o = usados.get(k);
+        if (o) o.n++; else usados.set(k, { valor: v, n: 1 });
+      });
+    });
+    if (puesto && !usados.has(MR.normalizar(puesto))) usados.set(MR.normalizar(puesto), { valor: puesto, n: 0 });
+    return Array.from(usados.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(MR.tOp(a.valor), MR.tOp(b.valor)); });
+  }
+  function Faceta(p) {
+    return html`<div class=${"faceta " + (p.clase || "")} role="group" aria-label=${t(p.campo.etiqueta)} data-faceta=${p.campo.id}>
+      <span class="faceta-etq">${t(p.campo.etiqueta)}</span>
+      <div class="faceta-ops">
+        <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!p.puesto} onClick=${function () { p.poner(""); }}>${p.todas}</button>
+        ${p.valores.map(function (o) {
+          var puesta = !!p.puesto && MR.mismoTexto(o.valor, p.puesto);
+          return html`<button type="button" class="opcion" key=${MR.normalizar(o.valor)} data-faceta-valor=${o.valor} aria-pressed=${puesta}
+            onClick=${function () { p.poner(puesta ? "" : o.valor); }}>${MR.tOp(o.valor)} <span class="cuenta">${o.n}</span></button>`;
+        })}
+      </div>
+    </div>`;
+  }
+
+  /* ---------------- Buscar ---------------- */
+  /* Lo que encaja con lo buscado (q, normalizado) entre unas fichas: { halladas, cerca: Map(ficha → lo cerca que está),
+     parecidas: true si nada coincide y es solo lo que más se parece }. */
+  function buscarEn(fichas, q) {
+    var palabras = q.split(/\s+/), r = fichas.filter(function (f) { return MR.encaja(f, palabras, true); });
+    /* «verano 2025», «viajes de hace dos años»: lo de entonces, detrás de lo que se llame o lo diga así */
+    var epoca = MR.epocaDe(palabras.join(" ")), deEntonces = [], casi = [];
+    if (epoca && !(epoca.suelta && r.length)) {
+      var resto = fichas.filter(function (f) { return MR.encaja(f, epoca.resto); });
+      deEntonces = resto.filter(function (f) { return r.indexOf(f) < 0 && MR.esDeEpoca(f, epoca); });
+      var justas = deEntonces.filter(function (f) { return MR.encaja(f, epoca.resto, true); });   /* «viajes» no es «El viaje de Chihiro» */
+      if (justas.length) deEntonces = justas;
+      r = r.concat(deEntonces);
+      if (!r.length) casi = epoca.resto.length ? resto : [];   /* «zelda ayer», y fue anteayer */
+    }
+    /* «aquel japonés de Madrid», «pelis favoritas»: sin las palabras pequeñas, y con otro plural o género */
+    if (!r.length && !epoca) { palabras = MR.sinPequenas(palabras); r = fichas.filter(function (f) { return MR.encaja(f, palabras); }); }
+    /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
+    var cerca = new Map(r.map(function (f) { return [f, deEntonces.indexOf(f) >= 0 || MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
+    if (buenas.length) r = buenas;
+    /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
+    var parecidas = r.length ? [] : epoca ? casi : fichas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
+    /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
+    if (!r.length && !epoca && !parecidas.length && palabras.length > 1) {
+      var largas = palabras.filter(function (w) { return w.length >= 4; });
+      var salen = fichas.map(function (f) { return largas.filter(function (w) { return MR.seParece(f, w); }).length; }), mas = Math.max.apply(null, [0].concat(salen));
+      if (mas) parecidas = fichas.filter(function (f, i) { return salen[i] === mas; });
+    }
+    return { halladas: r.length ? r : parecidas, cerca: cerca, parecidas: parecidas.length > 0 };
+  }
+  /* Primero donde se está (unas, que son de todas); si ahí no hay nada, en todas: { …, fuera: true }.
+     mas: las que hay además fuera de ahí, en otra lista o escondidas por un filtro. */
+  function buscarDesde(unas, todas, q) {
+    function hayBuenas(x) { return !x.parecidas && x.halladas.some(function (f) { return x.cerca.get(f) < 4; }); }
+    var r = buscarEn(unas, q);
+    if (unas.length === todas.length) return r;
+    var o = buscarEn(todas, q);
+    if (!hayBuenas(r) && (hayBuenas(o) || !r.halladas.length)) return Object.assign(o, { fuera: o.halladas.length > 0 });
+    var aqui = new Set(r.halladas);
+    r.mas = o.parecidas || r.parecidas ? 0 : o.halladas.filter(function (f) { return !aqui.has(f); }).length;
+    return r;
+  }
+  /* Delante, las que se llaman así: por eso se busca. */
+  function porEncaje(lista, b) {
+    var grupos = [[], [], [], [], []];
+    lista.forEach(function (f) { grupos[b.cerca.get(f) || 0].push(f); });
+    return [].concat.apply([], grupos);
+  }
+  /* El buscador de una lista (en el ordenador es el de la barra de arriba). */
+  function Buscador(p) {
+    return html`<label class="busqueda">
+      <${Icono} n="buscar" t=${18} />
+      <span class="solo-lector">${t("Buscar por título, etiqueta, persona, año…")}</span>
+      <input type="search" id="buscar-lista" placeholder=${p.texto} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
+      ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
+    </label>`;
+  }
+  /* Lo que se busca y no está se puede apuntar ahí mismo. clase: "boton" o "enlace" */
+  function anadirBuscada(busqueda, clase, hacer) {
+    var texto = busqueda.trim();
+    return html`<button type="button" class=${clase} data-accion="anadir-buscada" onClick=${function () { hacer(texto); }}>
+      ${clase === "boton" && html`<${Icono} n="mas" t=${18} />`}${t("Añadir «{texto}»", { texto: texto.length > 30 ? texto.slice(0, 29) + "…" : texto })}</button>`;
+  }
+  /* Qué es lo que sale, si no es lo que se buscaba en esta lista: lo de las otras, o lo que más se parece. anadir: el enlace para apuntarlo */
+  function avisoBusqueda(b, busqueda, anadir) {
+    if (!b.parecidas && !b.fuera) return null;
+    var texto = { texto: busqueda.trim() };
+    return html`<div class="aviso-busqueda" data-parecidas=${b.parecidas ? "1" : undefined} data-fuera=${b.parecidas ? undefined : "1"}>
+      <p class="ayuda" role="status">${b.parecidas ? t("Nada coincide con «{texto}».", texto) : t("Aquí no hay nada con «{texto}».", texto)}</p>${anadir}
+      <h2>${b.parecidas ? t("Lo que más se parece") : t("En tus otras fichas")}</h2></div>`;
+  }
+  function nadaCoincide(texto, botones) { return html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${texto}</p><div class="acciones">${botones}</div></div>`; }
+  function nadaCon(busqueda, anadir, buscar) {
+    return nadaCoincide(t("No tienes nada con «{texto}».", { texto: busqueda.trim() }),
+      html`${anadir}<button type="button" class="boton secundario" onClick=${function () { buscar(""); }}>${t("Borrar búsqueda")}</button>`);
+  }
+  function enOtras(b, ver) {
+    return b.mas > 0 && html`<button type="button" class="enlace en-otras" data-accion="en-otras" onClick=${ver}>${t("Ver también {n} en tus otras fichas", { n: b.mas })}</button>`;
+  }
+
+  /* Con miles de fichas, primero se pintan pocas (la lista sale enseguida) y, al bajar, las demás de 60 en 60.
+     cuantas: las que hay. de: cuando cambia, se vuelve a empezar. */
   var DE_ENTRADA = 24;   /* llenan la primera pantalla, también en el ordenador */
+  function usarTope(cuantas, de) {
+    var est = useState(DE_ENTRADA), tope = est[0], setTope = est[1], centinela = useRef(null), quedan = cuantas - tope;
+    useEffect(function () { setTope(DE_ENTRADA); }, de);
+    useEffect(function () {
+      var el = centinela.current;
+      if (!el || !("IntersectionObserver" in window)) return;
+      var obs = new IntersectionObserver(function (entradas) {
+        if (entradas[0].isIntersecting) setTope(function (t) { return t + 60; });
+      }, { root: document.getElementById("principal"), rootMargin: "600px" });
+      obs.observe(el);
+      return function () { obs.disconnect(); };
+    }, [quedan > 0].concat(de));
+    return { n: tope, empezar: function () { setTope(DE_ENTRADA); },
+      mas: quedan > 0 && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: quedan })}</button></div>` };
+  }
+
   V.Fichas = function (p) {
     var cat = p.categoria ? MR.cat(p.categoria) : null;
     var e1 = useState(memoria.filtros), filtros = e1[0], setFiltrosE = e1[1];
     var e2 = useState({}), elegidos = e2[0], setElegidos = e2[1];   /* el orden: { ruta: el de esa lista, "": el de esta búsqueda } */
     var e3 = useState(function () { return MR.local.leer("vista", "rejilla"); }), vista = e3[0], setVistaE = e3[1];
     var e4 = useState(memoria.verFiltros), verFiltros = e4[0], setVerFiltrosE = e4[1];
-    var e5 = useState(DE_ENTRADA), tope = e5[0], setTope = e5[1];
-    var centinela = useRef(null);
 
-    function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); setTope(DE_ENTRADA); }
+    function setFiltros(c) { var n = Object.assign({}, filtros, c); memoria.filtros = n; setFiltrosE(n); tope.empezar(); }
     var ruta = cat ? cat.ruta : "fichas";
     var grupo = filtros.grupo && filtros.grupo.ruta === ruta ? filtros.grupo : null;
     /* Al buscar va delante lo que mejor encaja, aunque la lista tenga otro orden; el que se elija ahí se olvida al borrar la búsqueda. */
@@ -357,25 +485,23 @@
     function setOrden(o) {
       if (grupo && grupo.orden) return setFiltros({ grupo: Object.assign({}, grupo, { orden: o }) });   /* (el suyo se olvida con él) */
       if (!q) MR.local.guardar("orden-" + ruta, o);
-      ponerOrden(q ? "" : ruta, o); setTope(DE_ENTRADA);
+      ponerOrden(q ? "" : ruta, o); tope.empezar();
     }
     var ordenes = q && !(grupo && grupo.orden) ? [["encaje", "Más relevantes"]].concat(ORDENES) : ORDENES;
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     var e6 = useState(function () { return MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
     var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });
-    var enMapa = tieneMapa && quiereMapa;
     function ponerMapa(si) { if (si !== quiereMapa) { MR.local.guardar("vista-mapa", si); setQuiereMapa(si); } }
     function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); if (tieneMapa) ponerMapa(false); }
-    useEffect(function () { if (enMapa) dejarDeElegir(); }, [enMapa]);
     function setVerFiltros(v) { memoria.verFiltros = v; setVerFiltrosE(v); }
 
     var todas = p.fichas;
     var cuentas = useMemo(function () { return contar(todas); }, [todas]);
     var base = useMemo(function () { return cat ? todas.filter(function (f) { return f.categoria === cat.id; }) : todas; }, [todas, p.categoria]);
     /* El filtro propio de la categoría (el tipo de cocina en los sitios de comer): solo cuenta dentro de ella. */
-    var campoFaceta = cat && cat.campos.find(function (c) { return c.id === (cat.faceta || cat.filtro); }) || null, aLaVista = !!cat && !!cat.faceta;
+    var campoFaceta = campoPropio(cat), aLaVista = !!cat && !!cat.faceta;
     var faceta = campoFaceta && filtros.facetaDe === cat.id ? filtros.faceta : "";
-    function deFaceta(f) { return campoFaceta ? MR.listaDe(f.det && f.det[campoFaceta.id]) : []; }
+    function ponerFaceta(v) { setFiltros({ faceta: v, facetaDe: v ? cat.id : "" }); }
 
     var opciones = useMemo(function () {
       var anios = new Set(), etiquetas = new Map(), personas = new Map(), estados = new Set();
@@ -392,21 +518,8 @@
       };
     }, [base]);
 
-    /* Los valores del filtro propio que llevan a alguna ficha con la búsqueda y los demás filtros puestos; primero los que más. */
-    function facetasDe(fichas) {
-      var usados = new Map();
-      fichas.forEach(function (f) {
-        deFaceta(f).forEach(function (v) {
-          var k = MR.normalizar(v), o = usados.get(k);
-          if (o) o.n++; else usados.set(k, { valor: v, n: 1 });
-        });
-      });
-      if (faceta && !usados.has(MR.normalizar(faceta))) usados.set(MR.normalizar(faceta), { valor: faceta, n: 0 });
-      return Array.from(usados.values()).sort(function (a, b) { return b.n - a.n || MR.comparar(MR.tOp(a.valor), MR.tOp(b.valor)); });
-    }
-
+    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
     var encontradas = useMemo(function () {
-      var palabras = q ? q.split(/\s+/) : [];
       var filtradas = base.filter(function (f) {
         if (grupo && !grupo.ids[f.id]) return false;
         if (filtros.estado && f.estado !== filtros.estado) return false;
@@ -418,46 +531,18 @@
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
         return true;
       });
-      var deEsta = function (f) { return !faceta || deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); }); };
-      if (!palabras.length) return { lista: ordenar(filtradas.filter(deEsta), orden), facetas: facetasDe(filtradas) };
-      var r = filtradas.filter(function (f) { return MR.encaja(f, palabras, true); });
-      /* «verano 2025», «viajes de hace dos años»: lo de entonces, detrás de lo que se llame o lo diga así */
-      var epoca = MR.epocaDe(palabras.join(" ")), deEntonces = [], casi = [];
-      if (epoca && !(epoca.suelta && r.length)) {
-        var resto = filtradas.filter(function (f) { return MR.encaja(f, epoca.resto); });
-        deEntonces = resto.filter(function (f) { return r.indexOf(f) < 0 && MR.esDeEpoca(f, epoca); });
-        var justas = deEntonces.filter(function (f) { return MR.encaja(f, epoca.resto, true); });   /* «viajes» no es «El viaje de Chihiro» */
-        if (justas.length) deEntonces = justas;
-        r = r.concat(deEntonces);
-        if (!r.length) casi = epoca.resto.length ? resto : [];   /* «zelda ayer», y fue anteayer */
-      }
-      /* «aquel japonés de Madrid», «pelis favoritas»: sin las palabras pequeñas, y con otro plural o género */
-      if (!r.length && !epoca) { palabras = MR.sinPequenas(palabras); r = filtradas.filter(function (f) { return MR.encaja(f, palabras); }); }
-      /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
-      var cerca = new Map(r.map(function (f) { return [f, deEntonces.indexOf(f) >= 0 || MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
-      if (buenas.length) r = buenas;
-      /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
-      var parecidas = r.length ? [] : epoca ? casi : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
-      /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
-      if (!r.length && !epoca && !parecidas.length && palabras.length > 1) {
-        var largas = palabras.filter(function (w) { return w.length >= 4; });
-        var salen = filtradas.map(function (f) { return largas.filter(function (w) { return MR.seParece(f, w); }).length; }), mas = Math.max.apply(null, [0].concat(salen));
-        if (mas) parecidas = filtradas.filter(function (f, i) { return salen[i] === mas; });
-      }
-      var halladas = r.length ? r : parecidas;
-      var salida = ordenar(halladas.filter(deEsta), orden);
-      if (orden === "encaje") {   /* delante, las que se llaman así: por eso se busca */
-        var grupos = [[], [], [], [], []];
-        salida.forEach(function (f) { grupos[cerca.get(f) || 0].push(f); });
-        salida = [].concat.apply([], grupos);
-      }
-      return { lista: salida, parecidas: parecidas.length > 0, facetas: facetasDe(halladas) };
-    }, [base, filtros, faceta, orden, q]);
-    var lista = encontradas.lista;
+      /* (el filtro propio, después: sus valores se cuentan con la búsqueda y los demás filtros puestos) */
+      if (!q) return { lista: ordenar(conValor(filtradas, campoFaceta, faceta), orden), facetas: valoresDe(filtradas, campoFaceta, faceta) };
+      var b = buscarDesde(filtradas, todas, q), aqui = b.fuera ? [] : conValor(b.halladas, campoFaceta, faceta), fuera = b.halladas.length > 0 && !aqui.length;
+      var salida = ordenar(fuera ? b.halladas : aqui, orden);
+      return { lista: orden === "encaje" ? porEncaje(salida, b) : salida, parecidas: b.parecidas, fuera: fuera,
+        mas: fuera ? 0 : (b.mas || 0) + b.halladas.length - aqui.length, facetas: valoresDe(b.fuera ? [] : b.halladas, campoFaceta, faceta) };
+    }, [base, todas, filtros, faceta, orden, q]);
+    var lista = encontradas.lista, aproximada = !!(encontradas.parecidas || encontradas.fuera), deUna = !!cat && !encontradas.fuera;   /* (deUna: todas las que salen son de esta categoría) */
+    var enMapa = tieneMapa && quiereMapa && !encontradas.fuera;
+    useEffect(function () { if (enMapa) dejarDeElegir(); }, [enMapa]);
     var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(lista) : [];
-    var conOrden = lista.length > 1 && !encontradas.parecidas && !enMapa, conPortadas = sinFoto.length > 0 && !encontradas.parecidas && !enMapa && !eligiendo;
-
-    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
+    var conOrden = lista.length > 1 && !aproximada && !enMapa, conPortadas = sinFoto.length > 0 && !aproximada && !enMapa && !eligiendo;
 
     /* los que solo salen si hay algo que elegir */
     var conFaceta = !!campoFaceta && !aLaVista && encontradas.facetas.length > 0, conEtiqueta = opciones.etiquetas.length > 0 || !!filtros.etiqueta, conPersona = opciones.personas.length > 0 || !!filtros.persona;
@@ -472,27 +557,9 @@
       filtros.persona && ["persona", t("Con quién") + ": " + filtros.persona, { persona: "" }]
     ].filter(Boolean);
 
-    /* Con miles de fichas, primero se pintan pocas (la lista sale enseguida) y, al bajar, las demás de 60 en 60. */
-    useEffect(function () { setTope(DE_ENTRADA); }, [p.categoria, q]);
-    useEffect(function () {
-      var el = centinela.current;
-      if (!el || !("IntersectionObserver" in window)) return;
-      var obs = new IntersectionObserver(function (entradas) {
-        if (entradas[0].isIntersecting) setTope(function (t) { return t + 60; });
-      }, { root: document.getElementById("principal"), rootMargin: "600px" });
-      obs.observe(el);
-      return function () { obs.disconnect(); };
-    }, [lista.length > tope, vista, enMapa]);
+    function anadirla(clase) { return anadirBuscada(p.busqueda, clase, function (texto) { p.anadir(cat ? cat.id : null, null, texto); }); }
 
-    /* Lo que se busca y no está se puede apuntar ahí mismo (con un filtro puesto no: puede que esté, pero escondido). */
-    function anadirBuscada(clase) {
-      var texto = p.busqueda.trim();
-      if (!texto || activos || grupo) return null;
-      return html`<button type="button" class=${clase} data-accion="anadir-buscada" onClick=${function () { p.anadir(cat ? cat.id : null, null, texto); }}>
-        ${clase === "boton" && html`<${Icono} n="mas" t=${18} />`}${t("Añadir «{texto}»", { texto: texto.length > 30 ? texto.slice(0, 29) + "…" : texto })}</button>`;
-    }
-
-    var visibles = lista.slice(0, tope);
+    var tope = usarTope(enMapa ? 0 : lista.length, [p.categoria, q, vista]), visibles = lista.slice(0, tope.n);
     function abrir(id) { p.abrir(id, lista.map(function (f) { return f.id; })); }
     var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
     var cosa = cat ? MR.minus(t(cat.singular)) : "";
@@ -509,15 +576,10 @@
 
       <div class="seccion">
         ${todas.length > 0 && html`<div class="herramientas">
-          <label class="busqueda">
-            <${Icono} n="buscar" t=${18} />
-            <span class="solo-lector">${t("Buscar por título, etiqueta, persona, año…")}</span>
-            <input type="search" id="buscar-lista" placeholder=${t("Buscar fichas")} value=${p.busqueda} onInput=${function (e) { p.buscar(e.target.value); }} />
-            ${p.busqueda && html`<button type="button" aria-label=${t("Borrar búsqueda")} onClick=${function () { p.buscar(""); }}><${Icono} n="cerrar" t=${16} /></button>`}
-          </label>
+          <${Buscador} texto=${t("Buscar fichas")} busqueda=${p.busqueda} buscar=${p.buscar} />
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? (!conOrden && !conPortadas && lista.length === base.length ? " solo-ancho" : "") : " solo-lector")}><p class=${"ayuda" + (lista.length === base.length ? " repetida" : "")} aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}</p>
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !aproximada ? (!conOrden && !conPortadas && lista.length === base.length ? " solo-ancho" : "") : " solo-lector")}><p class=${"ayuda" + (lista.length === base.length ? " repetida" : "")} aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}</p>
             ${conOrden && html`<label class="orden"><span class="solo-lector">${t("Orden")}</span><${Icono} n="orden" t=${15} /><span aria-hidden="true">${t(ordenes.find(function (o) { return o[0] === orden; })[1])}</span>
               <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
                 ${ordenes.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></label>`}
@@ -531,17 +593,7 @@
         </div>`}
 
         <!-- (en el móvil, con el mapa, sale con los demás filtros: si no, el mapa queda debajo de la pantalla) -->
-        ${aLaVista && encontradas.facetas.length > 0 && html`<div class=${"faceta" + (enMapa && !verFiltros && !faceta ? " solo-ancho" : "")} role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
-          <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
-          <div class="faceta-ops">
-            <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!faceta} onClick=${function () { setFiltros({ faceta: "", facetaDe: "" }); }}>${t("Todas")}</button>
-            ${encontradas.facetas.map(function (o) {
-              var puesta = !!faceta && MR.normalizar(o.valor) === MR.normalizar(faceta);
-              return html`<button type="button" class="opcion" key=${MR.normalizar(o.valor)} data-faceta-valor=${o.valor} aria-pressed=${puesta}
-                onClick=${function () { setFiltros(puesta ? { faceta: "", facetaDe: "" } : { faceta: o.valor, facetaDe: cat.id }); }}>${MR.tOp(o.valor)} <span class="cuenta">${o.n}</span></button>`;
-            })}
-          </div>
-        </div>`}
+        ${aLaVista && encontradas.facetas.length > 0 && html`<${Faceta} campo=${campoFaceta} valores=${encontradas.facetas} puesto=${faceta} poner=${ponerFaceta} todas=${t("Todas")} clase=${enMapa && !verFiltros && !faceta ? "solo-ancho" : ""} />`}
 
         ${verFiltros && html`<div class="filtros" data-cuantos=${4 + (conFaceta ? 1 : 0) + (conEtiqueta ? 1 : 0) + (conPersona ? 1 : 0)}>
           <div class=${"campo estado" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
@@ -558,7 +610,7 @@
               <option value="">${t("Año")}</option>
               ${opciones.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
           ${conFaceta && html`<div class=${"campo medio propio" + (faceta ? " puesto" : "")}><label class="solo-lector" for="fl-faceta">${t(campoFaceta.etiqueta)}</label>
-            <select id="fl-faceta" value=${faceta} onChange=${function (e) { setFiltros(e.target.value ? { faceta: e.target.value, facetaDe: cat.id } : { faceta: "", facetaDe: "" }); }}>
+            <select id="fl-faceta" value=${faceta} onChange=${function (e) { ponerFaceta(e.target.value); }}>
               <option value="">${t(campoFaceta.etiqueta)}</option>
               ${encontradas.facetas.map(function (o) { return html`<option key=${o.valor} value=${o.valor}>${MR.tOp(o.valor) + " (" + o.n + ")"}</option>`; })}</select></div>`}
           ${conEtiqueta && html`<div class=${"campo medio" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
@@ -581,23 +633,22 @@
           ${puestos.map(function (x) { return html`<button type="button" class="opcion" key=${x[0]} data-quitar-filtro=${x[0]} aria-label=${t("Quitar {cosa}", { cosa: x[1] })} onClick=${function () { setFiltros(x[2]); }}>${x[1]}<${Icono} n="cerrar" t=${14} /></button>`; })}
           ${puestos.length > 1 && html`<button type="button" class="enlace" data-accion="quitar-filtro" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}</div>`}
 
-        ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>${anadirBuscada("enlace")}`}
+        ${avisoBusqueda(encontradas, p.busqueda, anadirla("enlace"))}
 
-        ${lista.length === 0 && (base.length === 0
+        ${lista.length === 0 && (q ? nadaCon(p.busqueda, anadirla("boton"), p.buscar) : base.length === 0
           ? html`<${Vacio} titulo=${cat ? t("Sin {cosas} todavía", { cosas: MR.minus(t(cat.nombre)) }) : t("Aún no hay fichas")} anadir=${function () { p.anadir(cat ? cat.id : null); }}
               boton=${cat ? t("Añadir {cosa}", { cosa: cosa }) : t("Añadir una ficha")} conEjemplos=${todas.length === 0 && !p.provisional}
               texto=${cat ? t("Aquí aparecerá cada {cosa} que apuntes.", { cosa: cosa })
                 : t("Aquí aparecerá todo lo que apuntes.")} traer=${cat && html`<${U.Traer} ver=${p.verSteam} categoria=${cat.id} />`} />`
-          : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? (p.busqueda.trim() ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("Ninguna ficha cumple los filtros que has puesto.")) : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
-              <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? (p.busqueda.trim() ? t("Quitar búsqueda y filtros") : t("Quitar los filtros")) : t("Borrar búsqueda")}</button></div></div>`)}
+          : nadaCoincide(t("Ninguna ficha cumple los filtros que has puesto."), html`<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`))}
 
         ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${abrir} />`}
 
         ${lista.length > 0 && !enMapa && vista === "rejilla" && html`<div class="rejilla">
-          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${!!cat} abrir=${eligiendo ? alternar : abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
+          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${deUna} abrir=${eligiendo ? alternar : abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
         </div>`}
 
-        ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class=${"tabla" + (cat ? " con-portadas" : "")}>
+        ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class=${"tabla" + (deUna ? " con-portadas" : "")}>
           <thead><tr><th>${t("Título")}</th><th>${t("Estado")}</th><th class="der">${t("Nota")}</th><th class="der">${t("Fecha")}</th></tr></thead>
           <tbody>
             ${visibles.map(function (f) {
@@ -605,7 +656,7 @@
               function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : abrir)(f.id); }
               return html`<tr key=${f.id} data-de=${f.estado} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
-                  ${eligiendo && varias.marca(f.id)}${cat ? html`<span class="lt-mini" aria-hidden="true"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>` : html`<${U.Sello} categoria=${f.categoria} />`}${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
+                  ${eligiendo && varias.marca(f.id)}${deUna ? html`<span class="lt-mini" aria-hidden="true"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>` : html`<${U.Sello} categoria=${f.categoria} />`}${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
                 <td class="t-estado"><${U.Estado} ficha=${f} />${MR.enMarcha(f.estado) && MR.progreso(f) && MR.progreso(f).n !== null && html` <span class="ayuda" data-voy="1">${MR.textoProgreso(MR.progreso(f), true)}</span>`}</td>
                 <td class="der t-nota"><${U.Nota} ficha=${f} /></td>
                 <td class="der t-fecha">${MR.vecesDe(f).length ? MR.fmtFecha(MR.ultimaFecha(f)) : MR.textoFechas(f)}</td>
@@ -614,7 +665,8 @@
           </tbody>
         </table></div>`}
 
-        ${lista.length > tope && !enMapa && html`<div ref=${centinela}><button type="button" class="boton secundario" onClick=${function () { setTope(tope + 60); }}>${t("Mostrar más (quedan {n})", { n: lista.length - tope })}</button></div>`}
+        ${tope.mas}
+        ${enOtras(encontradas, function () { setFiltros(FILTROS_VACIOS); p.ir("fichas"); })}
       </div>
       ${eligiendo && html`<${BarraVarias} lista=${lista} varias=${varias} />`}
     </div>`;
@@ -1112,57 +1164,79 @@
     return html`<button type="button" class="boton-icono paso-siguiente" data-accion=${empieza ? "fila-empezar" : "fila-terminar"} aria-label=${texto + ": " + f.titulo} title=${texto}
       onClick=${function () { if (empieza) empezar(f); else p.terminar(f); }}><${Icono} n=${empieza ? "empezar" : "terminado"} t=${20} /></button>`;
   }
+  var MUCHOS = 12;   /* con más pendientes que estos hay buscador en el móvil, y el filtro propio de la categoría: menos se ven casi de un vistazo */
   V.Pendientes = function (p) {
-    var e1 = useState(""), filtro = e1[0], setFiltro = e1[1];
+    var e1 = useState(""), elegido = e1[0], setFiltro = e1[1];
     var e2 = useState(null), elegida = e2[0], setElegida = e2[1];
-    var peso = { alta: 0, media: 1, baja: 2 };
-    var pendientes = p.fichas.filter(function (f) { return f.estado === "pendiente"; });
-    var cuentas = contar(pendientes);
-    var lista = pendientes.filter(function (f) { return !filtro || f.categoria === filtro; }).sort(function (a, b) {
-      var pa = a.prioridad in peso ? peso[a.prioridad] : 3, pb = b.prioridad in peso ? peso[b.prioridad] : 3;
-      return pa - pb || (b.creado || 0) - (a.creado || 0);
-    });
+    var e3 = useState(""), valor = e3[0], setValor = e3[1];
+    var pendientes = useMemo(function () { return p.fichas.filter(function (f) { return f.estado === "pendiente"; }); }, [p.fichas]);
+    var cuentas = contar(pendientes), filtro = cuentas[elegido] ? elegido : "";   /* (si era el último de su categoría, todos) */
+    var campo = filtro ? campoPropio(MR.cat(filtro)) : null;
+    var deCategoria = useMemo(function () {
+      var peso = { alta: 0, media: 1, baja: 2 };
+      return pendientes.filter(function (f) { return !filtro || f.categoria === filtro; }).sort(function (a, b) {
+        var pa = a.prioridad in peso ? peso[a.prioridad] : 3, pb = b.prioridad in peso ? peso[b.prioridad] : 3;
+        return pa - pb || (b.creado || 0) - (a.creado || 0);
+      });
+    }, [pendientes, filtro]);
+    var valores = useMemo(function () { return deCategoria.length > MUCHOS ? valoresDe(deCategoria, campo) : []; }, [deCategoria]);
+    var faceta = valores.some(function (v) { return MR.mismoTexto(v.valor, valor); }) ? valor : "";
+    var deEsta = useMemo(function () { return conValor(deCategoria, campo, faceta); }, [deCategoria, faceta]);
+    var q = MR.normalizar(p.busqueda).trim();
+    var b = useMemo(function () { return q ? buscarDesde(deEsta, p.fichas, q) : { halladas: deEsta }; }, [deEsta, p.fichas, q]);
+    var salen = q ? porEncaje(b.halladas, b) : deEsta, lista = b.fuera ? [] : salen;
+    var tope = usarTope(salen.length, [filtro, faceta, q]);
     function azar() {
       if (!lista.length) return;
       var otras = lista.filter(function (f) { return f.id !== elegida; });
       var grupo = otras.length ? otras : lista;
       setElegida(grupo[Math.floor(Math.random() * grupo.length)].id);
     }
+    function abrir(id) { p.abrir(id, salen.map(function (f) { return f.id; })); }
+    function anadirla(clase) { return anadirBuscada(p.busqueda, clase, function (texto) { p.anadir(filtro || null, "pendiente", texto); }); }
     var varias = usarVarias("pendientes"), eligiendo = !!varias.elegidas;
     var laElegida = elegida && lista.find(function (f) { return f.id === elegida; });
 
     V.pendientesDe = filtro;   /* el «+» de la barra del móvil añade en la categoría que se está mirando */
     return html`<div class="pagina de-lista">
       <div class="cabecera-pagina">
-        <div><h1 class="titulo-pagina">${t("Pendientes")}</h1><p class="subtitulo">${t("Lo que quieres jugar, ver, leer o visitar.")}</p></div>
+        <div><h1 class="titulo-pagina">${t("Pendientes")}</h1></div>
         <button type="button" class="boton solo-ancho" onClick=${function () { p.anadir(filtro || null, "pendiente"); }}><${Icono} n="mas" t=${18} />${t("Añadir pendiente")}</button>
       </div>
 
-      ${pendientes.length === 0
+      ${pendientes.length === 0 && !q
         ? html`<${Vacio} titulo=${t("Nada pendiente")} boton=${t("Añadir un pendiente")} anadir=${function () { p.anadir(null, "pendiente"); }}
             texto=${t("Apunta lo que te recomienden o lo que quieras hacer más adelante.")} />`
-        : html`
+        : html`<div class="seccion">
           <div class="pend-cab">
-          <${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
-            elegidas=${filtro ? [filtro] : []} elegir=${setFiltro} />
+          ${pendientes.length > 0 && html`<${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id]; })} cuentas=${cuentas} total=${pendientes.length} todas=${t("Todos")}
+            elegidas=${filtro ? [filtro] : []} elegir=${function (id) { setFiltro(id); setValor(""); }} />`}
+          ${(pendientes.length > MUCHOS || q) && html`<${Buscador} texto=${t("Buscar pendientes")} busqueda=${p.busqueda} buscar=${p.buscar} />`}
           <!-- (cuántos hay ya se lee en las categorías: aquí solo se anuncia al cambiar de una a otra) -->
           <div class=${"cuenta-lista" + (lista.length > 1 && !eligiendo ? "" : " solo-lector")}><p class="solo-lector" aria-live="polite">${MR.plural(lista.length, "pendiente", "pendientes")}</p>
             ${lista.length > 1 && !eligiendo && html`<button type="button" class="boton secundario pequeno" data-accion="azar" onClick=${azar}><${Icono} n="azar" t=${16} />${laElegida ? t("Otro") : t("Uno al azar")}</button>${varias.boton}`}</div></div>
 
-          ${laElegida && !eligiendo && html`<button type="button" class="tocado" data-tocado=${laElegida.id} onClick=${function () { p.abrir(laElegida.id); }}>
+          ${valores.length > 1 && html`<${Faceta} campo=${campo} valores=${valores} puesto=${faceta} poner=${setValor} todas=${t("Todos")} />`}
+
+          ${laElegida && !eligiendo && html`<button type="button" class="tocado" data-tocado=${laElegida.id} onClick=${function () { abrir(laElegida.id); }}>
             <span class="lt-mini"><${U.Portada} ficha=${laElegida} sinRotulo=${true} /></span>
             <span class="fila-cuerpo" role="status"><span class="fila-sub">${t("Te ha tocado esto.")}</span><span class="fila-titulo">${laElegida.titulo}</span></span><${Icono} n="derecha" t=${18} /></button>`}
 
-          <div class="lista">
-            ${lista.map(function (f) {
-              var esta = eligiendo && !!varias.elegidas[f.id];
+          ${avisoBusqueda(b, p.busqueda, anadirla("enlace"))}
+          ${q && !salen.length && nadaCon(p.busqueda, anadirla("boton"), p.buscar)}
+
+          ${b.fuera && html`<div class="rejilla">${salen.slice(0, tope.n).map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${abrir} />`; })}</div>`}
+          ${lista.length > 0 && html`<div class="lista">
+            ${lista.slice(0, tope.n).map(function (f) {
+              var esta = eligiendo && !!varias.elegidas[f.id], c = MR.cat(f.categoria);
+              var cual = filtro ? valorPropio(f, campo).map(MR.tOp).join(", ") : t(c.singular);   /* (dentro de una categoría no se repite su nombre) */
               return html`<div class=${"fila" + (esta ? " elegida" : "")} key=${f.id} onClick=${eligiendo && MR.entendida(f) ? function () { varias.alternar(f.id); } : undefined}>
                 ${eligiendo && varias.marca(f.id)}
                 <span class="lt-mini"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>
-                <button type="button" class="fila-cuerpo" aria-pressed=${eligiendo ? esta : undefined} disabled=${eligiendo && !MR.entendida(f)} onClick=${eligiendo ? undefined : function () { p.abrir(f.id); }}>
+                <button type="button" class="fila-cuerpo" aria-pressed=${eligiendo ? esta : undefined} disabled=${eligiendo && !MR.entendida(f)} onClick=${eligiendo ? undefined : function () { abrir(f.id); }}>
                   <span class="fila-titulo">${f.titulo}</span>
                   <span class="fila-sub">
-                    <span class=${"lt-cat c" + MR.cat(f.categoria).slot}><${Icono} n=${MR.cat(f.categoria).icono} t=${13} />${t(MR.cat(f.categoria).singular)}</span>
+                    ${cual && html`<span class=${"lt-cat c" + c.slot}><${Icono} n=${c.icono} t=${13} />${cual}</span>`}
                     ${f.prioridad && html`<span class=${"pildora" + (f.prioridad === "alta" ? " llena" : "")}>${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
                     ${f.recomendado && html`<span>${t("Recomendado por {quien}", { quien: f.recomendado })}</span>`}
                   </span>
@@ -1170,8 +1244,11 @@
                 ${!eligiendo && MR.entendida(f) && html`<${SiguientePaso} ficha=${f} terminar=${p.terminar} />`}
               </div>`;
             })}
-          </div>
-          ${eligiendo && html`<${BarraVarias} lista=${lista} varias=${varias} />`}`}
+          </div>`}
+          ${tope.mas}
+          ${enOtras(b, function () { V.ponerFiltro({}); p.ir("fichas"); })}
+        </div>
+        ${eligiendo && html`<${BarraVarias} lista=${lista} varias=${varias} />`}`}
     </div>`;
   };
 

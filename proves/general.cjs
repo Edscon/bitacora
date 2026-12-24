@@ -257,9 +257,15 @@ async function enCastella(navegador, nom, mida) {
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   if (await p.locator(".dialogo").count()) await p.locator(".dialogo .boton").last().click();
   await p.waitForFunction(() => !document.querySelector("#f-titulo"));
-  await troba("Obra que no tinc"); await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
-  ok("amb un filtre posat no ho ofereix: potser hi és, però amagat", (await p.locator("[data-accion='anadir-buscada']").count()) === 0 && (await p.locator(".vacio").count()) === 1);
-  await p.selectOption("#fl-estado", "");
+  /* el que un filtre amaga també es busca: no diu que no hi és si hi és */
+  const fora = async () => (await p.locator("[data-fuera]").count()) ? (await p.innerText("[data-fuera]")).replace(/\s+/g, " ") : "";
+  await p.fill(cercador, ""); await p.selectOption("#fl-estado", "pendiente");
+  ok("amb un filtre posat, el que no el compleix surt a part, i ho diu", (await troba("elden")) === "Elden Ring" && /^Aquí no hay nada con «elden»\. Añadir «elden» En tus otras fichas$/.test(await fora()), await troba("elden") + " / " + await fora());
+  ok("i el que no hi és enlloc es pot apuntar igualment", (await troba("Obra que no tinc")) === "" && (await p.locator(".vacio [data-accion='anadir-buscada']").count()) === 1 && (await fora()) === "");
+  ok("si n'hi ha aquí i a fora, surt el d'aquí i diu quants n'hi ha més", (await troba("dune")) === "Dune" && (await fora()) === "" && (await p.innerText("[data-accion='en-otras']")) === "Ver también 1 en tus otras fichas", await troba("dune"));
+  await c.captura(p, "general-" + nom + "-04-tambe-a-fora");
+  await p.click("[data-accion='en-otras']"); await p.waitForTimeout(200);
+  ok("un toc els ensenya tots, sense el filtre i amb la mateixa cerca", (await p.inputValue(cercador)) === "dune" && (await p.inputValue("#fl-estado")) === "" && (await p.locator(".rejilla .tarjeta").count()) === 2 && (await p.locator("[data-accion='en-otras']").count()) === 0);
   await troba("eldne");
   const camp = await p.locator(cercador).boundingBox();
   await p.mouse.click(camp.x + camp.width - 8, camp.y + camp.height / 2);

@@ -26,6 +26,9 @@
   }
   function esLista(ruta) { return ruta === "fichas" || !!MR.catPorRuta(ruta); }
 
+  /* Las pantallas en que se busca sin salir de ellas. */
+  function seBusca(ruta) { return ruta === "pendientes" || esLista(ruta); }
+
   function enfocarBuscador() {
     var caja = ["buscar-global", "buscar-lista"].map(function (id) { return document.getElementById(id); }).find(function (x) { return x && x.offsetParent; });
     if (caja) { caja.focus(); caja.select(); }
@@ -291,14 +294,14 @@
     function abrirOtra(id) { setVuelta(id === vuelta ? null : abierta); setAbierta(id); }   /* (volver a la de antes no deja otra debajo) */
     function cerrarFicha() { setPuntuando(null); setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
-    useEffect(function () { if (!esLista(ruta)) setBusqueda(""); }, [ruta]);
+    useEffect(function () { if (!seBusca(ruta)) setBusqueda(""); }, [ruta]);
     /* La lupa del móvil: el buscador está en las listas; desde otra pantalla se va a Fichas y, al llegar, se enfoca. */
     var vaABuscar = P.useRef(false);
     useEffect(function () { if (vaABuscar.current) { vaABuscar.current = false; enfocarBuscador(); } }, [ruta]);
-    function irABuscar() { if (!enfocarBuscador() && !esLista(ruta)) { vaABuscar.current = true; ir("fichas"); } }
+    function irABuscar() { if (!enfocarBuscador() && ruta !== "fichas") { vaABuscar.current = true; ir("fichas"); } }
     function buscar(q) {
       setBusqueda(q);
-      if (q && !esLista(ruta)) ir("fichas");
+      if (q && !seBusca(ruta)) ir("fichas");
     }
 
     /* Una lista con unas fichas concretas (las que hay detrás de una cifra del resumen). grupo: { texto, ids } */
@@ -331,7 +334,7 @@
     var comun = { fichas: fichas, abrir: abrir, anadir: anadir, ir: ir, provisional: S.provisional };
     var vista;
     if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verGrupo=${verGrupo} verSteam=${setSteam} verRepetidas=${function () { setRepetidas(true); }} />`;
-    else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} terminar=${terminar} />`;
+    else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} terminar=${terminar} busqueda=${busqueda} buscar=${buscar} />`;
     else if (ruta === "ajustes") vista = html`<${V.Ajustes} ...${comun} verSteam=${setSteam} />`;
     else if (ruta === "papelera") vista = html`<${V.Papelera} ...${comun} />`;
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
