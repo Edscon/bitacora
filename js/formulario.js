@@ -107,7 +107,7 @@
     if (c.tipo === "eleccion") return html`<${Eleccion} campo=${c} valor=${v} uso=${p.uso} alCambiar=${p.alCambiar} />`;
     if (c.tipo === "opcion" || c.tipo === "si_no") {
       var ops = c.tipo === "si_no" ? [[true, "Sí"], [false, "No"]] : c.opciones;
-      return html`<fieldset class="campo">
+      return html`<fieldset class=${"campo" + (c.medio ? " medio" : "")}>
         <legend>${t(c.etiqueta)}</legend>
         <div class="opciones">
           ${ops.map(function (o) {
@@ -122,7 +122,7 @@
         <textarea id=${id} value=${v || ""} onInput=${function (e) { poner(e.target.value); }}></textarea></div>`;
     }
     if (c.tipo === "numero") {
-      return html`<div class="campo"><label for=${id}>${t(c.etiqueta)}</label>
+      return html`<div class=${"campo" + (c.medio ? " medio" : "")}><label for=${id}>${t(c.etiqueta)}</label>
         <div class="con-sufijo">
           <input class="entrada" id=${id} type="number" inputmode="decimal" min="0" step="any" value=${v === null || v === undefined ? "" : v}
             onInput=${function (e) { poner(e.target.value === "" ? null : e.target.value); }} />
@@ -804,12 +804,14 @@
         <div class="plegable-cuerpo">
           ${f.estado !== "pendiente" && opinion}
 
-          <div class="dos-col">
+          <div class="dos-col campos">
             ${cat.campos.map(function (c) {
               if (c.tipo === "punto") {
                 var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
                 return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
               }
+              /* lo que solo se sabe después (qué pedí, lo mejor…) no se pregunta mientras está pendiente, si no hay nada escrito */
+              if (c.hecho && f.estado === "pendiente" && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;
               if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;

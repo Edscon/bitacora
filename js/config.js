@@ -80,6 +80,8 @@ MR.NOMBRES_LISTA = {
      | progreso (por dónde vas: un número y su unidad; totales dice qué otro campo guarda el total de cada unidad;
        temporada: lleva además el número de temporada)
    progreso (en un campo numérico): ese número es el avance de la ficha mientras está en curso, contado en esa unidad
+   hecho: solo se sabe después; mientras está pendiente no se pregunta
+   medio: es corto; en el móvil comparte fila con el siguiente
    sugerir: ofrece los valores que ya has usado en otras fichas
    lectura: el enlace es el de la página donde se lee; la ficha lo abre con un botón
    eleccion: se elige de una lista de MR.LISTAS (varias: true permite más de una) y se pueden añadir opciones propias
@@ -92,8 +94,8 @@ MR.CATEGORIAS = [
     campos: [
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "consolas" },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_juego", varias: true },
-      { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h", progreso: "hora" },
-      { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no" }
+      { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h", progreso: "hora", hecho: true, medio: true },
+      { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no", hecho: true, medio: true }
     ],
     subnotas: ["historia", "jugabilidad", "graficos", "musica"]
   },
@@ -105,7 +107,7 @@ MR.CATEGORIAS = [
     campos: [
       { id: "director", etiqueta: "Director", tipo: "texto", sugerir: true },
       { id: "estreno", etiqueta: "Año de estreno", tipo: "numero" },
-      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"] },
+      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"], hecho: true },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true }
     ],
     subnotas: ["historia", "personajes", "visual"]
@@ -120,7 +122,7 @@ MR.CATEGORIAS = [
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "video" },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true },
       { id: "emision", etiqueta: "Emisión", tipo: "opcion", opciones: [["finalizada", "Finalizada"], ["en_emision", "En emisión"]] },
-      { id: "temporadas", etiqueta: "Temporadas vistas", tipo: "numero" }
+      { id: "temporadas", etiqueta: "Temporadas vistas", tipo: "numero", hecho: true }
     ],
     subnotas: ["historia", "personajes", "visual"]
   },
@@ -134,8 +136,8 @@ MR.CATEGORIAS = [
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
         ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
       { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
-      { id: "capitulos", etiqueta: "Capítulos totales", tipo: "numero" },
-      { id: "paginas", etiqueta: "Páginas", tipo: "numero" },
+      { id: "capitulos", etiqueta: "Capítulos totales", tipo: "numero", medio: true },
+      { id: "paginas", etiqueta: "Páginas", tipo: "numero", medio: true },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_libro", varias: true }
     ],
     subnotas: ["historia", "personajes", "estilo"]
@@ -179,16 +181,16 @@ MR.CATEGORIAS = [
     /* el campo por el que se filtra a un toque en la lista de la categoría */
     faceta: "cocina",
     campos: [
+      { id: "pedido", etiqueta: "Qué pedí", tipo: "largo", hecho: true },
+      { id: "volveria", etiqueta: "Volvería", tipo: "si_no", hecho: true, medio: true },
+      { id: "gasto", etiqueta: "Lo que gasté", tipo: "numero", sufijo: "€", hecho: true, medio: true },
+      { id: "precio", etiqueta: "Nivel de precio", tipo: "opcion", opciones: [["1", "€"], ["2", "€€"], ["3", "€€€"], ["4", "€€€€"]] },
       { id: "cocina", etiqueta: "Tipo de cocina", tipo: "eleccion", lista: "cocinas", varias: true },
       /* La ubicación es un solo bloque: el enlace de Google Maps (campo "mapa") y, debajo, el punto en el mapa. */
       { id: "punto", etiqueta: "Ubicación", tipo: "punto", enlace: "mapa" },
       { id: "mapa", etiqueta: "Enlace de Google Maps", tipo: "enlace" },
       { id: "ciudad", etiqueta: "Ciudad", tipo: "texto", sugerir: true },
-      { id: "direccion", etiqueta: "Dirección", tipo: "texto" },
-      { id: "precio", etiqueta: "Nivel de precio", tipo: "opcion", opciones: [["1", "€"], ["2", "€€"], ["3", "€€€"], ["4", "€€€€"]] },
-      { id: "gasto", etiqueta: "Lo que gasté", tipo: "numero", sufijo: "€" },
-      { id: "pedido", etiqueta: "Qué pedí", tipo: "largo" },
-      { id: "volveria", etiqueta: "Volvería", tipo: "si_no" }
+      { id: "direccion", etiqueta: "Dirección", tipo: "texto" }
     ],
     subnotas: ["comida", "servicio", "ambiente", "calidad_precio"]
   },
@@ -201,9 +203,9 @@ MR.CATEGORIAS = [
       { id: "destino", etiqueta: "Destino", tipo: "texto", sugerir: true },
       { id: "pais", etiqueta: "País", tipo: "texto", sugerir: true },
       { id: "tipo", etiqueta: "Tipo de viaje", tipo: "eleccion", lista: "tipos_viaje", varias: true },
-      { id: "gasto", etiqueta: "Gasto aproximado", tipo: "numero", sufijo: "€" },
-      { id: "mejor", etiqueta: "Lo mejor", tipo: "largo" },
-      { id: "peor", etiqueta: "Lo peor", tipo: "largo" }
+      { id: "gasto", etiqueta: "Gasto aproximado", tipo: "numero", sufijo: "€", hecho: true },
+      { id: "mejor", etiqueta: "Lo mejor", tipo: "largo", hecho: true },
+      { id: "peor", etiqueta: "Lo peor", tipo: "largo", hecho: true }
     ],
     subnotas: []
   }

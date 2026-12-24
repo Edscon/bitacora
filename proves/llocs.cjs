@@ -195,6 +195,21 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("sense connexió ho diu, i els punts hi són igual", (await pins()).split(",").length === 3);
   await p.click("[data-vista='tabla']");
   ok("i es pot tornar a la taula", (await p.locator(".tabla").count()) === 1 && (await p.locator(".mapa.grande").count()) === 0);
+  /* el formulari: en acabar de menjar, primer el que s'acaba de viure; i si encara no s'hi ha anat, no es pregunta */
+  await p.click(mida.width < 900 ? ".nav-mas" : ".pagina .boton.solo-ancho"); await p.waitForSelector("#f-titulo");
+  await p.evaluate(() => { document.querySelector(".hoja details.plegable").open = true; }); await p.waitForSelector("#campo-pedido");
+  const on = (s) => p.evaluate((x) => { const r = document.querySelector(x).getBoundingClientRect(); return { x: r.left, y: Math.round(r.top) }; }, s);
+  const [ped, gas, ciu] = [await on("#campo-pedido"), await on("#campo-gasto"), await on("#campo-ciudad")];
+  const hiTorno = await p.evaluate(() => Math.round(document.querySelector("#campo-gasto").closest(".campo").previousElementSibling.getBoundingClientRect().top - document.querySelector("#campo-gasto").closest(".campo").getBoundingClientRect().top));
+  ok("què he demanat i què he gastat van abans que l'adreça", ped.y < ciu.y && gas.y < ciu.y, JSON.stringify([ped, gas, ciu]));
+  if (mida.width < 900) ok("i al mòbil, si hi tornaria i el que he gastat comparteixen fila", hiTorno === 0, String(hiTorno));
+  ok("sense desbordaments al formulari", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "llocs-" + nom + "-07-formulari");
+  await p.locator(".hoja .opcion", { hasText: es ? "Quiero ir" : "Hi vull anar" }).first().click(); await p.waitForSelector("#campo-pedido", { state: "detached" });
+  ok("si encara hi vull anar, no pregunta què vaig demanar ni gastar, i l'adreça sí", (await p.locator("#campo-gasto").count()) === 0 && (await p.locator("#campo-ciudad").count()) === 1);
+  await p.locator(".hoja .opcion", { hasText: es ? "Visitado" : "Visitat" }).first().click(); await p.fill("#campo-pedido", "Croquetes");
+  await p.locator(".hoja .opcion", { hasText: es ? "Quiero ir" : "Hi vull anar" }).first().click(); await p.waitForSelector("#campo-gasto", { state: "detached" });
+  ok("però el que ja hi havia escrit no s'amaga", (await p.inputValue("#campo-pedido")) === "Croquetes");
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
