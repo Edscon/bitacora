@@ -58,12 +58,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* al formulari, les que més es fan servir són a un toc, i en escriure només queden les que casen */
   await p.keyboard.press("Escape"); await p.getByRole("button", { name: es ? "Descartar" : "Descarta", exact: true }).click(); await p.waitForFunction(() => !document.querySelector(".hoja"));
   await p.evaluate(async () => { const posa = (t, e) => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: t, etiquetas: e, fin: "2020-01-01" })));
-    for (let i = 0; i < 9; i++) await posa("Usada " + i, i < 1 ? ["zeta", "abans"] : ["zeta"]); });
+    for (let i = 0; i < 9; i++) await posa("Usada " + i, i < 1 ? ["zeta", "abans"] : ["zeta", "fantasía", "fantasia"]); });
   await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".tarjeta"); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("n"); await p.waitForSelector("#f-titulo"); await p.click("[data-cat='libros']");
   if (!(await p.locator("details.plegable[open]").count())) await p.click("details.plegable > summary");
   const aMa = () => p.evaluate(() => Array.from(document.querySelector("#f-etiquetas").closest(".campo").querySelectorAll("[data-usada]")).map((e) => e.dataset.usada));
   const primeres = await aMa();
   ok("les etiquetes que més es fan servir, primer i no més de cinc", primeres[0] === "zeta" && primeres.length <= 5, primeres.join());
+  ok("les que repeteixen un gènere no s'ofereixen: ja es tria més amunt", !primeres.some((x) => /^fantas/.test(x)), primeres.join());
   const ordre = () => p.evaluate(() => document.querySelector("#f-nota").getBoundingClientRect().top - (document.querySelector("#f-inicio") || document.querySelector("#f-fin")).getBoundingClientRect().top);
   await p.setViewportSize({ width: 320, height: 640 }); await p.click("[data-estado='en_curso']");
   const surten = await p.evaluate(() => Array.from(document.querySelectorAll("[data-veredicto]")).filter((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), q = b.getBoundingClientRect(); return t.left < q.left || t.right > q.right; }).length);
@@ -73,6 +74,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.click("[data-cat='comer']"); const alBar = await aMa(); await p.click("[data-cat='libros']");
   ok("i només les d'aquella categoria: en un lloc per menjar, les dels llibres no hi surten", !alBar.includes("zeta"), alBar.join());
   await p.click("[data-favorito]"); ok("la preferida es marca a dalt, com a la fitxa", (await p.getAttribute(".hoja-cab [data-favorito]", "aria-pressed")) === "true"); await p.click("[data-favorito]");
+  await p.fill("#f-etiquetas", "fantas"); ok("però si les escrius, hi són", (await aMa()).join() === "fantasía" || (await aMa()).length === 2, (await aMa()).join());
   await p.fill("#f-etiquetas", "aba"); const casen = await aMa();
   ok("en escriure, només les que casen", casen.length >= 1 && casen.every((x) => x.includes("aba")), casen.join());
   await p.click("[data-usada='abans']");

@@ -34,9 +34,14 @@
       if (!c.sugerir) return;
       porCampo[c.id] = lista(campos[c.id] || new Map());
     });
-    /* las etiquetas de esta categoría van delante, y son las que se ofrecen a un toque */
+    /* lo que ya se elige más arriba (género, plataforma…), en los dos idiomas */
+    var arriba = new Set();
+    MR.cat(categoria).campos.forEach(function (c) {
+      if (c.tipo === "eleccion") MR.opcionesDe(c, []).forEach(function (o) { arriba.add(MR.normalizar(o)); arriba.add(MR.normalizar(MR.tOp(o))); });
+    });
+    /* las etiquetas de esta categoría van delante, y se ofrecen a un toque las que no repiten lo de arriba */
     var propias = lista(deAqui).map(function (x) { return etiquetas.get(MR.normalizar(x)).v; }), sonPropias = new Set(propias);
-    return { etiquetas: propias.concat(lista(etiquetas).filter(function (x) { return !sonPropias.has(x); })), etiquetasPropias: sonPropias, personas: lista(personas), campos: porCampo, uso: uso };
+    return { etiquetas: propias.concat(lista(etiquetas).filter(function (x) { return !sonPropias.has(x); })), etiquetasPropias: new Set(propias.filter(function (x) { return !arriba.has(MR.normalizar(x)); })), personas: lista(personas), campos: porCampo, uso: uso };
   }
 
   /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. De las listas largas se ven
