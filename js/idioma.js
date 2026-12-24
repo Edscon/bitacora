@@ -59,6 +59,8 @@
     ca: ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"]
   };
   MR.meses = function () { return MESES[MR.idioma]; };
+  /* los dos nombres de un mes (1 a 12), para buscar */
+  MR.nombresMes = function (n) { return Object.keys(MESES_LARGOS).map(function (i) { return MESES_LARGOS[i][n - 1]; }); };
   MR.mesesLargos = function () { return MESES_LARGOS[MR.idioma]; };
   function vocal(s) { return /^[aeiouàèéíòóú]/i.test(s); }
 

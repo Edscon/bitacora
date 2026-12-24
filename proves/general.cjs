@@ -162,6 +162,15 @@ async function enCastella(navegador, nom, mida) {
   ok("i si no s'assembla a res, no s'inventa res", (await troba("zzzz")) === "" && (await troba("eld ngr")) === "" && (await p.locator("[data-parecidas]").count()) === 0);
   ok("amb una paraula de més, troba la fitxa per les altres i ho diu", (await troba("zelda botw")) === await p.evaluate(() => MR.store.activas().find((f) => /Zelda/.test(f.titulo)).titulo) && (await p.locator("[data-parecidas]").count()) === 1, await troba("zelda botw"));
   ok("i surten les que coincideixen en més paraules", (await troba("elden ring xyzz")) === "Elden Ring", await troba("elden ring xyzz"));
+  /* com ho diria algú: l'estat, el mes, qui ho recomana, si és preferida i les paraules petites */
+  for (const [q, cond] of [["juegos favoritos", "f.categoria === 'videojuegos' && f.favorito"], ["aquel japonés de Madrid", "f.categoria === 'comer' && f.det.ciudad === 'Madrid'"], ["bar valencia", "f.categoria === 'comer' && f.det.ciudad === 'Valencia'"],
+    ["recomendado por Laura", "f.recomendado === 'Laura'"], ["peli con Laura", "f.categoria === 'peliculas' && [].concat(f.con || [], f.recomendado || []).includes('Laura')"], ["viaje abril 2023", "f.categoria === 'viajes' && (f.fin || '').startsWith('2023-04')"],
+    ["preferides", "f.favorito"], ["jocs pendents", "f.categoria === 'videojuegos' && f.estado === 'pendiente'"]]) {
+    const surten = (await troba(q)).split("|").filter(Boolean).sort().join("|"), toca = await p.evaluate((x) => MR.store.activas().filter(eval("(f) => " + x)).map((f) => f.titulo).sort().join("|"), cond);
+    ok("«" + q + "» troba el que diu", surten === toca && (await p.locator("[data-parecidas]").count()) === 0, surten + " / " + toca);
+  }
+  ok("«ramen bar», que no és cap nom, troba el lloc; i «kumo», només el que es diu així", (await troba("ramen bar")) === "Ramen Kumo" && (await troba("kumo")) === "Ramen Kumo");
+  ok("a mig escriure «favoritos», encara no surten totes les preferides", !(await troba("favo")).includes("Chihiro"), await troba("favo"));
   /* el que es busca i no hi és es pot apuntar allà mateix */
   await troba("Obra que no tinc");
   ok("si no hi és, ofereix apuntar-ho", (await p.textContent("[data-accion='anadir-buscada']")).includes("Añadir «Obra que no tinc»") && (await c.desbordaments(p)).length === 0);

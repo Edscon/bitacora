@@ -411,12 +411,11 @@
       });
       var deEsta = function (f) { return !faceta || deFaceta(f).some(function (v) { return MR.normalizar(v) === MR.normalizar(faceta); }); };
       if (!palabras.length) return { lista: ordenar(filtradas.filter(deEsta), orden), facetas: facetasDe(filtradas) };
-      var r = filtradas.filter(function (f) {
-        var texto = MR.textoBusqueda(f);
-        return palabras.every(function (w) { return texto.indexOf(w) >= 0; });
-      });
+      var r = filtradas.filter(function (f) { return MR.encaja(f, palabras, true); });
+      /* «aquel japonés de Madrid», «pelis favoritas»: sin las palabras pequeñas, y con otro plural o género */
+      if (!r.length) { palabras = MR.sinPequenas(palabras); r = filtradas.filter(function (f) { return MR.encaja(f, palabras); }); }
       /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
-      var cerca = new Map(r.map(function (f) { return [f, MR.cercania(f, q)]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
+      var cerca = new Map(r.map(function (f) { return [f, MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
       if (buenas.length) r = buenas;
       /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
       var parecidas = r.length ? [] : filtradas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });

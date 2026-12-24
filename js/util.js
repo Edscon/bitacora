@@ -86,6 +86,42 @@
     }
     return MR.normalizar(partes.join(" "));
   };
+  /* Lo que se dice de una ficha sin que esté escrito en ella: cómo se llama también su categoría, su estado, si es favorita,
+     quién la recomendó y en qué mes fue. Solo cuentan si se escriben enteras: así no salen mientras se teclea otra cosa. */
+  var TAMBIEN = {
+    videojuegos: "juego joc", peliculas: "peli film cine cinema", series: "", libros: "novela novel·la", manga: "comic", manhwa: "comic webtoon",
+    comer: "restaurante restaurant bar", viajes: "vacaciones vacances escapada"
+  };
+  var PEQUENAS = " a al als amb aquel aquell aquella con d de del dels den des e el els en es i l la las les lo los me mi per por que un una uno unos unas y ".split(" ");
+  function palabrasDe(s) { return MR.normalizar(s).split(/[^\p{L}\p{N}·]+/u).filter(Boolean); }
+  /* sin el plural ni el género: «favoritos» y «favorita» son lo mismo */
+  function raiz(w) { return w.length < 4 ? w : w.replace(/e?s$/, "").replace(/[aeo]$/, ""); }
+  /* y en catalán «preferit» es «preferides» */
+  function clave(w) { return raiz(w).replace(/t$/, "d"); }
+  MR.sinPequenas = function (palabras) {
+    var l = palabras.filter(function (w) { return PEQUENAS.indexOf(w) < 0; });
+    return l.length ? l : palabras;
+  };
+  MR.loQueEs = function (f, apodos) {
+    var c = MR.cat(f.categoria), estados = [(MR.ESTADOS[f.estado] || {}).nombre, (c.nombresEstado || {})[f.estado]].filter(Boolean), partes = [c.nombre, c.singular].concat(apodos ? TAMBIEN[c.id] : [], estados);
+    partes = partes.concat(partes.map(function (x) { return MR.CA[x]; }));
+    if (f.favorito) partes.push("favorito preferit");
+    if (f.recomendado) partes.push("recomendado recomanat recomendo recomano " + f.recomendado);
+    MR.fechasDe(f).concat(f.inicio || []).forEach(function (x) { var m = +String(x).slice(5, 7); if (m) partes = partes.concat(MR.nombresMes(m)); });
+    return new Set(MR.sinPequenas(palabrasDe(partes.filter(Boolean).join(" "))).map(clave));
+  };
+  /* (lo que solo encaja por lo que la ficha es: ni es su título ni está escrito en ella) */
+  MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f); return palabras.some(function (w) { return texto.indexOf(w) < 0; }); };
+  /* ¿Sale todo lo buscado, contando también lo que la ficha es? «justo»: tal como se ha escrito; si no, vale otro plural o género, y «bar», «peli»… */
+  MR.encaja = function (f, palabras, justo) {
+    var texto = " " + MR.textoBusqueda(f), es = null;
+    return palabras.every(function (w) {
+      if (texto.indexOf(w) >= 0) return true;
+      es = es || MR.loQueEs(f, !justo);
+      var r = raiz(w);
+      return es.has(clave(w)) || (!justo && r.length >= 4 && texto.indexOf(" " + r) >= 0);
+    });
+  };
   /* Lo cerca que está una ficha de lo que se busca: 0, su título empieza así; 1, lo buscado son palabras de su título;
      2, son palabras de otro dato; 3, sale dentro de una palabra del título («man» en «Superman»); 4, solo dentro de una
      palabra de otro dato («one» en «emociones»). */
