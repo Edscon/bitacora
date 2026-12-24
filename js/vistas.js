@@ -363,7 +363,7 @@
     var cuentas = useMemo(function () { return contar(todas); }, [todas]);
     var base = useMemo(function () { return cat ? todas.filter(function (f) { return f.categoria === cat.id; }) : todas; }, [todas, p.categoria]);
     /* El filtro propio de la categoría (el tipo de cocina en los sitios de comer): solo cuenta dentro de ella. */
-    var campoFaceta = cat && cat.faceta ? cat.campos.find(function (c) { return c.id === cat.faceta; }) || null : null;
+    var campoFaceta = cat && cat.campos.find(function (c) { return c.id === (cat.faceta || cat.filtro); }) || null, aLaVista = !!cat && !!cat.faceta;
     var faceta = campoFaceta && filtros.facetaDe === cat.id ? filtros.faceta : "";
     function deFaceta(f) { return campoFaceta ? MR.listaDe(f.det && f.det[campoFaceta.id]) : []; }
 
@@ -450,6 +450,17 @@
 
     var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
 
+    /* [clave, cómo se dice, lo que lo quita] (el que ya se ve encendido encima de la lista no se repite) */
+    var puestos = [
+      filtros.favoritos && ["favoritos", t("Favoritos"), { favoritos: false }],
+      filtros.estado && ["estado", cat ? MR.nombreEstado(cat.id, filtros.estado) : t(MR.ESTADOS[filtros.estado].nombre), { estado: "" }],
+      filtros.notaMin && ["notaMin", filtros.notaMin === "sin" ? t("Sin nota") : t("Nota") + ": " + (filtros.notaMin === "10" ? "10" : t("{n} o más", { n: filtros.notaMin })), { notaMin: "" }],
+      filtros.anio && ["anio", filtros.anio, { anio: "" }],
+      faceta && !aLaVista && ["faceta", MR.tOp(faceta), { faceta: "", facetaDe: "" }],
+      filtros.etiqueta && ["etiqueta", t("Etiqueta") + ": " + filtros.etiqueta, { etiqueta: "" }],
+      filtros.persona && ["persona", t("Con quién") + ": " + filtros.persona, { persona: "" }]
+    ].filter(Boolean);
+
     /* Con miles de fichas, primero se pintan pocas (la lista sale enseguida) y, al bajar, las demás de 60 en 60. */
     useEffect(function () { setTope(DE_ENTRADA); }, [p.categoria, q]);
     useEffect(function () {
@@ -505,7 +516,7 @@
         </div>`}
 
         <!-- (en el móvil, con el mapa, sale con los demás filtros: si no, el mapa queda debajo de la pantalla) -->
-        ${campoFaceta && encontradas.facetas.length > 0 && html`<div class=${"faceta" + (enMapa && !verFiltros && !faceta ? " solo-ancho" : "")} role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
+        ${aLaVista && encontradas.facetas.length > 0 && html`<div class=${"faceta" + (enMapa && !verFiltros && !faceta ? " solo-ancho" : "")} role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
           <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
           <div class="faceta-ops">
             <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!faceta} onClick=${function () { setFiltros({ faceta: "", facetaDe: "" }); }}>${t("Todas")}</button>
@@ -522,36 +533,41 @@
             <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
               ${ORDENES.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></div>
           <button type="button" class="opcion" aria-pressed=${filtros.favoritos} onClick=${function () { setFiltros({ favoritos: !filtros.favoritos }); }}><${Icono} n="estrella" t=${15} />${t("Favoritos")}</button>
-          <div class=${"campo" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
+          <div class=${"campo estado" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
             <select id="fl-estado" value=${filtros.estado} onChange=${function (e) { setFiltros({ estado: e.target.value }); }}>
               <option value="">${t("Estado")}</option>
               ${opciones.estados.map(function (e) { return html`<option key=${e} value=${e}>${cat ? MR.nombreEstado(cat.id, e) : t(MR.ESTADOS[e].nombre)}</option>`; })}</select></div>
           <div class=${"campo" + (filtros.notaMin ? " puesto" : "")}><label class="solo-lector" for="fl-nota">${t("Nota mínima")}</label>
             <select id="fl-nota" value=${filtros.notaMin} onChange=${function (e) { setFiltros({ notaMin: e.target.value }); }}>
               <option value="">${t("Nota")}</option>
-              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${t("{n} o más", { n: n })}</option>`; })}
+              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (n) { return html`<option key=${n} value=${String(n)}>${n === 10 ? "10" : t("{n} o más", { n: n })}</option>`; })}
               <option value="sin">${t("Sin nota")}</option></select></div>
           <div class=${"campo" + (filtros.anio ? " puesto" : "")}><label class="solo-lector" for="fl-anio">${t("Año")}</label>
             <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
               <option value="">${t("Año")}</option>
               ${opciones.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <div class=${"campo" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
+          ${campoFaceta && !aLaVista && encontradas.facetas.length > 0 && html`<div class=${"campo medio" + (faceta ? " puesto" : "")}><label class="solo-lector" for="fl-faceta">${t(campoFaceta.etiqueta)}</label>
+            <select id="fl-faceta" value=${faceta} onChange=${function (e) { setFiltros(e.target.value ? { faceta: e.target.value, facetaDe: cat.id } : { faceta: "", facetaDe: "" }); }}>
+              <option value="">${t(campoFaceta.etiqueta)}</option>
+              ${encontradas.facetas.map(function (o) { return html`<option key=${o.valor} value=${o.valor}>${MR.tOp(o.valor) + " (" + o.n + ")"}</option>`; })}</select></div>`}
+          ${(opciones.etiquetas.length > 0 || filtros.etiqueta) && html`<div class=${"campo medio" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
             <select id="fl-etiqueta" value=${filtros.etiqueta} onChange=${function (e) { setFiltros({ etiqueta: e.target.value }); }}>
               <option value="">${t("Etiqueta")}</option>
-              ${opciones.etiquetas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          <div class=${"campo" + (filtros.persona ? " puesto" : "")}><label class="solo-lector" for="fl-persona">${t("Con quién")}</label>
+              ${opciones.etiquetas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>`}
+          ${(opciones.personas.length > 0 || filtros.persona) && html`<div class=${"campo medio" + (filtros.persona ? " puesto" : "")}><label class="solo-lector" for="fl-persona">${t("Con quién")}</label>
             <select id="fl-persona" value=${filtros.persona} onChange=${function (e) { setFiltros({ persona: e.target.value }); }}>
               <option value="">${t("Con quién")}</option>
-              ${opciones.personas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
+              ${opciones.personas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>`}
           ${activos > 0 && html`<button type="button" class="enlace" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}
         </div>`}
 
         ${grupo && html`<div class="banda" data-grupo="1"><p>${grupo.titulo || t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
           <button type="button" class="boton secundario pequeno" data-accion="quitar-grupo" onClick=${function () { setFiltros({ grupo: null }); }}>${t("Ver todas")}</button></div>`}
 
-        ${!verFiltros && (filtros.persona || filtros.etiqueta) && html`<div class="banda" data-filtro-puesto="1">
-          <p>${[["Con quién", filtros.persona], ["Etiqueta", filtros.etiqueta]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ": " + x[1]; }).join(" · ")}</p>
-          <button type="button" class="boton secundario pequeno" data-accion="quitar-filtro" onClick=${function () { setFiltros({ persona: "", etiqueta: "" }); }}>${t("Ver todas")}</button></div>`}
+        <!-- con los filtros plegados, cuáles hay puestos; tocar uno lo quita -->
+        ${!verFiltros && puestos.length > 0 && html`<div class="filtros-puestos" data-filtro-puesto="1">
+          ${puestos.map(function (x) { return html`<button type="button" class="opcion" key=${x[0]} data-quitar-filtro=${x[0]} aria-label=${t("Quitar {cosa}", { cosa: x[1] })} onClick=${function () { setFiltros(x[2]); }}>${x[1]}<${Icono} n="cerrar" t=${14} /></button>`; })}
+          ${puestos.length > 1 && html`<button type="button" class="enlace" data-accion="quitar-filtro" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}</div>`}
 
         ${encontradas.parecidas && html`<p class="ayuda" data-parecidas="1" role="status">${t("Nada coincide con «{texto}». Esto es lo que más se parece:", { texto: p.busqueda.trim() })}</p>${anadirBuscada("enlace")}`}
 

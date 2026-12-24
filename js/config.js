@@ -92,6 +92,7 @@ MR.CATEGORIAS = [
     id: "videojuegos", ruta: "videojuegos", nombre: "Videojuegos", singular: "Videojuego", slot: 1, icono: "juegos",
     repetir: "Lo he vuelto a jugar",
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
+    filtro: "plataforma",
     campos: [
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "consolas" },
       { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h", progreso: "hora", hecho: true, medio: true },
@@ -105,6 +106,7 @@ MR.CATEGORIAS = [
     repetir: "La he vuelto a ver",
     estados: ["pendiente", "terminado", "abandonado"], fechaUnica: true,
     nombresEstado: { terminado: "Vista", abandonado: "Abandonada" },
+    filtro: "donde",
     campos: [
       { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"], hecho: true },
       { id: "director", etiqueta: "Director", tipo: "texto", sugerir: true },
@@ -118,6 +120,7 @@ MR.CATEGORIAS = [
     repetir: "La he vuelto a ver",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     nombresEstado: { terminado: "Terminada", abandonado: "Abandonada" },
+    filtro: "plataforma",
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], temporada: true },
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "video" },
@@ -131,6 +134,7 @@ MR.CATEGORIAS = [
     id: "libros", ruta: "libros", nombre: "Libros", singular: "Libro", slot: 4, icono: "libros",
     repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
+    filtro: "genero",
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina", "porcentaje"], totales: { capitulo: "capitulos", pagina: "paginas" } },
       { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
@@ -147,6 +151,7 @@ MR.CATEGORIAS = [
     id: "manga", ruta: "manga", nombre: "Manga", singular: "Manga", slot: 5, icono: "manga",
     repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
+    filtro: "genero",
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "tomo"] },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
@@ -163,6 +168,7 @@ MR.CATEGORIAS = [
     id: "manhwa", ruta: "manhwa", nombre: "Manhwa", singular: "Manhwa", slot: 6, icono: "manhwa",
     repetir: "Lo he vuelto a leer",
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
+    filtro: "genero",
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], totales: { capitulo: "total" } },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
@@ -179,7 +185,7 @@ MR.CATEGORIAS = [
     repetir: "He vuelto",
     estados: ["pendiente", "terminado"], fechaUnica: true,
     nombresEstado: { pendiente: "Quiero ir", terminado: "Visitado" },
-    /* el campo por el que se filtra a un toque en la lista de la categoría */
+    /* el campo por el que se filtra a un toque en la lista de la categoría (en las demás es «filtro», y va con los otros filtros) */
     faceta: "cocina",
     campos: [
       { id: "pedido", etiqueta: "Qué pedí", tipo: "largo", hecho: true },
@@ -200,6 +206,7 @@ MR.CATEGORIAS = [
     repetir: "He vuelto",
     estados: ["pendiente", "en_curso", "terminado"],
     nombresEstado: { pendiente: "Quiero ir", en_curso: "De viaje", terminado: "Visitado" },
+    filtro: "tipo",
     campos: [
       { id: "destino", etiqueta: "Destino", tipo: "texto", sugerir: true },
       { id: "pais", etiqueta: "País", tipo: "texto", sugerir: true },

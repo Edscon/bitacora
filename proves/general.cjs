@@ -132,6 +132,25 @@ async function enCastella(navegador, nom, mida) {
   await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
   ok("i el que està posat es marca", (await p.locator(".filtros .puesto").count()) === 1);
   ok("filtre estat = pendent en deixa 4", (await p.locator(".rejilla .tarjeta").count()) === 4);
+  /* amb el tauler plegat es veu quins filtres hi ha, i es treuen d'un toc */
+  await p.selectOption("#fl-nota", "sin"); await p.click("[data-filtros]"); await p.waitForSelector("[data-filtro-puesto]");
+  const posats = () => p.evaluate(() => Array.from(document.querySelectorAll("[data-quitar-filtro]")).map((e) => e.textContent.trim()).join("|"));
+  ok("amb el tauler plegat, es diu quins filtres hi ha posats", (await posats()) === "Pendiente|Sin nota", await posats());
+  ok("i no es desborda res", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "general-" + nom + "-03-filtres-posats");
+  await p.click("[data-quitar-filtro='notaMin']"); await p.waitForTimeout(150);
+  ok("tocar-ne un el treu, i els altres es queden", (await posats()) === "Pendiente" && (await p.locator(".rejilla .tarjeta").count()) === 4, await posats());
+  await p.click("[data-quitar-filtro='estado']"); await p.waitForTimeout(150);
+  ok("i sense cap, no queda cap rastre", (await p.locator("[data-filtro-puesto]").count()) === 0 && (await p.locator(".rejilla .tarjeta").count()) === 23);
+  /* a cada categoria, el filtre que li toca */
+  await anar(p, "peliculas"); await p.click("[data-filtros]"); await p.waitForSelector("#fl-faceta");
+  const on = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-faceta option")).map((e) => e.textContent).join("|"));
+  ok("a Pel·lícules es filtra per on es van veure, amb quantes n'hi ha", on === "Dónde la vi|Cine (1)|Filmin (1)", on);
+  await p.selectOption("#fl-faceta", "Cine"); await p.waitForTimeout(150);
+  ok("i en deixa només aquelles", (await p.locator(".rejilla .tarjeta").count()) === 1 && (await p.locator(".rejilla .tarjeta[aria-label^='Dune']").count()) === 1);
+  await anar(p, "series"); await p.waitForTimeout(150);
+  ok("en passar a una altra categoria, aquell filtre no hi compta", (await p.locator(".rejilla .tarjeta").count()) === 3 && !(await p.textContent("[data-filtros]")).includes("("));
+  await anar(p, "fichas"); await p.waitForSelector(".filtros"); if (await p.locator(".filtros .enlace").count()) await p.click(".filtros .enlace");
   await p.selectOption("#fl-estado", ""); await p.selectOption("#fl-nota", "9"); await p.waitForTimeout(150);
   ok("filtre nota ≥ 9", (await p.locator(".rejilla .tarjeta").count()) === await p.evaluate(() => MR.store.activas().filter((f) => f.nota >= 9).length));
   await p.selectOption("#fl-nota", ""); await p.selectOption("#fl-orden", "titulo"); await p.waitForTimeout(150);

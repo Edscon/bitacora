@@ -33,16 +33,16 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("sense desbordaments a la fitxa", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await p.click(".hoja [data-persona='Laura']"); await espera(2);
   ok("prémer una persona ensenya totes les seves, de qualsevol categoria", (await titols()) === "Peli amb la Laura|Sopar amb la Laura", await titols());
-  const banda = () => p.textContent("[data-filtro-puesto] p");
+  const banda = () => p.textContent("[data-filtro-puesto] [data-quitar-filtro]");
   ok("i diu què s'està veient", (await banda()) === (es ? "Con quién: Laura" : "Amb qui: Laura"), await banda());
   ok("sense desbordaments a la llista", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "etiquetes-" + nom + "-01-persona");
   /* ja a la llista de totes: canvia de filtre sense sortir-ne */
   await obre("Peli amb la Laura"); await p.click(".hoja [data-etiqueta]");
-  await p.waitForFunction(() => /: clàssic$/.test((document.querySelector("[data-filtro-puesto] p") || {}).textContent || "")); await espera(2);
+  await p.waitForFunction(() => /: clàssic$/.test((document.querySelector("[data-filtro-puesto] [data-quitar-filtro]") || {}).textContent || "")); await espera(2);
   ok("una etiqueta, també des de la mateixa llista, i substitueix el filtre d'abans", (await titols()) === "Llibre clàssic|Peli amb la Laura", await titols());
-  await p.click("[data-accion='quitar-filtro']"); await espera(4);
-  ok("«Mostra-les totes» treu el filtre", (await p.locator("[data-filtro-puesto]").count()) === 0);
+  await p.click("[data-quitar-filtro='etiqueta']"); await espera(4);
+  ok("tocar el filtre posat el treu", (await p.locator("[data-filtro-puesto]").count()) === 0);
   /* des d'una categoria, enrere hi torna */
   await p.evaluate(() => { location.hash = "sitios-de-comer"; }); await p.waitForFunction(() => document.querySelectorAll(".tarjeta").length === 1);
   await obre("Sopar"); await p.click(".hoja [data-persona]"); await espera(2);
