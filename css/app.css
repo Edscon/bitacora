@@ -510,12 +510,10 @@ fieldset.campo > legend { margin-bottom: 6px; }   /* (el «gap» no cuenta con l
 /* en el móvil, los cuatro veredictos en una fila, con el icono encima */
 @media (max-width: 899px) {
   .cats-form { grid-template-columns: repeat(auto-fit, minmax(max(4.1rem, 22%), 1fr)); }   /* cuatro por fila; con la letra grande, tres */
-  /* la papelera: el título, a todo lo ancho; debajo, cuánto le queda y los botones */
-  .fila:has(> .borrada) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; }
-  .fila > .borrada { display: contents; }
-  .fila > .sello:has(+ .borrada) { grid-row: 1 / span 2; }
-  .borrada > .fila-titulo { grid-area: 1 / 2 / auto / span 2; }
-  .borrada + .fila-acciones { grid-area: 2 / 3; }
+  /* la papelera: todo en una línea; si el título es largo, va a todo lo ancho y los botones bajan */
+  .fila:has(> .borrada) { flex-wrap: wrap; gap: 0 10px; }
+  .fila > .borrada { flex: 1 1 auto; max-width: calc(100% - 46px); }
+  .borrada + .fila-acciones { flex-wrap: nowrap; gap: 0; margin: 0 -8px 0 auto; }
   .borrada + .fila-acciones .boton .icono { display: none; }
   /* al elegir varias, la barra está abajo: los avisos, arriba */
   body:has(.barra-varias) .avisos { bottom: auto; top: 64px; }
@@ -651,6 +649,7 @@ input[type="range"].deslizador {
 .fila-sub { font-size: 0.8125rem; color: var(--tinta-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .tocado { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--superficie); text-align: left; }
 .tocado .fila-titulo { font-size: 1.125rem; }
+.borrada .pronto { color: var(--peligro); font-weight: 600; }
 .fila-acciones { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 
 .panel { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }

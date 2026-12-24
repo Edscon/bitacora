@@ -402,6 +402,7 @@
     "Lo borrado se conserva {n} días y después desaparece.": "El que esborres es conserva {n} dies i després desapareix.",
     "La papelera está vacía": "La paperera és buida",
     "Lo que borres se queda aquí {n} días, por si lo quieres recuperar.": "El que esborris es queda aquí {n} dies, per si ho vols recuperar.",
+    "se borra hoy": "s'esborra avui",
     "se borra en {tiempo}": "s'esborra d'aquí a {tiempo}",
     "Recuperar": "Recupera",
     "Borrar para siempre: {titulo}": "Esborra per sempre: {titulo}",

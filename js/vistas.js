@@ -1373,6 +1373,7 @@
   };
 
   /* ---------------- Papelera ---------------- */
+  var PRONTO = 7;   /* días: hasta entonces basta con lo que dice arriba, que se guarda un mes */
   V.Papelera = function (p) {
     var lista = MR.store.papelera().slice().sort(function (a, b) { return (b.borrado || 0) - (a.borrado || 0); });
     async function restaurar(f) {
@@ -1405,7 +1406,7 @@
                 <${U.Sello} categoria=${f.categoria} grande=${true} />
                 <div class="fila-cuerpo borrada">
                   <span class="fila-titulo">${f.titulo}</span>
-                  <span class="fila-sub"><span class="solo-ancho">${t(MR.cat(f.categoria).singular)} · </span>${t("se borra en {tiempo}", { tiempo: MR.plural(quedan, "día", "días") })}</span>
+                  <span class="fila-sub"><span class=${quedan <= PRONTO ? "solo-ancho" : ""}>${t(MR.cat(f.categoria).singular)}</span>${quedan <= PRONTO && html`<span class="pronto">${quedan ? t("se borra en {tiempo}", { tiempo: MR.plural(quedan, "día", "días") }) : t("se borra hoy")}</span>`}</span>
                 </div>
                 <div class="fila-acciones">
                   <button type="button" class="boton secundario pequeno" data-accion="recuperar" onClick=${function () { restaurar(f); }}><${Icono} n="restaurar" t=${15} />${t("Recuperar")}</button>

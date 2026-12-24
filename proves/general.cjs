@@ -362,11 +362,18 @@ async function enCastella(navegador, nom, mida) {
   await p.evaluate(() => MR.store.aPapelera("ej06"));
   await anar(p, "papelera");
   await p.waitForSelector("[data-accion='recuperar']");
-  if (mobil) { const fp = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { sub: r(".borrada .fila-sub").top, subBaix: r(".borrada .fila-sub").bottom, boto: r("[data-accion='recuperar']").top, botoBaix: r("[data-accion='recuperar']").bottom, alt: r(".fila").height }; });
-    ok("a la paperera del mòbil, el temps que li queda i els botons van en una fila", fp.sub >= fp.boto - 2 && fp.subBaix <= fp.botoBaix + 2 && fp.alt < 100, JSON.stringify(fp)); }
+  { const fp = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), mig = (x) => (x.top + x.bottom) / 2; return { desviat: Math.abs(mig(r("[data-accion='recuperar']")) - mig(r(".fila"))), alt: r(".fila").height, titol: r(".borrada .fila-titulo").width, sencer: r(".borrada .fila-titulo").height < 30 }; });
+    ok("a la paperera, el títol i els botons van en una línia", fp.desviat < 3 && fp.alt < 76 && fp.titol > 100 && fp.sencer, JSON.stringify(fp)); }
   await p.waitForSelector(".lista .fila");
   await c.captura(p, "general-" + nom + "-10-paperera");
-  ok("la paperera diu els dies que queden", (await p.textContent(".lista")).includes("se borra en 30 días"));
+  ok("la paperera diu un sol cop que es guarda 30 dies", (await p.textContent(".cabecera-pagina")).includes("30 días") && (await p.locator(".borrada .pronto").count()) === 0 && (await p.textContent(".borrada .fila-sub")) === "Película");
+  /* el que es perdrà aviat, ben visible */
+  for (const [fa, diu] of [[27, "se borra en 3 días"], [29, "se borra en 1 día"], [30, "se borra hoy"]]) {
+    await p.evaluate((d) => { const f = MR.store.papelera, v = f().map((x) => Object.assign({}, x, { borrado: Date.now() - d * 864e5 - 6e4 })); MR.store.papelera = () => v; window.__torna = () => { MR.store.papelera = f; }; location.hash = "mas"; }, fa);
+    await p.waitForSelector(".titulo-pagina:text('Más')"); await anar(p, "papelera"); await p.waitForSelector(".borrada .pronto");
+    const text = await p.textContent(".borrada .pronto"); await p.evaluate(() => window.__torna()); ok("i si falta poc, ho avisa: «" + diu + "»", text === diu, text);
+  }
+  await anar(p, "mas"); await p.waitForSelector(".titulo-pagina:text('Más')"); await anar(p, "papelera"); await p.waitForSelector("[data-accion='recuperar']");
   await p.click("[data-accion='recuperar']");
   await p.waitForFunction(() => MR.store.papelera().length === 0);
   ok("recuperar des de la paperera", true);
@@ -673,7 +680,7 @@ async function enCatala(navegador, nom, mida) {
   await anar(p, "pendientes"); await p.click("[data-accion='azar']"); await p.waitForTimeout(150); await c.captura(p, "general-" + nom + "-c10-pendents");
   await p.evaluate(() => MR.store.aPapelera(MR.store.activas().find((x) => x.titulo === "Prova amb foto 2").id));
   await anar(p, "papelera"); await p.waitForSelector(".lista .fila"); await c.captura(p, "general-" + nom + "-c11-paperera");
-  ok("paperera en català", (await p.textContent(".lista")).includes("s'esborra d'aquí a 30 dies"));
+  ok("paperera en català", (await p.textContent(".cabecera-pagina")).includes("30 dies"));
 
   /* canvi d'idioma */
   await anar(p, "ajustes");

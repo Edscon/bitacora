@@ -345,7 +345,7 @@ async function paperera(navegador) {
   ok("el que fa més de 30 dies que és a la paperera s'esborra; la resta no es toca", queden === "recent001,viva00001", queden);
   await C.pagina.evaluate(() => { location.hash = "papelera"; });
   await C.pagina.waitForSelector(".lista .fila");
-  ok("la paperera diu quants dies queden", (await C.pagina.textContent(".lista")).includes("25 dies"), (await C.pagina.textContent(".lista")).slice(0, 120));
+  ok("amb 25 dies per endavant, la fitxa no porta cap avís: ja ho diu a dalt", (await C.pagina.textContent(".cabecera-pagina")).includes("30 dies") && (await C.pagina.locator(".borrada .pronto").count()) === 0, (await C.pagina.textContent(".lista")).slice(0, 120));
   await C.ctx.close();
 }
 
