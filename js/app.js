@@ -284,6 +284,10 @@
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
     /* de una sin nota a la siguiente: se cierra de una vez, sin volver por todas */
     function pasarA(id) { setPuntuando(id); setAbierta(id); }
+    /* Desde una lista, la ficha sabe cuáles van antes y después (serie: los ids, tal como estaban al abrirla). */
+    var eS = useState(null), serie = eS[0], setSerie = eS[1];
+    function abrir(id, ids) { setSerie(ids || null); setAbierta(id); }
+    function pasar(id) { MR.quitarAvisos(); setPuntuando(null); setRepetir(null); setAbierta(id); }
     function abrirOtra(id) { setVuelta(id === vuelta ? null : abierta); setAbierta(id); }   /* (volver a la de antes no deja otra debajo) */
     function cerrarFicha() { setPuntuando(null); setAbierta(vuelta); setVuelta(null); setRepetir(null); }
     /* La búsqueda es de las listas: vale al pasar de una a otra, y al irse a otra pantalla se quita. */
@@ -317,8 +321,14 @@
     var nPendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
     var fichaAbierta = abierta ? MR.store.ficha(abierta) : null;
     if (fichaAbierta && fichaAbierta.borrado) fichaAbierta = null;
+    var enSerie = null;
+    if (fichaAbierta && serie && !vuelta) {
+      var hay = serie.map(function (id) { return MR.store.ficha(id); }).filter(function (f) { return f && !f.borrado; });
+      var aqui = hay.indexOf(fichaAbierta);
+      if (aqui >= 0 && hay.length > 1) enSerie = { antes: hay[aqui - 1], despues: hay[aqui + 1], n: aqui + 1, total: hay.length };
+    }
 
-    var comun = { fichas: fichas, abrir: setAbierta, anadir: anadir, ir: ir, provisional: S.provisional };
+    var comun = { fichas: fichas, abrir: abrir, anadir: anadir, ir: ir, provisional: S.provisional };
     var vista;
     if (ruta === "inicio") vista = html`<${V.Inicio} ...${comun} verGrupo=${verGrupo} verSteam=${setSteam} verRepetidas=${function () { setRepetidas(true); }} />`;
     else if (ruta === "pendientes") vista = html`<${V.Pendientes} ...${comun} terminar=${terminar} />`;
@@ -389,7 +399,7 @@
       </nav>
 
       ${fichaAbierta && !form && html`<${U.Red} key=${fichaAbierta.id} de=${fichaAbierta.id} alCerrar=${cerrarFicha}>
-        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
+        <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} serie=${enSerie} pasar=${pasar} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
         <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}

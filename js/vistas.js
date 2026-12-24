@@ -482,6 +482,7 @@
     }
 
     var visibles = lista.slice(0, tope);
+    function abrir(id) { p.abrir(id, lista.map(function (f) { return f.id; })); }
     var titulo = cat ? t(cat.nombre) : t("Todas las fichas");
     var cosa = cat ? MR.minus(t(cat.singular)) : "";
 
@@ -579,10 +580,10 @@
           : html`<div class="vacio"><h3>${t("Nada coincide")}</h3><p>${activos || grupo ? (p.busqueda.trim() ? t("Ninguna ficha cumple la búsqueda y los filtros que has puesto.") : t("Ninguna ficha cumple los filtros que has puesto.")) : t("No tienes nada con «{texto}».", { texto: p.busqueda.trim() })}</p>
               <div class="acciones">${anadirBuscada("boton")}<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); p.buscar(""); }}>${activos || grupo ? (p.busqueda.trim() ? t("Quitar búsqueda y filtros") : t("Quitar los filtros")) : t("Borrar búsqueda")}</button></div></div>`)}
 
-        ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${p.abrir} />`}
+        ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${abrir} />`}
 
         ${lista.length > 0 && !enMapa && vista === "rejilla" && html`<div class="rejilla">
-          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${!!cat} abrir=${eligiendo ? alternar : p.abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
+          ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${!!cat} abrir=${eligiendo ? alternar : abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
         </div>`}
 
         ${lista.length > 0 && !enMapa && vista === "tabla" && html`<div class="tabla-caja"><table class=${"tabla" + (cat ? " con-portadas" : "")}>
@@ -590,7 +591,7 @@
           <tbody>
             ${visibles.map(function (f) {
               var esta = eligiendo && !!elegidas[f.id], vale = !eligiendo || MR.entendida(f);
-              function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : p.abrir)(f.id); }
+              function tocar(e) { e.stopPropagation(); if (vale) (eligiendo ? alternar : abrir)(f.id); }
               return html`<tr key=${f.id} data-de=${f.estado} class=${esta ? "elegida" : ""} onClick=${tocar}>
                 <td class="t-titulo"><button type="button" onClick=${tocar} disabled=${!vale} aria-pressed=${eligiendo ? esta : undefined}>
                   ${eligiendo && varias.marca(f.id)}${cat ? html`<span class="lt-mini" aria-hidden="true"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>` : html`<${U.Sello} categoria=${f.categoria} />`}${f.titulo}${f.favorito && html`<${Icono} n="estrella" t=${14} />`}</button></td>
@@ -839,6 +840,38 @@
         if (await salir()) p.editar(f, false, campo);
       };
     }
+    /* La anterior o la siguiente de la lista: con su botón, con las flechas del teclado o deslizando el dedo. */
+    var pasa = useRef(null);
+    pasa.current = async function (cual) { var x = p.serie && p.serie[cual]; if (x && !vezForm && await salir()) p.pasar(x.id); };
+    P.useLayoutEffect(function () {
+      if (!p.serie) return;
+      var cuerpo = document.getElementById("ficha-cuerpo"), toque = null;
+      /* donde el dedo o las flechas ya hacen otra cosa: escribir, un mapa, un control, algo que se desplaza de lado */
+      function ocupado(el) {
+        for (; el && el !== cuerpo && el.nodeType === 1; el = el.parentNode) {
+          if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.classList.contains("leaflet-container") || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(window.getComputedStyle(el).overflowX))) return true;
+        }
+        return false;
+      }
+      function tecla(e) {
+        if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || ocupado(e.target) || document.querySelector(".dialogo")) return;
+        pasa.current(e.key === "ArrowLeft" ? "antes" : "despues");
+      }
+      function empieza(e) {
+        var d = e.touches[0];
+        toque = e.touches.length === 1 && d.clientX > 24 && d.clientX < window.innerWidth - 24 && !ocupado(e.target) ? { x: d.clientX, y: d.clientY, t: Date.now() } : null;   /* (los bordes son del «atrás» del móvil) */
+      }
+      function acaba(e) {
+        if (!toque) return;
+        var d = e.changedTouches[0], dx = d.clientX - toque.x, dy = Math.abs(d.clientY - toque.y), t = Date.now() - toque.t;
+        toque = null;
+        if (Math.abs(dx) > 70 && dy < Math.abs(dx) / 2 && t < 700 && !String(window.getSelection())) pasa.current(dx > 0 ? "antes" : "despues");
+      }
+      document.addEventListener("keydown", tecla);
+      cuerpo.addEventListener("touchstart", empieza, { passive: true });
+      cuerpo.addEventListener("touchend", acaba, { passive: true });
+      return function () { document.removeEventListener("keydown", tecla); cuerpo.removeEventListener("touchstart", empieza); cuerpo.removeEventListener("touchend", acaba); };
+    }, [!!p.serie]);
     /* lo mismo con una de las veces: se corrige en la propia ficha (la primera es la ficha misma) */
     function corrigeVez(id) {
       if (id === null) return corrige("f-nota");
@@ -1048,6 +1081,14 @@
         <div class="opciones">${f.etiquetas.map(function (x) {
           return html`<button type="button" class="opcion" key=${x} data-etiqueta=${x} aria-label=${t("Ver las fichas con la etiqueta {etiqueta}", { etiqueta: x })} onClick=${function () { verTodas({ etiqueta: x }); }}>${x}</button>`; })}</div></div>`}
       ${!suyas.length && masExpansiones}
+      ${p.serie && !vezForm && html`<nav class="ficha-pasar" key="pasar" aria-label=${t("Las demás de la lista")}>
+        ${["antes", "despues"].map(function (k) {
+          var x = p.serie[k];
+          return html`<button type="button" class="boton secundario" key=${k} data-pasar=${k} disabled=${!x} aria-label=${(k === "antes" ? t("Anterior") : t("Siguiente")) + (x ? ": " + x.titulo : "")} onClick=${function () { pasa.current(k); }}>
+            ${k === "antes" && html`<${Icono} n="izquierda" t=${17} />`}<span>${x ? x.titulo : ""}</span>${k === "despues" && html`<${Icono} n="derecha" t=${17} />`}</button>`;
+        })}
+        <span class="ayuda">${t("{n} de {total}", { n: p.serie.n, total: p.serie.total })}</span>
+      </nav>`}
       </div>
     <//>`;
   };

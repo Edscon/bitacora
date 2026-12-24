@@ -634,6 +634,13 @@ button.ficha-nota { width: 100%; text-align: left; }
 button.ficha-nota > .icono { margin-left: auto; color: var(--tinta-3); }
 [data-corrige] { cursor: pointer; }
 @media (hover: hover) { button.ficha-nota:hover { border-color: var(--tinta-3); } dd[data-corrige]:hover, p[data-corrige]:hover { color: var(--tinta); text-decoration: underline dotted; text-underline-offset: 4px; } }
+/* la de antes y la de después, al final de la ficha */
+.ficha-pasar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; border-top: 1px solid var(--linea); padding-top: 14px; }
+.ficha-pasar .boton { min-width: 0; padding: 0 12px; }
+.ficha-pasar .boton[data-pasar="antes"] { justify-self: start; max-width: 100%; }
+.ficha-pasar .boton[data-pasar="despues"] { order: 2; justify-self: end; max-width: 100%; }
+.ficha-pasar .boton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-pasar .boton:disabled { visibility: hidden; }
 .ficha-nota .texto { display: flex; flex-direction: column; gap: 2px; }
 .ficha-nota .veredicto { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
 .barras { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 8px 12px; align-items: center; font-size: 0.875rem; }

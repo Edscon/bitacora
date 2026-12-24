@@ -142,6 +142,30 @@ async function enCastella(navegador, nom, mida) {
   ok("tocar-ne un el treu, i els altres es queden", (await posats()) === "Pendiente" && (await p.locator(".rejilla .tarjeta").count()) === 4, await posats());
   await p.click("[data-quitar-filtro='estado']"); await p.waitForTimeout(150);
   ok("i sense cap, no queda cap rastre", (await p.locator("[data-filtro-puesto]").count()) === 0 && (await p.locator(".rejilla .tarjeta").count()) === 23);
+  /* d'una fitxa a la següent de la llista, sense tornar-hi */
+  const alaLlista = await p.evaluate(() => Array.from(document.querySelectorAll(".rejilla .tarjeta")).slice(0, 3).map((e) => MR.store.activas().find((f) => e.getAttribute("aria-label").startsWith(f.titulo + ",")).titulo));
+  const oberta = () => p.evaluate(() => (document.querySelector(".hoja .ficha-cabeza h3") || {}).textContent || "");
+  const hiEs = (tit) => p.waitForFunction((x) => (document.querySelector(".hoja .ficha-cabeza h3") || {}).textContent === x, tit, { timeout: 5000 });
+  const llisca = (de, a) => p.evaluate(([de, a]) => { const c = document.getElementById("ficha-cuerpo"), t = (x) => new Touch({ identifier: 1, target: c, clientX: x, clientY: 300 });
+    c.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t(de)], changedTouches: [t(de)] })); c.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [t(a)] })); }, [de, a]);
+  await p.locator(".rejilla .tarjeta").first().click(); await hiEs(alaLlista[0]);
+  ok("a la primera de la llista, només hi ha la següent, i diu quina és", (await p.locator("[data-pasar='antes']").isVisible()) === false && (await p.textContent("[data-pasar='despues']")).trim() === alaLlista[1] && (await p.textContent(".ficha-pasar .ayuda")) === "1 de 23", await p.textContent(".ficha-pasar"));
+  await p.locator("[data-pasar='despues']").scrollIntoViewIfNeeded(); await c.captura(p, "general-" + nom + "-03-seguent");
+  ok("sense desbordaments amb l'anterior i la següent", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-pasar='despues']"); await hiEs(alaLlista[1]);
+  await p.keyboard.press("ArrowRight"); await hiEs(alaLlista[2]);
+  ok("amb el botó i amb les fletxes del teclat es passa a la següent", (await oberta()) === alaLlista[2]);
+  await llisca(100, 300); await hiEs(alaLlista[1]);
+  ok("i lliscant el dit, a l'anterior", (await oberta()) === alaLlista[1]);
+  await llisca(100, 130); await llisca(5, 300); await p.waitForTimeout(200);
+  ok("un moviment curt, o des de la vora (que és l'enrere del mòbil), no fa res", (await oberta()) === alaLlista[1]);
+  await p.click("[data-accion='editar']"); await p.waitForSelector("#f-titulo"); await p.locator("#f-titulo").press("ArrowRight");
+  ok("en editar, les fletxes són del text", (await p.locator("#f-titulo").count()) === 1);
+  await p.click(".hoja .boton.secundario:text-is('Cancelar')"); await hiEs(alaLlista[1]);
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  await anar(p, "inicio"); await p.locator(".carril .tarjeta").first().click(); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("des de l'inici, que no és una llista, no hi surt", (await p.locator(".ficha-pasar").count()) === 0);
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await anar(p, "fichas"); await p.waitForSelector(".rejilla .tarjeta");
   /* a cada categoria, el filtre que li toca */
   await anar(p, "peliculas"); await p.click("[data-filtros]"); await p.waitForSelector("#fl-faceta");
   const on = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-faceta option")).map((e) => e.textContent).join("|"));
