@@ -102,7 +102,7 @@ async function recorregut(navegador, nom, mida) {
   await p.fill("#f-titulo", "Can Prova");
   await obrirDetalls();
   ok("el bloc «Ubicació» hi és, amb el mapa tancat darrere d'un botó", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicació" && (await p.locator("[data-accion='abrir-mapa']").count()) === 1 && (await p.locator(".hoja .mapa").count()) === 0
-    && (await p.textContent("[data-campo='punto']")).includes("Cerca'l o marca'l al mapa"));
+    && (await p.textContent("[data-campo='punto']")).includes("Cerca'l al mapa"));
   ok("fins llavors no es carrega la biblioteca ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0);
   await p.click("[data-accion='abrir-mapa']");
   await p.waitForSelector(".hoja .mapa[data-mapa='listo']", { timeout: 15000 });
@@ -111,6 +111,9 @@ async function recorregut(navegador, nom, mida) {
   ok("amb el crèdit d'OpenStreetMap a la vista", (await p.locator(".hoja .mapa a[href='https://www.openstreetmap.org/copyright']").count()) === 1 && (await p.textContent(".hoja .mapa .leaflet-control-attribution")).includes("OpenStreetMap"));
   ok("sense punt encara: ho diu i no hi ha marcador", (await p.textContent("[data-campo='punto']")).includes("Encara no hi ha cap punt") && (await p.locator(".hoja .mapa-pin").count()) === 0 && (await p.locator("[data-accion='quitar-punto']").count()) === 0);
   ok("el cercador proposa el títol", (await p.inputValue("#campo-punto-buscar")) === "Can Prova");
+  await p.waitForSelector(".mapa-resultados button", { timeout: 15000 });
+  ok("i ja l'ha buscat: un toc menys", vist.cerques.length === 1 && vist.cerques[0].searchParams.get("q") === "Can Prova");
+  vist.cerques.length = 0;
 
   /* --- cercar --- */
   await p.fill("#campo-punto-buscar", "Can Prova Barcel");
@@ -185,7 +188,7 @@ async function recorregut(navegador, nom, mida) {
   await obrirDetalls();
   await p.waitForSelector(".hoja .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
   ok("en editar, el mapa ve obert amb el marcador al seu lloc", await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), f = MR.store.activas().find((x) => x.titulo === "Can Prova"); return Math.abs(ce.lat - f.det.punto.lat) < 2e-5 && MR.mapa.ultimo.dragging.enabled(); }));
-  ok("i el camp de l'enllaç, buit; amb el punt posat, no cal explicar com es posa", (await p.inputValue("#campo-mapa")) === "" && !(await p.textContent("[data-campo='punto']")).includes("En triar el lloc al nom"));
+  ok("i el camp de l'enllaç, buit; amb el punt posat, no cal explicar com es posa", (await p.inputValue("#campo-mapa")) === "" && !(await p.textContent("[data-campo='punto']")).includes("També hi valen"));
   await p.fill("#campo-mapa", "https://maps.app.goo.gl/AbC123xyz");
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo']");
@@ -315,7 +318,7 @@ async function recorregut(navegador, nom, mida) {
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 8).join(" | "));
   ok("res demanat a cap altre lloc que OpenStreetMap", vist.altres.length === 0, vist.altres.join(" "));
-  ok("consultes al cercador comptades: 4 cerques i 1 adreça", vist.cerques.length === 4 && vist.inversos.length === 1, vist.cerques.length + " / " + vist.inversos.length);
+  ok("consultes al cercador comptades: 6 cerques (dues, en obrir el mapa) i 1 adreça", vist.cerques.length === 6 && vist.inversos.length === 1, vist.cerques.length + " / " + vist.inversos.length);
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
   await D.ctx.close();
 }
@@ -388,9 +391,9 @@ async function perEnllac(navegador, nom, mida) {
       abansDelBoto: y("#campo-mapa") < y("[data-accion='abrir-mapa']"), abansDeCiutat: y("#campo-mapa") < y("#campo-ciudad") && y("#campo-mapa") < y("#campo-direccion"),
       etiqueta: document.querySelector("#campo-mapa").getAttribute("aria-label") + " / " + document.querySelector("#campo-mapa").placeholder };
   });
-  ok("el bloc «Ubicació» comença per l'enllaç de Google Maps, un sol cop", ordre.dins && ordre.quants === 1 && ordre.abansDelBoto && ordre.etiqueta === "Enllaç de Google Maps / Enganxa l'enllaç de Google Maps", JSON.stringify(ordre));
+  ok("el bloc «Ubicació» comença pel botó de cercar-lo al mapa; l'enllaç de Google Maps va després, un sol cop", ordre.dins && ordre.quants === 1 && !ordre.abansDelBoto && ordre.etiqueta === "Enllaç de Google Maps / O enganxa el seu enllaç de Google Maps", JSON.stringify(ordre));
   ok("i va abans de la ciutat i l'adreça, que pot omplir ell", ordre.abansDeCiutat);
-  ok("l'ajuda diu d'on es treu l'enllaç", (await p.textContent("[data-campo='punto']")).includes("En triar el lloc al nom, a dalt, es posa sol al mapa."));
+  ok("l'ajuda diu què més s'hi pot enganxar", (await p.textContent("[data-campo='punto']")).includes("També hi valen unes coordenades o el seu codi plus."));
   ok("fins que no s'enganxa res, no es carrega el mapa ni es demana res a fora", (await p.evaluate(() => typeof window.L)) === "undefined" && vist.tesseles === 0 && vist.cerques.length === 0 && vist.inversos.length === 0);
   await aLaVista();
   await c.captura(p, "enllac-" + nom + "-01-buit");
@@ -762,8 +765,8 @@ async function foscICastella(navegador) {
   await p.click(".cat-opcion.c7");
   await p.fill("#f-titulo", "Casa Ejemplo");
   if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary");
-  ok("en castellà: «Ubicación», «Pega el enlace de Google Maps» i «Buscar o marcar en el mapa»", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicación" && (await p.getAttribute("#campo-mapa", "placeholder")) === "Pega el enlace de Google Maps"
-    && (await p.textContent("[data-accion='abrir-mapa']")).includes("Buscar o marcar en el mapa") && (await p.textContent("[data-campo='punto']")).includes("Al elegir el sitio en el nombre"));
+  ok("en castellà: «Ubicación», «O pega su enlace de Google Maps» i «Buscarlo en el mapa»", (await p.textContent("[data-campo='punto'] > legend")) === "Ubicación" && (await p.getAttribute("#campo-mapa", "placeholder")) === "O pega su enlace de Google Maps"
+    && (await p.textContent("[data-accion='abrir-mapa']")).includes("Buscarlo en el mapa") && (await p.textContent("[data-campo='punto']")).includes("También valen"));
   await p.fill("#campo-mapa", CURT);
   await p.waitForSelector("[data-pista='sin-punto']");
   ok("la pista de l'enllaç curt, en castellà", (await p.textContent("[data-pista='sin-punto']")).includes("Los enlaces cortos no llevan dentro dónde está") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Buscarlo por el nombre"));
