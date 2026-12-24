@@ -71,6 +71,11 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
 
   /* --- la cerca i els filtres de la llista valen també al mapa --- */
+  if (await p.evaluate(() => innerWidth < 900)) {
+    const caixa = await p.evaluate(() => { document.querySelector("#principal").scrollTo(0, 0); const r = document.querySelector(".mapa.grande").getBoundingClientRect(); return { baix: Math.round(r.bottom), nav: Math.round(document.querySelector(".nav-movil, .barra-movil, .nav-mas").getBoundingClientRect().top) }; });
+    ok("al mòbil el mapa es veu sencer sense baixar, i la cuina surt amb els filtres", caixa.baix <= caixa.nav && !(await p.isVisible("[data-faceta-valor='Tapas']")), JSON.stringify(caixa));
+    await p.click("[data-filtros]");
+  }
   await p.click("[data-faceta-valor='Tapas']"); await esperaPins("Bar U,Vull anar-hi");
   ok("el filtre de cuina també filtra el mapa, que es torna a enquadrar", (await pins()) === "Bar U,Vull anar-hi" && await dins(), await pins());
   await p.fill(CERCA, "bar u"); await esperaPins("Bar U");

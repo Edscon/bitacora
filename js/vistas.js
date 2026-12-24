@@ -485,7 +485,7 @@
           </label>
           <button type="button" class="boton secundario pequeno" data-filtros="1" aria-label=${t("Filtros") + (activos ? " (" + activos + ")" : "")} aria-expanded=${verFiltros} onClick=${function () { setVerFiltros(!verFiltros); }}>
             <${Icono} n="filtros" t=${16} /><span class="solo-ancho">${t("Filtros")}</span>${activos ? " (" + activos + ")" : ""}</button>
-          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? "" : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}${lista.length > 1 && html`<span class=${sinFoto.length ? "solo-ancho" : ""}>${" · " + MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</span>`}</p>
+          ${base.length > 0 && html`<div class=${"cuenta-lista" + (lista.length && !encontradas.parecidas ? (enMapa && lista.length === base.length ? " solo-ancho" : "") : " solo-lector")}><p class="ayuda" aria-live="polite">${MR.plural(lista.length, "ficha", "fichas")}${lista.length !== base.length ? " " + t("de {n}", { n: base.length }) : ""}${lista.length > 1 && !enMapa && html`<span class=${sinFoto.length ? "solo-ancho" : ""}>${" · " + MR.minus(q && orden === "fecha_desc" ? t("Primero por título") : t(ORDENES.find(function (o) { return o[0] === orden; })[1]))}</span>`}</p>
             ${lista.length > 1 && !encontradas.parecidas && !enMapa && !eligiendo && varias.boton}
             ${sinFoto.length > 0 && !encontradas.parecidas && !enMapa && !eligiendo && html`<button type="button" class="enlace" data-accion="portadas" onClick=${function () { p.verPortadas(sinFoto.map(function (f) { return f.id; })); }}>${t("Buscar portadas ({n})", { n: sinFoto.length })}</button>`}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
@@ -495,7 +495,8 @@
           </div>
         </div>`}
 
-        ${campoFaceta && encontradas.facetas.length > 0 && html`<div class="faceta" role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
+        <!-- (en el móvil, con el mapa, sale con los demás filtros: si no, el mapa queda debajo de la pantalla) -->
+        ${campoFaceta && encontradas.facetas.length > 0 && html`<div class=${"faceta" + (enMapa && !verFiltros && !faceta ? " solo-ancho" : "")} role="group" aria-label=${t(campoFaceta.etiqueta)} data-faceta=${campoFaceta.id}>
           <span class="faceta-etq">${t(campoFaceta.etiqueta)}</span>
           <div class="faceta-ops">
             <button type="button" class="opcion" data-faceta-valor="" aria-pressed=${!faceta} onClick=${function () { setFiltros({ faceta: "", facetaDe: "" }); }}>${t("Todas")}</button>
