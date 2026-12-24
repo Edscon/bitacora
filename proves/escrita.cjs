@@ -37,6 +37,10 @@ const LINIES = [
   ["peliculas", "Dune 9\nAlien 8,5\nMatrix 10\nUp", "terminado Dune nota=9\nterminado Alien nota=8.5\nterminado Matrix nota=10\npendiente Up"],
   ["peliculas", "Dune 2021\nAlien 1979\nMatrix 1999", "pendiente Dune estreno=2021\npendiente Alien estreno=1979\npendiente Matrix estreno=1999"],
   ["manga", "One Piece 1100\nMob Psycho 100\nBerserk 373\nKingdom 800", "en_curso One Piece voy=1100capitulo\npendiente Mob Psycho 100\nen_curso Berserk voy=373capitulo\nen_curso Kingdom voy=800capitulo"],
+  ["videojuegos", "Series:\nDark 8\nLost 9\nThe Wire 10\nManga:\nmonster 10\nManhwa:\ntower of god 550\nPelis:\nDune 2",
+    "series terminado Dark nota=8\nseries terminado Lost nota=9\nseries terminado The Wire nota=10\nmanga terminado Monster nota=10\nmanhwa en_curso Tower of god voy=550capitulo\npeliculas pendiente Dune 2"],
+  ["manga", "one piece 1100", "en_curso One piece voy=1100capitulo"],
+  ["manga", "Mob Psycho 100\nEyeshield 21", "pendiente Mob Psycho 100\npendiente Eyeshield 21"],
   /* per on vas */
   ["series", "The Bear T2 E5", "en_curso The Bear voy=2x5capitulo"],
   ["series", "Lost 2x05", "en_curso Lost voy=2x5capitulo"],

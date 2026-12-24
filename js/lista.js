@@ -234,15 +234,30 @@
     });
     return r;
   }
+  function conNumero(trozos) { return trozos.map(function (x) { return SUELTO.exec(limpiar(x.l.replace(EMOJI, " "))); }).filter(Boolean); }
   /* Si casi todas acaban en un número y son cosas distintas (no «Rocky 2», «Rocky 3»), qué es ese número */
   function numeroSuelto(trozos, categoria) {
-    var con = trozos.map(function (x) { return SUELTO.exec(limpiar(x.l.replace(EMOJI, " "))); }).filter(Boolean), nombres = {};
+    var con = conNumero(trozos), nombres = {};
     con.forEach(function (m) { nombres[MR.claveTitulo(m[1])] = true; });
     if (con.length < 3 || con.length < trozos.length * 0.6 || Object.keys(nombres).length < con.length) return "";
     var suma = con.reduce(function (n, m) { return n + numero(m[2]); }, 0);
     if (con.every(function (m) { return numero(m[2]) <= 10; })) return suma >= con.length * 5 ? "nota" : "";   /* (con números bajos son segundas partes: «Dune 2», «Joker 2») */
     if (con.every(function (m) { return /^(?:19|20)\d\d$/.test(m[2]); })) return "anio";
     return categoria === "manga" || categoria === "manhwa" ? "capitulo" : "";
+  }
+  /* Lo mismo, por categorías. Donde hay pocas para saberlo vale lo de las demás: quien puntúa así sus series, puntúa así sus
+     mangas (un 2 no: será «Dune 2»). Y un manga que acaba en 1100 va por ese capítulo, aunque esté solo. */
+  function numerosSueltos(trozos) {
+    var por = {}, r = {}, notas = numeroSuelto(trozos, "") === "nota", capitulos = false;
+    trozos.forEach(function (x) { var c = x.dice.categoria; (por[c] = por[c] || []).push(x); });
+    Object.keys(por).forEach(function (c) { r[c] = numeroSuelto(por[c], c); notas = notas || r[c] === "nota"; capitulos = capitulos || r[c] === "capitulo"; });
+    Object.keys(por).forEach(function (c) {
+      var ns = conNumero(por[c]).map(function (m) { return numero(m[2]); });
+      if (r[c] || !ns.length) return;
+      if (notas && ns.every(function (n) { return n >= 5 && n <= 10; })) r[c] = "nota";
+      else if (/^man/.test(c) && ns.every(function (n) { return n > (capitulos ? 10 : 99) && !(n >= 1900 && n < 2100); })) r[c] = "capitulo";
+    });
+    return r;
   }
   /* Lo que se ha entendido de cada una, para enseñarlo debajo del título (la fecha y la nota las pone la lista para elegir) */
   function entendido(f) {
@@ -254,8 +269,7 @@
   }
   /* → [{ clave, ficha, sub, suya, suyo }], en el orden de la lista. suya, suyo: la categoría y el estado los dice la propia lista, no lo que se ha elegido */
   MR.leerLista = function (texto, categoria, estado) {
-    var trozos = trocear(texto, categoria, estado), suelto = {};
-    MR.CATEGORIAS.forEach(function (c) { var l = trozos.filter(function (x) { return x.dice.categoria === c.id; }); if (l.length) suelto[c.id] = numeroSuelto(l, c.id); });
+    var trozos = trocear(texto, categoria, estado), suelto = numerosSueltos(trozos);
     return trozos.map(function (x) {
       var f = deLinea(x.l, x.dice, suelto[x.dice.categoria]);
       return f && { suya: !!x.dice.suya || f.categoria !== x.dice.categoria, suyo: !!x.dice.suyo || MARCADA.test(x.l), clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f) };

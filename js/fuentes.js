@@ -280,10 +280,49 @@
     [/^isekai$/i, "Isekai"], [/^martial arts$/i, "Artes marciales"], [/^historical$/i, "Histórico"]
   ];
   var DEMOGRAFIAS = { shounen: "Shonen", seinen: "Seinen", shoujo: "Shojo", josei: "Josei" };
+  /* lo que hay que pedir para datosDeAnilist */
+  var CAMPOS_ANILIST = "status chapters volumes startDate{year} genres tags{name rank} staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}";
   var PREGUNTA_ANILIST = "query($q:String,$f:[MediaFormat]){Page(perPage:8){media(search:$q,type:MANGA,format_in:$f,isAdult:false," +
     "sort:[SEARCH_MATCH,POPULARITY_DESC]){...m}}fama:Page(perPage:8){media(search:$q,type:MANGA,format_in:$f,isAdult:false," +
-    "sort:[POPULARITY_DESC]){...m}}}fragment m on Media{id popularity title{romaji english} synonyms format countryOfOrigin status chapters volumes " +
-    "startDate{year} genres tags{name rank} coverImage{large extraLarge} staff(perPage:6,sort:RELEVANCE){edges{role node{name{full}}}}}";
+    "sort:[POPULARITY_DESC]){...m}}}fragment m on Media{id popularity title{romaji english} synonyms format countryOfOrigin " +
+    "coverImage{large extraLarge} " + CAMPOS_ANILIST + "}";
+  /* Lo que AniList sabe de una obra, en los campos de la categoría a la que va (al traer tus listas vienen también las
+     novelas, las series y las películas de anime). */
+  function datosDeAnilist(m, destino) {
+    var video = destino === "series" || destino === "peliculas", nombres = [], det = {}, g;
+    ((m.staff && m.staff.edges) || []).forEach(function (e) {
+      var n = e.node && e.node.name && e.node.name.full;
+      if (n && (video ? /^director$/i : /^(story|art|original)/i).test(String(e.role || "").trim()) && nombres.indexOf(n) < 0) nombres.push(n);
+    });
+    nombres = nombres.slice(0, 3).join(", ");
+    var textos = (m.genres || []).concat((m.tags || []).filter(function (x) { return x.rank >= 50; }).map(function (x) { return x.name; }));
+    if (video) {
+      det.genero = ["Anime"].concat(generos(textos, GEN_SERIE.concat(GEN_COMIC), "generos_video", 4));
+      if (destino === "series") { if (m.status === "FINISHED") det.emision = "finalizada"; else if (m.status === "RELEASING") det.emision = "en_emision"; return det; }
+      if (nombres) det.director = nombres;
+      if (m.startDate && m.startDate.year) det.estreno = m.startDate.year;
+      return det;
+    }
+    if (nombres) det.autor = nombres;
+    if (destino === "libros") {
+      if (m.chapters > 0) det.capitulos = m.chapters;
+      det.genero = ["Novela"].concat(generos(textos, GEN_LIBRO, "generos_libro", 3).filter(function (x) { return x !== "Novela"; }));
+      return det;
+    }
+    g = generos(textos, GEN_COMIC, "generos_comic", 5);
+    if (g.length) det.genero = g;
+    if (destino === "manhwa") { if (m.chapters > 0) det.total = String(m.chapters); }
+    else if (m.chapters > 0 && m.volumes > 0) det.total = t("{c} capítulos, {v} tomos", { c: m.chapters, v: m.volumes });
+    else if (m.chapters > 0) det.total = t("{c} capítulos", { c: m.chapters });
+    else if (m.volumes > 0) det.total = t("{v} tomos", { v: m.volumes });
+    if (m.status === "FINISHED") det.publicacion = "finalizado";
+    else if (m.status === "RELEASING" || m.status === "HIATUS") det.publicacion = "en_publicacion";
+    if (destino === "manga") {
+      var demo = (m.tags || []).map(function (x) { return DEMOGRAFIAS[String(x.name).toLowerCase()]; }).filter(Boolean)[0];
+      if (demo) det.demografia = demo;
+    }
+    return det;
+  }
   function anilist(formatos) {
     return function (texto, senal) {
       return pedir("AniList", "https://graphql.anilist.co", {
@@ -302,31 +341,11 @@
           if (!titulo) return null;
           var destino = m.countryOfOrigin === "JP" ? "manga" : "manhwa";
           var tipo = m.countryOfOrigin === "JP" ? t("Manga") : m.countryOfOrigin === "KR" ? t("Manhwa") : t("Manhua");
-          var nombres = [];
-          ((m.staff && m.staff.edges) || []).forEach(function (e) {
-            var n = e.node && e.node.name && e.node.name.full;
-            if (n && /^(story|art|original)/i.test(e.role || "") && nombres.indexOf(n) < 0) nombres.push(n);
-          });
-          var autores = nombres.slice(0, 3).join(", ");
-          var etiquetas = (m.tags || []).filter(function (x) { return x.rank >= 50; }).map(function (x) { return x.name; });
-          var det = {};
-          if (autores) det.autor = autores;
-          var g = generos((m.genres || []).concat(etiquetas), GEN_COMIC, "generos_comic", 5);
-          if (g.length) det.genero = g;
-          if (destino === "manhwa") { if (m.chapters > 0) det.total = String(m.chapters); }
-          else if (m.chapters > 0 && m.volumes > 0) det.total = t("{c} capítulos, {v} tomos", { c: m.chapters, v: m.volumes });
-          else if (m.chapters > 0) det.total = t("{c} capítulos", { c: m.chapters });
-          else if (m.volumes > 0) det.total = t("{v} tomos", { v: m.volumes });
-          if (m.status === "FINISHED") det.publicacion = "finalizado";
-          else if (m.status === "RELEASING" || m.status === "HIATUS") det.publicacion = "en_publicacion";
-          if (destino === "manga") {
-            var demo = (m.tags || []).map(function (x) { return DEMOGRAFIAS[String(x.name).toLowerCase()]; }).filter(Boolean)[0];
-            if (demo) det.demografia = demo;
-          }
+          var det = datosDeAnilist(m, destino);
           var img = m.coverImage || {};
           return {
             clave: "al:" + m.id, fuente: "AniList", titulo: titulo, fama: m.popularity, categoria: destino,
-            linea: unir([tipo, m.startDate && m.startDate.year, autores]),
+            linea: unir([tipo, m.startDate && m.startDate.year, det.autor]),
             mini: img.large || img.extraLarge || "", portada: img.extraLarge || img.large || "", det: det
           };
         }).filter(Boolean);
@@ -948,7 +967,8 @@
   /* En cuánto se puede volver a preguntar a alguna de estas fuentes, en ms. */
   function espera(fuentes) { return Math.max(3000, Math.min.apply(null, fuentes.map(function (f) { return pausas[f.nombre] || 0; })) - Date.now() + 200); }
 
-  /* Busca y va avisando: alLlegar({ lista, cargando, fallo, espera }), con «espera» si no ha contestado ninguna fuente. Devuelve una función para dejarlo. */
+  /* Busca y va avisando: alLlegar({ lista, cargando, fallo, aMedias, espera }). fallo: no ha contestado ninguna fuente; aMedias: alguna no;
+     «espera», en cuánto se les puede volver a preguntar. Devuelve una función para dejarlo. */
   function buscar(categoria, texto, alLlegar) {
     var fuentes = FUENTES[categoria] || [];
     var limpio = String(texto || "").replace(/\s+/g, " ").replace(/^ /, "");
@@ -956,13 +976,13 @@
     if (!fuentes.length || limpio.trim().length < MIN) { alLlegar({ lista: [], cargando: false, fallo: false }); return nada; }
     var clave = categoria + "|" + MR.idioma + "|" + MR.normalizar(limpio);
     if (memoria.has(clave)) { alLlegar({ lista: memoria.get(clave), cargando: false, fallo: false }); return nada; }
-    var control = new AbortController(), vivo = true, faltan = fuentes.length, fallos = 0;
+    var control = new AbortController(), vivo = true, faltan = fuentes.length, fallos = 0, mudas = [];
     var partes = fuentes.map(function () { return null; });
     var reloj = setTimeout(function () { control.abort(); }, fuentes[0].maximo || ESPERA_MAX);
     var enteros = completar(categoria, limpio);
     fuentes.forEach(function (f, i) {
       Promise.resolve().then(function () { return preguntar(f, limpio, enteros.slice(0, f.enteros || 0), control.signal); })
-        .then(function (lista) { partes[i] = lista || []; }, function () { partes[i] = []; fallos++; })
+        .then(function (lista) { partes[i] = lista || []; }, function () { partes[i] = []; fallos++; mudas.push(f); })
         .then(function () {
           faltan--;
           if (!vivo) return;
@@ -981,7 +1001,7 @@
             });
             return;
           }
-          alLlegar({ lista: fallo ? sinNadie(categoria, limpio) : lista, cargando: faltan > 0, fallo: fallo, espera: fallo ? espera(fuentes) : 0 });
+          alLlegar({ lista: fallo ? sinNadie(categoria, limpio) : lista, cargando: faltan > 0, fallo: fallo, aMedias: !faltan && fallos > 0 && !fallo, espera: !faltan && fallos ? espera(mudas) : 0 });
         });
     });
     return function () { vivo = false; clearTimeout(reloj); control.abort(); };
@@ -1082,6 +1102,34 @@
     });
     x.sug = sug;
     return { ficha: x, campos: campos, categoria: cambio, portada: portada, imagen: enlace ? m.imagen : null };
+  }
+  /* Tu título, escrito como en la fuente, si solo cambian las mayúsculas, los acentos o los signos y no llevaba más
+     mayúscula que la primera («breaking bad», «Spider man»). No se pierde ningún acento, ni pasa a ir todo en mayúsculas. */
+  function bienEscrito(mio, suyo) {
+    function tildes(x) { return x.normalize("NFD").replace(/[^\u0300-\u036f]/g, "").length; }
+    var resto = mio.replace(/^[^\p{L}]*\p{L}/u, "");
+    return MR.claveTitulo(mio) === MR.claveTitulo(suyo) && resto === resto.toLowerCase() && suyo !== suyo.toUpperCase() && tildes(suyo) >= tildes(mio) ? suyo : mio;
+  }
+  /* Al revés que «aplicar»: a una ficha que ya está, solo lo que le falta. Se ponen la portada y los campos vacíos; lo
+     que ya tiene se queda, aunque la fuente diga otra cosa. El título, si estaba escrito de cualquier manera, pasa a
+     escribirse como allí. Queda apuntado en ficha.sug, igual que al elegirla a mano. imagen: la que ya se ha visto que vale, o null;
+     mas: lo que haya dado s.completar(). Devuelve { ficha, campos }, con las etiquetas de lo que se ha puesto. */
+  function rellenar(f, s, imagen, mas) {
+    var x = MR.clonar(f), campos = [], sug = apuntado(f.sug) || { portada: null, det: {} }, datos = Object.assign({}, s.det, mas);
+    var enlace = imagen ? imagen.ligera || imagen.portada : "", deVoy = MR.campoProgreso(x.categoria);
+    sug.clave = s.clave; sug.fuente = s.fuente; x.det = x.det || {};
+    if (enlace && !x.portada) { x.portada = sug.portada = enlace; campos.push("Portada"); }
+    MR.cat(x.categoria).campos.forEach(function (campo) {
+      var v = datos[campo.id], voy = deVoy && x.det[deVoy.id];
+      if (vacio(v) || !vacio(x.det[campo.id])) return;
+      if (voy && deVoy.totales && deVoy.totales[voy.u] === campo.id && parseFloat(v) < voy.n) return;   /* (no puede tener menos páginas de las que llevas) */
+      x.det[campo.id] = MR.clonar(v); sug.det[campo.id] = MR.clonar(v);
+      campos.push(campo.etiqueta);
+    });
+    x.titulo = bienEscrito(f.titulo, s.titulo);
+    if (x.titulo !== f.titulo) campos.push("Título");
+    if (campos.length) x.sug = sug;
+    return { ficha: x, campos: campos };
   }
   /* La imagen que estaba pendiente ya se ha visto cargar y es vertical: entra si la ficha sigue siendo de esa
      sugerencia y su portada está como se dejó al elegirla. Devuelve { ficha, despues } o null si ya no toca. */
@@ -1195,9 +1243,9 @@
       Object.keys(FUENTES).forEach(function (k) { FUENTES[k].forEach(function (f) { if (n.indexOf(f.nombre) < 0) n.push(f.nombre); }); });
       return n;
     },
-    buscar: buscar, aplicar: aplicar, anadir: anadir, deshacer: deshacer, portadaCopiada: portadaCopiada, apuntado: apuntado,
+    buscar: buscar, aplicar: aplicar, rellenar: rellenar, anadir: anadir, deshacer: deshacer, portadaCopiada: portadaCopiada, apuntado: apuntado,
     ponerPortada: ponerPortada, imagenes: imagenes, muestra: muestra, mejor: mejor, medida: medida, rota: rota, elegirImagen: elegirImagen,
-    comprobar: comprobar, portadas: portadas,
+    comprobar: comprobar, portadas: portadas, datosDeAnilist: datosDeAnilist, CAMPOS_ANILIST: CAMPOS_ANILIST,
     traerImagen: traerImagen, paraCopiar: paraCopiar
   };
 })();

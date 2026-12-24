@@ -4,11 +4,13 @@ const c = require("./comu.cjs");
 const { ok } = c;
 const CLAU = "clau-de-prova-1", CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 const d = (year, month, day) => ({ year: year || null, month: month || null, day: day || null });
-const obra = (id, english, mes) => Object.assign({ id, format: "MANGA", countryOfOrigin: "JP", title: { english, romaji: "Romaji " + id }, coverImage: { extraLarge: "https://s4.anilist.co/" + id + ".jpg", large: null } }, mes);
+const equip = (...l) => ({ edges: l.map(([role, full]) => ({ role, node: { name: { full } } })) });
+const obra = (id, english, mes) => Object.assign({ id, format: "MANGA", countryOfOrigin: "JP", title: { english, romaji: "Romaji " + id }, coverImage: { extraLarge: "https://s4.anilist.co/" + id + ".jpg", large: null },
+  status: "FINISHED", chapters: null, volumes: null, startDate: { year: 2001 }, genres: ["Action", "Sci-Fi"], tags: [{ name: "Shounen", rank: 90 }, { name: "Isekai", rank: 20 }], staff: equip(["Translator (Spanish)", "Tomàs Traductor"], ["Story & Art", "Anna Autora"], ["Director", "Dina Directora"]) }, mes);
 const entrada = (status, media, mes) => Object.assign({ status, score: 0, progress: 0, startedAt: d(), completedAt: d(), media }, mes);
-const repetida = entrada("CURRENT", obra(1, "Pirates provats"), { progress: 1100, score: 85, startedAt: d(2020, 3) });
-const MANGA = [[repetida, entrada("COMPLETED", obra(2, "La torre provada", { countryOfOrigin: "KR" }), { progress: 179, score: 92, startedAt: d(2021, 1, 5), completedAt: d(2021, 6, 7) })],
-  [repetida, entrada("PLANNING", obra(3, "Novel·la provada", { format: "NOVEL" })), entrada("DROPPED", obra(4, null), { progress: 12 })]];
+const repetida = entrada("CURRENT", obra(1, "Pirates provats", { status: "RELEASING" }), { progress: 1100, score: 85, startedAt: d(2020, 3) });
+const MANGA = [[repetida, entrada("COMPLETED", obra(2, "La torre provada", { countryOfOrigin: "KR", chapters: 179 }), { progress: 179, score: 92, startedAt: d(2021, 1, 5), completedAt: d(2021, 6, 7) })],
+  [repetida, entrada("PLANNING", obra(3, "Novel·la provada", { format: "NOVEL", chapters: 90 })), entrada("DROPPED", obra(4, null), { progress: 12 })]];
 const ANIME = [[entrada("COMPLETED", obra(5, "El viatge provat", { format: "MOVIE" }), { score: 100, completedAt: d(2019) }), entrada("CURRENT", obra(6, "Sèrie provada", { format: "TV" }), { progress: 7 }), entrada("COMPLETED", obra(7, "Un videoclip", { format: "MUSIC" }))]];
 
 async function recorregut(navegador, nom, mida, opcions) {
@@ -52,6 +54,10 @@ async function recorregut(navegador, nom, mida, opcions) {
   const f = await p.evaluate(() => Object.fromEntries(MR.store.activas().map((x) => [x.titulo, [x.categoria, x.estado, x.nota, x.inicio, x.fin, x.det.voy ? x.det.voy.n + x.det.voy.u : "", !!x.portada].join(":")])));
   ok("es desen amb l'estat, la nota, les dates, el capítol i la portada", Object.keys(f).length === 5 && f["Pirates provats"] === "manga:en_curso:8.5:2020-03::1100capitulo:true"
     && f["La torre provada"] === "manhwa:terminado:9.2:2021-01-05:2021-06-07::true" && f["El viatge provat"] === "peliculas:terminado:10::2019::true" && f["Novel·la provada"] === "libros:pendiente:::::true" && f["Sèrie provada"] === "series:en_curso::::7capitulo:true", JSON.stringify(f));
+  const dades = () => p.evaluate(() => Object.fromEntries(MR.store.activas().map((x) => [x.titulo, Object.keys(x.det).filter((k) => k !== "voy").sort().map((k) => x.det[k]).join(":")])));
+  const d1 = await dades(), espera1 = { "Pirates provats": "Anna Autora:Shonen:Acción,Ciencia ficción:en_publicacion", "La torre provada": "Anna Autora:Acción,Ciencia ficción:finalizado:179", "Novel·la provada": "Anna Autora:90:Novela,Ciencia ficción",
+    "El viatge provat": "Dina Directora:2001:Anime,Acción,Ciencia ficción", "Sèrie provada": "finalizada:Anime,Acción,Ciencia ficción" };
+  ok("i arriben amb tot el que en sap AniList: qui l'ha fet, els gèneres, els totals…", Object.keys(espera1).every((k) => d1[k] === espera1[k]), JSON.stringify(d1));
   await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(400);
 
   /* repetir-ho: el nom ja hi és, puja el capítol i el que no es va voler surt sense marcar */
@@ -68,6 +74,22 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => MR.store.estado.guardando === 0);
   await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().some((y) => y.det.voy && y.det.voy.n === 1100));
   ok("i es pot desfer", (await cap()) === "1100/8.5/5", await cap());
+  /* una fitxa que ja tenies a mitges: només se n'omple el que falta */
+  await p.waitForFunction(() => MR.store.estado.guardando === 0);
+  await p.evaluate(() => { const x = MR.clonar(MR.store.activas().find((y) => y.titulo === "La torre provada")); x.titulo = "la torre provada"; x.det = { autor: "Qui jo dic" }; x.portada = null; delete x.sug; return MR.store.guardar(x); });
+  await p.click("[data-panel='steam'] [data-accion='anilist']"); await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-grupo-traer='llenar']");
+  const omplir = await p.textContent("[data-grupo-traer='llenar']");
+  ok("de les que ja hi són, s'ofereix omplir el que falta i es diu què", /1 (fitxa|ficha)/.test(omplir) && /Portada · (Capítols totals · Publicació · Gènere · Títol|Capítulos totales · Publicación · Género · Título)/.test(omplir), omplir);
+  await mirar("omplir");
+  await p.click("[data-grupo-traer='llenar'] .elegir-marca");
+  ok("i es pot dir que no", await p.isDisabled("[data-accion='anilist-guardar']"));
+  await p.click("[data-grupo-traer='llenar'] .elegir-marca"); await p.click("[data-accion='anilist-guardar']"); await p.waitForSelector("[data-anilist]", { state: "detached" });
+  const d2 = await dades(); ok("s'omple el que era buit, i el que ja hi havia no canvia", d2["La torre provada"] === "Qui jo dic:Acción,Ciencia ficción:finalizado:179", JSON.stringify(d2));
+  await p.waitForFunction(() => MR.store.estado.guardando === 0);
+  await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().some((y) => y.titulo === "la torre provada"));
+  ok("i també es pot desfer", (await dades())["la torre provada"] === "Qui jo dic", JSON.stringify(await dades()));
+  await p.waitForFunction(() => MR.store.estado.guardando === 0); await p.waitForTimeout(400);
+
   /* una llista molt llarga: cercador, i es pinta a trossos */
   MANGA[1].push(...Array.from({ length: 400 }, (_, i) => entrada("PLANNING", obra(1000 + i, "Llarga número " + i))));
   try {

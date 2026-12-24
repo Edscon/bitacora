@@ -4,8 +4,9 @@
   "use strict";
   var P = window.htmPreact, html = P.html, useState = P.useState, t = MR.t, U = MR.ui, Icono = U.Icono;
   var USUARIO = "anilist-usuario", DESCARTADOS = "anilist-no";   /* en este dispositivo: quién eres allí y lo que dejaste sin marcar */
+  var LLENAR = "llenar";   /* la marca de «rellenar lo que falta», en la misma lista que las demás */
   var PREGUNTA = "query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{entries{status updatedAt " +
-    "score(format:POINT_100) progress startedAt{year month day} completedAt{year month day} media{id format countryOfOrigin title{english romaji} coverImage{extraLarge large}}}}}}";
+    "score(format:POINT_100) progress startedAt{year month day} completedAt{year month day} media{id format countryOfOrigin title{english romaji} coverImage{extraLarge large} " + MR.sugerencias.CAMPOS_ANILIST + "}}}}}";
   var ESTADOS = { CURRENT: "en_curso", REPEATING: "terminado", PAUSED: "en_curso", COMPLETED: "terminado", DROPPED: "abandonado", PLANNING: "pendiente" };
 
   function pedir(usuario, tipo, trozo) {
@@ -46,21 +47,28 @@
       if (f.inicio && f.fin && f.inicio > f.fin) f.inicio = null;
       if (e.score > 0) f.nota = Math.min(100, e.score) / 10;
       f.portada = img.extraLarge || img.large || null;
-      if (visto && e.progress > 0 && c !== "peliculas") f.det = { voy: { n: e.progress, u: "capitulo" } };
-      l.push({ clave: "al:" + m.id, tocada: e.updatedAt || 0, ficha: MR.prepararFicha(f) });
+      var obra = { clave: "al:" + m.id, fuente: "AniList", titulo: titulo, det: MR.sugerencias.datosDeAnilist(m, c) };
+      f.det = Object.assign({}, obra.det);
+      if (visto && e.progress > 0 && c !== "peliculas") f.det.voy = { n: e.progress, u: "capitulo" };
+      l.push({ clave: obra.clave, tocada: e.updatedAt || 0, obra: obra, ficha: MR.prepararFicha(f) });
     });
     return l;
   }
-  /* Qué es nuevo y qué ya está. De lo que ya está solo cambia el capítulo de lo que se está leyendo, y solo hacia delante. */
+  /* Lo que AniList sabe y la ficha no tiene: la portada, el autor, los géneros… */
+  function llena(f, x) { return MR.sugerencias.rellenar(f, x.obra, x.ficha.portada ? { portada: x.ficha.portada } : null); }
+  /* Qué es nuevo y qué ya está. De lo que ya está cambia el capítulo de lo que se está leyendo, solo hacia delante, y se
+     rellena lo que falte. */
   function comparar(cosas, fichas) {
-    var por = {}, r = { nuevos: [], suben: [], iguales: 0 };
+    var por = {}, r = { nuevos: [], suben: [], llenan: [], iguales: 0 };
     function clave(f) { return f.categoria + "|" + MR.claveTitulo(f.titulo); }
     fichas.forEach(function (f) { if (!f.ejemplo && MR.entendida(f) && !por[clave(f)]) por[clave(f)] = f; });
     cosas.forEach(function (x) {
       var f = por[clave(x.ficha)], voy = x.ficha.det.voy, antes = f && f.det && f.det.voy;
       if (!f) { r.nuevos.push(x); return; }
-      if (voy && f.estado === "en_curso" && f.categoria !== "series" && (!antes || (antes.u === "capitulo" && antes.n < voy.n))) r.suben.push({ ficha: f, antes: antes ? antes.n : 0, n: voy.n });
-      else r.iguales++;
+      var sube = voy && f.estado === "en_curso" && f.categoria !== "series" && (!antes || (antes.u === "capitulo" && antes.n < voy.n)), campos = llena(f, x).campos;
+      if (sube) r.suben.push({ ficha: f, antes: antes ? antes.n : 0, n: voy.n });
+      if (campos.length) r.llenan.push({ ficha: f, con: x, campos: campos });
+      if (!sube && !campos.length) r.iguales++;
     });
     return r;
   }
@@ -87,16 +95,20 @@
         setFuera(MR.traer.fuera(DESCARTADOS, claves(c))); setLista(c); setOcupado(false);
       }).catch(function (e) { console.warn(e); setOcupado(false); setError((e && e.mensaje) || t("No se ha podido completar. Vuelve a intentarlo.")); });
     }
-    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], cuantas = elegidas.length + (lista ? lista.suben.length : 0);
+    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], llenan = lista && !fuera[LLENAR] ? lista.llenan : [];
+    var cuantas = elegidas.length + (lista ? lista.suben.length + llenan.filter(function (x) { return !lista.suben.some(function (y) { return y.ficha === x.ficha; }); }).length : 0);
     async function guardar() {
       setOcupado(true);
-      var nuevas = elegidas.map(function (x) { return x.ficha; }), antes = lista.suben.map(function (x) { return x.ficha; });
-      var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { voy: { n: x.n, u: "capitulo" } }); return f; });
+      var nuevas = elegidas.map(function (x) { return x.ficha; }), antes = [], cambiadas = [];
+      function cambiar(f, como) { var i = antes.indexOf(f); if (i < 0) { i = antes.length; antes.push(f); cambiadas.push(MR.clonar(f)); } cambiadas[i] = como(cambiadas[i]); }
+      lista.suben.forEach(function (x) { cambiar(x.ficha, function (f) { f.det = Object.assign({}, f.det, { voy: { n: x.n, u: "capitulo" } }); return f; }); });
+      llenan.forEach(function (x) { cambiar(x.ficha, function (f) { return llena(f, x.con).ficha; }); });
       try {
         var deshacer = await MR.traer.guardar(nuevas, cambiadas, antes);
         MR.traer.recordar(DESCARTADOS, claves(lista), fuera);
         p.alCerrar();
-        MR.avisar([nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", cambiadas.length ? MR.plural(cambiadas.length, "capítulo al día", "capítulos al día") : ""].filter(Boolean).join(" · "),
+        MR.avisar([nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", lista.suben.length ? MR.plural(lista.suben.length, "capítulo al día", "capítulos al día") : "",
+          llenan.length ? MR.plural(llenan.length, "completada", "completadas") : ""].filter(Boolean).join(" · "),
           { accion: { texto: t("Deshacer"), hacer: deshacer } });
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
@@ -104,7 +116,8 @@
       var f = x.ficha, voy = f.det.voy;
       return { clave: x.clave, titulo: f.titulo, imagen: f.portada, sub: [MR.nombreEstado(f.categoria, f.estado), voy ? t("Capítulo {n}", { n: voy.n }) : "", f.fin ? MR.fmtFecha(f.fin) : "", f.nota === null || f.nota === undefined ? "" : "★ " + MR.fmtNota(f.nota)].filter(Boolean).join(" · ") };
     }
-    var grupos = lista ? MR.CATEGORIAS.map(function (c) { return { id: c.id, titulo: t(c.nombre), cosas: lista.nuevos.filter(function (x) { return x.ficha.categoria === c.id; }).map(fila) }; }) : [];
+    var grupos = lista ? [{ id: LLENAR, cosas: lista.llenan.length ? [{ clave: LLENAR, titulo: t("Rellenar lo que falta en {fichas} que ya tienes", { fichas: MR.plural(lista.llenan.length, "ficha", "fichas") }),
+      sub: lista.llenan.reduce(function (l, x) { return l.concat(x.campos.filter(function (c) { return l.indexOf(c) < 0; })); }, []).map(function (c) { return t(c); }).join(" · ") }] : [] }].concat(MR.CATEGORIAS.map(function (c) { return { id: c.id, titulo: t(c.nombre), cosas: lista.nuevos.filter(function (x) { return x.ficha.categoria === c.id; }).map(fila) }; })) : [];
     var pie = lista && html`<button type="button" class="boton secundario" disabled=${ocupado} onClick=${function () { setLista(null); }}>${t("Volver atrás")}</button>
       <button type="button" class="boton" data-accion="anilist-guardar" disabled=${ocupado || !cuantas} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantas })}</button>`;
     return html`<${U.Hoja} titulo=${t("Mis listas de AniList")} alCerrar=${p.alCerrar} pie=${pie} id="anilist-cuerpo">

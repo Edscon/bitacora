@@ -318,6 +318,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .traer-de .fila-cuerpo > span:last-child { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; }
 .elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
+span.portada-hallada { background: none; border: 1.5px dashed var(--tinta-3); }
 [data-portadas] progress { width: 100%; accent-color: var(--tinta); }
 .traer-buscar { width: 100%; }
 .elegir-fila .campo { flex: none; margin: 0; }

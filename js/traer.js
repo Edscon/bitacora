@@ -7,7 +7,7 @@
   var DE_ENTRADA = 60, MAS = 200;   /* filas que se pintan por grupo */
 
   /* p: grupos [{ id, titulo, ayuda, cosas: [{ clave, titulo, sub, imagen, lado(marcada) }] }], fuera { clave: true } (las que
-     no están marcadas), poner(fuera). Sin título, el grupo va sin cabecera. */
+     no están marcadas), poner(fuera). Sin título, el grupo va sin cabecera; con la imagen vacía, se deja su hueco. */
   U.ListaElegir = function (p) {
     var e1 = useState(""), texto = e1[0], setTexto = e1[1];
     var e2 = useState({}), topes = e2[0], setTopes = e2[1];
@@ -32,7 +32,7 @@
             return html`<div class=${"fila elegir-fila" + (si ? " elegida" : "")} key=${x.clave} data-clave=${x.clave} data-de=${x.titulo}>
               <button type="button" class="fila-cuerpo elegir-marca" aria-pressed=${si} onClick=${function () { marcar([x], !si); }}>
                 <span class="marca-elegir">${si && html`<${Icono} n="hecho" t=${16} />`}</span>
-                ${x.imagen && html`<img class="portada-hallada" src=${x.imagen} alt="" loading="lazy" referrerpolicy="no-referrer" />`}
+                ${x.imagen ? html`<img class="portada-hallada" src=${x.imagen} alt="" loading="lazy" referrerpolicy="no-referrer" />` : x.imagen === "" && html`<span class="portada-hallada"></span>`}
                 <span><span class="fila-titulo">${x.titulo}</span><span class="fila-sub">${x.sub}</span></span></button>
               ${x.lado && x.lado(si)}</div>`; })}</div>
           ${quedan > 0 && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-ver-mas=${g.id} onClick=${function () { var n = Object.assign({}, topes); n[g.id] = tope + MAS; setTopes(n); }}>${t("Ver más ({n})", { n: quedan })}</button></div>`}
@@ -158,7 +158,7 @@
         ${mapa ? html`<button type="button" class="boton" data-accion="archivo-mapa" onClick=${function () { p.alCerrar(); p.verMapa(h.sinPunto > 0); }}><${Icono} n=${h.sinPunto ? "buscar" : "lugar"} t=${17} />${h.sinPunto ? t("Buscar dónde están") : t("Verlos en el mapa")}</button>`
           : html`<button type="button" class="boton" data-accion="archivo-portadas" onClick=${function () { p.alCerrar(); p.verPortadas(h.sinFoto); }}><${Icono} n="buscar" t=${17} />${t("Buscar portadas ({n})", { n: h.sinFoto.length })}</button>`}`}>
       <div class="traer-pasos" data-archivo="hecho"><h3 role="status">${h.texto}</h3>
-        <p>${!mapa ? t("Llegan sin portada: se pueden buscar todas de una vez.") : h.sinPunto ? t("Sin punto en el mapa: {n}. Se pueden buscar todos de una vez.", { n: h.sinPunto }) : t("Todos tienen ya su punto en el mapa.")}</p>
+        <p>${!mapa ? t("Llegan sin portada. Al buscarlas se rellena también lo que falte: el autor, el año, los géneros…") : h.sinPunto ? t("Sin punto en el mapa: {n}. Se pueden buscar todos de una vez.", { n: h.sinPunto }) : t("Todos tienen ya su punto en el mapa.")}</p>
         <div class="acciones"><button type="button" class="enlace" data-accion="archivo-deshacer" onClick=${function () { h.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
     </${U.Hoja}>`;
   };

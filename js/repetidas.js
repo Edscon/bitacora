@@ -7,16 +7,23 @@
   var ORDEN = ["terminado", "al_dia", "en_curso", "abandonado", "pendiente"];
 
   function par(a, b) { return [a.id, b.id].sort().join("+"); }
-  /* ¿Pueden ser lo mismo? El título ya casa: aquí se descarta por otro año, otro autor u otra ciudad (si los dos lo tienen). */
-  function pueden(a, b) {
-    var x = a.det || {}, y = b.det || {};
+  /* Dos cosas que se llaman igual, ¿son la misma? Por el año, quién la hizo y la ciudad, si las dos lo dicen: -1, son
+     distintas; 0, no se sabe; más, cuanto más coinciden («Frank Herbert» con «Brian Herbert», solo a medias). */
+  MR.coinciden = function (a, b) {
+    var x = a.det || {}, y = b.det || {}, n = 0;
     function palabras(v) { return MR.claveTitulo(v).split(" ").filter(function (w) { return w.length > 1; }); }
-    if (x.estreno && y.estreno && Math.abs(x.estreno - y.estreno) > 1) return false;
-    return ["autor", "ciudad"].every(function (k) {
-      var u = palabras(x[k]), v = palabras(y[k]);
-      return !u.length || !v.length || u.some(function (w) { return v.indexOf(w) >= 0; });
-    });
-  }
+    if (x.estreno && y.estreno) {
+      var d = Math.abs(x.estreno - y.estreno);
+      if (d > 1) return -1;
+      n += 2 - d;
+    }
+    return ["autor", "director", "ciudad"].every(function (k) {
+      var u = palabras(x[k]), v = palabras(y[k]), comunes = u.filter(function (w) { return v.indexOf(w) >= 0; }).length;
+      if (!u.length || !v.length) return true;
+      n += comunes === u.length ? 2 : 1;
+      return comunes > 0;
+    }) ? n : -1;
+  };
   /* → [[ficha, ficha…]…]. Los viajes no cuentan: se puede ir dos veces al mismo sitio. */
   MR.repetidas = function (fichas) {
     var no = MR.local.leer(DISTINTAS, []), por = {}, grupos = [];
@@ -25,7 +32,7 @@
       if (f.ejemplo || f.borrado || f.categoria === "viajes" || !MR.entendida(f) || MR.claveTitulo(f.titulo).length < 2) return;
       var claves = [f.titulo].concat(MR.otrosNombres(f)).map(function (n) { return f.categoria + "|" + MR.claveTitulo(n); }), g = null;
       claves.forEach(function (k) {
-        g = g || (por[k] || []).find(function (l) { return l.every(function (x) { return pueden(x, f) && no.indexOf(par(x, f)) < 0; }); });
+        g = g || (por[k] || []).find(function (l) { return l.every(function (x) { return MR.coinciden(x, f) >= 0 && no.indexOf(par(x, f)) < 0; }); });
       });
       if (g) g.push(f); else { g = [f]; grupos.push(g); }
       claves.forEach(function (k) { por[k] = por[k] || []; if (por[k].indexOf(g) < 0) por[k].push(g); });
