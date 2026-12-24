@@ -38,6 +38,7 @@ js/                     el codi de la web (identificadors en castellà)
   tiempo.js             la línia temporal: el gràfic per carrils i la llista per mesos
   imagen.js             el resum d'un any en una imatge
   anilist.js            les llistes d'AniList
+  archivo.js            els llibres de Goodreads i les pel·lícules de Letterboxd, amb el fitxer que en donen
   traer.js              el que comparteixen les pantalles de portar coses: triar d'una llista, desar i desfer
   portadas.js           buscar de cop les portades que falten
   steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
@@ -69,6 +70,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Jocs de Steam** (*Ajustos → Porta el que ja tens*, o des de l'inici i de cada categoria si encara no hi ha res). Amb la peça de [Steam amb un botó](#steam-amb-un-botó), s'inicia sessió a Steam i la llista ve sola. Sense ella, Steam no deixa que una altra web demani la teva llista: amb la teva [clau](https://steamcommunity.com/dev/apikey) i el número del teu compte la web prepara l'enllaç, i tu enganxes el text que surt. Tries quins jocs i en quin estat; es desen amb les hores, l'últim dia i la caràtula. Si ho repeteixes, només pugen les hores. Els de menys d'una hora no surten. La clau no es desa enlloc.
 - **Jocs d'altres botigues** (Epic, GOG, Rockstar, Ubisoft, EA, Xbox, PlayStation…). Cap no deixa que una altra web demani la teva llista. [Playnite](https://playnite.link), un programa gratuït per a Windows, les ajunta totes, i el seu complement *Playnite Library Exporter* en deixa un fitxer (`playnite-library.json`) que es tria aquí i es llegeix sense enviar-lo enlloc. El mateix joc a dues botigues és una sola fitxa. Els que no tenen hores, que moltes botigues no diuen, es demanen amb un botó.
 - **Llistes d'AniList.** Amb el nom d'usuari n'hi ha prou, si la llista és pública: manga, manhwa, novel·les, sèries i pel·lícules d'anime, amb l'estat, el capítol, la nota i les dates. En repetir-ho, puja el capítol del que s'està llegint. El nom només es recorda en aquest aparell.
+- **Llibres de Goodreads i pel·lícules de Letterboxd.** Cada web deixa baixar un fitxer amb tot el que hi tens; es tria aquí (el `.zip` de Letterboxd, sense descomprimir) i es llegeix sense enviar-lo enlloc. Venen l'estat, la data, la nota (de 5 a 10), la crítica, l'autor i les pàgines; les vegades que has tornat a veure una pel·lícula, com a repeticions. El que tenies pendent i allà ja consta acabat passa a acabat, sense tocar la teva nota ni la teva opinió.
 - **Portades que falten.** A cada llista, «Cerca portades» les busca totes d'una tirada, a les mateixes fonts que els suggeriments. Surten marcades les que es diuen igual i són úniques; les dubtoses, sense marcar. Només s'hi posa la portada, i es pot desfer.
 - **Posar nota de pressa.** La fitxa acabada que no té nota porta «Posar nota»: es puntua allà mateix i «Desa i segueix» passa a la següent de la categoria. Per trobar-les, el filtre «Nota → Sense nota». En acabar de portar els jocs de Steam també s'ofereix.
 - **Si una font no contesta** (la Wikipedia limita les consultes), es diu sota el títol i es torna a provar sol. Mentrestant surten els títols coneguts que ja porta la web (`js/famosas.js`), sense portada. Els jocs, mentrestant, surten de la botiga de Microsoft (no hi ha els de Nintendo).
@@ -214,6 +216,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `diverses` | triar diverses fitxes i canviar-les alhora, i desfer-ho |
 | `etiquetes` | les etiquetes i les persones d'una fitxa porten a totes les seves |
 | `anilist` | portar les llistes d'AniList amb el nom d'usuari (AniList simulat), repetir-ho i desfer-ho; i d'on s'ofereix portar coses |
+| `arxius` | portar el CSV de Goodreads i el `.zip` de Letterboxd, el que ja era pendent, repetir-ho, desfer-ho i els fitxers equivocats |
 | `portades` | buscar de cop les portades que falten (amb TVmaze simulat): què surt marcat, què es desa, desfer-ho i què passa si deixen de contestar |
 | `steam` | les expansions dins del seu joc, posar nota sense obrir el formulari i portar els jocs de Steam: el botó de connectar (amb el Worker de debò i Steam simulat), el text enganxat, el fitxer de Playnite, què és nou, què es desa, repetir-ho i desfer-ho |
 | `viatges` | què es va fer durant cada viatge, a la seva fitxa |

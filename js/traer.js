@@ -1,4 +1,4 @@
-/* Lo que comparten las hojas para traer cosas de otros sitios (Steam, otras tiendas, AniList) y la de las portadas que
+/* Lo que comparten las hojas para traer cosas de otros sitios (Steam, otras tiendas, AniList, Goodreads, Letterboxd) y la de las portadas que
    faltan: la lista para elegir, guardar con «Deshacer» y de dónde se pueden traer. */
 (function () {
   "use strict";
@@ -65,7 +65,9 @@
   var DE = [
     { id: "steam", texto: function () { return t("Juegos de Steam"); }, para: ["videojuegos"] },
     { id: "playnite", texto: function () { return t("Juegos de otras tiendas"); }, para: ["videojuegos"] },
-    { id: "anilist", texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] }
+    { id: "anilist", texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] },
+    { id: "goodreads", texto: function () { return t("Libros de Goodreads"); }, para: ["libros"] },
+    { id: "letterboxd", texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] }
   ];
   /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones */
   U.Traer = function (p) {
