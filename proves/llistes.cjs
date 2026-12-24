@@ -115,9 +115,12 @@ async function recorregut(navegador, nom, mida, opcions) {
   if (!(await p.locator("#fl-nota").isVisible())) await p.click(".herramientas [aria-expanded='false']");
   if (mobil) {
     if (await p.locator(".filtros .enlace").count()) await p.click(".filtros .enlace");
-    const f = await p.evaluate(() => { const r = document.querySelector(".filtros").getBoundingClientRect(), o = document.querySelector("#fl-orden"), x = document.createElement("canvas").getContext("2d"), s = getComputedStyle(o); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily;
-      return { alt: Math.round(r.height), sobra: Math.round(o.clientWidth - 24 - x.measureText(o.selectedOptions[0].text).width) }; });
-    ok("els filtres caben en tres files i l'ordre es llegeix sencer", f.alt <= 175 && f.sobra >= 0, JSON.stringify(f));
+    const f = await p.evaluate(() => { const r = document.querySelector(".filtros").getBoundingClientRect(), x = document.createElement("canvas").getContext("2d");
+      const sobra = Array.from(document.querySelectorAll(".filtros select")).map((o) => { const s = getComputedStyle(o); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return Math.round(o.clientWidth - 24 - x.measureText(o.selectedOptions[0].text).width); });
+      const files = new Map(); document.querySelectorAll(".filtros > *").forEach((e) => { const y = Math.round(e.getBoundingClientRect().top); files.set(y, (files.get(y) || 0) + 1); });
+      return { alt: Math.round(r.height), sobra, files: Array.from(files.values()), eines: Math.round(document.querySelector(".cuenta-lista").getBoundingClientRect().height) }; });
+    ok("els filtres caben en tres files, cap amb un de sol, i es llegeixen sencers", f.alt <= 175 && Math.min(...f.sobra) >= 0 && Math.min(...f.files) >= 2, JSON.stringify(f));
+    ok("l'ordre, «Tria'n diverses» i les portades que falten caben en una fila", f.eines <= 36, JSON.stringify(f));
   }
   await p.selectOption("#fl-nota", { index: 1 }); await p.waitForSelector("#principal .vacio");
   const buit = await p.innerText("#principal .vacio"), compte = await caixa(".cuenta-lista");

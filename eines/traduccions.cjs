@@ -13,7 +13,7 @@ function literales(src, archivo) {
   while ((m = rp.exec(src))) { suma(JSON.parse('"' + m[1] + '"'), archivo + " (plural)"); suma(JSON.parse('"' + m[2] + '"'), archivo + " (plural)"); }
 }
 for (const f of ["util.js", "store.js", "ui.js", "mapa.js", "fuentes.js", "formulario.js", "traer.js", "portadas.js", "steam.js", "anilist.js", "archivo.js", "repetidas.js", "vistas.js", "tiempo.js", "imagen.js", "resumen.js", "app.js"]) literales(fs.readFileSync(path.join(DIR, f), "utf8"), f);
-["Más recientes primero","Más antiguas primero","Mejor nota primero","Peor nota primero","Título, de la A a la Z"].forEach(k => suma(k, "vistas.js orden"));
+["Más recientes","Más antiguas","Mejor nota","Peor nota","De la A a la Z","Más relevantes"].forEach(k => suma(k, "vistas.js orden"));
 // configuración
 const ctx = { window: {}, document: { documentElement: {} }, console };
 ctx.window.window = ctx.window; ctx.window.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };

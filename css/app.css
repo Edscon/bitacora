@@ -396,16 +396,28 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .herramientas .busqueda { flex: 1 1 220px; max-width: 420px; }
 .herramientas .conmutador { margin-left: auto; }
 .herramientas .cuenta-lista { flex: 1 1 0; }
+.herramientas .cuenta-lista > p { flex: none; }
+/* El orden, al lado de cuántas hay: se lee como un texto y, al tocarlo, sale la lista del sistema (el select, que no se ve, lo tapa entero; con letra de 16 px, que si no el iPhone amplía la página). */
+.orden { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin-right: auto; border-radius: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.orden:hover { color: var(--tinta); }
+.orden select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.orden:has(select:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.orden ~ .enlace { margin-left: 0; }
 /* (el nombre de cada filtro va dentro, como primera opción; con un valor puesto, se marca) */
-/* en el móvil, por filas: orden y favoritos; estado, nota y año; y los demás, de dos en dos. Lo que no hace falta no sale, y el resto se reparte el sitio */
+/* en el móvil, por filas: estado, nota y año; y los demás, de tres en tres o de dos en dos, que no quede uno solo */
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .filtros > * { min-width: 0; }
 .filtros .campo.puesto select { border-color: var(--tinta); font-weight: 600; box-shadow: inset 0 0 0 1px var(--tinta); }
 .filtros > .campo { flex: 1 1 25%; }
-.filtros > .campo.ancho { flex-basis: 58%; }
-.filtros > .opcion { flex: 1 1 28%; }
 .filtros > .campo.estado { flex-basis: 36%; }
-.filtros > .campo.medio { flex-basis: 40%; }
+.filtros > .medio { flex: 1 1 28%; }
+.filtros > .campo.persona { flex-basis: 34%; }
+.filtros[data-cuantos="7"] > .medio, .filtros[data-cuantos="4"] > * { flex-basis: 40%; }
+.filtros[data-cuantos="7"] > .propio { flex-basis: 48%; }
+@media (max-width: 379px) {
+  .filtros[data-cuantos="6"] > * { flex-basis: 40%; }
+  .herramientas .cuenta-lista .enlace { font-size: 0.8125rem; }   /* que quepa todo en una fila */
+}
 .filtros .campo select { padding-left: 8px; padding-right: 4px; }
 .filtros .opcion { justify-content: center; padding: 0 6px; min-height: var(--toque); border-radius: var(--radio-s); }
 .filtros .enlace { flex: 1 0 100%; min-height: 32px; }
@@ -414,8 +426,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .filtros-puestos .opcion .icono { color: var(--tinta-3); }
 @media (min-width: 900px) {
   .filtros .campo select { padding: 0 6px; font-size: 0.875rem; }
-  .filtros > .campo, .filtros > .opcion, .filtros > .campo.estado, .filtros > .campo.medio { flex: 1 1 0; }
-  .filtros > .campo.ancho { flex: 1.75 1 0; }
+  .filtros[data-cuantos] > :not(.enlace) { flex: 1 1 0; }
   .filtros .enlace { text-align: left; }
 }
 /* El filtro propio de una categoría (el tipo de cocina en los sitios de comer): a un toque, sin abrir los filtros */
@@ -432,6 +443,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
   .herramientas .busqueda { flex: 1 1 0; max-width: none; min-width: 0; }
   .herramientas .boton { flex: none; min-width: 44px; padding: 0 12px; justify-content: center; }
   .herramientas .cuenta-lista { order: 1; flex-basis: 100%; }
+  .cuenta-lista > .repetida { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* si son todas, ya lo dice la categoría de arriba */
 }
 @media (min-width: 900px) {
   .faceta { flex-direction: row; align-items: flex-start; gap: 12px; }

@@ -125,8 +125,8 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-03-fitxes");
   ok("llista amb 23 targetes", (await p.locator(".rejilla .tarjeta").count()) === 23);
   await p.click("[data-filtros]");
-  const caixaFiltres = await p.evaluate(() => ({ alt: document.querySelector(".filtros").offsetHeight, noms: Array.from(document.querySelectorAll(".filtros select")).slice(1).map((e) => e.selectedOptions[0].textContent).join("|") }));
-  ok("els filtres són baixos i cadascun porta el seu nom dins", caixaFiltres.alt < (mobil ? 180 : 80) && caixaFiltres.noms === "Estado|Nota|Año|Etiqueta|Con quién", JSON.stringify(caixaFiltres));
+  const caixaFiltres = await p.evaluate(() => ({ alt: document.querySelector(".filtros").offsetHeight, noms: Array.from(document.querySelectorAll(".filtros select")).map((e) => e.selectedOptions[0].textContent).join("|") }));
+  ok("els filtres són baixos i cadascun porta el seu nom dins", caixaFiltres.alt < (mobil ? 125 : 80) && caixaFiltres.noms === "Estado|Nota|Año|Etiqueta|Con quién", JSON.stringify(caixaFiltres));
   const tallats = await p.evaluate(() => Array.from(document.querySelectorAll(".filtros select")).filter((e) => { const s = getComputedStyle(e), x = document.createElement("canvas").getContext("2d"); x.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return x.measureText(e.selectedOptions[0].textContent).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 18; }).map((e) => e.id));
   ok("i cap nom de filtre surt tallat", tallats.length === 0, tallats.join(" | "));
   await p.selectOption("#fl-estado", "pendiente"); await p.waitForTimeout(150);
@@ -179,6 +179,19 @@ async function enCastella(navegador, nom, mida) {
   ok("filtre nota ≥ 9", (await p.locator(".rejilla .tarjeta").count()) === await p.evaluate(() => MR.store.activas().filter((f) => f.nota >= 9).length));
   await p.selectOption("#fl-nota", ""); await p.selectOption("#fl-orden", "titulo"); await p.waitForTimeout(150);
   ok("ordre per títol", (await p.locator(".rejilla .tarjeta").first().getAttribute("aria-label")).startsWith("Asador"));
+  /* cada llista recorda el seu ordre, també en tornar un altre dia; en buscar, davant va el que més encaixa */
+  const primera = async () => (await p.locator(".rejilla .tarjeta").first().getAttribute("aria-label")).split(",")[0], enOrdre = () => p.inputValue("#fl-orden");
+  await p.click("[data-filtros]"); await anar(p, "sitios-de-comer"); await p.waitForSelector(".orden");
+  ok("l'ordre d'una llista no canvia el de les altres", (await enOrdre()) === "fecha_desc" && (await primera()) === "La Tasca del Puerto", (await enOrdre()) + " " + (await primera()));
+  const alCostat = await p.evaluate(() => { const o = document.querySelector(".orden").getBoundingClientRect(), n = document.querySelector(".cuenta-lista").getBoundingClientRect(), s = document.querySelector("#fl-orden").getBoundingClientRect(); return { dins: o.top >= n.top && o.bottom <= n.bottom, alt: o.height, tapat: Math.round(s.width) === Math.round(o.width) && Math.round(s.height) === Math.round(o.height), text: document.querySelector(".orden span[aria-hidden]").textContent }; });
+  ok("és al costat de quantes n'hi ha, sense obrir els filtres, i es pot tocar tot sencer", alCostat.dins && alCostat.alt >= 32 && alCostat.tapat && alCostat.text === "Más recientes", JSON.stringify(alCostat));
+  await p.selectOption("#fl-orden", "nota_desc"); await p.waitForTimeout(150);
+  ok("la millor nota primer, i ho diu", (await primera()) === "Ramen Kumo" && (await p.textContent(".orden span[aria-hidden]")) === "Mejor nota", await primera());
+  await c.captura(p, "general-" + nom + "-04-ordre");
+  await p.reload(); await p.waitForFunction(() => window.MR && MR.store && MR.store.activas().length > 10 && document.querySelector(".rejilla .tarjeta"));
+  ok("en tornar a obrir la web, aquella llista segueix igual", (await enOrdre()) === "nota_desc" && (await primera()) === "Ramen Kumo", (await enOrdre()) + " " + (await primera()));
+  await anar(p, "fichas"); await p.waitForSelector(".orden");
+  ok("i la de totes, amb el seu", (await enOrdre()) === "titulo" && (await primera()).startsWith("Asador"), (await enOrdre()) + " " + (await primera()));
   await p.selectOption("#fl-orden", "fecha_desc");
   await c.captura(p, "general-" + nom + "-04-filtres");
   const cercador = mobil ? "#buscar-lista" : "#buscar-global";
@@ -196,7 +209,13 @@ async function enCastella(navegador, nom, mida) {
   });
   ok("en buscar, primer el que es diu així, encara que sigui més antic", (await troba("quall")) === "Quall al sostre|El gran quall|Sense relació", await troba("quall"));
   ok("un tros de paraula també es troba, si no hi ha res millor", (await troba("squalla")) === "Tampoc" && (await troba("uall")).split("|").slice(0, 2).join("|") === "El gran quall|Quall al sostre", await troba("uall"));
-  ok("i ho diu al costat de quantes n'hi ha", /primer per títol|primero por título/.test(await p.textContent(".cuenta-lista p")), await p.textContent(".cuenta-lista p"));
+  await p.fill(cercador, ""); await p.selectOption("#fl-orden", "nota_asc");
+  ok("també si la llista té un altre ordre, i ho diu", (await troba("quall")).startsWith("Quall al sostre|El gran quall|") && (await enOrdre()) === "encaje" && (await p.textContent(".orden span[aria-hidden]")) === "Más relevantes", (await enOrdre()) + " " + (await troba("quall")));
+  await p.selectOption("#fl-orden", "fecha_desc"); await p.waitForTimeout(150);
+  ok("en una cerca es pot triar un altre ordre", (await troba("quall")) === "Sense relació|El gran quall|Quall al sostre", await troba("quall"));
+  await p.fill(cercador, ""); await p.waitForTimeout(150);
+  ok("que en acabar de buscar s'oblida, i la llista torna al seu", (await enOrdre()) === "nota_asc" && (await troba("quall")).startsWith("Quall al sostre|") && (await enOrdre()) === "encaje", await enOrdre());
+  await p.fill(cercador, ""); await p.selectOption("#fl-orden", "fecha_desc"); await p.click("[data-filtros]"); await p.waitForSelector(".filtros");
   await p.evaluate(async (ids) => { for (const id of ids) await MR.store.aPapelera(id); await MR.store.eliminarVarias(ids); }, posades);
   const any = await p.evaluate(() => MR.anioDe(MR.store.activas().map((f) => f.fin).filter(Boolean).sort()[0]));
   ok("l'any també es troba", (await troba(any)).split("|").length >= await compta("(f) => (f.fin || '').startsWith('" + any + "')"), any);
