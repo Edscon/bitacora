@@ -804,7 +804,7 @@ async function recorregut(navegador, nom, mida) {
   await p.evaluate(() => document.querySelector("[data-accion='buscar-portada']").scrollIntoView({ block: "center" }));
   await p.click("[data-accion='buscar-portada']");
   await p.waitForSelector(".galeria .galeria-una");
-  ok("«Cerca una portada» ensenya les imatges verticals trobades amb el títol que hi ha (l'apaïsada, no)", (await galeriaDe(p, 2)) && (await p.textContent(".portada-acciones")).includes("Toca la que vulguis. Font: Open Library, MangaBaka, Apple Books"),
+  ok("«Cerca una portada» ensenya les imatges verticals trobades amb el títol que hi ha (l'apaïsada, no)", (await galeriaDe(p, 2)) && (await p.textContent(".portada-acciones")).includes("Font: Open Library, MangaBaka, Apple Books"),
     JSON.stringify(await p.evaluate(() => Array.from(document.querySelectorAll(".galeria .galeria-una img")).map((i) => i.src))));
   await p.waitForTimeout(200);
   await c.captura(p, "suggeriments-" + nom + "-03-portades");

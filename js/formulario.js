@@ -231,7 +231,7 @@
                   onError=${function (e) { e.target.parentNode.style.display = "none"; }} /></button>`;
             })}
           </div>
-          <span class="ayuda">${t("Toca la que quieras. Fuente: {fuentes}", { fuentes: p.fuentes })}</span>`}
+          <span class="ayuda">${t("Fuente: {fuentes}", { fuentes: p.fuentes })}</span>`}
           ${g && !g.cargando && !g.lista.length && html`<span class="ayuda fuerte" data-galeria="vacia">${t("No he encontrado ninguna portada con ese título.")}</span>`}
           <span class="ayuda solo-ancho">${t("También puedes pegarla o arrastrarla aquí.")}</span>
         </div>
@@ -698,12 +698,12 @@
         onInput=${function (e) { cambiar({ opinion: e.target.value }); }}></textarea>
     </div>`;
     /* la nota y el veredicto, juntos: el veredicto sale de la nota, y se puede cambiar o elegir solo */
-    var enMarcha = MR.enMarcha(f.estado);
+    var enMarcha = MR.enMarcha(f.estado), deLaNota = f.veredictoManual && f.veredicto ? MR.veredictoDeNota(f.nota) : null;
     var valoracion = !sinNota && html`<div class="campo valoracion">
         <label for="f-nota">${t("Nota")}</label>
         <${U.ControlNota} id="f-nota" valor=${f.nota} leyenda=${leyenda} alCambiar=${ponerNota} sinPie=${true} />
         <${U.Veredictos} valor=${f.veredicto} estado=${f.estado} elegir=${ponerVeredicto} />
-        ${f.veredictoManual && html`<span class="ayuda">${t("Lo has elegido a mano. Pulsa otra vez para que vuelva a seguir a la nota.")}</span>`}
+        ${deLaNota && deLaNota !== f.veredicto && html`<span class="ayuda" data-otro-veredicto=${deLaNota}>${t("Con un {n} suele ser «{veredicto}».", { n: MR.fmtNota(f.nota), veredicto: MR.nombreVeredicto(MR.veredicto(deLaNota), f.estado) })}</span>`}
         <div class="nota-pie">
           <button type="button" class="enlace" aria-expanded=${verLeyenda} onClick=${function () { setVerLeyenda(!verLeyenda); }}>
             ${verLeyenda ? t("Ocultar la escala") : t("¿Qué significa cada nota?")}</button>

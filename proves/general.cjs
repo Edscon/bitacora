@@ -229,6 +229,12 @@ async function enCastella(navegador, nom, mida) {
   ok("i no es mou en passar de mitja nota a nota sencera", Math.abs(ambMitja - await onEsElText()) < 1); await posaNota(p, 9.5);
   await p.waitForTimeout(100);
   ok("el veredicte es proposa sol amb la nota", await p.getAttribute("[data-veredicto='encanto']", "aria-pressed") === "true");
+  /* triat a mà: només es diu quin tocaria si la nota en diu un altre */
+  const altre = () => p.locator("[data-otro-veredicto]");
+  await p.click("[data-veredicto='gusto']"); ok("si el veredicte no és el de la nota, es diu quin sol ser", (await altre().count()) === 1 && /9,5 (sol|suele) ser «(M'ha encantat|Me encantó)»/.test(await altre().textContent()), await altre().textContent().catch(() => ""));
+  await p.click("[data-veredicto='encanto']"); ok("i en tornar al de la nota, la frase se'n va", (await altre().count()) === 0);
+  await p.click("[data-accion='quitar-nota']"); await p.click("[data-veredicto='gusto']"); ok("sense nota, un veredicte no porta cap explicació", (await altre().count()) === 0 && (await p.getAttribute("[data-veredicto='gusto']", "aria-pressed")) === "true");
+  await p.click("[data-veredicto='gusto']"); await posaNota(p, 9.5); await p.waitForTimeout(100);
   await p.waitForTimeout(300);
   await c.captura(p, "general-" + nom + "-07-formulari");
   ok("sense desbordaments al formulari", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));

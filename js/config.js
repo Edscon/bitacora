@@ -135,7 +135,7 @@ MR.CATEGORIAS = [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina", "porcentaje"], totales: { capitulo: "capitulos", pagina: "paginas" } },
       { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
-        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+        ayuda: "Pega la dirección de la web y la ficha tendrá un botón para seguir leyendo." },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "capitulos", etiqueta: "Capítulos totales", tipo: "numero", medio: true },
       { id: "paginas", etiqueta: "Páginas", tipo: "numero", medio: true },
@@ -150,7 +150,7 @@ MR.CATEGORIAS = [
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "tomo"] },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
-        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+        ayuda: "Pega la dirección de la web y la ficha tendrá un botón para seguir leyendo." },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "total", etiqueta: "Capítulos o tomos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
@@ -166,7 +166,7 @@ MR.CATEGORIAS = [
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], totales: { capitulo: "total" } },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
-        ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+        ayuda: "Pega la dirección de la web y la ficha tendrá un botón para seguir leyendo." },
       { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "total", etiqueta: "Capítulos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },

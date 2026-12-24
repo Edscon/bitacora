@@ -436,7 +436,7 @@ async function perEnllac(navegador, nom, mida) {
   const abans = { t: vist.tesseles, c: vist.cerques.length, i: vist.inversos.length };
   await p.fill("#campo-mapa", CURT);
   await p.waitForSelector("[data-pista='sin-punto']");
-  ok("un enllaç curt s'accepta, s'explica que no diu on és i s'ofereix cercar-lo", (await p.textContent("[data-pista='sin-punto']")).includes("Els enllaços curts no porten a dins on és") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Cerca'l pel nom")
+  ok("un enllaç curt s'accepta, s'explica que no diu on és i s'ofereix cercar-lo", (await p.textContent("[data-pista='sin-punto']")).includes("els curts no diuen on és") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Cerca'l pel nom")
     && (await p.locator("[data-campo='punto'] .error-campo").count()) === 0 && (await p.locator(".hoja .mapa").count()) === 0);
   await p.waitForTimeout(1300);
   ok("enganxar-lo no demana res a fora", vist.tesseles === abans.t && vist.cerques.length === abans.c && vist.inversos.length === abans.i);
@@ -774,7 +774,7 @@ async function foscICastella(navegador) {
     && (await p.textContent("[data-accion='abrir-mapa']")).includes("Buscarlo en el mapa") && (await p.textContent("[data-campo='punto']")).includes("También valen"));
   await p.fill("#campo-mapa", CURT);
   await p.waitForSelector("[data-pista='sin-punto']");
-  ok("la pista de l'enllaç curt, en castellà", (await p.textContent("[data-pista='sin-punto']")).includes("Los enlaces cortos no llevan dentro dónde está") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Buscarlo por el nombre"));
+  ok("la pista de l'enllaç curt, en castellà", (await p.textContent("[data-pista='sin-punto']")).includes("los cortos no dicen dónde está") && (await p.textContent("[data-accion='buscar-nombre']")).includes("Buscarlo por el nombre"));
   await p.locator("[data-campo='punto']").scrollIntoViewIfNeeded();
   await c.captura(p, "mapa-mobil-fosc-00-enllac-curt");
   await p.click("[data-accion='buscar-nombre']");

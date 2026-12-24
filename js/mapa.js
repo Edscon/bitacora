@@ -806,7 +806,7 @@
           onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); alTerminarEnlace(e); } }} />
         ${enlaceMal && html`<span class="error-campo">${t("El enlace tiene que empezar por https://")}</span>`}
         ${!enlace.trim() && !punto && html`<span class="ayuda">${t("También valen unas coordenadas o su código plus.")}</span>`}
-        ${sinPunto && html`<span class="ayuda" data-pista="sin-punto">${t("Con este enlace, la ficha abrirá el sitio en Google Maps. Los enlaces cortos no llevan dentro dónde está: para verlo también en este mapa, búscalo por el nombre o pega su código plus (está en la ficha del sitio en Google Maps: «C5M2+2G Barcelona»).")}</span>`}`}
+        ${sinPunto && html`<span class="ayuda" data-pista="sin-punto">${t("El enlace ya abrirá Google Maps, pero los cortos no dicen dónde está. Para verlo en este mapa, búscalo por el nombre o pega su código plus.")}</span>`}`}
       ${(sinPunto || delEnlace) && html`<div class="acciones">
         ${sinPunto && html`<button type="button" class="boton pequeno" data-accion="buscar-nombre" disabled=${!!tarea} onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo por el nombre")}</button>`}
         ${delEnlace && html`<button type="button" class="boton pequeno" data-accion="leer-enlace" onClick=${function () { delEnlaceAlMapa(delEnlace, null); }}><${Icono} n="lugar" t=${15} />${t("Poner en el mapa el sitio del enlace")}</button>`}

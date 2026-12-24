@@ -50,7 +50,7 @@ async function recorregut(navegador, nom, mida) {
   ok("amb un 8, proposa «M'està agradant»", await premut(p, "[data-veredicto='gusto']"));
   await obrirDetalls();
   ok("l'opinió també es demana en present", (await p.getAttribute("#f-opinion", "placeholder")) === "Què t'està semblant, amb les teves paraules");
-  ok("hi ha el camp de l'enllaç per llegir-lo, amb la seva ajuda", (await p.textContent("label[for='campo-enlace']")) === "Enllaç per llegir-lo" && (await p.textContent(".hoja")).includes("la fitxa tindrà un botó per obrir-la i seguir llegint"));
+  ok("hi ha el camp de l'enllaç per llegir-lo, amb la seva ajuda", (await p.textContent("label[for='campo-enlace']")) === "Enllaç per llegir-lo" && (await p.textContent(".hoja")).includes("la fitxa tindrà un botó per seguir llegint"));
   await p.fill("#campo-enlace", "exemple.cat/novela");
   ok("un enllaç sense https: avís al moment", (await p.textContent(".hoja")).includes("L'enllaç ha de començar per https://"));
   await p.click("[data-guardar]");
