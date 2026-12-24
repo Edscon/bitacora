@@ -156,7 +156,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* tancar sense desar no perd res */
   await p.keyboard.press("Escape"); await tancada();
   ok("en tancar-la avisa que es queda", (await p.textContent(".avisos")).includes(diu("continua aquí", "sigue ahí")) || /aquí/.test(await p.textContent(".avisos")), await p.textContent(".avisos"));
-  await p.reload(); await llest(); await anar("ajustes"); await p.click("[data-panel='steam'] [data-accion='lista']"); await p.waitForSelector("#l-texto");
+  await c.recarregar(p); await llest(); await anar("ajustes"); await p.click("[data-panel='steam'] [data-accion='lista']"); await p.waitForSelector("#l-texto");
   ok("i en tornar-hi, encara que es recarregui, hi continua sent", (await p.inputValue("#l-texto")) === "Pelis per veure:\nRoma (Netflix)");
   await p.click("[data-accion='lista-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await p.click("[data-accion='archivo-portadas']"); await p.waitForSelector("[data-portadas]");
   ok("després es poden buscar les portades", true); await p.keyboard.press("Escape"); await p.waitForSelector("[data-portadas]", { state: "detached" }); await quieta();

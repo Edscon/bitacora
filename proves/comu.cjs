@@ -113,6 +113,11 @@ async function entrar(pagina, correu, clau) {
   await pagina.click("[data-entrar='correo']");
   await pagina.waitForFunction(() => window.MR && MR.store.estado.fase === "listo", null, { timeout: 20000 });
 }
+/* Recarregar just després de tancar un full: el «enrere» que en retira l'entrada de l'historial ha d'haver acabat, o la talla. */
+async function recarregar(pagina) {
+  await pagina.evaluate(() => new Promise((fet) => MR.capas.despues(fet)));
+  await pagina.reload();
+}
 /* Tancar la sessió esborra la còpia del dispositiu i recarrega la pàgina: s'espera que hagi acabat. */
 async function finsARecarregar(pagina, accio) {
   const carregada = pagina.waitForEvent("load", { timeout: 20000 });
@@ -155,4 +160,4 @@ async function imatgeDeProva(pagina, amplada, alcada) {
 const part = (n) => !process.env.BITACOLA_PART || process.env.BITACOLA_PART === String(n);
 
 module.exports = { part, chromium, WEB, AUTH, FIRESTORE, EMULADOR, PROJECTE, CAPTURES, REGLES, REGLES_TANCADES, MOBIL, ORDINADOR,
-  ok, resum, netejar, nouUsuari, posarRegles, dispositiu, entrar, finsARecarregar, captura, desbordaments, imatgeDeProva, peticio };
+  ok, resum, netejar, nouUsuari, posarRegles, dispositiu, entrar, recarregar, finsARecarregar, captura, desbordaments, imatgeDeProva, peticio };
