@@ -601,7 +601,7 @@ async function enCatala(navegador, nom, mida) {
   ok("sense desbordaments al formulari de llocs", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await p.click("[data-guardar]"); await tancat(p);
   await p.waitForSelector("[data-bloque='mapa'] a");
-  ok("mapa amb enllaç: obre el punt exacte", (await p.getAttribute("[data-bloque='mapa'] a", "href")) === "https://maps.app.goo.gl/AbC123xyz" && (await p.textContent("[data-bloque='mapa']")).includes("punt exacte") && !(await p.textContent(".hoja")).includes("maps.app.goo.gl"));
+  ok("mapa amb enllaç: obre el punt exacte", (await p.getAttribute("[data-bloque='mapa'] a", "href")) === "https://maps.app.goo.gl/AbC123xyz" && !(await p.textContent(".hoja")).includes("maps.app.goo.gl"));
   await p.click(".hoja-cab button[aria-label='Tanca']");
   await anar(p, "viajes");
   await p.click(".tarjeta[aria-label^='El Japó a la primavera']");

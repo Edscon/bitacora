@@ -171,8 +171,9 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForFunction(() => document.querySelectorAll("[data-bloque='mapa'] img.leaflet-tile-loaded").length > 0, null, { timeout: 15000 });
   let href = await p.getAttribute("[data-bloque='mapa'] a.boton", "href");
   ok("a la fitxa es veu el mapa amb el marcador", await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(), f = MR.store.activas().find((x) => x.titulo === "Can Prova"); return Math.abs(ce.lat - f.det.punto.lat) < 2e-5 && Math.abs(ce.lng - f.det.punto.lng) < 2e-5; }));
-  ok("el botó obre Google Maps en aquell punt", href === "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(f.det.punto.lat + "," + f.det.punto.lng) && (await p.textContent("[data-bloque='mapa']")).includes("Obre el punt que vas marcar al mapa"), href);
+  ok("el botó obre Google Maps en aquell punt", href === "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(f.det.punto.lat + "," + f.det.punto.lng), href);
   ok("el punt no surt repetit a la llista de dades", (await p.locator("[data-dato='punto']").count()) === 0 && (await p.locator("[data-dato='ciudad']").count()) === 1);
+  ok("l'adreça i la ciutat van amb el mapa, i no a la llista de dades", (await p.locator("[data-bloque='mapa'] [data-dato='ciudad']").count()) === 1 && (await p.locator(".datos [data-dato='ciudad'], .datos [data-dato='direccion']").count()) === 0);
   ok("el mapa de la fitxa no es pot arrossegar (no atrapa el dit en passar pàgina)", await p.evaluate(() => !MR.mapa.ultimo.dragging.enabled() && !MR.mapa.ultimo.scrollWheelZoom.enabled()));
   await p.waitForTimeout(300);
   await c.captura(p, "mapa-" + nom + "-03-fitxa");
@@ -413,7 +414,7 @@ async function perEnllac(navegador, nom, mida) {
   await anar(p, "sitios-de-comer");
   await p.click(".tarjeta[aria-label^='Can Enllaç']");
   await p.waitForSelector("[data-bloque='mapa'] .mapa[data-mapa='listo'] .mapa-pin", { timeout: 15000 });
-  ok("a la fitxa: el mapa amb el lloc i el botó que obre l'enllaç de Google Maps", (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === LLARG && (await p.textContent("[data-bloque='mapa']")).includes("punt exacte")
+  ok("a la fitxa: el mapa amb el lloc i el botó que obre l'enllaç de Google Maps", (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === LLARG
     && await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(); return Math.abs(ce.lat - 41.380765) < 2e-5 && Math.abs(ce.lng - 2.173767) < 2e-5; }));
   await p.waitForTimeout(300);
   await c.captura(p, "enllac-" + nom + "-03-fitxa");
@@ -765,7 +766,7 @@ async function foscICastella(navegador) {
   await p.waitForTimeout(500);
   await p.locator("[data-bloque='mapa']").scrollIntoViewIfNeeded();
   await c.captura(p, "mapa-mobil-fosc-02-fitxa");
-  ok("fitxa en castellà: «Abre el punto exacto que guardaste.»", (await p.textContent("[data-bloque='mapa']")).includes("Abre el punto exacto que guardaste.") && (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === CURT);
+  ok("fitxa en castellà: el botó obre l'enllaç desat", (await p.textContent("[data-bloque='mapa']")).includes("Abrir en Google Maps") && (await p.getAttribute("[data-bloque='mapa'] a.boton", "href")) === CURT);
   await D.ctx.close();
 }
 

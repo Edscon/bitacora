@@ -792,7 +792,21 @@
     /* Sin un punto guardado, el mapa solo busca lo escrito: el enlace va con la dirección o el destino, sin apartado propio. */
     var datoConMapa = mapa && !mapa.exacto && ["direccion", "ciudad", "destino", "pais"].reduce(function (ya, id) {
       return ya || datos.find(function (x) { return x[0].id === id; }); }, null);
+    /* Con mapa propio, la dirección y la ciudad van con él y no en la lista de datos. La ciudad no se repite si ya está en la dirección. */
+    var donde = [];
+    if (mapa && !datoConMapa) {
+      donde = datos.filter(function (x) { return x[0].id === "direccion" || x[0].id === "ciudad"; });
+      datos = datos.filter(function (x) { return donde.indexOf(x) < 0; });
+      donde.sort(function (a, b) { return a[0].id === "direccion" ? -1 : b[0].id === "direccion" ? 1 : 0; });
+      if (donde.length === 2 && MR.normalizar(donde[0][1]).indexOf(MR.normalizar(donde[1][1])) >= 0) donde.pop();
+    }
     var aMaps = mapa && html`<a class=${datoConMapa ? "enlace a-maps" : "boton secundario pequeno"} href=${mapa.url} target="_blank" rel="noopener noreferrer"><${Icono} n="lugar" t=${15} />${t("Abrir en Google Maps")}</a>`;
+
+    var bloqueMapa = mapa && !datoConMapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
+        ${mapa.punto && html`<${U.MapaPunto} key=${f.id} punto=${mapa.punto} titulo=${f.titulo} />`}
+        ${donde.length > 0 && html`<p class="mapa-donde">${donde.map(function (x, i) { return html`<span key=${x[0].id} data-dato=${x[0].id}>${(i ? " · " : "") + x[1]}</span>`; })}</p>`}
+        <div class="acciones">${aMaps}</div>
+      </div>`;
 
     /* un juego enseña sus expansiones, y una expansión, su juego */
     var suJuego = MR.juegoDe(f, MR.store.activas()), suyas = suJuego ? [suJuego] : MR.expansionesDe(f, MR.store.activas());
@@ -942,11 +956,7 @@
         })}</div>
       </div>`}
 
-      ${mapa && !datoConMapa && html`<div class="bloque" data-bloque="mapa"><h4>${t("Ubicación")}</h4>
-        ${mapa.punto && html`<${U.MapaPunto} key=${f.id} punto=${mapa.punto} titulo=${f.titulo} />`}
-        <div class="acciones">${aMaps}</div>
-        ${(mapa.enlace || mapa.punto) && html`<span class="ayuda">${mapa.enlace ? t("Abre el punto exacto que guardaste.") : t("Abre el punto que marcaste en el mapa.")}</span>`}
-      </div>`}
+      ${f.estado === "pendiente" && bloqueMapa}   <!-- (antes de ir, lo primero es dónde está; después, qué tal fue) -->
 
       ${(datos.length > 0 || f.recomendado) && html`<div class="bloque"><h4>${t("Datos")}</h4>
         <dl class="datos">
@@ -956,6 +966,8 @@
           })}
           ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd>${f.recomendado}</dd>`}
         </dl></div>`}
+
+      ${f.estado !== "pendiente" && bloqueMapa}
 
       ${(f.con || []).length > 0 && html`<div class="bloque"><h4>${t("Con quién")}</h4>
         <div class="opciones">${f.con.map(function (x) {

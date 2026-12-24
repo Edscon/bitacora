@@ -199,8 +199,6 @@
     "Por apartado": "Per apartat",
     "Ubicación": "Ubicació",
     "Abrir en Google Maps": "Obre a Google Maps",
-    "Abre el punto exacto que guardaste.": "Obre el punt exacte que vas desar.",
-    "Abre el punto que marcaste en el mapa.": "Obre el punt que vas marcar al mapa.",
     "Cerrar el mapa grande": "Tanca el mapa gran",
     "Ver el mapa a toda la pantalla": "Veure el mapa a tota la pantalla",
     "Buscar este sitio en el mapa": "Cerca aquest lloc al mapa",
