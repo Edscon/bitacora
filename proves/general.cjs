@@ -39,7 +39,8 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-01-buit");
   ok("l'estat buit explica què hi va", (await p.textContent(".vacio")).includes("Con el título y la categoría basta"));
   ok("l'estat buit, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
-  await p.click("[data-traer='steam']"); await p.waitForSelector(".hoja"); await p.waitForTimeout(300);
+  ok("portar coses d'un altre lloc, plegat", !(await p.isVisible("[data-traer='steam']")));
+  await p.click("[data-accion='traer-de']"); await p.click("[data-traer='steam']"); await p.waitForSelector(".hoja"); await p.waitForTimeout(300);
   ok("d'entrada es poden portar els jocs de Steam", /Steam/.test(await p.textContent(".hoja-cab")), await p.textContent(".hoja-cab"));
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".hoja")); await p.waitForTimeout(300);
   await p.click("[data-traer='copia']"); await p.waitForSelector("[data-accion='importar-copia']");

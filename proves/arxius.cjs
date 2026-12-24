@@ -58,7 +58,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   const files = () => p.evaluate(() => [...document.querySelectorAll("[data-grupo-traer]")].map((g) => g.dataset.grupoTraer + ":" + [...g.querySelectorAll("[data-de]")].map((x) => x.dataset.de).join("+")).join("|"));
   const una = (titol) => p.evaluate((x) => { const f = MR.store.activas().find((y) => y.titulo === x); return f && { e: f.estado, fi: f.fin, n: f.nota, o: f.opinion, d: f.det, v: (f.veces || []).map((y) => [y.fecha, y.nota, y.comentario].join()).join("|") }; }, titol);
   const quieta = async () => { await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(300); };
-  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.waitForSelector("[data-traer]");
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.waitForSelector("[data-accion='traer-de']");
   await p.evaluate(() => MR.store.guardarVarias([Object.assign(MR.fichaNueva("libros"), { titulo: "Ja el volia", estado: "pendiente", opinion: "Me'l van recomanar" })]));
 
   /* Goodreads */
@@ -126,8 +126,22 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.click("[data-de='Mirador Provat'] .elegir-marca"); await p.click("[data-accion='ya-estuve']"); await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
   ok("«Ja he estat a tots» els desa com a visitats", (await una("Mirador Provat")).e === "terminado");
 
-  /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
+  /* els que ja hi eren: només s'hi posa el que falta */
   await p.click("[data-accion='archivo-ahora-no']"); await p.waitForSelector("[data-archivo]", { state: "detached" });
+  await p.evaluate(() => MR.store.guardarVarias([["Bar Sol", { ciudad: "Barcelona", cocina: ["japonesa"] }, 9, "La meva"], ["Cafè Doble", {}, null, ""], ["Bar Lluny", { ciudad: "Madrid" }, null, ""]].map((x) => Object.assign(MR.fichaNueva("comer"), { titulo: x[0], estado: "terminado", det: x[1], nota: x[2], opinion: x[3] }))));
+  const mes = JSON.stringify({ features: [["Bar Sol", "Carrer U, 1, 08001 Barcelona", 2.1], ["Cafè Doble", "Carrer Dos, 2, 17001 Girona", 2.8], ["Cafè Doble", "Carrer Tres, 3, 43001 Tarragona", 1.25], ["Bar Lluny", "Carrer Quatre, 4, 08001 Barcelona", 2.11]].map((x, i) => lloc(x[2], 41.4, { google_maps_url: "http://maps.google.com/?cid=9" + i, location: { name: x[0], address: x[1] } })) });
+  await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await posar(fitxer("Saved Places.json", mes)); await p.waitForSelector("[data-archivo='lista']");
+  ok("el que ja hi és i li falten dades surt per completar; el que és en una altra ciutat, com a nou", (await files()) === "completar:Bar Sol+Cafè Doble|de-comer:Cafè Doble+Bar Lluny", await files());
+  ok("si n'hi ha dos que es diuen igual, no es marca sol", (await fora()) === "Cafè Doble", await fora());
+  await mirar("completar");
+  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  f = await una("Bar Sol");
+  ok("es posa el punt, l'adreça i l'enllaç, i la nota, l'opinió i la resta no es toquen", f.d.punto.lng === 2.1 && f.d.direccion === "Carrer U, 1, 08001 Barcelona" && /cid=90$/.test(f.d.mapa) && f.d.ciudad === "Barcelona" && f.d.cocina.join() === "japonesa" && f.n === 9 && f.o === "La meva" && f.e === "terminado", JSON.stringify(f));
+  await p.click("[data-accion='archivo-deshacer']"); await p.waitForFunction(() => !MR.store.activas().find((x) => x.titulo === "Bar Sol").det.punto); await quieta();
+  ok("i es pot desfer sense perdre la fitxa", (await una("Bar Sol")).n === 9 && (await p.evaluate(() => MR.store.activas().filter((x) => x.titulo === "Bar Lluny").length)) === 1);
+
+  /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
+  await p.waitForSelector("[data-archivo]", { state: "detached" });
   await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
   const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n";
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");

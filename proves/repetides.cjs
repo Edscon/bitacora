@@ -10,7 +10,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
   const mirar = async (n) => { const x = await c.desbordaments(p); ok("sense desbordaments: " + n, x.length === 0, x.join(" | ")); await c.captura(p, "repetides-" + n + "-" + nom); };
   const quieta = async () => { await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(300); };
-  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.waitForSelector("[data-traer]");
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.waitForSelector("[data-accion='traer-de']");
   await p.evaluate(async () => {
     const f = (categoria, titulo, estado, mes) => MR.prepararFicha(Object.assign(MR.fichaNueva(categoria), { titulo, estado, inicio: null, fin: null }, mes));
     await MR.store.guardarVarias([

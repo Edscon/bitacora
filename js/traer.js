@@ -72,16 +72,21 @@
     { id: "letterboxd", nombre: function () { return "Letterboxd"; }, texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] },
     { id: "googlemaps", nombre: function () { return "Google Maps"; }, texto: function () { return t("Sitios de Google Maps"); }, para: ["comer"] }
   ];
-  /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones (una fila por sitio, con lo que trae) */
+  /* p: ver(id), categoria (solo lo que le sirve, en enlaces; sin ella, todo, plegado), copia() (además, una copia), botones (todo a la vista) */
   U.Traer = function (p) {
     var l = DE.filter(function (x) { return !p.categoria || x.para.indexOf(p.categoria) >= 0; });
     if (!l.length) return null;
-    if (p.botones) return html`<div class="lista traer-de">${l.map(function (x) {
-      return html`<div class="fila" key=${x.id}><button type="button" class="fila-cuerpo" data-accion=${x.id} onClick=${function () { p.ver(x.id); }}>
-        <${U.Sello} categoria=${x.para[0]} /><span><span class="fila-titulo">${x.nombre()}</span><span class="fila-sub">${x.para.map(function (c) { return t(MR.cat(c).nombre); }).join(" · ")}</span></span></button></div>`; })}</div>`;
+    function fila(id, categoria, nombre, sub, ver) {
+      return html`<div class="fila" key=${id}><button type="button" class="fila-cuerpo" data-accion=${p.botones ? id : null} data-traer=${p.botones ? null : id} onClick=${ver}>
+        ${categoria ? html`<${U.Sello} categoria=${categoria} />` : html`<span class="sello neutro"><${Icono} n="descargar" t=${17} /></span>`}<span><span class="fila-titulo">${nombre}</span><span class="fila-sub">${sub}</span></span></button></div>`;
+    }
+    if (p.botones || !p.categoria) {
+      var filas = html`<div class="lista traer-de">${l.map(function (x) { return fila(x.id, x.para[0], x.nombre(), x.para.map(function (c) { return t(MR.cat(c).nombre); }).join(" · "), function () { p.ver(x.id); }); })}
+        ${p.copia && fila("copia", null, t("Una copia de esta web"), "", p.copia)}</div>`;
+      return p.botones ? filas : html`<details class="explicacion vacio-de"><summary data-accion="traer-de">${t("¿Ya lo tienes en otro sitio?")}<${Icono} n="abajo" t=${16} /></summary><div>${filas}</div></details>`;
+    }
     return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
-      ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id); }}>${x.texto()}</button>`; })}
-      ${p.copia && html`<button type="button" class="enlace" data-traer="copia" onClick=${p.copia}>${t("Una copia de esta web")}</button>`}</p>`;
+      ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id); }}>${x.texto()}</button>`; })}</p>`;
   };
   MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar };
 })();

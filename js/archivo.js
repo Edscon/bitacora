@@ -181,22 +181,41 @@
   }
 
   /* Qué es nuevo, qué tenías pendiente y ya has terminado, y qué sigue igual. Dos películas con el mismo título y otro año son
-     distintas; y vale el título en inglés o en castellano. De lo tuyo solo se pone lo que falta. */
+     distintas; y vale el título en inglés o en castellano. De lo tuyo solo se pone lo que falta.
+     Un sitio que ya tenías y al que le falta el punto, la dirección, la ciudad o el enlace sale en completan. */
   function comparar(cosas, fichas) {
-    var por = {}, r = { nuevos: [], acaban: [], iguales: 0 }, vistas = {};
+    var por = {}, r = { nuevos: [], acaban: [], completan: [], iguales: 0 }, vistas = {}, usadas = {}, nombres = {};
+    cosas.forEach(function (x) { var k = MR.claveTitulo(x.ficha.titulo); nombres[k] = (nombres[k] || 0) + 1; });
     fichas.forEach(function (f) { if (!f.ejemplo && MR.entendida(f)) { var k = f.categoria + "|" + MR.claveTitulo(f.titulo); (por[k] = por[k] || []).push(f); } });
     cosas.forEach(function (x) {
       var n = x.ficha, k = n.categoria + "|" + MR.claveTitulo(n.titulo), a = n.det.estreno;
-      var f = (por[k] || []).concat((x.aqui && por[n.categoria + "|" + MR.claveTitulo(x.aqui)]) || []).find(function (g) { var b = g.det && g.det.estreno; return n.categoria === "comer" ? mismoSitio(n.det, g.det || {}) : !a || !b || Math.abs(a - b) <= 1; });
-      if (n.categoria === "comer") k += "|" + x.clave;
+      var f = (por[k] || []).concat((x.aqui && por[n.categoria + "|" + MR.claveTitulo(x.aqui)]) || []).find(function (g) { var b = g.det && g.det.estreno; return n.categoria === "comer" ? !usadas[g.id] && mismoSitio(n.det, g.det || {}) : !a || !b || Math.abs(a - b) <= 1; });
+      if (n.categoria === "comer") {
+        k += "|" + x.clave;
+        if (f) {
+          usadas[f.id] = true;
+          var falta = DONDE.some(function (c) { return n.det[c] && !(f.det && f.det[c]); });
+          if (falta && !(n.estado === "terminado" && f.estado === "pendiente")) {
+            r.completan.push({ clave: x.clave, ficha: f, con: n, seguro: nombres[MR.claveTitulo(n.titulo)] === 1 });
+            return;
+          }
+        }
+      }
       if (f && n.estado === "terminado" && (f.estado === "pendiente" || f.estado === "en_curso") && !vistas[f.id]) { vistas[f.id] = true; r.acaban.push({ ficha: f, con: n }); }
       else if (f || vistas[k + (a || "")]) r.iguales++;
       else { vistas[k + (a || "")] = true; r.nuevos.push(x); }
     });
     return r;
   }
+  var DONDE = ["punto", "direccion", "ciudad", "mapa"];
+  function completada(x) {
+    var f = MR.clonar(x.ficha);
+    f.det = f.det || {};
+    DONDE.forEach(function (c) { if (x.con.det[c] && !f.det[c]) f.det[c] = x.con.det[c]; });
+    return MR.prepararFicha(f);
+  }
   function acabada(x) {
-    var f = MR.clonar(x.ficha), n = x.con;
+    var f = x.con.categoria === "comer" ? completada(x) : MR.clonar(x.ficha), n = x.con;
     f.estado = "terminado"; f.fin = n.fin || f.fin || null;
     if (f.nota === null || f.nota === undefined) f.nota = n.nota;
     if (!f.opinion) f.opinion = n.opinion;
@@ -226,7 +245,7 @@
     var e5 = useState(null), hecho = e5[0], setHecho = e5[1];   /* { texto, deshacer, sinFoto } */
     var e6 = useState(true), aqui = e6[0], setAqui = e6[1];   /* títulos en castellano, los que se conocen */
     var e7 = useState(false), estuve = e7[0], setEstuve = e7[1];   /* de Google Maps: los que no tienen nota ni reseña, ya visitados */
-    function claves(l) { return l.nuevos.map(function (x) { return x.clave; }); }
+    function claves(l) { return l.nuevos.concat(l.completan).map(function (x) { return x.clave; }); }
     async function elegido(ev) {
       var a = Array.from(ev.target.files || []);
       ev.target.value = "";
@@ -238,20 +257,22 @@
         var c = comparar(cosas, MR.store.activas());
         var no = MR.traer.fuera(web.recuerdo, claves(c));
         if (deMapas) c.nuevos.forEach(function (x) { if (!x.deComer && !x.ficha.nota) no[x.clave] = true; });
+        c.completan.forEach(function (x) { if (!x.seguro) no[x.clave] = true; });
         setFuera(no); setLista(c);
       } catch (e) { console.warn(e); setError((e && e.mensaje) || t("No se ha podido leer el archivo.")); }
       setOcupado(false);
     }
-    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], cuantas = elegidas.length + (lista ? lista.acaban.length : 0);
+    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], completar = lista ? lista.completan.filter(function (x) { return !fuera[x.clave]; }) : [];
+    var cuantas = elegidas.length + completar.length + (lista ? lista.acaban.length : 0);
     async function guardar() {
       setOcupado(true);
       var nuevas = elegidas.map(function (x) { return estuve && deMapas ? Object.assign({}, x.ficha, { estado: "terminado" }) : aqui && x.aqui ? Object.assign({}, x.ficha, { titulo: x.aqui }) : x.ficha; });
       try {
-        var deshacer = await MR.traer.guardar(nuevas, lista.acaban.map(acabada), lista.acaban.map(function (x) { return x.ficha; }));
+        var deshacer = await MR.traer.guardar(nuevas, lista.acaban.map(acabada).concat(completar.map(completada)), lista.acaban.concat(completar).map(function (x) { return x.ficha; }));
         MR.traer.recordar(web.recuerdo, claves(lista), fuera);
-        var texto = [nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", lista.acaban.length ? MR.plural(lista.acaban.length, "terminada", "terminadas") : ""].filter(Boolean).join(" · ");
+        var texto = [nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", lista.acaban.length ? MR.plural(lista.acaban.length, "terminada", "terminadas") : "", completar.length ? MR.plural(completar.length, "completada", "completadas") : ""].filter(Boolean).join(" · ");
         var sinFoto = MR.store.estado.enLinea ? MR.portadas.faltan(nuevas).map(function (f) { return f.id; }) : [];
-        if (deMapas) { setHecho({ texto: texto, deshacer: deshacer, sinPunto: nuevas.filter(function (f) { return !f.det.punto; }).length }); return; }
+        if (deMapas) { setHecho({ texto: texto, deshacer: deshacer, sinPunto: nuevas.concat(completar.map(completada)).filter(function (f) { return !f.det.punto; }).length }); return; }
         if (sinFoto.length) { setHecho({ texto: texto, deshacer: deshacer, sinFoto: sinFoto }); return; }
         p.alCerrar();
         MR.avisar(texto, { accion: { texto: t("Deshacer"), hacer: deshacer } });
@@ -272,6 +293,8 @@
     </${U.Hoja}>`;
 
     var grupos = !lista ? [] : deMapas ? [
+      { id: "completar", titulo: t("Ya los tenías: se completan"), ayuda: t("Solo se pone lo que falta. Comprueba que es el mismo sitio."), cosas: lista.completan.map(function (x) {
+        return { clave: x.clave, titulo: x.ficha.titulo, sub: x.con.det.direccion || x.con.det.ciudad || "" }; }) },
       { id: "de-comer", titulo: t("Sitios de comer"), cosas: lista.nuevos.filter(function (x) { return x.deComer || x.ficha.nota; }).map(fila) },
       { id: "otros", titulo: t("Los demás"), ayuda: t("Google no dice qué es cada sitio. Marca los que sean de comer."), cosas: lista.nuevos.filter(function (x) { return !x.deComer && !x.ficha.nota; }).map(fila) }
     ] : MR.cat(cat).estados.slice().reverse().map(function (k) { return { id: k, titulo: MR.nombreEstado(cat, k), cosas: lista.nuevos.filter(function (x) { return x.ficha.estado === k; }).map(fila) }; });
@@ -297,7 +320,7 @@
         ${deMapas && lista.nuevos.some(function (x) { return x.ficha.estado === "pendiente"; }) && html`<p class="ayuda" data-estuve=${estuve ? "si" : "no"}>${estuve ? t("Se guardan todos como «Visitado».") : t("Los que no has puntuado se guardan como «Quiero ir».")}${" "}
           <button type="button" class="enlace" data-accion="ya-estuve" onClick=${function () { setEstuve(!estuve); }}>${estuve ? t("Dejarlos en «Quiero ir»") : t("Ya he estado en todos")}</button></p>`}
         <${U.ListaElegir} grupos=${grupos} fuera=${fuera} poner=${setFuera} />
-        ${!cuantas && !lista.nuevos.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
+        ${!cuantas && !lista.nuevos.length && !lista.completan.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
         ${lista.iguales > 0 && html`<p class="ayuda">${t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales })}</p>`}
       </div>`}
     </${U.Hoja}>`;

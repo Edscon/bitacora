@@ -30,7 +30,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   });
   const mirar = async (n) => { const x = await c.desbordaments(p); ok("sense desbordaments: " + n, x.length === 0, x.join(" | ")); await c.captura(p, "anilist-" + n + "-" + nom); };
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-  await p.waitForSelector("[data-traer]");
+  await p.waitForSelector("[data-accion='traer-de']");
   const de = () => p.evaluate(() => [...document.querySelectorAll("[data-traer]")].map((x) => x.dataset.traer).join());
   ok("el primer dia s'ofereix tot el que es pot portar", (await de()) === "steam,playnite,anilist,goodreads,letterboxd,googlemaps,copia", await de());
   await mirar("inici");
