@@ -40,8 +40,8 @@
   }
 
   /* Elegir de una lista de opciones habituales, con un botón para añadir una propia. De las listas largas se ven
-     primero las que más usas (o, si aún no hay, las primeras) y las elegidas; el resto, en «Ver más». */
-  var A_LA_VISTA = 8;
+     primero las que usas (o, si aún hay pocas fichas, las más habituales) y las elegidas; el resto, en «Ver más». */
+  var A_LA_VISTA = 8, POCAS = 4, YA_SE_SABE = 5;
   function Eleccion(p) {
     var c = p.campo;
     var e1 = useState(false), anadiendo = e1[0], setAnadiendo = e1[1];
@@ -52,11 +52,14 @@
     var e3 = useState(false), todas = e3[0], setTodas = e3[1];
     /* se decide al abrir el formulario, para que nada cambie de sitio mientras se elige */
     var primeras = useMemo(function () {
-      var uso = p.uso || {};
+      var uso = p.uso || {}, veces = 0, usadas = 0;
+      opciones.forEach(function (o) { var n = uso[MR.normalizar(o)] || 0; veces += n; if (n) usadas++; });
+      /* con unas cuantas fichas ya se sabe cuáles son las tuyas: basta con esas */
+      var caben = veces >= YA_SE_SABE ? Math.min(A_LA_VISTA, Math.max(POCAS, usadas)) : A_LA_VISTA;
       return opciones.map(function (o, i) { return { o: o, i: i, n: uso[MR.normalizar(o)] || 0 }; })
-        .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, A_LA_VISTA).map(function (x) { return x.o; });
+        .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, caben).map(function (x) { return x.o; });
     }, []);
-    var larga = opciones.length > A_LA_VISTA + 2;
+    var larga = opciones.length > primeras.length + 2;
     if (larga) {
       var resto = opciones.filter(function (o) { return primeras.indexOf(o) < 0; });
       opciones = primeras.concat(resto);

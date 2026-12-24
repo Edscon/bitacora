@@ -451,6 +451,12 @@ async function enCatala(navegador, nom, mida) {
   const curts = await generes();
   ok("de les llistes llargues se'n veuen vuit, i les triades", curts.length <= 9 && curts.includes("Metroidvania"), curts.join(" | "));
   ok("i el botó diu quantes en falten", (await p.textContent("[data-ver-mas='genero']")) === "Mostra'n més (" + (21 - curts.length) + ")" && (await p.getAttribute("[data-ver-mas='genero']", "aria-expanded")) === "false", await p.textContent("[data-ver-mas='genero']"));
+  const plats = await p.evaluate(() => {
+    const fets = {}; MR.store.activas().filter((f) => f.categoria === "videojuegos").forEach((f) => MR.listaDe(f.det && f.det.plataforma).forEach((x) => { fets[MR.tOp(x)] = 1; }));
+    const f = Array.from(document.querySelectorAll(".hoja fieldset")).find((x) => (x.querySelector("legend") || {}).textContent === MR.t("Plataforma"));
+    return { fets: Object.keys(fets), surten: Array.from(f.querySelectorAll(".opcion[aria-pressed]")).map((b) => b.textContent.trim()) };
+  });
+  ok("les plataformes que ja has fet servir sempre són a la vista", plats.fets.length > 0 && plats.fets.every((x) => plats.surten.includes(x)), JSON.stringify(plats));
   await p.click("[data-ver-mas='genero']");
   ok("en desplegar-la, les que ja es veien no es mouen", (await generes()).slice(0, 8).join("|") === curts.slice(0, 8).join("|"));
   ok("opcions habituals, totes a mà", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion").count()) >= 20 && (await p.locator("fieldset:has(legend:text('Plataforma')) .opcion").count()) >= 10);
@@ -486,7 +492,7 @@ async function enCatala(navegador, nom, mida) {
   await obrirDetalls();
   const usades = await p.evaluate(() => { const n = {}; MR.store.activas().forEach((f) => { if (f.categoria === "videojuegos") MR.listaDe(f.det.genero).forEach((g) => { n[g] = (n[g] || 0) + 1; }); }); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 5).map((g) => MR.tOp(g)); });
   const nous = await generes();
-  ok("en una fitxa nova, primer surten els gèneres que més es fan servir", nous.length === 8 && usades.every((g) => nous.includes(g)), nous.join(" | ") + " / " + usades.join(" | "));
+  ok("en una fitxa nova, primer surten els gèneres que més es fan servir, i només aquests", nous.length === usades.length && usades.every((g) => nous.includes(g)), nous.join(" | ") + " / " + usades.join(" | "));
   ok("l'opció pròpia s'ofereix a les fitxes noves", (await p.locator("fieldset:has(legend:text('Gènere')) .opcion:text-is('Cozy')").count()) === 1);
   await p.click("fieldset:has(legend:text('Plataforma')) .opcion:text-is('Switch')");
   await p.click("fieldset:has(legend:text('Plataforma')) .opcion:text-is('PS5')");
