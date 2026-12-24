@@ -760,7 +760,6 @@
 
     /* --- Configuració: instal·lació --- */
     "Instalar como app": "Instal·la-la com a app",
-    "Ya la estás usando como app instalada en este dispositivo.": "Ja la fas servir com a app instal·lada en aquest dispositiu.",
     "Se abre desde su propio icono, a pantalla completa y también sin conexión.": "S'obre des de la seva pròpia icona, a pantalla completa i també sense connexió.",
     "Instalar Bitácora": "Instal·la Bitàcola",
     "En el iPhone o el iPad: abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».": "A l'iPhone o a l'iPad: obre aquesta pàgina al Safari, prem Comparteix i tria «Afegeix a la pantalla d'inici».",

@@ -577,7 +577,8 @@ async function enCatala(navegador, nom, mida) {
   ok("treure-la no canvia la fitxa que la fa servir", await p.evaluate(() => MR.store.activas().find((x) => x.titulo === "Joc antic").det.genero.includes("Cozy")));
 
   /* exemples en català i mapa */
-  await p.click("[data-accion='crear-ejemplos']");
+  ok("amb fitxes pròpies i cap d'exemple, Ajustos ja no n'ofereix", (await p.locator("[data-panel='ejemplos'], [data-accion='crear-ejemplos']").count()) === 0);
+  await p.evaluate(() => MR.store.cargarEjemplos());
   await p.waitForFunction(() => MR.store.activas().length === 25, null, { timeout: 25000 });
   ok("exemples creats en català", await p.evaluate(() => ["El viatge de Chihiro", "Els set samurais", "El nom del vent", "Islàndia en cotxe"].every((t) => MR.store.activas().some((x) => x.titulo === t))));
   await anar(p, "sitios-de-comer");

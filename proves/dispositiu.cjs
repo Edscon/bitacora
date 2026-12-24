@@ -31,8 +31,9 @@ async function aparenca(navegador, nom, mida) {
   await anar("ajustes");
   await p.waitForSelector("[data-panel='apariencia']");
 
-  const cols = await p.evaluate(() => { const x = (n) => document.querySelector("[data-panel='" + n + "']").getBoundingClientRect(); return { un: Math.round(x("datos").left), dos: Math.round(x("steam").left), dalt: Math.round(x("steam").top - x("datos").top), dreta: Math.round(x("steam").right), primer: document.querySelector("[data-panel]").getAttribute("data-panel"), ample: innerWidth }; });
+  const cols = await p.evaluate(() => { const x = (n) => document.querySelector("[data-panel='" + n + "']").getBoundingClientRect(); return { un: Math.round(x("datos").left), dos: Math.round(x("apariencia").left), dalt: Math.round(x("apariencia").top - x("datos").top), dreta: Math.round(x("apariencia").right), ordre: Array.from(document.querySelectorAll("[data-panel]")).map((e) => e.dataset.panel).join(), primer: document.querySelector("[data-panel]").getAttribute("data-panel"), ample: innerWidth }; });
   ok(cols.ample >= 1100 ? "a l'ordinador, dues columnes, amb la còpia de seguretat primer" : "al mòbil, una columna, amb la còpia de seguretat primer", cols.primer === "datos" && (cols.ample >= 1100 ? cols.dos > cols.un + 300 && cols.dalt === 0 && cols.dreta <= cols.ample : cols.dos === cols.un && cols.dalt > 0), JSON.stringify(cols));
+  ok("primer, el que es fa servir més d'un cop: la còpia, portar coses i l'aparença", cols.ordre.startsWith("datos,steam,apariencia,"), cols.ordre);
   ok("sense opcions pròpies no hi ha tauler buit", (await p.locator("[data-panel='opciones']").count()) === 0);
   let a = await aspecte(p);
   ok("per defecte, l'aparença és la del sistema (aquí, clara)", a.atribut === null && a.fons === CLAR && a.barra === "#ffffff #191919" && (await triat(p)) === "sistema", JSON.stringify(a));

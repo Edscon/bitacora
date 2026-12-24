@@ -172,8 +172,8 @@ async function instalacio(navegador) {
   await p.waitForSelector("[data-accion='instalar']");
   ok("quan el navegador ho permet, surt el botó d'instal·lar", true);
   await p.click("[data-accion='instalar']");
-  await p.waitForFunction(() => /Ja la fas servir/.test(document.querySelector("[data-panel='instalar']").textContent));
-  ok("el botó obre la instal·lació del navegador i després diu que ja està instal·lada", await p.evaluate(() => window.__demanat === true));
+  await p.waitForFunction(() => !document.querySelector("[data-panel='instalar']"));
+  ok("el botó obre la instal·lació del navegador i, un cop instal·lada, l'apartat ja no hi és", await p.evaluate(() => window.__demanat === true));
   await D.ctx.close();
   const I = await navegador.newContext({ viewport: c.MOBIL, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", serviceWorkers: "block" });
   await I.addInitScript((emulador) => { window.__BITACOLA_EMULADOR = emulador; window.__BITACOLA_SIN_SW = true; }, c.EMULADOR);

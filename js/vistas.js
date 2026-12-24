@@ -1214,18 +1214,17 @@
       } catch (e) { console.warn(e); }
       repintar(function (v) { return v + 1; });
     }
+    if (instalada) return null;
     return html`<section class="panel" data-panel="instalar">
       <h3>${t("Instalar como app")}</h3>
-      ${instalada
-        ? html`<p>${t("Ya la estás usando como app instalada en este dispositivo.")}</p>`
-        : html`<p>${t("Se abre desde su propio icono, a pantalla completa y también sin conexión.")}</p>
+      <p>${t("Se abre desde su propio icono, a pantalla completa y también sin conexión.")}</p>
           ${I.evento
             ? html`<div class="acciones"><button type="button" class="boton" data-accion="instalar" onClick=${instalar}><${Icono} n="movil" t=${17} />${t("Instalar Bitácora")}</button></div>`
             : ios
               ? html`<p class="ayuda">${t("En el iPhone o el iPad: abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».")}</p>`
               : html`<p class="ayuda">${window.matchMedia("(pointer: coarse)").matches
                 ? t("En Chrome: menú ⋮ y «Añadir a pantalla de inicio» o «Instalar aplicación».")
-                : t("En Chrome o Edge: icono de instalar, a la derecha de la barra de direcciones.")}</p>`}`}
+                : t("En Chrome o Edge: icono de instalar, a la derecha de la barra de direcciones.")}</p>`}
     </section>`;
   }
 
@@ -1281,6 +1280,15 @@
       <div class="ajustes-cols">
       <div>   <!-- lo que se usa a menudo, primero: en el móvil las dos columnas van una detrás de otra -->
       <${PanelDatos} fichas=${p.fichas} />
+      <section class="panel" data-panel="steam">
+        <h3>${t("Traer lo que ya tienes")}</h3>
+        <p>${t("Eliges qué guardar. Repetirlo no duplica.")}</p>
+        <${U.Traer} botones=${true} ver=${p.verSteam} />
+      </section>
+
+      </div>
+
+      <div>
       <section class="panel" data-panel="apariencia">
         <h3>${t("Apariencia")}</h3>
         <p>${t("Solo para este dispositivo.")}</p>
@@ -1296,20 +1304,6 @@
             return html`<button type="button" class="opcion" key=${x[0]} data-idioma=${x[0]} lang=${x[0]} aria-pressed=${MR.idioma === x[0]} onClick=${function () { idioma(x[0]); }}>${x[1]}</button>`;
           })}
         </div>
-      </section>
-
-      <section class="panel" data-panel="sugerencias">
-        <h3>${t("Sugerencias al escribir el título")}</h3>
-        <p>${t("La web busca la obra y rellena la ficha. Para eso, el título que escribes se envía a otros servicios.")}</p>
-        <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
-          <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
-          <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
-        </div>
-        <${Explicacion} texto=${t("Qué se envía y a quién")}>
-          <p>${t("Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
-          <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. Para los sitios de comer se envía además por qué zona cae el último punto que marcaste. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
-          <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
-        </${Explicacion}>
       </section>
 
       <section class="panel" data-panel="escala">
@@ -1331,13 +1325,19 @@
         </div>
         </${Explicacion}>
       </section>
-      </div>
 
-      <div>
-      <section class="panel" data-panel="steam">
-        <h3>${t("Traer lo que ya tienes")}</h3>
-        <p>${t("Eliges qué guardar. Repetirlo no duplica.")}</p>
-        <${U.Traer} botones=${true} ver=${p.verSteam} />
+      <section class="panel" data-panel="sugerencias">
+        <h3>${t("Sugerencias al escribir el título")}</h3>
+        <p>${t("La web busca la obra y rellena la ficha. Para eso, el título que escribes se envía a otros servicios.")}</p>
+        <div class="opciones" role="group" aria-label=${t("Sugerencias al escribir el título")}>
+          <button type="button" class="opcion" data-ajuste-sug="si" aria-pressed=${MR.sugerencias.activas()} onClick=${function () { sugerencias(true); }}>${t("Activadas")}</button>
+          <button type="button" class="opcion" data-ajuste-sug="no" aria-pressed=${!MR.sugerencias.activas()} onClick=${function () { sugerencias(false); }}>${t("Desactivadas")}</button>
+        </div>
+        <${Explicacion} texto=${t("Qué se envía y a quién")}>
+          <p>${t("Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
+          <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. Para los sitios de comer se envía además por qué zona cae el último punto que marcaste. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
+          <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
+        </${Explicacion}>
       </section>
 
       ${propias.length > 0 && html`<section class="panel" data-panel="opciones">
@@ -1356,7 +1356,7 @@
       </section>`}
       <${PanelCuenta} />
       <${PanelInstalar} />
-      <section class="panel">
+      ${(ejemplos > 0 || !p.fichas.length) && html`<section class="panel" data-panel="ejemplos">   <!-- con fichas tuyas y ninguna de ejemplo, ya no hace falta -->
         <h3>${t("Fichas de ejemplo")}</h3>
         <p>${ejemplos ? t("Hay {fichas} de ejemplo. Al borrarlas no se tocan las tuyas.", { fichas: MR.plural(ejemplos, "ficha", "fichas") })
           : t("Puedes crear unas cuantas fichas de ejemplo de cada categoría para ver cómo queda la web con contenido.")}</p>
@@ -1365,7 +1365,7 @@
             ? html`<button type="button" class="boton secundario" data-accion="borrar-ejemplos" disabled=${ocupado} onClick=${function () { ejemplosAccion(false); }}>${t("Borrar todas las fichas de ejemplo")}</button>`
             : html`<button type="button" class="boton secundario" data-accion="crear-ejemplos" disabled=${ocupado} onClick=${function () { ejemplosAccion(true); }}>${t("Crear fichas de ejemplo")}</button>`}
         </div>
-      </section>
+      </section>`}
       </div>
       </div>
     </div>`;
