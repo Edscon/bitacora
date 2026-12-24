@@ -622,8 +622,13 @@
 
     /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
        añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
-    function yaTengo(titulo) { return p.esNueva && MR.mismoTitulo(MR.store.activas().filter(function (x) { return !x.ejemplo; }), titulo, f.categoria, f.id)[0] || null; }
-    var repetida = yaTengo(f.titulo);
+    /* (también si la tienes con su título en el otro idioma) */
+    function yaTengo(titulo, det) {
+      if (!p.esNueva) return null;
+      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; });
+      return [titulo].concat(MR.otrosNombres({ categoria: f.categoria, titulo: titulo, det: det })).reduce(function (ya, n) { return ya || MR.mismoTitulo(mias, n, f.categoria, f.id)[0]; }, null) || null;
+    }
+    var repetida = yaTengo(f.titulo, f.det);
     async function irARepetida(conVez) {
       if (guardando) return;
       /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */

@@ -31,7 +31,7 @@ async function aparenca(navegador, nom, mida) {
   await anar("ajustes");
   await p.waitForSelector("[data-panel='apariencia']");
 
-  const cols = await p.evaluate(() => { const x = (n) => document.querySelector("[data-panel='" + n + "']").getBoundingClientRect(); return { un: Math.round(x("datos").left), dos: Math.round(x("escala").left), dalt: Math.round(x("escala").top - x("datos").top), dreta: Math.round(x("escala").right), primer: document.querySelector("[data-panel]").getAttribute("data-panel"), ample: innerWidth }; });
+  const cols = await p.evaluate(() => { const x = (n) => document.querySelector("[data-panel='" + n + "']").getBoundingClientRect(); return { un: Math.round(x("datos").left), dos: Math.round(x("steam").left), dalt: Math.round(x("steam").top - x("datos").top), dreta: Math.round(x("steam").right), primer: document.querySelector("[data-panel]").getAttribute("data-panel"), ample: innerWidth }; });
   ok(cols.ample >= 1100 ? "a l'ordinador, dues columnes, amb la còpia de seguretat primer" : "al mòbil, una columna, amb la còpia de seguretat primer", cols.primer === "datos" && (cols.ample >= 1100 ? cols.dos > cols.un + 300 && cols.dalt === 0 && cols.dreta <= cols.ample : cols.dos === cols.un && cols.dalt > 0), JSON.stringify(cols));
   ok("sense opcions pròpies no hi ha tauler buit", (await p.locator("[data-panel='opciones']").count()) === 0);
   let a = await aspecte(p);

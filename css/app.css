@@ -312,7 +312,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .pasos-lista { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
 .traer-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .traer-cab .cuenta { color: var(--tinta-3); }
-.fila .elegir-marca { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
+.fila .elegir-marca, .traer-de .fila-cuerpo { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
 .elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
 [data-portadas] progress { width: 100%; accent-color: var(--tinta); }

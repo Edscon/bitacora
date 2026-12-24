@@ -63,18 +63,19 @@
 
   /* De dónde se pueden traer cosas, en un solo sitio para todas las pantallas. */
   var DE = [
-    { id: "steam", texto: function () { return t("Juegos de Steam"); }, para: ["videojuegos"] },
-    { id: "playnite", texto: function () { return t("Juegos de otras tiendas"); }, para: ["videojuegos"] },
-    { id: "anilist", texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] },
-    { id: "goodreads", texto: function () { return t("Libros de Goodreads"); }, para: ["libros"] },
-    { id: "letterboxd", texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] }
+    { id: "steam", nombre: function () { return "Steam"; }, texto: function () { return t("Juegos de Steam"); }, para: ["videojuegos"] },
+    { id: "playnite", nombre: function () { return t("Otras tiendas de juegos"); }, texto: function () { return t("Juegos de otras tiendas"); }, para: ["videojuegos"] },
+    { id: "anilist", nombre: function () { return "AniList"; }, texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] },
+    { id: "goodreads", nombre: function () { return "Goodreads"; }, texto: function () { return t("Libros de Goodreads"); }, para: ["libros"] },
+    { id: "letterboxd", nombre: function () { return "Letterboxd"; }, texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] }
   ];
-  /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones */
+  /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones (una fila por sitio, con lo que trae) */
   U.Traer = function (p) {
     var l = DE.filter(function (x) { return !p.categoria || x.para.indexOf(p.categoria) >= 0; });
     if (!l.length) return null;
-    if (p.botones) return html`<div class="acciones">${l.map(function (x) {
-      return html`<button type="button" class="boton secundario" key=${x.id} data-accion=${x.id} onClick=${function () { p.ver(x.id); }}><${Icono} n="descargar" t=${17} />${x.texto()}</button>`; })}</div>`;
+    if (p.botones) return html`<div class="lista traer-de">${l.map(function (x) {
+      return html`<div class="fila" key=${x.id}><button type="button" class="fila-cuerpo" data-accion=${x.id} onClick=${function () { p.ver(x.id); }}>
+        <${U.Sello} categoria=${x.para[0]} /><span><span class="fila-titulo">${x.nombre()}</span><span class="fila-sub">${x.para.map(function (c) { return t(MR.cat(c).nombre); }).join(" · ")}</span></span></button></div>`; })}</div>`;
     return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
       ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id); }}>${x.texto()}</button>`; })}
       ${p.copia && html`<button type="button" class="enlace" data-traer="copia" onClick=${p.copia}>${t("Una copia de esta web")}</button>`}</p>`;

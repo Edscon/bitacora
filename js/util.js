@@ -75,7 +75,7 @@
   /* Texto que se busca de una ficha (título, categoría, años, opinión, etiquetas, personas y datos propios). */
   MR.textoBusqueda = function (f) {
     var c = MR.cat(f.categoria);
-    var partes = [f.titulo, f.opinion, c.nombre, c.singular, MR.t(c.nombre), MR.t(c.singular), MR.anioDe(f.inicio)].concat(MR.fechasDe(f).map(MR.anioDe), f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }));
+    var partes = [f.titulo, f.opinion, c.nombre, c.singular, MR.t(c.nombre), MR.t(c.singular), MR.anioDe(f.inicio)].concat(MR.fechasDe(f).map(MR.anioDe), f.etiquetas || [], f.con || [], MR.vecesDe(f).map(function (v) { return v.comentario; }), MR.otrosNombres(f));
     var det = f.det || {};
     for (var k in det) {
       MR.listaDe(det[k]).forEach(function (v) {
@@ -94,7 +94,7 @@
     if (!q) return 0;
     if (titulo.indexOf(q) === 0) return 0;
     function estan(texto) { return q.split(" ").every(function (w) { return (" " + texto).indexOf(" " + w) >= 0; }); }
-    return estan(titulo) ? 1 : estan(MR.claveTitulo(MR.textoBusqueda(f))) ? 2
+    return estan(titulo) || MR.otrosNombres(f).some(function (n) { return estan(MR.claveTitulo(n)); }) ? 1 : estan(MR.claveTitulo(MR.textoBusqueda(f))) ? 2
       : q.split(" ").every(function (w) { return titulo.indexOf(w) >= 0; }) ? 3 : 4;
   };
   /* ¿Empieza así alguna palabra del título o de las personas, con una letra de más, de menos, cambiada o dos giradas?

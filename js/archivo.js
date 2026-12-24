@@ -77,7 +77,7 @@
         if (x.author) f.det.autor = x.author.replace(/\s+/g, " ");
         if (entero(x["number of pages"])) f.det.paginas = entero(x["number of pages"]);
         if (f.estado !== "pendiente" && formato) f.det.formato = /audi/i.test(formato) ? "audiolibro" : /kindle|ebook|nook/i.test(formato) ? "ebook" : "papel";
-        l.push({ clave: "gr:" + (x["book id"] || i), tocada: leido || fecha(x["date added"]) || "", sub: f.det.autor || "", ficha: MR.prepararFicha(f) });
+        l.push({ clave: "gr:" + (x["book id"] || i), tocada: leido || fecha(x["date added"]) || "", sub: f.det.autor || "", aqui: MR.tituloAqui("libros", f.titulo, f.det.autor), ficha: MR.prepararFicha(f) });
       });
     });
     return l;
@@ -119,18 +119,18 @@
       if (una) { f.fin = una.fecha; f.nota = una.nota; f.opinion = una.comentario; if (dias.length) f.veces = dias; }
       if (f.nota === null && !dias.length) f.nota = o.nota;
       f.det = o.anio ? { estreno: o.anio } : {};
-      return { clave: "lb:" + MR.claveTitulo(o.titulo) + "|" + (o.anio || ""), tocada: o.tocada, sub: o.anio ? String(o.anio) : "", ficha: MR.prepararFicha(f) };
+      return { clave: "lb:" + MR.claveTitulo(o.titulo) + "|" + (o.anio || ""), tocada: o.tocada, sub: o.anio ? String(o.anio) : "", aqui: MR.tituloAqui("peliculas", f.titulo, o.anio), ficha: MR.prepararFicha(f) };
     });
   }
 
   /* Qué es nuevo, qué tenías pendiente y ya has terminado, y qué sigue igual. Dos películas con el mismo título y otro año son
-     distintas. De lo tuyo solo se pone lo que falta. */
+     distintas; y vale el título en inglés o en castellano. De lo tuyo solo se pone lo que falta. */
   function comparar(cosas, fichas) {
     var por = {}, r = { nuevos: [], acaban: [], iguales: 0 }, vistas = {};
     fichas.forEach(function (f) { if (!f.ejemplo && MR.entendida(f)) { var k = f.categoria + "|" + MR.claveTitulo(f.titulo); (por[k] = por[k] || []).push(f); } });
     cosas.forEach(function (x) {
       var n = x.ficha, k = n.categoria + "|" + MR.claveTitulo(n.titulo), a = n.det.estreno;
-      var f = (por[k] || []).find(function (g) { var b = g.det && g.det.estreno; return !a || !b || Math.abs(a - b) <= 1; });
+      var f = (por[k] || []).concat((x.aqui && por[n.categoria + "|" + MR.claveTitulo(x.aqui)]) || []).find(function (g) { var b = g.det && g.det.estreno; return !a || !b || Math.abs(a - b) <= 1; });
       if (f && n.estado === "terminado" && (f.estado === "pendiente" || f.estado === "en_curso") && !vistas[f.id]) { vistas[f.id] = true; r.acaban.push({ ficha: f, con: n }); }
       else if (f || vistas[k + (a || "")]) r.iguales++;
       else { vistas[k + (a || "")] = true; r.nuevos.push(x); }
@@ -163,6 +163,7 @@
     var e3 = useState(null), lista = e3[0], setLista = e3[1];
     var e4 = useState({}), fuera = e4[0], setFuera = e4[1];
     var e5 = useState(null), hecho = e5[0], setHecho = e5[1];   /* { texto, deshacer, sinFoto } */
+    var e6 = useState(true), aqui = e6[0], setAqui = e6[1];   /* títulos en castellano, los que se conocen */
     function claves(l) { return l.nuevos.map(function (x) { return x.clave; }); }
     async function elegido(ev) {
       var a = Array.from(ev.target.files || []);
@@ -180,7 +181,7 @@
     var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], cuantas = elegidas.length + (lista ? lista.acaban.length : 0);
     async function guardar() {
       setOcupado(true);
-      var nuevas = elegidas.map(function (x) { return x.ficha; });
+      var nuevas = elegidas.map(function (x) { return aqui && x.aqui ? Object.assign({}, x.ficha, { titulo: x.aqui }) : x.ficha; });
       try {
         var deshacer = await MR.traer.guardar(nuevas, lista.acaban.map(acabada), lista.acaban.map(function (x) { return x.ficha; }));
         MR.traer.recordar(web.recuerdo, claves(lista), fuera);
@@ -193,7 +194,7 @@
     }
     function fila(x) {
       var f = x.ficha, h = MR.ultimaNota(f).nota, dia = MR.ultimaFecha(f), veces = MR.vecesDe(f).length + 1;
-      return { clave: x.clave, titulo: f.titulo, sub: [x.sub, dia ? MR.fmtFecha(dia) : "", h === null ? "" : "★ " + MR.fmtNota(h), veces > 1 ? MR.plural(veces, "vez", "veces") : ""].filter(Boolean).join(" · ") };
+      return { clave: x.clave, titulo: aqui && x.aqui ? x.aqui : f.titulo, sub: [aqui && x.aqui ? f.titulo : "", x.sub, dia ? MR.fmtFecha(dia) : "", h === null ? "" : "★ " + MR.fmtNota(h), veces > 1 ? MR.plural(veces, "vez", "veces") : ""].filter(Boolean).join(" · ") };
     }
 
     if (hecho) return html`<${U.Hoja} titulo=${web.titulo()} alCerrar=${p.alCerrar} id="archivo-cuerpo"
@@ -223,6 +224,8 @@
         ${lista.acaban.length > 0 && html`<section data-archivo="acaban"><h3>${t("Los tenías por terminar: pasan a terminados")}</h3>
           <div class="lista">${lista.acaban.map(function (x) {
             return html`<div class="fila" key=${x.ficha.id}><span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${x.con.fin ? MR.fmtFecha(x.con.fin) : ""}</span></span></div>`; })}</div></section>`}
+        ${lista.nuevos.some(function (x) { return x.aqui; }) && html`<p class="ayuda" data-titulos=${aqui ? "aqui" : "alli"}>${aqui ? t("Los títulos más conocidos salen en castellano.") : t("Los títulos salen como en la otra web.")}${" "}
+          <button type="button" class="enlace" data-accion="titulos-aqui" onClick=${function () { setAqui(!aqui); }}>${aqui ? t("Dejarlos en inglés") : t("Ponerlos en castellano")}</button></p>`}
         <${U.ListaElegir} grupos=${grupos} fuera=${fuera} poner=${setFuera} />
         ${!cuantas && !lista.nuevos.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
         ${lista.iguales > 0 && html`<p class="ayuda">${t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales })}</p>`}

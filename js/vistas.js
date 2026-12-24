@@ -1263,9 +1263,7 @@
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
       </section>
-      </div>
 
-      <div>
       <section class="panel" data-panel="escala">
         <h3>${t("Qué significa cada nota")}</h3>
         <p>${t("Del 10, «{alto}», al 0, «{bajo}».", { alto: actual["10"], bajo: actual["0"] })}</p>
@@ -1285,7 +1283,9 @@
         </div>
         </${Explicacion}>
       </section>
+      </div>
 
+      <div>
       <section class="panel" data-panel="steam">
         <h3>${t("Traer lo que ya tienes")}</h3>
         <p>${t("Eliges qué guardar antes de que entre nada. Si lo repites más adelante, pone al día las horas y los capítulos sin duplicar.")}</p>

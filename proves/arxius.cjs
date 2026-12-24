@@ -48,7 +48,10 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(() => MR.store.guardarVarias([Object.assign(MR.fichaNueva("libros"), { titulo: "Ja el volia", estado: "pendiente", opinion: "Me'l van recomanar" })]));
 
   /* Goodreads */
-  await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-panel='steam'] [data-accion='goodreads']"); await p.waitForSelector("[data-archivo='pedir']");
+  await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
+  const llocs = await p.evaluate(() => [...document.querySelectorAll("[data-panel='steam'] [data-accion]")].map((b) => ({ id: b.dataset.accion, alt: b.getBoundingClientRect().height, y: b.getBoundingClientRect().top, sub: b.querySelector(".fila-sub").textContent })));
+  ok("a la configuració, un lloc per fila, amb el que en ve i prou alt per prémer-lo", llocs.map((x) => x.id).join() === "steam,playnite,anilist,goodreads,letterboxd" && llocs.every((x, i) => x.sub && x.alt >= 44 && (!i || x.y > llocs[i - 1].y)), JSON.stringify(llocs));
+  await p.click("[data-panel='steam'] [data-accion='goodreads']"); await p.waitForSelector("[data-archivo='pedir']");
   await mirar("goodreads");
   await posar(fitxer("foto.csv", "hola,adeu\n1,2\n")); await p.waitForSelector("[data-archivo] [role='alert']");
   ok("si no és el fitxer, ho diu i es pot tornar a triar", await p.locator("[data-accion='archivo-elegir']:not([disabled])").count() === 1);
@@ -88,6 +91,27 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("amb els .csv solts també va", /Per veure/.test(await files()) && /Sense dia/.test(await files()), await files());
   await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await p.click("[data-accion='archivo-portadas']"); await p.waitForSelector("[data-portadas]");
   ok("en acabar es poden buscar les portades", true);
+
+  /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
+  await p.keyboard.press("Escape"); await p.waitForSelector("[data-portadas]", { state: "detached" }); await quieta();
+  await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
+  const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n";
+  await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");
+  ok("els coneguts surten en castellà, si l'any també hi casa", (await files()) === "terminado:Tiburón+Jaws+Origen", await files());
+  ok("«Spirited Away» és «El viaje de Chihiro», que ja era pendent", (await p.textContent("[data-archivo='acaban']")).includes("El viaje de Chihiro"));
+  ok("i sota hi ha el títol d'allà", /Jaws/.test(await p.textContent("[data-de='Tiburón'] .fila-sub")));
+  await mirar("titols");
+  await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "terminado:Jaws+Jaws+Inception", await files());
+  await p.click("[data-accion='titulos-aqui']"); await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  ok("i es desen amb el nom triat", (await una("Origen")) && (await una("Tiburón")) && (await una("El viaje de Chihiro")).e === "terminado" && !(await una("Inception")));
+  await p.click("[data-accion='archivo-ahora-no']");
+  ok("els llibres casen per l'autor", await p.evaluate(() => MR.tituloAqui("libros", "The Hobbit", "J.R.R. Tolkien") === "El hobbit" && MR.tituloAqui("libros", "The Hobbit", "Un altre") === "" && MR.tituloAqui("libros", "One Hundred Years of Solitude", "Gabriel García Márquez") === "Cien años de soledad"));
+
+  /* i a la resta de la web: es troba amb l'altre nom, i en apuntar-la a mà avisa que ja hi és */
+  ok("en cercar, val qualsevol dels dos noms", await p.evaluate(() => { const f = (t) => MR.store.activas().find((x) => x.titulo === t); return MR.cercania(f("El viaje de Chihiro"), "spirited") === 1 && MR.cercania(f("The Shining"), "resplandor") === 1 && MR.cercania(f("Jaws"), "tiburon") === 4; }));
+  await p.evaluate(() => { location.hash = "peliculas"; }); await p.waitForSelector(".rejilla .tarjeta");
+  await p.click(mida === c.MOBIL ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo"); await p.fill("#f-titulo", "El resplandor"); await p.waitForSelector("[data-duplicado]");
+  ok("en apuntar «El resplandor» avisa que ja hi ha «The Shining»", /The Shining/.test(await p.textContent("[data-duplicado]"))); await mirar("altre-nom");
 
   const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter((e) => !/Failed to load resource|ERR_|Access to fetch|CORS/.test(e));
   ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.join(" | ") + errors.join(" | "));
