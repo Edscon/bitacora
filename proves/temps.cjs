@@ -785,6 +785,18 @@ async function alhora(navegador) {
       buides.push(await p.evaluate(() => { const alts = new Set([...document.querySelectorAll(".lt-marca.c1")].map((e) => e.style.top)), fila = document.querySelector(".lt.dedo") ? 38 : 24; return (document.querySelector(".lt-nombre[data-carril='videojuegos']").offsetHeight - 10) / fila - Math.max(1, alts.size); }));
     }
     ok("en cap any el carril no té files buides", buides.join() === "0,0,0", buides.join());
+    /* d'una barra que surt per l'esquerra només se'n veu el final i el nom no hi cap: surt al costat o, si no hi ha lloc, se'n llegeix el principi */
+    const vora = { alCostat: 0, tallats: [], trepitgen: 0 }, inici = await p.evaluate(() => document.querySelector(".lt-vista").scrollLeft);
+    for (let k = 0; k < 10; k++) {
+      await p.evaluate((x) => { document.querySelector(".lt-vista").scrollLeft = x; }, inici - 60 * k); await quieta(p);
+      const r = await p.evaluate(() => {
+        const q = (e) => e.getBoundingClientRect(), tots = (s) => [...document.querySelectorAll(s)], v = q(document.querySelector(".lt-vista")), barres = tots(".lt-barra").map(q), al = tots(".lt-fuera[data-cabe]").filter((e) => !e.hidden);
+        return { al: al.length, tallats: tots(".lt-rotulo[data-cabe]").filter((e) => !e.hidden && q(e.parentNode).right > v.left + 1 && q(e).left < v.left - 1).map((e) => e.textContent),
+          trepitgen: al.filter((e) => { const a = q(e); return barres.some((b) => Math.abs(b.top + b.height / 2 - a.top - a.height / 2) < 6 && b.left < a.right - 1 && b.right > a.left + 1); }).length };
+      });
+      vora.alCostat += r.al; vora.tallats.push(...r.tallats); vora.trepitgen += r.trepitgen;
+    }
+    ok("de la línia que ve d'abans i només se'n veu el final, el nom no surt escapçat ni tapa res", (mida.width < 900 || vora.alCostat > 0) && !vora.tallats.length && !vora.trepitgen, JSON.stringify(vora));
     await p.click("[data-accion='hoy']"); await quieta(p);
     await posar(25, 110, false); await p.waitForFunction(() => MR.store.activas().length === 141); await p.waitForSelector("[data-varias]");
     let quants = 0;

@@ -77,7 +77,13 @@ async function dates(navegador) {
     const k = MR.steam.comparar([{ app: "1", nombre: "Sense", horas: 1, primera: "2025-02-10", ultima: "2025-03-20" }, { app: "2", nombre: "Amb inici", horas: 1, primera: "2025-02-10" }, { app: "3", nombre: "Acabat abans", horas: 1, primera: "2025-02-10" },
       { app: "4", nombre: "Només el mes", horas: 1, primera: "2025-02-10" }, { app: "5", nombre: "Pendent", horas: 1, primera: "2025-02-10" }, { app: "6", nombre: "No se sap", horas: 1, primera: null }, { app: "7", nombre: "Nou", horas: 1, primera: null }, { app: "8", nombre: "En curs", horas: 1, primera: "2026-10-03" }],
       [f({ titulo: "Sense", fin: "2025-03-20" }), f({ titulo: "Amb inici", inicio: "2024-01-01", fin: "2025-03-20" }), f({ titulo: "Acabat abans", fin: "2024-06-01" }), f({ titulo: "Només el mes", fin: "2025-02" }), f({ titulo: "Pendent", estado: "pendiente" }), f({ titulo: "No se sap", fin: "2025-01-01" }), f({ titulo: "En curs", estado: "en_curso" })]);
-    return { primer: [11, 12, 13, 15].map((n) => d.por[n].primera).join(), ultim: d.por[13].ultima, sencer: d.cortado, tall: Object.keys(tall.por).join() + ":" + tall.cortado, altre: [MR.steam.leerDias(JSON.stringify(L)), MR.steam.leerDias("hola")].join(),
+    const fa = (n) => MR.hoy(new Date(Date.now() - n * 86400000)), pc = { plataforma: "PC", horas: 10 }, j = (app, nombre, ultima, hores) => ({ app, nombre, horas: hores || 12, primera: null, ultima });
+    const z = MR.steam.comparar([j("1", "Tornat", "2026-06-20"), j("2", "Mateixes hores", "2026-06-20", 10), j("3", "Repeticions a mà", "2026-06-20"), j("4", "A la consola", "2026-06-20"), j("5", "Sense hores", "2026-06-20"), j("6", "Només l'any", "2026-06-20"),
+      j("7", "Aturat", fa(40)), j("8", "D'ara", fa(3)), j("9", "Començat després", fa(40)), j("10", "Un altre dia", "2026-06-20")],
+      [f({ titulo: "Tornat", fin: "2026-03-15", det: pc }), f({ titulo: "Mateixes hores", fin: "2026-03-15", det: pc }), f({ titulo: "Repeticions a mà", fin: "2026-03-15", det: pc, veces: [{ fecha: "2026-06-20", nota: null, comentario: "" }] }),
+        f({ titulo: "A la consola", fin: "2026-03-15", det: { plataforma: "PS5", horas: 10 } }), f({ titulo: "Sense hores", fin: "2026-03-15", det: { plataforma: "PC" } }), f({ titulo: "Només l'any", fin: "2026", det: pc }), f({ titulo: "Aturat", estado: "en_curso", det: pc }),
+        f({ titulo: "D'ara", estado: "en_curso", det: pc }), f({ titulo: "Començat després", estado: "en_curso", inicio: fa(2), det: pc }), f({ titulo: "Un altre dia", fin: "2026-07-01", det: pc })]);
+    return { finals: z.finales.map((x) => x.ficha.titulo + ":" + (x.fin === fa(40) ? "fa 40" : x.fin)).join(), primer: [11, 12, 13, 15].map((n) => d.por[n].primera).join(), ultim: d.por[13].ultima, sencer: d.cortado, tall: Object.keys(tall.por).join() + ":" + tall.cortado, altre: [MR.steam.leerDias(JSON.stringify(L)), MR.steam.leerDias("hola")].join(),
       amb: jocs(L, d.por).map((j) => j.app + ":" + j.primera).sort().join(), sense: jocs(L).every((j) => j.primera === null),
       junts: jocs({ response: { games: [g(1, "Crida", 60, 1700000000), g(2, "Crida - Multiplayer", 90, 1710000000)] } }, { 1: { primera: "2023-05-01" }, 2: { primera: "2023-01-08" } })[0].primera,
       enrere: jocs({ response: { games: [g(1, "Estrany", 90, 1700000000)] } }, { 1: { primera: "2025-05-01" } })[0].primera, pont: jocs({ response: { games: [Object.assign(g(1, "Del pont", 90, 1700000000), { first_playtime: 1690000000 })] } })[0].primera,
@@ -91,6 +97,7 @@ async function dates(navegador) {
   ok("un primer dia que va darrere de l'últim no es fa servir", r.enrere === null, String(r.enrere));
   ok("amb el botó de connectar, el primer dia ja ve amb la llista", r.pont === "2023-07-22", r.pont);
   ok("a les fitxes que ja hi són només s'hi posa el dia que falta, i si no va darrere del final", r.cambien === "Sense::2025-02-10,Només el mes::2025-02-10,En curs::2026-10-03" && r.iguals === 4 && r.sinDia === 2, [r.cambien, r.iguals, r.sinDia].join(" · "));
+  ok("canvia l'últim dia del que s'ha tornat a jugar després d'apuntar-lo, i es pot donar per acabat el que fa més d'un mes que està en curs; res més", r.finals === "Tornat:2026-06-20,Aturat:fa 40", r.finals);
   await D.ctx.close();
 }
 
@@ -397,6 +404,41 @@ async function dies(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* Tornar a portar la llista al cap d'un temps: l'últim dia dels que s'han tornat a jugar, i els que han quedat a mig jugar. */
+async function tornar(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== steam · tornar-hi al cap d'un temps · " + nom);
+  await c.netejar();
+  const { uid } = await c.nouUsuari("anna@example.com", CLAU), fa = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const joc = (id, titulo, mes) => posar(uid, id, Object.assign({ titulo, categoria: "videojuegos", estado: "terminado", inicio: fa(500), fin: null, nota: null, veredicto: null, veredictoManual: false, subnotas: {}, opinion: "",
+    etiquetas: [], con: [], favorito: false, det: { plataforma: "PC", horas: 2 }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 }, mes || {}));
+  await Promise.all([joc("joctornat01", "Joc Nou", { fin: fa(100), nota: 8, veredicto: "gusto" }), joc("jocaturat01", "Joc Vell", { estado: "en_curso" }), joc("jocconsola1", "El Meu: Joc", { fin: fa(200), nota: 8, veredicto: "gusto", det: { plataforma: "PS5", horas: 20 } })]);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  const obrir = async () => { await p.evaluate(() => { MR.quitarAvisos(); location.hash = "ajustes"; }); await p.click("[data-accion='steam']"); await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.waitForSelector("[data-steam='lista']"); };
+  const fitxa = (id) => p.evaluate((x) => { const f = MR.store.ficha(x), dies = (d) => (d ? Math.round((Date.now() - Date.parse(d + "T12:00:00")) / 86400000) : ""); return [f.estado, dies(f.inicio), dies(f.fin), f.det.horas].join(); }, id);
+  const grup = (g) => p.locator("[data-grupo-traer='" + g + "'] .elegir-fila"), boto = () => p.textContent("[data-accion='steam-guardar']");
+  const calDir = async (g) => (await grup(g).count()) === 1 && (await grup(g).locator(".elegir-marca").getAttribute("aria-pressed"));
+  await obrir(); await p.click("[data-todas='nuevos']");
+  ok("el que s'ha tornat a jugar surt marcat amb el dia nou; el que està aturat, a part i sense marcar", (await calDir("siguen")) === "true" && (await grup("siguen").textContent()).startsWith("Joc Nou") && (await calDir("parados")) === "false" && (await grup("parados").textContent()).startsWith("Joc Vell"), [await grup("siguen").textContent(), await grup("parados").textContent()].join(" · "));
+  ok("un joc que canvia d'hores i de final compta un sol cop", /1$/.test(await boto()) && (await grup("cambian").count()) === 1, await boto());
+  await grup("parados").locator(".elegir-marca").click();
+  ok("i en marcar l'altre, dos", /2$/.test(await boto()), await boto());
+  const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await grup("parados").scrollIntoViewIfNeeded(); await c.captura(p, "steam-tornar-" + nom);
+  await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
+  ok("cada joc arriba fins a l'últim dia que s'hi ha jugat, i l'aturat queda acabat, per posar-hi nota", /^terminado,500,[234],13$/.test(await fitxa("joctornat01")) && /^terminado,500,(399|400|401),2$/.test(await fitxa("jocaturat01")) && (await fitxa("jocconsola1")).includes(",200,20"), [await fitxa("joctornat01"), await fitxa("jocaturat01"), await fitxa("jocconsola1")].join(" · "));
+  await p.click("[data-accion='steam-deshacer']"); await p.waitForFunction(() => MR.store.ficha("jocaturat01").estado === "en_curso" && !document.querySelector(".hoja"));
+  ok("es pot desfer", (await fitxa("joctornat01")) === "terminado,500,100,2" && (await fitxa("jocaturat01")) === "en_curso,500,,2", [await fitxa("joctornat01"), await fitxa("jocaturat01")].join(" · "));
+  await p.waitForTimeout(400); await obrir(); await grup("siguen").locator(".elegir-marca").click();
+  await p.click("[data-accion='steam-guardar']"); await p.waitForSelector(".hoja", { state: "detached" });
+  ok("si es desmarca, només canvien les hores", (await fitxa("joctornat01")) === "terminado,500,100,13", await fitxa("joctornat01"));
+  await p.waitForTimeout(400); await obrir();
+  ok("i no es torna a proposar", (await grup("siguen").count()) === 0 && (await grup("parados").count()) === 1);
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir ni errors", falten.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join(" | ") + D.errors.filter(filtreErrors).join(" || "));
+  await D.ctx.close();
+}
+
 /* Les expansions (DLC) es veuen amb el seu joc: són les que tenen el gènere «Expansión» i un títol que comença com ell. */
 async function expansions(navegador, nom, mida, opcions) {
   opcions = opcions || {};
@@ -539,6 +581,8 @@ async function puntuar(navegador, nom, mida, opcions) {
   await pantalla(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
   await dies(navegador, "mobil", c.MOBIL);
   await dies(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
+  await tornar(navegador, "mobil", c.MOBIL);
+  await tornar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await exemples(navegador, "mobil", c.MOBIL);
   await exemples(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await puntuar(navegador, "mobil", c.MOBIL);

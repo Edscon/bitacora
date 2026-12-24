@@ -12,6 +12,7 @@
   var RECIENTE = 30;            /* días: lo jugado desde entonces sale «En curso» */
   var DESCARTADOS = "steam-no"; /* los que se dejaron sin marcar, para no volver a proponerlos en este dispositivo */
   var SIN_DIA = "steam-sin-dia"; /* los números de los juegos de los que Steam no dice qué día empezaste: no se vuelve a pedir */
+  var FINAL = "fin:";           /* la clave de una fila que cambia el último día: esto y el id de la ficha */
 
   var clave = MR.claveTitulo;
   /* Un instante de Steam (en segundos) → su día, o null. (De lo jugado hace muchos años no sabe el día y da uno inventado.) */
@@ -133,25 +134,31 @@
     return { juegos: con, sinHoras: sin, pocos: 0 };
   }
 
+  function reciente(dia) { return MR.diasDesde(new Date(dia + "T12:00:00").getTime()) <= RECIENTE; }
   /* Qué es nuevo y qué ya está apuntado. De lo apuntado solo cambian las horas, si en Steam hay más, y el día en que se empezó, si falta:
-     cambian: [{ ficha, antes, horas, inicio }], con lo que no cambia sin poner. sinDia: de cuántos no se sabe qué día se empezaron. */
+     cambian: [{ ficha, antes, horas, inicio }], con lo que no cambia sin poner. sinDia: de cuántos no se sabe qué día se empezaron.
+     finales: [{ ficha, fin }], los que podrían acabar otro día: se había dado por acabado y se ha vuelto a jugar (si las repeticiones
+     se apuntan a mano, no), o sigue «En curso» y hace más de un mes que no se juega. */
   function comparar(juegos, fichas) {
-    var porApp = {}, porTitulo = {}, r = { nuevos: [], cambian: [], iguales: 0, sinDia: 0 };
+    var porApp = {}, porTitulo = {}, r = { nuevos: [], cambian: [], finales: [], iguales: 0, sinDia: 0 };
     fichas.filter(esMia).forEach(function (f) {
       var n = numeroDe(f);
       if (n && !porApp[n]) porApp[n] = f;
       if (!porTitulo[clave(f.titulo)]) porTitulo[clave(f.titulo)] = f;
     });
     juegos.forEach(function (j) {
-      var f = porApp[j.app] || porTitulo[clave(j.nombre)], x = { ficha: f };
+      var f = porApp[j.app] || porTitulo[clave(j.nombre)], x = { ficha: f }, final = false;
       if (!j.primera && !(f && (f.inicio || f.estado === "pendiente"))) r.sinDia++;
       if (!f) { r.nuevos.push(j); return; }
       if (f.estado !== "pendiente") {
         var antes = Number(f.det && f.det.horas) || 0;
         if (j.horas > antes) { x.antes = antes; x.horas = j.horas; }
         if (!f.inicio && j.primera && (!f.fin || j.primera.slice(0, f.fin.length) <= f.fin)) x.inicio = j.primera;
+        if (j.ultima && MR.listaDe((f.det || {}).plataforma).indexOf(j.plataforma || "PC") >= 0)
+          final = f.estado === "en_curso" ? !reciente(j.ultima) && !(f.inicio > j.ultima) : !!f.fin && antes > 0 && !!x.horas && j.ultima.slice(0, f.fin.length) > f.fin && !MR.vecesDe(f).length;
       }
-      if (x.horas || x.inicio) r.cambian.push(x); else r.iguales++;
+      if (final) r.finales.push({ ficha: f, fin: j.ultima });
+      if (x.horas || x.inicio) r.cambian.push(x); else if (!final) r.iguales++;
     });
     return r;
   }
@@ -161,7 +168,7 @@
     return fichas.filter(function (f) { return esMia(f) && f.estado !== "pendiente" && !f.inicio && f.det && f.det.horas && MR.listaDe(f.det.plataforma).indexOf("PC") >= 0 && numeroDe(f) && no.indexOf(numeroDe(f)) < 0; });
   }
   function callarDias(c) { if (c.preguntado && !c.cortado) MR.local.guardar(SIN_DIA, MR.local.leer(SIN_DIA, []).concat(sinDia(MR.store.activas()).map(numeroDe))); }
-  function estadoDe(j) { return !j.horas ? "pendiente" : j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
+  function estadoDe(j) { return !j.horas ? "pendiente" : j.ultima && reciente(j.ultima) ? "en_curso" : "terminado"; }
   function aFicha(j, estado) {
     var f = MR.fichaNueva("videojuegos");
     f.titulo = j.nombre; f.estado = estado; f.fin = estado === "pendiente" ? null : j.ultima;
@@ -211,7 +218,7 @@
     var e2 = useState(""), cuenta = e2[0], setCuenta = e2[1];
     var e3 = useState(""), texto = e3[0], setTexto = e3[1];
     var e4 = useState((vuelta && vuelta.error) || ""), error = e4[0], setError = e4[1];
-    var e5 = useState(null), lista = e5[0], setLista = e5[1];   /* { nuevos, cambian, iguales, pocos, sinDia, preguntado, cortado } */
+    var e5 = useState(null), lista = e5[0], setLista = e5[1];   /* { nuevos, cambian, finales, iguales, pocos, sinDia, preguntado, cortado } */
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
     var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
@@ -264,6 +271,7 @@
         if (dias && !Object.keys(dias.por).some(function (n) { return dias.por[n].primera; })) throw { mensaje: t("Steam no dice en ese texto qué día empezaste cada juego.") };
         var texto1 = nueva ? texto : traido.current.lista, dias1 = dias ? Object.assign({}, traido.current.dias, dias.por) : traido.current.dias;
         var l = playnite ? leerPlaynite(texto) : texto1 ? leer(texto1, dias1) : apuntados(dias1, fichas), c = comparar(l.juegos, fichas);
+        var primera = !traido.current.lista && !traido.current.dias;
         traido.current = { lista: texto1, dias: dias1 };
         c.pocos = l.pocos; c.sinHoras = l.sinHoras || []; c.faltan = l.faltan; c.total = l.total;
         /* preguntado: Steam ya ha dicho los que sabe (con el botón de conectar llegan con la lista) */
@@ -271,19 +279,25 @@
         c.cortado = !!dias && dias.cortado && c.sinDia > 0;
         if (!c.nuevos.length && !c.cambian.length) callarDias(c);
         setError(""); setLista(c);
-        if (nueva) { setFuera(MR.traer.fuera(DESCARTADOS, c.nuevos.map(function (j) { return j.app; }))); setEstados({}); }
+        if (nueva || primera) {
+          var no = MR.traer.fuera(DESCARTADOS, c.nuevos.map(function (j) { return j.app; }));
+          c.finales.forEach(function (x) { if (x.ficha.estado === "en_curso") no[FINAL + x.ficha.id] = true; });
+          setFuera(no); setEstados({});
+        }
       } catch (e) { setError(e.mensaje || t("No se ha podido completar. Vuelve a intentarlo.")); }
     }
     var elegidos = lista ? lista.nuevos.filter(function (j) { return !fuera[j.app]; }) : [], alDia = lista ? lista.cambian.filter(function (x) { return !fuera[x.ficha.id]; }) : [];
-    var cuantos = elegidos.length + alDia.length;
+    var acaban = lista ? lista.finales.filter(function (x) { return !fuera[FINAL + x.ficha.id]; }) : [];
+    var antes = alDia.concat(acaban).map(function (x) { return x.ficha; }).filter(function (f, i, l) { return l.indexOf(f) === i; });   /* (uno puede estar en los dos grupos) */
+    var cuantos = elegidos.length + antes.length;
     async function guardar() {
       setOcupado(true);
       var nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j)); });
-      var antes = alDia.map(function (x) { return x.ficha; });
-      var cambiadas = alDia.map(function (x) {
-        var f = MR.clonar(x.ficha);
+      var cambiadas = antes.map(function (g) {
+        var f = MR.clonar(g), x = alDia.find(function (y) { return y.ficha === g; }) || {}, acaba = acaban.find(function (y) { return y.ficha === g; });
         if (x.horas) f.det = Object.assign({}, f.det, { horas: x.horas });
         if (x.inicio) f.inicio = x.inicio;
+        if (acaba) { f.fin = acaba.fin; if (f.estado === "en_curso") f.estado = "terminado"; }
         return f;
       });
       try {
@@ -293,7 +307,7 @@
         var texto = [nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
           cambiadas.length ? MR.plural(cambiadas.length, "juego puesto al día", "juegos puestos al día") : ""].filter(Boolean).join(" · ");
         /* los terminados llegan sin nota: se ofrece ponérsela ya, empezando por el más reciente */
-        var acabados = nuevas.filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
+        var acabados = nuevas.concat(cambiadas.filter(function (f, i) { return f.estado !== antes[i].estado; })).filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
         var r = { texto: texto, deshacer: deshacer, sinFoto: MR.traer.sinFoto(nuevas) };
         if (!acabados.length) { MR.traer.seguir(r, p); return; }
         if (r.sinFoto.length) MR.portadas.buscar(r.sinFoto);
@@ -306,6 +320,8 @@
       return { clave: f.id, titulo: f.titulo, sub: [x.horas ? (x.antes ? MR.fmtNumero(x.antes) + " → " : "") + MR.fmtNumero(x.horas) + " h" : "",
         !x.inicio ? "" : f.fin ? MR.textoFechas({ inicio: x.inicio, fin: f.fin }) : t("Desde {fecha}", { fecha: MR.fmtFecha(x.inicio) })].filter(Boolean).join(" · ") };
     }
+    function filaFinal(x) { return { clave: FINAL + x.ficha.id, titulo: x.ficha.titulo, sub: (x.ficha.fin ? MR.fmtFecha(x.ficha.fin) + " → " : "") + MR.fmtFecha(x.fin) }; }
+    function conFinal(enCurso) { return lista.finales.filter(function (x) { return (x.ficha.estado === "en_curso") === enCurso; }).map(filaFinal); }
     function fila(j) {
       return { clave: j.app, titulo: j.nombre, sub: [j.horas ? MR.fmtNumero(j.horas) + " h" : "", MR.textoFechas({ inicio: j.primera, fin: j.ultima }), (j.tiendas || []).join(", "), j.partes ? t("con {partes}", { partes: j.partes.join(", ") }) : ""].filter(Boolean).join(" · "),
         lado: function (si) {
@@ -374,9 +390,11 @@
           <div class="acciones">${abrirDias()}<${U.BotonPegar} clase="boton" icono=${true} accion="steam-pegar-dias" siempre=${true} poner=${pegarDias} noDeja=${noDeja} /></div>
           ${error && html`<p class="error-campo" role="alert">${error}</p>`}
         </section>`}
-        ${lista.nuevos.length + lista.cambian.length > 0 ? html`<${U.ListaElegir} fuera=${fuera} poner=${setFuera} grupos=${[
+        ${lista.nuevos.length + lista.cambian.length + lista.finales.length > 0 ? html`<${U.ListaElegir} fuera=${fuera} poner=${setFuera} grupos=${[
           { id: "nuevos", titulo: t("Nuevos"), cosas: lista.nuevos.map(fila), ayuda: t("No se sabe si los has terminado: los jugados este último mes salen «En curso» y los demás, «Terminado». Cámbialo donde no sea así.") },
-          { id: "cambian", titulo: t("Se ponen al día"), cosas: lista.cambian.map(filaAlDia) }]} />`
+          { id: "cambian", titulo: t("Se ponen al día"), cosas: lista.cambian.map(filaAlDia) },
+          { id: "siguen", titulo: t("Has vuelto a jugar"), cosas: conFinal(false), ayuda: t("Los tenías terminados: ahora llegan hasta el último día que has jugado. Desmarca los que quieras dejar como estaban.") },
+          { id: "parados", titulo: t("¿Has terminado alguno?"), cosas: conFinal(true), ayuda: t("Los tienes «En curso» y hace más de un mes que no juegas. El que marques queda «Terminado» el último día que jugaste.") }]} />`
           : !lista.sinHoras.length && !faltanDias && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3><p>${t("No hay juegos nuevos ni horas que cambiar.")}</p></div>`}
         ${lista.sinHoras.length > 0 && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="playnite-sin-horas" onClick=${conSinHoras}>${t("Ver también los que no tienen horas ({n})", { n: lista.sinHoras.length })}</button></div>`}
         ${lista.pocos + lista.iguales > 0 && html`<p class="ayuda" data-steam="resto">${[

@@ -104,7 +104,7 @@
     return zoom === "todo" ? ancho / dias : zoom === "anio" ? ancho / 366 : Math.max(18, ancho / 31);
   };
 
-  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, FILAS_MINIMAS = 8;
+  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, FILAS_MINIMAS = 8, NOMBRE_MINIMO = 56;
   /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan);
      filas: las que hay para todo el gráfico, entre todos los carriles; con una sola categoría, el doble */
   T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22, filas: 100 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28, filas: 64 } };
@@ -117,7 +117,8 @@
     return Math.ceil(lienzo.measureText(texto).width) + 12;
   }
   /* El nombre de un punto o de una barra corta, a la derecha o, si no cabe, a la izquierda, sin pisar a los de su fila.
-     Si no cabe entero en ningún lado, se corta; y con menos de 56 px no se pone. */
+     Si no cabe entero en ningún lado, se corta; y con menos de NOMBRE_MINIMO no se pone. La que lo lleva dentro también apunta
+     lo que pide su nombre y lo que tendría libre a la derecha (asoma: { pide, ancho }), para cuando solo se le vea el final. */
   function rotular(marcas, celda, fin) {
     var filas = {};
     marcas.forEach(function (m) { (filas[m.fila] = filas[m.fila] || []).push(m); });
@@ -129,12 +130,16 @@
         libre = Math.max(libre, der);
         if (m.tipo === "grupo" || m.sucesos.length > 1) return;
         var pide = anchoNombre(m.sucesos[0].ficha.titulo, celda === T.MEDIDAS.dedo.celda);
-        if (m.ancho >= pide + 6) return;
+        if (m.ancho >= pide + 6) { m.asoma = { pide: pide }; return; }
         var aDer = (l[i + 1] ? borde(l[i + 1], -1) : fin) - der, aIzq = izq - antes, sitio = Math.max(aDer, aIzq);
-        if (sitio < pide && (sitio < 56 || m.ancho >= 44)) return;
+        if (sitio < pide && (sitio < NOMBRE_MINIMO || m.ancho >= 44)) return;
         var derecha = aDer >= pide || aDer >= aIzq;
         m.rotulo = { derecha: derecha, x: derecha ? der : izq, ancho: Math.min(pide, sitio) };
         if (derecha) libre = Math.max(libre, der + m.rotulo.ancho);
+      });
+      l.forEach(function (m, i) {
+        var n = l[i + 1];
+        if (m.asoma) m.asoma.ancho = Math.min(m.asoma.pide, (n ? borde(n, -1) - (n.rotulo && !n.rotulo.derecha ? n.rotulo.ancho : 0) : fin) - borde(m, 1));
       });
     });
   }
@@ -399,12 +404,18 @@
       return function () { if (ro) ro.disconnect(); else window.removeEventListener("resize", medir); };
     }, []);
 
-    /* un nombre puesto al lado no se queda suelto cuando su marca ya ha salido de la vista */
+    /* Un nombre puesto al lado no se queda suelto cuando su marca ya ha salido de la vista. Y si de una barra solo asoma el final y
+       dentro no le cabe el nombre (pasado «cabe»), sale al lado; si al lado no hay sitio, se lee el principio y no el final. */
     function sinSueltos() {
       var el = vista.current;
       if (!el || !ancho) return;
       var s = el.scrollLeft;
-      el.querySelectorAll(".lt-fuera").forEach(function (e) { e.hidden = +e.dataset.marca <= s || +e.dataset.marca >= s + ancho; });
+      el.querySelectorAll(".lt-fuera, .lt-rotulo[data-cabe]").forEach(function (e) {
+        var x = +e.dataset.marca, seVe = x > s && x < s + ancho, asoma = "cabe" in e.dataset && seVe && s > +e.dataset.cabe, queda = x - s - 12;
+        if (e.matches(".lt-fuera")) { e.hidden = !seVe || ("cabe" in e.dataset && !asoma); return; }
+        e.hidden = asoma && ("alLado" in e.dataset || queda < 24);
+        e.style.maxWidth = asoma ? Math.max(0, queda) + "px" : "";
+      });
     }
     useLayoutEffect(sinSueltos);
 
@@ -567,6 +578,8 @@
     var anchoAnio = 365.25 * ppd, pasoAnio = anchoAnio >= 40 ? 1 : anchoAnio >= 20 ? 2 : anchoAnio >= 8 ? 5 : 10;
     function enVentana(m) { return m.x + Math.max(m.ancho, CELDA) >= v1 && m.x - CELDA <= v2; }
 
+    function siAsoma(m) { return m.asoma ? { "data-marca": m.x + m.ancho, "data-cabe": m.x + m.ancho - m.asoma.pide, "data-al-lado": hayAlLado(m) ? "1" : undefined } : {}; }
+    function hayAlLado(m) { return !!m.asoma && m.asoma.ancho >= NOMBRE_MINIMO; }
     function marca(m, c, arriba) {
       var s = m.sucesos[0], y = arriba + MARGEN_CARRIL + m.fila * ALTO_FILA, n = m.sucesos.length;
       var comun = { key: c.id + ":" + m.tipo + ":" + (m.tipo === "barra" || m.tipo === "punto" ? s.clave : m.tipo !== "periodo" ? Math.round(m.x) : s.desde + "-" + s.hasta) + (m.parte ? ":" + Math.round(m.x) : ""),
@@ -584,20 +597,20 @@
       if (m.tipo === "periodo") {
         return html`<button type="button" ...${comun} class=${"lt-marca lt-periodo c" + c.slot} data-periodo=${s.fecha} data-cuantas=${n} aria-haspopup=${n > 1 ? "true" : undefined}
           aria-expanded=${n > 1 ? !!lista && lista.marca === m : undefined} style=${estilo} aria-label=${n === 1 ? T.etiqueta(s) : etiquetaGrupo(m)}>
-          ${!m.rotulo && html`<span class="lt-rotulo">${n === 1 ? s.ficha.titulo : m.ancho >= 84 ? MR.plural(n, "ficha", "fichas") : n}</span>`}</button>`;
+          ${!m.rotulo && html`<span class="lt-rotulo" ...${siAsoma(m)}>${n === 1 ? s.ficha.titulo : m.ancho >= 84 ? MR.plural(n, "ficha", "fichas") : n}</span>`}</button>`;
       }
       if (m.tipo === "varias") {
         return html`<button type="button" ...${comun} class=${"lt-marca lt-varias c" + c.slot + (m.ancho < 48 ? " corta" : "")} data-varias=${n} aria-haspopup="true" aria-expanded=${!!lista && lista.marca === m}
           style=${estilo} aria-label=${etiquetaGrupo(m)}><span class="lt-rotulo">${m.ancho >= 90 ? t("{n} más", { n: n }) : n}${m.ancho >= 48 && html`<${Icono} n="abajo" t=${14} />`}</span></button>`;
       }
       return html`<button type="button" ...${comun} class=${"lt-marca lt-barra c" + c.slot + (s.aprox ? " aprox" : "") + (s.abierto ? " abierto" : "") + (s.ficha.estado === "abandonado" ? " dejado" : "")}
-        data-suceso=${s.clave} style=${estilo} aria-label=${T.etiqueta(s)}>${m.ancho >= 44 && !m.rotulo && html`<span class="lt-rotulo">${s.ficha.titulo}</span>`}</button>`;
+        data-suceso=${s.clave} style=${estilo} aria-label=${T.etiqueta(s)}>${m.ancho >= 44 && !m.rotulo && html`<span class="lt-rotulo" ...${siAsoma(m)}>${s.ficha.titulo}</span>`}</button>`;
     }
 
     /* el nombre al lado: es el mismo de la etiqueta de su marca, así que un lector de pantalla no lo repite */
     function alLado(m, c, arriba) {
-      var s = m.sucesos[0], r = m.rotulo;
-      return html`<span class=${"lt-fuera" + (r.derecha ? "" : " antes")} aria-hidden="true" data-marca=${r.x} key=${"r:" + c.id + ":" + s.clave}
+      var s = m.sucesos[0], r = m.rotulo || { derecha: true, x: m.x + m.ancho, ancho: m.asoma.ancho };
+      return html`<span class=${"lt-fuera" + (r.derecha ? "" : " antes")} aria-hidden="true" data-marca=${r.x} ...${siAsoma(m)} key=${"r:" + c.id + ":" + s.clave}
         style=${"top:" + (arriba + MARGEN_CARRIL + m.fila * ALTO_FILA) + "px;height:" + ALTO_FILA + "px;line-height:" + ALTO_FILA + "px;width:" + r.ancho + "px;left:" + (r.derecha ? r.x : r.x - r.ancho) + "px"}>${s.ficha.titulo}</span>`;
     }
 
@@ -660,7 +673,7 @@
               })}
               <div class="lt-carril" style=${"top:" + (altoEje + altoCarriles) + "px;height:" + altoPie + "px"}></div>
               ${carriles.map(function (c, i) { return c.marcas.filter(enVentana).map(function (m) { return marca(m, c.cat, arribas[i]); }); })}
-              ${carriles.map(function (c, i) { return c.marcas.filter(function (m) { return m.rotulo && enVentana(m); }).map(function (m) { return alLado(m, c.cat, arribas[i]); }); })}
+              ${carriles.map(function (c, i) { return c.marcas.filter(function (m) { return (m.rotulo || hayAlLado(m)) && enVentana(m); }).map(function (m) { return alLado(m, c.cat, arribas[i]); }); })}
             `}
           </div>
         </div>

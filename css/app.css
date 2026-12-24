@@ -1098,7 +1098,7 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 }
 .lt-periodo[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
 .lt-fuera { position: absolute; z-index: 1; padding: 0 5px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.lt-fuera[hidden] { display: none; }
+.lt-fuera[hidden], .lt-rotulo[hidden] { display: none; }
 .lt-fuera.antes { text-align: right; }
 .lt.dedo .lt-fuera { font-size: 13px; }
 .lt-rotulo { position: sticky; left: 6px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
