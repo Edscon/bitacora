@@ -129,9 +129,12 @@ async function recorregut(navegador, nom, mida) {
   await p.waitForTimeout(200);
   await c.captura(p, "mapa-" + nom + "-01-resultats");
   ok("sense desbordaments amb els resultats", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  const nums = await p.evaluate(() => { const m = MR.mapa.ultimo, b = m.getBounds(); return { n: Array.from(document.querySelectorAll(".hoja .mapa-num")).map((x) => x.textContent).join(), z: m.getZoom(), dins: b.contains([41.3809, 2.1734]) }; });
+  ok("els resultats també es marquen al mapa, amb el mateix número, i el mapa s'hi acosta", nums.n === "1,2" && nums.dins && nums.z >= 9, JSON.stringify(nums));
   await p.click(".mapa-resultados li:first-child button");
   await p.waitForSelector(".hoja .mapa-pin");
   await p.waitForTimeout(600);
+  ok("en triar-ne un, els números se'n van", (await p.locator(".mapa-num").count()) === 0);
   ok("triar un resultat posa el marcador i hi centra el mapa", await p.evaluate(() => { const m = MR.mapa.ultimo, ce = m.getCenter(); return Math.abs(ce.lat - 41.3809) < 0.0002 && Math.abs(ce.lng - 2.1734) < 0.0002 && m.getZoom() >= 17; }));
   ok("i omple la ciutat i l'adreça que eren buides", (await p.inputValue("#campo-ciudad")) === "Barcelona" && (await p.inputValue("#campo-direccion")) === "Carrer de Prova, 5" && (await avis()).includes("He omplert el que faltava"), await avis());
   ok("la llista de resultats es tanca", (await p.locator(".mapa-resultados").count()) === 0);
@@ -216,9 +219,11 @@ async function recorregut(navegador, nom, mida) {
   await p.click(".cat-opcion.c7");
   await p.fill("#f-titulo", "Bar d'aquí");
   await obrirDetalls();
+  vist.mode = "res";   /* (si la cerca troba alguna cosa, el mapa se'n va cap allà) */
   await p.click("[data-accion='abrir-mapa']");
   await p.waitForSelector(".hoja .mapa[data-mapa='listo']");
   ok("el mapa comença a prop de l'últim punt que vas marcar", await p.evaluate(() => { const ce = MR.mapa.ultimo.getCenter(); return Math.abs(ce.lat - 41.38) < 0.05 && Math.abs(ce.lng - 2.17) < 0.05 && MR.mapa.ultimo.getZoom() === 13; }));
+  vist.mode = "";
   await p.click("[data-accion='mi-ubicacion']");
   await p.waitForSelector(".hoja .mapa-pin", { timeout: 20000 });
   await p.waitForFunction(() => document.querySelector("#campo-ciudad").value !== "", null, { timeout: 20000 });

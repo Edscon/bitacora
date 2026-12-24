@@ -836,6 +836,15 @@ a.boton { text-decoration: none; }
   display: block; width: 100%; min-height: var(--toque); padding: 8px 12px; border: 0; background: none;
   text-align: left; color: var(--tinta); font: inherit;
 }
+/* el mismo número en la lista y en el mapa */
+.mapa .mapa-num, .mapa-resultados.con-numero button::before {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--tinta); color: var(--superficie); font: 700 0.8125rem/1 var(--fuente-texto);
+}
+.mapa .mapa-num { border: 2px solid var(--superficie); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.mapa-resultados.con-numero { counter-reset: sitio; }
+.mapa-resultados.con-numero button { position: relative; padding-left: 50px; counter-increment: sitio; }
+.mapa-resultados.con-numero button::before { content: counter(sitio); position: absolute; left: 11px; top: 50%; transform: translateY(-50%); }
 .mapa-resultados button:hover { background: var(--superficie-2); }
 .mapa-resultados b { display: block; font-weight: 600; }
 .mapa-resultados span { display: block; font-size: 0.8125rem; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

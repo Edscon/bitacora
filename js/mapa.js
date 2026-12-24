@@ -174,7 +174,8 @@
   };
 
   /* ---------- el mapa en sí ----------
-     p: punto, editable, vista (cuando cambia, el mapa se centra en el punto), alCambiar(punto), etiqueta, pequeno */
+     p: punto, editable, vista (cuando cambia, el mapa se centra en el punto), alCambiar(punto), etiqueta, pequeno;
+     resultados (lo que ha salido al buscar) y alElegir(resultado) */
   function Lienzo(p) {
     var caja = useRef(null), vivo = useRef(null);
     var e1 = useState("cargando"), fase = e1[0], setFase = e1[1];
@@ -232,6 +233,19 @@
       m.vista = p.vista;
       m.pintar(p.punto, centrar);
     }, [lat, lng, p.vista, fase]);
+
+    /* Lo que ha salido al buscar se marca con su número y el mapa se acerca: al primero y a los que caen por su zona
+       (los demás se quedan en la lista, para no acabar enseñando medio mundo). */
+    useEffect(function () {
+      var m = vivo.current, L = window.L, lista = p.resultados || [];
+      if (!m || !lista.length) return;
+      var marcas = lista.map(function (x, i) {
+        return L.marker([x.punto.lat, x.punto.lng], { icon: L.divIcon({ className: "mapa-num", iconSize: [28, 28], html: String(i + 1) }), title: x.nombre, alt: x.nombre, keyboard: false, zIndexOffset: 100 - i })
+          .on("click", function () { ultimo.current.alElegir(x); }).addTo(m.mapa);
+      });
+      m.mapa.fitBounds(lista.filter(function (x) { return MR.distancia(x.punto, lista[0].punto) < 30000; }).map(function (x) { return [x.punto.lat, x.punto.lng]; }), { maxZoom: 16, padding: [36, 36], animate: false });
+      return function () { marcas.forEach(function (x) { x.remove(); }); };
+    }, [p.resultados, fase]);
 
     var pantalla = usarPantalla(vivo, !p.editable);
     return html`<div class=${"mapa" + (p.pequeno ? " pequeno" : "") + pantalla.clase} data-mapa=${fase} role="group" aria-label=${p.etiqueta}>
@@ -780,6 +794,8 @@
     function tocado(pt) { rellenar({ punto: pt }); MR.local.guardar("ultimo-punto", pt); setAviso(null); }
     function quitar() { rellenar({ punto: null }); setAviso(null); setResultados(null); }
 
+    /* (lo que sale de un recorte es la calle o la población, no el sitio: no se marca) */
+    var enMapa = !!resultados && resultados.length > 0 && !resultados[0].aprox;
     return html`<fieldset class="campo ancho campo-punto" data-campo="punto">
       <legend>${t(p.campo.etiqueta)}</legend>
       ${!abierto && !sinPunto && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo en el mapa")}</button></div>`}
@@ -804,12 +820,12 @@
           <button type="button" class="boton pequeno" data-accion="buscar-mapa" disabled=${!!tarea || !texto.trim()} onClick=${buscar}>
             <${Icono} n="buscar" t=${15} />${tarea === "buscando" ? t("Buscando…") : t("Buscar")}</button>
         </div>
-        ${resultados && resultados.length > 0 && html`<ul class="mapa-resultados" aria-label=${t("Resultados de la búsqueda")}>
+        ${resultados && resultados.length > 0 && html`<ul class=${"mapa-resultados" + (enMapa ? " con-numero" : "")} aria-label=${t("Resultados de la búsqueda")}>
           ${resultados.map(function (r, i) {
             return html`<li key=${i}><button type="button" onClick=${function () { elegir(r); }}><b>${r.nombre}</b>${r.resto && html`<span>${r.resto}</span>`}</button></li>`;
           })}
         </ul>`}
-        <${Lienzo} punto=${punto} editable=${true} vista=${vista} alCambiar=${tocado} etiqueta=${t("Mapa para marcar el punto")} />
+        <${Lienzo} punto=${punto} editable=${true} vista=${vista} alCambiar=${tocado} resultados=${enMapa ? resultados : null} alElegir=${elegir} etiqueta=${t("Mapa para marcar el punto")} />
         <div class="acciones">
           <button type="button" class="boton secundario pequeno" data-accion="mi-ubicacion" disabled=${!!tarea} onClick=${ubicar}>
             <${Icono} n="localizar" t=${15} />${tarea === "ubicando" ? t("Buscando dónde estás…") : t("Usar mi ubicación")}</button>
