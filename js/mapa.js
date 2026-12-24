@@ -133,6 +133,13 @@
     });
   };
 
+  /* Cómo se llama una ciudad en el idioma de la web («London» → «Londres»). */
+  M.nombreDe = function (numero) {
+    return pedir(M.BUSCADOR + "/lookup?format=jsonv2&osm_ids=" + numero + "&accept-language=" + encodeURIComponent(MR.idioma)).then(function (d) {
+      return Array.isArray(d) && d[0] && typeof d[0].name === "string" ? d[0].name.trim().slice(0, 120) : "";
+    });
+  };
+
   /* Por dónde empieza el mapa si la ficha no tiene punto: cerca del último que marcaste. */
   M.inicio = function () {
     var p = MR.puntoLimpio(MR.local.leer("ultimo-punto", null));

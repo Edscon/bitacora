@@ -49,7 +49,7 @@ async function simular(ctx) {
     if (u.hostname === "nominatim.openstreetmap.org") {
       const cap = { "access-control-allow-origin": "*" };
       if (u.pathname === "/reverse") { vist.inversos.push(u); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(INVERS) }); }
-      if (u.pathname === "/lookup") { vist.fitxes.push(u.searchParams.get("osm_ids")); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify([{ extratags: { cuisine: vist.cuina } }]) }); }
+      if (u.pathname === "/lookup") { vist.fitxes.push(u.searchParams.get("osm_ids")); return ruta.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify([{ name: vist.nom, extratags: { cuisine: vist.cuina } }]) }); }
       vist.cerques.push(u);
       if (vist.mode === "falla") return ruta.abort("internetdisconnected");
       const propi = vist.perText ? vist.perText(u.searchParams.get("q")) : null;
@@ -724,6 +724,25 @@ async function pelNom(navegador, nom, mida, opcions) {
   ok("i la llista no se'n va quan l'altre es torna a provar", (await p.locator("[data-sug]").count()) > 0);
   await p.click("[data-sug]"); await p.waitForTimeout(500);
   ok("en triar-ne un, també queden el punt i la ciutat", (await p.locator(".hoja .mapa .mapa-pin").count()) === 1 && (await p.inputValue("#campo-ciudad")).length > 0);
+  /* un viatge: el títol ja diu on és, i no cal escriure-ho tres cops */
+  await quiet(p); vist.fotoCau = false; vist.nom = "Londres";
+  await p.click(".cat-opcion.c8"); await p.fill("#f-titulo", "");
+  const abansF = vist.fotons.length;
+  const lloc = (n, id, mes) => ({ geometry: { coordinates: [0, 51] }, properties: Object.assign({ name: n, osm_type: "R", osm_id: id, osm_key: "place", osm_value: "city", type: "city", countrycode: "GB", country: "United Kingdom" }, mes) });
+  vist.llocs = [lloc("London", 90, { state: "England" }), lloc("London Fields", 91, { osm_value: "suburb", type: "district" })];
+  await p.click("#f-titulo"); await p.keyboard.type("Londres", { delay: 15 });
+  await p.waitForSelector("[data-sug='osm:R90']", { timeout: 25000 });
+  const viatge = await p.$$eval("[data-sug]", (l) => l.map((x) => x.innerText.replace(/\s+/g, " ").trim()).join(" | "));
+  ok("en un viatge surt la ciutat amb el seu país, i cap barri", /London England · (Regne Unit|Reino Unido)/.test(viatge) && !viatge.includes("Fields"), viatge);
+  ok("i no s'envia per quina zona cau l'últim punt", vist.fotons.slice(abansF).every((u) => !u.searchParams.has("lat")));
+  await c.captura(p, "mapa-" + nom + "-43-viatge");
+  await p.click("[data-sug='osm:R90']"); await p.waitForFunction(() => document.querySelector("#f-titulo").value === "Londres", null, { timeout: 8000 }).catch(() => {});
+  ok("en triar-la queden el títol en el teu idioma, la destinació i el país", (await p.inputValue("#f-titulo")) === "Londres" && (await p.inputValue("#campo-destino")) === "Londres" && /Regne Unit|Reino Unido/.test(await p.inputValue("#campo-pais")),
+    [await p.inputValue("#f-titulo"), await p.inputValue("#campo-destino"), await p.inputValue("#campo-pais")].join(" / "));
+  await quiet(p); vist.llocs = []; await p.fill("#f-titulo", ""); await p.click("#f-titulo"); await p.keyboard.type("Japo", { delay: 15 });
+  await p.waitForSelector("[data-sug='pais:japo'], [data-sug='pais:japon']");
+  await p.click("[data-sug^='pais:japo']"); await p.waitForTimeout(300);
+  ok("un país només omple el país, i en treu la destinació d'abans", /^Jap[oó]n?$/.test(await p.inputValue("#campo-pais")) && (await p.inputValue("#campo-destino")) === "", [await p.inputValue("#campo-pais"), await p.inputValue("#campo-destino")].join(" / "));
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir, cap error i res demanat a ningú més", falten.length === 0 && vist.altres.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.join() + vist.altres.join() + D.errors.filter(filtreErrors).join());
   ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));

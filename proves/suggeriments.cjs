@@ -161,7 +161,7 @@ const APPLE_LLIBRES = { resultCount: 3, results: [
 const imatgesDeProva = async (p) => ({ vertical: await c.imatgeDeProva(p, 300, 420), apaisada: await c.imatgeDeProva(p, 460, 215),
   steam: await c.imatgeDeProva(p, 300, 450), steam2: await c.imatgeDeProva(p, 320, 480), twitch: await c.imatgeDeProva(p, 285, 380), cartell: await c.imatgeDeProva(p, 400, 600) });
 async function simular(ctx, imatge) {
-  const vist = { peticions: [], altres: [], mode: "be", imatges: "be" };
+  const vist = { peticions: [], altres: [], llocs: [], mode: "be", imatges: "be" };
   const json = (ruta, cos, estat, mes) => ruta.fulfill({ status: estat || 200, contentType: "application/json",
     headers: Object.assign({ "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After" }, mes || {}), body: JSON.stringify(cos) });
   await ctx.route(/^https?:\/\//, async (ruta) => {
@@ -195,6 +195,7 @@ async function simular(ctx, imatge) {
     const fonts = ["graphql.anilist.co", "openlibrary.org", "api.mangabaka.org", "api.tvmaze.com", "en.wikipedia.org", "es.wikipedia.org", "ca.wikipedia.org",
       "www.wikidata.org", "www.cheapshark.com", "displaycatalog.mp.microsoft.com", "itunes.apple.com"];
     /* (www.google.com: la comprovació de xarxa que fa Firebase quan es queda sense connexió) */
+    if (u.hostname === "photon.komoot.io") { vist.llocs.push(u.searchParams.get("q")); return ruta.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"features":[]}' }); }
     if (!fonts.includes(u.hostname)) { if (u.hostname !== "www.google.com") vist.altres.push(u.hostname); return ruta.abort("blockedbyclient"); }
     if (r.method() === "OPTIONS") return ruta.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,accept", "access-control-allow-methods": "GET, POST, OPTIONS" } });
     const cos = r.postData();
@@ -376,7 +377,7 @@ async function recorregut(navegador, nom, mida) {
   let abans = vist.peticions.length;
   await escriu(p, "Torre de prova");
   await p.waitForTimeout(900);
-  ok("en un viatge no es busca res ni surt cap llista", vist.peticions.length === abans && (await p.locator("[data-sugerencias]").count()) === 0);
+  ok("en un viatge només es pregunta per llocs, a qui sap on són", vist.peticions.length === abans && vist.llocs.join() === "Torre de prova" && (await p.locator("[data-sugerencias]").count()) === 0);
   await obrirDetalls();
   ok("ni hi ha el botó de buscar portada", (await p.locator("[data-accion='buscar-portada']").count()) === 0);
   await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" }));

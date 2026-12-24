@@ -831,6 +831,37 @@
     });
   }
 
+  /* ---------- Viajes: a dónde ----------
+     Los países los sabe decir el navegador en cualquier idioma, sin preguntar a nadie. Las ciudades, las islas y las
+     regiones salen de Photon, que las da con el nombre de allí («London», «Firenze»); al elegir una se pregunta
+     una vez cómo se llama en el idioma de la web. */
+  var PAISES = ("AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ "
+    + "EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ "
+    + "LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY "
+    + "QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW").split(" ");
+  function pais(codigo, escrito) {
+    try { return new Intl.DisplayNames([MR.idioma], { type: "region" }).of(codigo) || escrito || ""; } catch (e) { return escrito || ""; }
+  }
+  function destinos(texto, senal) {
+    var q = MR.normalizar(texto.trim());
+    var paises = PAISES.map(function (c) { return pais(c, ""); }).filter(function (n) { return n && MR.normalizar(n).indexOf(q) === 0; }).map(function (n) {
+      return { clave: "pais:" + MR.normalizar(n), fuente: "OpenStreetMap", titulo: n, linea: MR.t("País"), fama: 2000, mini: "", portada: "", det: { pais: n }, completar: null };
+    });
+    var url = "https://photon.komoot.io/api/?" + consulta({ q: texto.trim(), limit: 20 }) + "&osm_tag=place&osm_tag=boundary:administrative";
+    return pedir("OpenStreetMap", url, null, senal).then(function (d) {
+      return paises.concat(((d && d.features) || []).map(function (x, i) {
+        var a = x.properties || {}, nombre = String(a.name || "").trim().slice(0, 120);
+        if (!nombre || !/^(city|state|other|county|district)$/.test(a.type) || (a.osm_key === "place" && !/^(city|town|village|island|archipelago|state|region|province)$/.test(a.osm_value))) return null;
+        var p = pais(a.countrycode, a.country), osm = /^[NWR]$/.test(a.osm_type) && /^\d+$/.test(String(a.osm_id)) ? a.osm_type + a.osm_id : "";
+        return {
+          clave: "osm:" + (osm || nombre + i), fuente: "OpenStreetMap", titulo: nombre, linea: unir([a.state && a.state !== nombre ? a.state : "", p]), fama: 1000 / (i + 1), mini: "", portada: "",
+          otroNombre: true, det: { destino: nombre, pais: p },
+          completar: osm ? function () { return MR.mapa.nombreDe(osm).then(function (n) { return n ? { titulo: n, destino: n } : {}; }); } : null
+        };
+      }).filter(Boolean));
+    }).catch(function (e) { if (!paises.length || (e && e.name === "AbortError")) throw e; return paises; });
+  }
+
   var FUENTES = {
     /* imagenes: de dónde más salen imágenes (solo reciben la petición de la imagen);
        enteros: por cuántos títulos conocidos se le pregunta además de por lo escrito (ver «completar»);
@@ -845,6 +876,7 @@
     series: [{ nombre: "TVmaze", enteros: 2, buscar: tvmaze }],
     peliculas: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("peliculas") }],
     comer: [{ nombre: "OpenStreetMap", buscar: sitios, sinImagen: true, maximo: 4500, aMano: sitiosAMano }],
+    viajes: [{ nombre: "OpenStreetMap", buscar: destinos, sinImagen: true, maximo: 4500 }],
     videojuegos: [{ nombre: "Wikipedia", enteros: 1, buscar: wikipedia("videojuegos"), imagenes: ["Steam", "Twitch"], extra: ["CheapShark", "Microsoft Store"], repuesto: juegosDeXbox }]
   };
 
@@ -1072,6 +1104,7 @@
     var x = MR.clonar(f), d2 = MR.clonar(despues), campos = [];
     var sug = apuntado(x.sug) || { clave: "", fuente: "", portada: null, det: {} };
     x.det = x.det || {}; d2.det = d2.det || {};
+    if (det && det.titulo && x.titulo === d2.titulo) { x.titulo = det.titulo; d2.titulo = det.titulo; }   /* (una ciudad, con su nombre en el idioma de la web) */
     Object.keys(det || {}).forEach(function (k) {
       var campo = campoDe(x, k);
       if (!campo || vacio(det[k]) || !igual(x.det[k], d2.det[k])) return;

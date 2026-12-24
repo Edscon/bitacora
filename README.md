@@ -119,6 +119,7 @@ En triar-ne un, s'omplen el títol, la portada i el que la font sap. La nota, l'
 | Sèries | TVmaze | portada, gènere, emissió, plataforma |
 | Pel·lícules | Wikipedia en català, castellà i anglès | cartell, director, any, gènere |
 | Llocs per menjar | OpenStreetMap, amb el cercador [Photon](https://github.com/komoot/photon) | punt al mapa, ciutat, adreça, tipus de cuina |
+| Viatges | la mateixa font, per a ciutats, illes i regions; els països els diu el navegador | destinació, país |
 | Videojocs | Wikipedia en anglès; la caràtula, de Steam, de la Wikipedia o de Twitch, per aquest ordre | caràtula, gènere |
 
 - **Què s'envia.** Només el text del camp del títol, al servei de la categoria triada, a partir de tres lletres. Per a les portades, a més, el nom dels jocs suggerits va a Twitch dins l'adreça de la imatge, i el títol de l'obra triada (i l'autor, als llibres) pot anar a les fonts de més portades. Cap altra dada, ni galetes, ni l'adreça de la pàgina; com amb qualsevol web, el servei veu l'adreça IP. Es poden desactivar a *Configuració*; llavors, *Cerca una portada* continua buscant quan el prems.
