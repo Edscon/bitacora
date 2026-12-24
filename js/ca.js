@@ -893,6 +893,7 @@
     "Fecha aproximada": "Data aproximada",
     "Durante el viaje: {viaje}": "Durant el viatge: {viaje}",
     "y {n} más": "i {n} més",
+    "{n} más": "{n} més",
     "Pulsa para verlas todas.": "Prem per veure-les totes.",
     "Zoom": "Zoom",
     "Más atrás": "Més enrere",

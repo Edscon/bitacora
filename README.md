@@ -93,9 +93,9 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 
 ## Línia temporal
 
-Ensenya què es feia a cada època: tot el que té data. Com a gràfic o com a llista per mesos; cada aparell recorda l'última triada.
+Ensenya què es feia a cada època: tot el que té data. Com a gràfic o com a llista per mesos; cada aparell recorda l'última triada, i el zoom.
 
-- **Què és cada marca.** Un carril per categoria. El que dura és una barra; el d'un sol dia, un punt; si el nom no hi cap i al costat hi ha lloc, va al costat; si n'hi ha massa de curtes, s'ajunten en un comptador; el que està en curs, una barra oberta fins avui; una repetició, un punt buit. Els punts que cauen junts es fan un de sol, amb el comptador. A «Mes», cada carril ocupa només les files que es fan servir en aquelles dates.
+- **Què és cada marca.** Un carril per categoria. El que dura és una barra; el d'un sol dia, un punt; si el nom no hi cap i al costat hi ha lloc, va al costat; si n'hi ha massa de curtes, s'ajunten en un comptador; el que està en curs, una barra oberta fins avui; una repetició, un punt buit. Els punts que cauen junts es fan un de sol, amb el comptador. Si hi ha més coses a la vegada de les que hi caben (vuit files al mòbil, dotze a l'ordinador), la resta va junta en una marca per any (per mes, de prop), «18 més», que s'obre com a llista; amb una categoria sola hi surten totes. A «Mes», cada carril ocupa només les files que es fan servir en aquelles dates.
 - **Dates aproximades.** Si només se sap el mes o l'any, la fitxa l'ocupa tot, amb la vora de ratlles.
 - **Viatges.** També són una franja de fons, si se'n sap almenys el mes i, amb el zoom que hi ha, no quedaria en una ratlla. I la fitxa d'un viatge amb dies exactes llista el que s'hi va fer.
 - **Moure's.** Zoom de tot, d'un any o d'un mes, fletxes, arrossegar, salt a un any i «Avui». Per sota de 900 px tot és més gran i es llisca amb el dit.

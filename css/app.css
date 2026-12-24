@@ -1057,7 +1057,7 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
   box-shadow: 0 0 0 2px var(--superficie);
 }
 .lt-grupo[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
-.lt-barra, .lt-periodo { height: 18px; text-align: left; white-space: nowrap; overflow: hidden; overflow: clip; }
+.lt-barra, .lt-periodo, .lt-varias { height: 18px; text-align: left; white-space: nowrap; overflow: hidden; overflow: clip; }
 .lt-barra { border-radius: 4px; background: var(--cat); color: var(--rotulo); padding: 0 6px; }
 .lt-barra:empty { padding: 0; }   /* (con el margen del texto sería más ancha de lo que le toca) */
 .lt-barra:hover, .lt-periodo:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3px var(--cat); }
@@ -1117,6 +1117,11 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 
 .lt-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.7812rem; color: var(--tinta-2); }
 .lt-leyenda li { display: inline-flex; align-items: center; gap: 7px; }
+.lt-varias { border-radius: 9px; padding: 0 8px; background: var(--cat); color: var(--rotulo); font-weight: 800; box-shadow: 0 3px 0 -1px color-mix(in srgb, var(--cat) 45%, var(--superficie)); }   /* (la sombra: hay más debajo) */
+.lt-varias:hover { filter: brightness(1.08); }
+.lt-varias.corta { padding: 0; text-align: center; }
+.lt-varias .icono { display: inline-block; margin-left: 5px; vertical-align: -2px; }
+.lt-varias[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
 .lt-leyenda i { display: inline-block; flex: none; font-style: normal; }
 .lt-m-barra { width: 24px; height: 10px; border-radius: 3px; background: var(--tinta-2); }
 .lt-m-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--tinta-2); }
@@ -1137,8 +1142,9 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt.dedo .lt-punto i { width: 16px; height: 16px; }
 .lt.dedo .lt-grupo { width: 26px; margin-left: 1px; border-radius: 13px; font-size: 13px; }
 .lt.dedo .lt-punto::after, .lt.dedo .lt-grupo::after { content: ""; position: absolute; inset: -6px 0; }
-.lt.dedo .lt-barra, .lt.dedo .lt-periodo { height: 28px; font-size: 13px; line-height: 28px; }
+.lt.dedo .lt-barra, .lt.dedo .lt-periodo, .lt.dedo .lt-varias { height: 28px; font-size: 13px; line-height: 28px; }
 .lt.dedo .lt-barra.aprox, .lt.dedo .lt-periodo { line-height: 25px; }
+.lt.dedo .lt-varias { border-radius: 14px; }
 .lt.dedo[data-zoom="anio"] .lt-tic { padding: 0; text-align: center; font-size: 11px; }
 
 /* con el móvil tumbado hay poca altura: fuera la barra de arriba (salvo si hay algo sin guardar) y la de abajo, más baja.

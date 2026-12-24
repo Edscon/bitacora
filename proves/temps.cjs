@@ -692,6 +692,24 @@ async function comptes(navegador) {
         const k = T.carril(deu, 0.1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo);
         return k.filas + ":" + k.marcas.map((m) => m.tipo + m.sucesos.length).sort().join() + ":" + k.marcas.reduce((n, m) => n + m.sucesos.length, 0);
       })(),
+      alhora: (function () {   /* vint-i-cinc sèries seguides a la vegada: cap damunt d'una altra; les que no hi caben, juntes a l'última fila */
+        const O = T.deFecha("2024-01-01"), una = (id, de, a) => ({ clave: id, ficha: { titulo: id }, cat: "manhwa", tipo: "barra", desde: de, hasta: a, aprox: false, fecha: "2024-01-01" });
+        const l = Array.from({ length: 25 }, (_, i) => una("s" + i, O + i * 20, T.deFecha("2026-01-01")));
+        /* i, molt després, vuit més: set files i una de sola a l'última, que surt amb el seu nom */
+        const despres = Array.from({ length: 8 }, (_, i) => una("d" + i, T.deFecha("2027-01-01") + i, T.deFecha("2027-06-01")));
+        /* una rere l'altra tot l'any, deu a la vegada: de prop, cada mes amb les seves */
+        const cadena = Array.from({ length: 30 }, (_, i) => una("c" + i, O + i * 12, O + i * 12 + 110));
+        const mira = (sucesos, m, todas, ppd = 1) => {
+          const k = T.carril(sucesos, ppd, O, m, null, todas), de = (t) => k.marcas.filter((x) => x.tipo === t), dia = (px) => O + px / ppd;
+          const pisen = k.marcas.filter((a, i) => k.marcas.some((b, j) => j > i && a.fila === b.fila && a.x < b.x + b.ancho && b.x < a.x + a.ancho)).length;
+          /* en cada any (o mes, de prop) que ocupa una marca, hi són totes les que compta */
+          const fora = de("varias").filter((x) => { for (let d = Math.ceil(dia(x.x)) + 2; d < dia(x.x + x.ancho) - 2; d++) { const e = T.periodo(T.aFecha(d).slice(0, ppd >= 10 ? 7 : 4)); if (x.sucesos.some((s) => s.hasta < e.desde || s.desde > e.hasta)) return true; } return false; }).length;
+          const totes = new Set(k.marcas.flatMap((x) => x.sucesos)).size;
+          return { files: k.filas, barres: de("barra").length, juntes: de("varias").map((x) => x.sucesos.length).join(), mal: [pisen, fora, sucesos.length - totes].join() };
+        };
+        const curt = (r) => r.files + " files, " + r.barres + "+" + r.juntes + ", " + r.mal;
+        return [curt(mira(l, T.MEDIDAS.dedo)), curt(mira(l, T.MEDIDAS.raton)), curt(mira(l, T.MEDIDAS.dedo, true)), curt(mira(l.concat(despres), T.MEDIDAS.dedo)), curt(mira(cadena, T.MEDIDAS.dedo, false, 20))].join(" / ");
+      })(),
       alCostat: (function () {   /* el nom al costat: a la dreta si hi cap, a l'esquerra si no, sense trepitjar ningú */
         const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: dies ? "barra" : "punto", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false });
         const k = T.carril([b("Curta amb lloc", "2020-01-10", 5), b("Llarga", "2020-06-01", 200), b("Final", "2021-12-20", 5)], 1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo, T.deFecha("2021-12-31"));
@@ -702,6 +720,8 @@ async function comptes(navegador) {
     };
   });
   ok("un carril ple de barres curtes: comptadors i les llargues a part, sense perdre'n cap", /^2:barra1,grupo10,grupo2:13$/.test(r.moltes), r.moltes);
+  ok("cap barra no en tapa una altra: les que no hi caben van juntes, any per any, i amb una sola categoria hi surten totes", r.alhora.split(" / ").slice(0, 4).join(" / ") === "8 files, 7+12,18, 0,0,0 / 12 files, 11+8,14, 0,0,0 / 25 files, 25+, 0,0,0 / 8 files, 15+12,18, 0,0,0", r.alhora);
+  ok("de prop, cada mes diu les que hi ha aquell mes, i no se'n perd cap", /^8 files, \d+\+\d(,\d){5,}, 0,0,0$/.test(r.alhora.split(" / ")[4]), r.alhora);
   ok("el nom que no hi cap va al costat, on hi ha lloc; i si no n'hi ha, no es posa", r.alCostat === "dreta,dins,esquerra / sense,sense,sense,dreta", r.alCostat);
   ok("una barra va del primer dia a l'últim", r.a.t === "barra" && r.a.de === "2020-02-10" && r.a.a === "2020-03-01" && !r.a.ap, JSON.stringify(r.a));
   ok("una pel·lícula és sempre un punt al dia que es va veure", r.b.t === "punto" && r.b.de === "2020-03-01", JSON.stringify(r.b));
@@ -722,11 +742,50 @@ async function comptes(navegador) {
   await D.ctx.close();
 }
 
+/* Vint-i-cinc manhwas seguits a la vegada, amb la resta de categories a la mateixa pantalla. */
+async function alhora(navegador) {
+  await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
+  for (const [nom, mida, opcions, quants] of [["mòbil", c.MOBIL, {}, 18], ["ordinador, fosc", c.ORDINADOR, { tema: "dark" }, 14]]) {
+    console.log("\n== línia temporal · moltes alhora · " + nom);
+    const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+    await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+    await p.evaluate(async () => {
+      MR.faltan = new Set();
+      if (MR.store.activas().length) return;
+      const f = (o) => MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria), o)), dia = (n) => MR.tiempo.aFecha(MR.tiempo.deFecha(MR.hoy()) - n);
+      await MR.store.guardarVarias(Array.from({ length: 25 }, (_, i) => f({ categoria: "manhwa", titulo: "Sèrie " + (i + 1), estado: "en_curso", inicio: dia(700 - i * 5) })).concat([f({ categoria: "peliculas", titulo: "Una peli", fin: dia(3) })]));
+    });
+    await p.waitForFunction(() => MR.store.activas().length === 26);
+    await anar(p, "tiempo"); await p.waitForSelector("[data-varias]");
+    const mira = () => p.evaluate(() => {
+      const l = Array.from(document.querySelectorAll(".lt-barra, .lt-varias")).map((e) => e.getBoundingClientRect());
+      return { barres: document.querySelectorAll(".lt-barra").length, tapades: l.filter((a, i) => l.some((b, j) => j > i && Math.abs(a.top - b.top) < 4 && a.left < b.right - 1 && b.left < a.right - 1)).length };
+    });
+    for (const z of ["mes", "todo", "anio"]) {
+      await p.click("button[data-zoom='" + z + "']"); await p.waitForFunction((x) => document.querySelector(".lt").dataset.zoom === x, z); await quieta(p);
+      const m = await mira(), diu = net(await p.textContent("[data-varias]"));
+      ok("«" + z + "»: cap barra no en tapa una altra, i la resta diu quantes són", m.tapades === 0 && m.barres === 25 - quants && diu === quants + " més", JSON.stringify(m) + " " + diu);
+    }
+    await p.locator("[data-varias]").scrollIntoViewIfNeeded(); await quieta(p);
+    await c.captura(p, "temps-alhora-" + (mida.width < 900 ? "mobil" : "ordinador"));
+    await p.click("[data-varias] .lt-rotulo"); await p.waitForSelector(".lt-lista");
+    ok("un toc en fa la llista, amb des de quan", (await p.locator(".lt-lista .lt-item").count()) === quants && /^\d+ fitxesInici: /.test(net(await p.textContent(".lt-lista-cab"))), net(await p.textContent(".lt-lista-cab")));
+    await p.keyboard.press("Escape"); await p.evaluate(() => { document.querySelector("#principal").scrollTop = 0; });
+    await p.locator(".fichas-cats .ficha-cat", { hasText: "Manhwa" }).click(); await p.waitForFunction(() => !document.querySelector("[data-varias]"));
+    const sola = await mira();
+    ok("amb la categoria sola, hi surten totes amb el seu nom", sola.barres === 25 && sola.tapades === 0 && (await p.locator(".lt-barra .lt-rotulo").count()) === 25, JSON.stringify(sola));
+    ok("sense desbordaments, textos sense traduir ni errors", (await c.desbordaments(p)).length === 0 && !(await p.evaluate(() => MR.faltan.size)) && D.errors.filter(filtreErrors).length === 0, (await c.desbordaments(p)).join(" | ") + D.errors.filter(filtreErrors).join(" | "));
+    await p.click("button[data-zoom='mes']"); await p.reload(); await p.waitForSelector(".lt[data-zoom]");
+    ok("en tornar a obrir la web, recorda el zoom", (await p.getAttribute(".lt", "data-zoom")) === "mes");
+    await D.ctx.close();
+  }
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   try {
     const quins = process.argv.slice(2);
-    if (!quins.length || quins.includes("comptes")) await comptes(navegador);
+    if (!quins.length || quins.includes("comptes")) { await comptes(navegador); await alhora(navegador); }
     if (!quins.length || quins.includes("ordinador")) await ordinador(navegador);
     if (!quins.length || quins.includes("mobil")) await mobil(navegador);
   } catch (e) { console.error(e); ok("la prova ha acabat sense interrupcions", false, e.message.slice(0, 300)); }
