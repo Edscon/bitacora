@@ -413,7 +413,8 @@
     opciones = opciones || {};
     if (opciones.clave && avisos.some(function (x) { return x.clave === opciones.clave; })) return;
     var a = { id: sig++, texto: texto, error: !!opciones.error, accion: opciones.accion || null, fijo: !!opciones.fijo, clave: opciones.clave || "" };
-    avisos = avisos.concat([a]);
+    /* dos iguales a la vez no se distinguen, y menos con «Deshacer»: se queda el último */
+    avisos = avisos.filter(function (x) { return x.fijo || x.texto !== a.texto; }).concat([a]);
     while (avisos.length > 3) {
       var sobra = avisos.findIndex(function (x) { return !x.fijo; });
       avisos = avisos.filter(function (x, i) { return i !== (sobra < 0 ? 0 : sobra); });

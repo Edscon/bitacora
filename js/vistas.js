@@ -688,14 +688,14 @@
       p.alGuardar(v);
     }
     return html`<form class="vez-form" data-vez-form=${p.vez.id} onSubmit=${enviar}>
-      <${U.EntradaFecha} id="vez-fecha" etiqueta=${t("Cuándo")} valor=${v.fecha} alCambiar=${function (x) { setSinFecha(false); cambiar("fecha", x); }} />
-      ${sinFecha && html`<span class="error-campo" role="alert">${t("Pon la fecha; puede ser solo el año.")}</span>`}
       <fieldset class="campo">
-        <legend>${t("Nota de esta vez (opcional)")}</legend>
+        <legend>${t("Nota de esta vez")}</legend>
         <${U.ControlNota} id="vez-nota" valor=${v.nota} leyenda=${p.leyenda} alCambiar=${function (x) { cambiar("nota", x); }} />
       </fieldset>
-      <div class="campo"><label for="vez-comentario">${t("Comentario (opcional)")}</label>
-        <textarea id="vez-comentario" value=${v.comentario} onInput=${function (e) { cambiar("comentario", e.target.value); }}></textarea></div>
+      <${U.EntradaFecha} id="vez-fecha" etiqueta=${t("Cuándo")} valor=${v.fecha} alCambiar=${function (x) { setSinFecha(false); cambiar("fecha", x); }} />
+      ${sinFecha && html`<span class="error-campo" role="alert">${t("Pon la fecha; puede ser solo el año.")}</span>`}
+      <div class="campo"><label for="vez-comentario">${t("Comentario")}</label>
+        <textarea id="vez-comentario" placeholder=${p.categoria === "comer" ? t("Qué pedí, con quién, qué tal") : t("Qué te ha parecido esta vez")} value=${v.comentario} onInput=${function (e) { cambiar("comentario", e.target.value); }}></textarea></div>
       <div class="acciones">
         <button type="submit" class="boton pequeno" data-accion="guardar-vez" disabled=${p.guardando}>${p.guardando ? t("Guardando…") : t("Guardar")}</button>
         <button type="button" class="boton secundario pequeno" data-accion="cancelar-vez" disabled=${p.guardando} onClick=${p.alCancelar}>${t("Cancelar")}</button>
@@ -763,11 +763,15 @@
     function vezNueva() { return { id: MR.nuevoId(), fecha: MR.hoy(), nota: null, comentario: "" }; }
     function abrirVez(v) { escrito.current = null; setVezForm(v ? MR.clonar(v) : vezNueva()); }
     async function guardarVez(v) {
+      var antes = MR.vecesDe(f).find(function (x) { return x.id === v.id; });
       setGuardandoVez(true);
       try {
         await MR.store.guardar(MR.yaPropia(MR.conVez(f, v)));
         escrito.current = null; setVezForm(null);
-        MR.avisar(t("Apuntado en el historial"));
+        MR.avisar(t("Apuntado en el historial"), { accion: { texto: t("Deshacer"), hacer: function () {
+          var actual = MR.store.ficha(f.id);
+          if (actual && !actual.borrado) MR.store.guardar(antes ? MR.conVez(actual, antes) : MR.sinVez(actual, v.id)).catch(MR.avisarFallo);
+        } } });
       } catch (e) {
         MR.avisarFallo(e, t("Lo que has escrito sigue aquí."));
       }
@@ -924,7 +928,7 @@
 
       ${vezForm && html`<div class="bloque" data-bloque="vez">
         <h4>${MR.vecesDe(f).some(function (v) { return v.id === vezForm.id; }) ? t("Corregir esta vez") : t(cat.repetir)}</h4>
-        <${FormVez} key=${vezForm.id} vez=${vezForm} leyenda=${leyenda} guardando=${guardandoVez} alGuardar=${guardarVez}
+        <${FormVez} key=${vezForm.id} categoria=${f.categoria} vez=${vezForm} leyenda=${leyenda} guardando=${guardandoVez} alGuardar=${guardarVez}
           alTocar=${function (v) { escrito.current = v; }} alCancelar=${function () { escrito.current = null; setVezForm(null); }} />
       </div>`}
 

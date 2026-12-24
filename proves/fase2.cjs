@@ -372,6 +372,19 @@ async function recorregut(navegador, nom, mida) {
   f = await fitxa(p, "Pel·lícula de prova");
   ok("es corregeix la mateixa, sense afegir-ne cap", f.veces.length === 3 && f.veces.find((v) => v.id === idDel2023).comentario === "Millor que la primera vegada, al cinema" && f.veces.find((v) => v.id === idDel2023).nota === 9.5, JSON.stringify(f.veces));
 
+  /* desfer la correcció, i desfer-ne una d'acabada d'apuntar */
+  const comentari = (id) => p.evaluate((x) => { const v = MR.store.activas().find((y) => y.titulo === "Pel·lícula de prova").veces.find((y) => y.id === x); return v && v.comentario; }, id);
+  await p.click(".aviso:has-text(\"Apuntat a l'historial\") button:has-text('Desfés')"); await quiet(p);
+  ok("una correcció es pot desfer", (await comentari(idDel2023)) === "Millor que la primera vegada", await comentari(idDel2023));
+  await p.waitForFunction(() => !document.querySelector(".aviso"));
+  await p.click("[data-accion='repetir']"); await p.waitForSelector("[data-vez-form]");
+  ok("com en acabar qualsevol cosa: la nota, quan i el comentari, i amb la data d'avui posada", await p.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect().top; return y("#vez-nota") < y("#vez-fecha") && y("#vez-fecha") < y("#vez-comentario") && document.querySelector("#vez-fecha").value === MR.hoy(); }));
+  await p.click("[data-accion='guardar-vez']"); await esperaVegades("Pel·lícula de prova", 4); await quiet(p);
+  await p.click(".aviso button:has-text('Desfés')"); await esperaVegades("Pel·lícula de prova", 3); await quiet(p);
+  ok("i una d'acabada d'apuntar també", (await fitxa(p, "Pel·lícula de prova")).veces.length === 3);
+  f = await p.evaluate((id) => { const x = MR.store.activas().find((y) => y.titulo === "Pel·lícula de prova"); return MR.store.guardar(MR.conVez(x, Object.assign({}, x.veces.find((v) => v.id === id), { nota: 9.5, comentario: "Millor que la primera vegada, al cinema" }))); }, idDel2023); await quiet(p);
+  f = await fitxa(p, "Pel·lícula de prova");
+
   /* treure'n una, i desfer-ho */
   const idAvui = f.veces.find((v) => v.fecha === avui()).id;
   await p.click("[data-vez='" + idAvui + "'] [data-accion='quitar-vez']");
