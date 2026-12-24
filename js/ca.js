@@ -719,6 +719,7 @@
     "Entras con correo y contraseña.": "Entres amb correu i contrasenya.",
     "Ponle también una contraseña: así podrás entrar con correo y contraseña donde Google no se abra, como en la app instalada de algunos móviles.": "Posa-hi també una contrasenya: així podràs entrar amb correu i contrasenya allà on Google no s'obri, com a l'app instal·lada d'alguns mòbils.",
     "Poner una contraseña": "Posa una contrasenya",
+    "Cambiar": "Canvia-la",
     "Cambiar la contraseña": "Canvia la contrasenya",
     "Contraseña actual": "Contrasenya actual",
     "Contraseña nueva": "Contrasenya nova",

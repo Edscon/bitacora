@@ -278,7 +278,7 @@
       MR.quitarAvisos();
       setForm({ inicial: f, esNueva: true, sugerir: true });
     }
-    function editar(ficha, modificada) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada }); }
+    function editar(ficha, modificada, campo) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada, campo: campo }); }
     /* Darlo por terminado desde una lista: la nota, y de vuelta a la lista. */
     function terminar(ficha) { MR.quitarAvisos(); setForm({ inicial: MR.alCambiarEstado(ficha, "terminado"), esNueva: false, modificada: true, enLista: true }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
@@ -392,7 +392,7 @@
         <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
-        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} compartida=${form.compartida}
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alCompletar=${function (x) { editar(x, true); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}

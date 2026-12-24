@@ -812,6 +812,14 @@
       return true;
     }
     async function cerrar() { if (await salir()) p.alCerrar(); }
+    /* Tocar un dato lo corrige: el formulario se abre ya en él. Con el teclado está «Editar». Si se estaba seleccionando texto
+       o se ha tocado un enlace, no. */
+    function corrige(campo) {
+      return !entendida ? null : async function (e) {
+        if (e.target.closest("a") || String(window.getSelection())) return;
+        if (await salir()) p.editar(f, false, campo);
+      };
+    }
     async function verTodas(filtro) { if (await salir()) p.verFiltro(filtro); }
     var durante = f.categoria === "viajes" ? MR.tiempo.duranteViaje(f, MR.store.activas(), MR.hoy()) : [];
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
@@ -894,13 +902,13 @@
       <div class="ficha-cabeza">
         <${U.Portada} ficha=${f} sinRotulo=${true} />
         <div>
-          <h3>${f.titulo}</h3>
+          <h3 data-corrige="f-titulo" onClick=${corrige("f-titulo")}>${f.titulo}</h3>
           <div class="ficha-meta">
             <span class="pildora llena">${MR.ESTADOS[f.estado] && html`<${Icono} n=${MR.ESTADOS[f.estado].icono} t=${13} />`}${MR.nombreEstado(f.categoria, f.estado)}</span>
             ${f.prioridad && html`<span class="pildora">${t("Prioridad {nivel}", { nivel: MR.minus(t(nombrePrioridad(f.prioridad))) })}</span>`}
             ${f.ejemplo && html`<span class="pildora ejemplo">${t("Ejemplo")}</span>`}
           </div>
-          <p class="ficha-fechas">
+          <p class="ficha-fechas" data-corrige=${f.estado === "pendiente" ? undefined : "f-fin"} onClick=${f.estado === "pendiente" ? null : corrige(f.fin || !f.inicio ? "f-fin" : "f-inicio")}>
             ${f.estado === "pendiente" ? t("Sin fecha todavía")
               : f.inicio && f.fin ? t("Del {inicio} al {fin}", { inicio: MR.fmtFecha(f.inicio), fin: MR.fmtFecha(f.fin) })
               : f.fin ? MR.fmtFechaLarga(f.fin).replace(/^./, function (c) { return c.toUpperCase(); })
@@ -913,14 +921,16 @@
       <!-- Lo primero, lo que más se usa: por dónde vas, o la nota. Después, los botones. -->
       <div class="ficha-resto">
       ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} fin=${alFinal && botonTerminar} />`}
-      ${tieneNota && html`<div class="ficha-nota">
+      <!-- (con su clave: al pasar de botón a bloque, no se rehace el formulario de debajo) -->
+      ${tieneNota && html`<${un.propia && entendida ? "button" : "div"} key="nota" type=${un.propia && entendida ? "button" : undefined} class="ficha-nota" data-corrige=${un.propia ? "f-nota" : undefined} onClick=${un.propia ? corrige("f-nota") : null}>
         <span class="cifra">${MR.fmtNota(un.nota)}<small> /10</small></span>
         <span class="texto">
           ${ver && html`<span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span>`}
           <span class="ayuda">${MR.textoLeyenda(leyenda, un.nota)}</span>
           ${!un.propia && html`<span class="ayuda" data-nota-de="ultima">${t("Es la nota de la última vez.")}</span>`}
         </span>
-      </div>`}
+        ${un.propia && entendida && html`<${Icono} n="editar" t=${16} />`}
+      <//>`}
       ${sinValorar && puntuando && html`<${Puntuar} key=${f.id} ficha=${f} leyenda=${leyenda} siguientes=${siguientes} pasarA=${p.pasarA}
         alTocar=${function (x) { escrito.current = x && { nota: x.nota === null || x.nota === undefined ? x.veredicto : x.nota }; }} alAcabar=${function () { setPuntuando(false); }} />`}
       ${!tieneNota && ver && html`<div class="ficha-nota"><span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span></div>`}
@@ -935,7 +945,7 @@
         ${puedeRepetir && !vezForm && html`<button type="button" class="boton secundario pequeno" data-accion="repetir" onClick=${function () { abrirVez(null); }}><${Icono} n="repetir" t=${15} />${t(cat.repetir)}</button>`}
       </div>`}
 
-      ${vezForm && html`<div class="bloque" data-bloque="vez">
+      ${vezForm && html`<div class="bloque" key="vez" data-bloque="vez">
         <h4>${MR.vecesDe(f).some(function (v) { return v.id === vezForm.id; }) ? t("Corregir esta vez") : t(cat.repetir)}</h4>
         <${FormVez} key=${vezForm.id} categoria=${f.categoria} vez=${vezForm} leyenda=${leyenda} guardando=${guardandoVez} alGuardar=${guardarVez}
           alTocar=${function (v) { escrito.current = v; }} alCancelar=${function () { escrito.current = null; setVezForm(null); }} />
@@ -950,7 +960,7 @@
           })}
         </div></div>`}
 
-      ${f.opinion && html`<div class="bloque"><h4>${t("Opinión")}</h4><p class="opinion">${f.opinion}</p></div>`}
+      ${f.opinion && html`<div class="bloque"><h4>${t("Opinión")}</h4><p class="opinion" data-corrige="f-opinion" onClick=${corrige("f-opinion")}>${f.opinion}</p></div>`}
       ${f.estado === "abandonado" && f.motivo && html`<div class="bloque"><h4>${t("Por qué lo dejé")}</h4><p class="opinion">${f.motivo}</p></div>`}
 
       ${historial.length > 0 && html`<div class="bloque" data-bloque="historial">
@@ -996,9 +1006,9 @@
         <dl class="datos">
           ${datos.map(function (x) {
             var c = x[0];
-            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id}>${x[1]}${x === datoConMapa && aMaps}</dd>`;
+            return html`<dt key=${c.id + "t"}>${t(c.etiqueta)}</dt><dd key=${c.id + "d"} data-dato=${c.id} data-corrige=${"campo-" + c.id} onClick=${corrige("campo-" + c.id)}>${x[1]}${x === datoConMapa && aMaps}</dd>`;
           })}
-          ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd>${f.recomendado}</dd>`}
+          ${f.recomendado && html`<dt>${t("Me lo recomendó")}</dt><dd data-corrige="f-recomendado" onClick=${corrige(f.estado === "pendiente" ? "f-recomendado" : "f-recomendado2")}>${f.recomendado}</dd>`}
         </dl></div>`}
 
       ${f.estado !== "pendiente" && bloqueMapa}

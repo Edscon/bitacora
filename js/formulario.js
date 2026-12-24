@@ -86,7 +86,7 @@
       if (!esta(valor)) p.alCambiar(c.id, c.varias ? elegidos.concat([valor]) : valor);
     }
     P.useLayoutEffect(function () { if (anadiendo && refNueva.current) refNueva.current.focus(); }, [anadiendo]);
-    return html`<fieldset class="campo ancho">
+    return html`<fieldset class="campo ancho" id=${"campo-" + c.id}>
       <legend>${t(c.etiqueta)}${c.varias && html` <span class="nota-legenda">${t("puedes elegir varias")}</span>`}</legend>
       <div class="opciones">
         ${visibles.map(function (o) {
@@ -115,7 +115,7 @@
     if (c.tipo === "eleccion") return html`<${Eleccion} campo=${c} valor=${v} uso=${p.uso} alCambiar=${p.alCambiar} />`;
     if (c.tipo === "opcion" || c.tipo === "si_no") {
       var ops = c.tipo === "si_no" ? [[true, "Sí"], [false, "No"]] : c.opciones;
-      return html`<fieldset class=${"campo" + (c.medio ? " medio" : "")}>
+      return html`<fieldset class=${"campo" + (c.medio ? " medio" : "")} id=${id}>
         <legend>${t(c.etiqueta)}</legend>
         <div class="opciones">
           ${ops.map(function (o) {
@@ -272,6 +272,7 @@
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
     /* Al acabar algo desde su ficha, lo que toca es la nota y la fecha: qué es y su estado ya se saben, y se enseñan si se piden. */
     var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
+    var eC = useState(!!p.esNueva), verCats = eC[0], setVerCats = eC[1];   /* al corregir una ficha, la categoría casi nunca cambia */
     var tecleado = useRef(!!p.sugerir), descartado = useRef(""), aMano = useRef(""), ultimoTitulo = useRef(""), vivo = useRef(true);
     var turno = useRef(0), turnoCopia = useRef(0), copia = useRef(null), dejarCopia = useRef(null), dejarGaleria = useRef(null);
     /* La vuelta de un viaje nuevo empieza siendo hoy: mientras no la toques, va detrás de la salida que pongas. */
@@ -291,6 +292,9 @@
 
     P.useLayoutEffect(function () {   /* antes de pintar: si no, lo primero que se escribe se pierde */
       if (p.esNueva && refTitulo.current) refTitulo.current.focus();
+      /* si se ha tocado un dato de la ficha, el formulario se abre en él */
+      var el = p.campo && document.getElementById(p.campo);
+      if (el) { (el.closest(".campo") || el).scrollIntoView({ block: "center" }); (el.querySelector(".opcion[aria-pressed='true']") || el).focus({ preventScroll: true }); }
     }, []);
     /* Borrador: lo escrito se conserva en este dispositivo hasta que se guarda o se descarta. */
     var ultimo = useRef(null);
@@ -777,12 +781,14 @@
 
       <fieldset class="campo">
         <legend>${t("Categoría")}</legend>
-        <div class="cats-form">
+        ${!verCats && html`<div class=${"cat-puesta c" + cat.slot}><span><${Icono} n=${cat.icono} t=${20} />${t(cat.nombre)}</span>
+          <button type="button" class="enlace" data-accion="cambiar-categoria" onClick=${function () { setVerCats(true); }}>${t("Cambiar")}</button></div>`}
+        ${verCats && html`<div class="cats-form">
           ${MR.CATEGORIAS.map(function (c) {
             return html`<button type="button" key=${c.id} class=${"cat-opcion c" + c.slot} data-cat=${c.id} aria-pressed=${f.categoria === c.id}
               onClick=${function () { ponerCategoria(c.id); }}><${Icono} n=${c.icono} t=${22} />${t(c.nombre)}</button>`;
           })}
-        </div>
+        </div>`}
       </fieldset>
 
       <fieldset class="campo">

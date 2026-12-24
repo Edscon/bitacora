@@ -365,7 +365,7 @@ async function enCastella(navegador, nom, mida) {
   await c.captura(p, "general-" + nom + "-07-acabar");
   ok("i només el que toca: l'opinió és a la vista i la resta, plegada", await p.evaluate(() => { const o = document.querySelector("#f-opinion"); return !o.closest("details") && !document.querySelector(".hoja details.plegable").open && document.querySelectorAll("#f-opinion").length === 1; }));
   await p.click("[data-accion='ver-que']"); await p.waitForSelector("#f-titulo");
-  ok("i en demanar-los hi són, amb el que tenien", (await p.inputValue("#f-titulo")) === "Los siete samuráis" && (await p.getAttribute("[data-cat='peliculas']", "aria-pressed")) === "true" && (await p.getAttribute("[data-estado='terminado']", "aria-pressed")) === "true");
+  ok("i en demanar-los hi són, amb el que tenien", (await p.inputValue("#f-titulo")) === "Los siete samuráis" && (await p.locator(".cat-puesta.c2").count()) === 1 && (await p.getAttribute("[data-estado='terminado']", "aria-pressed")) === "true");
   await posaNota(p, 8);
   await p.focus("#f-titulo"); await p.keyboard.press("Control+Enter"); await tancat(p);   /* (i amb el teclat, sense passar per tots els camps) */
   ok("pendent → vista amb nota", await p.evaluate(() => { const f = MR.store.ficha("ej06"); return f.estado === "terminado" && f.nota === 8 && f.fin === MR.hoy() && f.prioridad === null; }));
