@@ -422,18 +422,20 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .orden:has(select:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .orden ~ .enlace { margin-left: 0; }
 /* (el nombre de cada filtro va dentro, como primera opción; con un valor puesto, se marca) */
-/* en el móvil, por filas: estado, nota y año; y los demás, de tres en tres o de dos en dos, que no quede uno solo */
+/* en el móvil, por filas: estado, nota y año; y los demás, de tres en tres (cada uno con lo que ocupa su nombre) o de dos en dos, que no quede uno solo */
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .filtros > * { min-width: 0; }
 .filtros .campo.puesto select { border-color: var(--tinta); font-weight: 600; box-shadow: inset 0 0 0 1px var(--tinta); }
 .filtros > .campo { flex: 1 1 25%; }
 .filtros > .campo.estado { flex-basis: 36%; }
-.filtros > .medio { flex: 1 1 28%; }
-.filtros > .campo.persona { flex-basis: 34%; }
+.filtros > .medio { flex: 1 1 27%; }
+.filtros > .campo.propio { flex-basis: 33%; }
+.filtros > .propio + .propio { flex-basis: 27%; }
+.filtros > .campo.etiqueta { flex-basis: 29%; }
+.filtros > .campo.persona { flex-basis: 31%; }
 .filtros[data-cuantos="7"] > .medio, .filtros[data-cuantos="4"] > * { flex-basis: 40%; }
-.filtros[data-cuantos="7"] > .propio { flex-basis: 48%; }
 @media (max-width: 379px) {
-  .filtros[data-cuantos="6"] > * { flex-basis: 40%; }
+  .filtros[data-cuantos="6"] > :not(.enlace), .filtros[data-cuantos="8"] > :not(.enlace) { flex-basis: 40%; }
   .herramientas .cuenta-lista .enlace { font-size: 0.8125rem; }   /* que quepa todo en una fila */
 }
 .filtros .campo select { padding-left: 8px; padding-right: 4px; }
@@ -444,7 +446,7 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .filtros-puestos .opcion .icono { color: var(--tinta-3); }
 @media (min-width: 900px) {
   .filtros .campo select { padding: 0 6px; font-size: 0.875rem; }
-  .filtros[data-cuantos] > :not(.enlace) { flex: 1 1 0; }
+  .filtros[data-cuantos] > :not(.enlace) { flex: 1 1 116px; }
   .filtros .enlace { text-align: left; }
 }
 /* El filtro propio de una categoría (el tipo de cocina en los sitios de comer): a un toque, sin abrir los filtros */

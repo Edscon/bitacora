@@ -167,11 +167,29 @@ async function enCastella(navegador, nom, mida) {
   ok("des de l'inici, que no és una llista, no hi surt", (await p.locator(".ficha-pasar").count()) === 0);
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" }); await anar(p, "fichas"); await p.waitForSelector(".rejilla .tarjeta");
   /* a cada categoria, el filtre que li toca */
-  await anar(p, "peliculas"); await p.click("[data-filtros]"); await p.waitForSelector("#fl-faceta");
-  const on = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-faceta option")).map((e) => e.textContent).join("|"));
+  await anar(p, "peliculas"); await p.click("[data-filtros]"); await p.waitForSelector("#fl-donde");
+  const on = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-donde option")).map((e) => e.textContent).join("|"));
   ok("a Pel·lícules es filtra per on es van veure, amb quantes n'hi ha", on === "Dónde la vi|Cine (1)|Filmin (1)", on);
-  await p.selectOption("#fl-faceta", "Cine"); await p.waitForTimeout(150);
+  await p.selectOption("#fl-donde", "Cine"); await p.waitForTimeout(150);
   ok("i en deixa només aquelles", (await p.locator(".rejilla .tarjeta").count()) === 1 && (await p.locator(".rejilla .tarjeta[aria-label^='Dune']").count()) === 1);
+  const generes = () => p.evaluate(() => Array.from(document.querySelectorAll("#fl-genero option")).map((e) => e.textContent).join("|"));
+  ok("i també pel gènere, amb els de les que queden", (await generes()) === "Género|Ciencia ficción (1)", await generes());
+  await p.selectOption("#fl-donde", ""); await p.selectOption("#fl-genero", "Fantasía"); await p.waitForTimeout(150);
+  const onFantasia = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-donde option")).map((e) => e.textContent).join("|"));
+  ok("en triar un gènere, l'altre filtre diu on són aquelles", onFantasia === "Dónde la vi|Filmin (1)" && (await p.locator(".rejilla .tarjeta[aria-label^='El viaje de Chihiro']").count()) === 1, onFantasia);
+  await p.selectOption("#fl-donde", "Filmin"); await p.click("[data-filtros]"); await p.waitForSelector("[data-filtro-puesto]");
+  ok("se'n poden posar tots dos alhora, i treure'n un", (await posats()) === "Filmin|Fantasía" && (await p.textContent("[data-filtros]")).includes("(2)"), await posats());
+  await p.click("[data-quitar-filtro='genero']"); await p.waitForTimeout(150);
+  ok("i l'altre es queda", (await posats()) === "Filmin" && (await p.locator(".rejilla .tarjeta").count()) === 1, await posats());
+  await p.click("[data-filtros]"); await p.waitForSelector("#fl-donde");
+  /* (Pel·lícules és la que en té més: vuit) */
+  for (const ample of mobil ? [390, 375, 360] : [1366, 1100, 900]) {
+    await p.setViewportSize({ width: ample, height: mida.height }); await p.waitForTimeout(150);
+    const x = await p.evaluate(() => { const l = document.createElement("canvas").getContext("2d"), files = {}; document.querySelectorAll(".filtros > :not(.enlace)").forEach((e) => { const y = Math.round(e.getBoundingClientRect().top); files[y] = (files[y] || 0) + 1; });
+      return { quants: document.querySelector(".filtros").dataset.cuantos, files: Object.values(files), tallats: Array.from(document.querySelectorAll(".filtros select")).filter((e) => { const s = getComputedStyle(e); l.font = "400 " + s.fontSize + " " + s.fontFamily; return l.measureText(e.options[0].text).width > e.clientWidth - 24; }).map((e) => e.options[0].text) }; });
+    ok("amb tots els filtres, a " + ample + " px es llegeixen sencers i no en queda cap de sol en una fila", x.quants === "8" && !x.tallats.length && Math.min(...x.files) >= 2 && (await c.desbordaments(p)).length === 0, JSON.stringify(x));
+  }
+  await p.setViewportSize(mida); await c.captura(p, "general-" + nom + "-03-filtres-pelis");
   await anar(p, "series"); await p.waitForTimeout(150);
   ok("en passar a una altra categoria, aquell filtre no hi compta", (await p.locator(".rejilla .tarjeta").count()) === 3 && !(await p.textContent("[data-filtros]")).includes("("));
   await anar(p, "fichas"); await p.waitForSelector(".filtros"); if (await p.locator(".filtros .enlace").count()) await p.click(".filtros .enlace");

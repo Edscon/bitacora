@@ -184,9 +184,9 @@
   };
 
   /* ---------------- Listas ---------------- */
-  /* (faceta: el valor elegido en el filtro propio de una categoría, y facetaDe, de qué categoría es) */
+  /* (propios: lo elegido en los filtros propios de una categoría, { genero: "Rol" }, y propiosDe, de qué categoría son) */
   /* (grupo: unas fichas concretas, { ruta, texto (o titulo, si no viene del resumen), ids, orden (si pide el suyo) }; vale solo en esa lista y se olvida al salir de ella) */
-  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "", grupo: null };
+  var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, propios: {}, propiosDe: "", grupo: null };
   var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), verFiltros: false };
   V.ponerGrupo = function (ruta, g) {
     var ids = {};
@@ -333,17 +333,16 @@
     </section>`;
   }
 
-  /* ---------------- El filtro propio de cada categoría (la plataforma, el tipo de cocina…) ---------------- */
-  function campoPropio(cat) { return cat && cat.campos.find(function (c) { return c.id === (cat.faceta || cat.filtro); }) || null; }
-  function valorPropio(f, campo) { return campo ? MR.listaDe(f.det && f.det[campo.id]) : []; }
+  /* ---------------- Los filtros propios de cada categoría (la plataforma, el género, el tipo de cocina…) ---------------- */
+  function camposPropios(cat) { return cat ? (cat.filtros || [cat.faceta]).map(function (id) { return cat.campos.find(function (c) { return c.id === id; }); }) : []; }
   function conValor(fichas, campo, valor) {
-    return !valor ? fichas : fichas.filter(function (f) { return valorPropio(f, campo).some(function (v) { return MR.mismoTexto(v, valor); }); });
+    return !valor ? fichas : fichas.filter(function (f) { return MR.listaDe(f.det && f.det[campo.id]).some(function (v) { return MR.mismoTexto(v, valor); }); });
   }
   /* Los valores que llevan a alguna de estas fichas, primero los que más: [{ valor, n }]. El puesto sale siempre. */
   function valoresDe(fichas, campo, puesto) {
     var usados = new Map();
     fichas.forEach(function (f) {
-      valorPropio(f, campo).forEach(function (v) {
+      MR.listaDe(f.det && f.det[campo.id]).forEach(function (v) {
         var k = MR.normalizar(v), o = usados.get(k);
         if (o) o.n++; else usados.set(k, { valor: v, n: 1 });
       });
@@ -501,10 +500,12 @@
     var todas = p.fichas;
     var cuentas = useMemo(function () { return contar(todas); }, [todas]);
     var base = useMemo(function () { return cat ? todas.filter(function (f) { return f.categoria === cat.id; }) : todas; }, [todas, p.categoria]);
-    /* El filtro propio de la categoría (el tipo de cocina en los sitios de comer): solo cuenta dentro de ella. */
-    var campoFaceta = campoPropio(cat), aLaVista = !!cat && !!cat.faceta;
-    var faceta = campoFaceta && filtros.facetaDe === cat.id ? filtros.faceta : "";
-    function ponerFaceta(v) { setFiltros({ faceta: v, facetaDe: v ? cat.id : "" }); }
+    /* Los filtros propios de la categoría (el tipo de cocina en los sitios de comer): solo cuentan dentro de ella. */
+    var campos = useMemo(function () { return camposPropios(cat); }, [p.categoria]), aLaVista = !!cat && !!cat.faceta;
+    var propios = cat && filtros.propiosDe === cat.id ? filtros.propios : FILTROS_VACIOS.propios, puestosPropios = campos.filter(function (c) { return propios[c.id]; });
+    /* (si todos los juegos son de PC, elegir la plataforma no serviría de nada: ese filtro no sale) */
+    var sirven = useMemo(function () { return campos.filter(function (c) { return valoresDe(base, c).some(function (o) { return o.n < base.length; }); }); }, [base, campos]);
+    function propiosCon(id, v) { var x = Object.assign({}, propios); if (v) x[id] = v; else delete x[id]; return { propios: x, propiosDe: cat.id }; }
 
     var opciones = useMemo(function () {
       var anios = new Set(), etiquetas = new Map(), personas = new Map(), estados = new Set();
@@ -521,7 +522,7 @@
       };
     }, [base]);
 
-    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + (faceta ? 1 : 0);
+    var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + puestosPropios.length;
     var encontradas = useMemo(function () {
       var filtradas = base.filter(function (f) {
         if (grupo && !grupo.ids[f.id]) return false;
@@ -534,13 +535,15 @@
         if (filtros.persona && !(f.con || []).some(function (t) { return MR.normalizar(t) === MR.normalizar(filtros.persona); })) return false;
         return true;
       });
-      /* (el filtro propio, después: sus valores se cuentan con la búsqueda y los demás filtros puestos) */
-      if (!q) return { lista: ordenar(conValor(filtradas, campoFaceta, faceta), orden), facetas: valoresDe(filtradas, campoFaceta, faceta) };
-      var b = buscarDesde(filtradas, todas, q), aqui = b.fuera ? [] : conValor(b.halladas, campoFaceta, faceta), fuera = b.halladas.length > 0 && !aqui.length;
+      /* (los propios, después: los valores de cada uno se cuentan con la búsqueda y los demás filtros puestos) */
+      function conPropios(l, menos) { return campos.reduce(function (r, c) { return c === menos ? r : conValor(r, c, propios[c.id]); }, l); }
+      function valores(l) { var r = {}; campos.forEach(function (c) { r[c.id] = valoresDe(conPropios(l, c), c, propios[c.id]); }); return r; }
+      if (!q) return { lista: ordenar(conPropios(filtradas), orden), valores: valores(filtradas) };
+      var b = buscarDesde(filtradas, todas, q), aqui = b.fuera ? [] : conPropios(b.halladas), fuera = b.halladas.length > 0 && !aqui.length;
       var salida = ordenar(fuera ? b.halladas : aqui, orden);
       return { lista: orden === "encaje" ? porEncaje(salida, b) : salida, parecidas: b.parecidas, fuera: fuera,
-        mas: fuera ? 0 : (b.mas || 0) + b.halladas.length - aqui.length, facetas: valoresDe(b.fuera ? [] : b.halladas, campoFaceta, faceta) };
-    }, [base, todas, filtros, faceta, orden, q]);
+        mas: fuera ? 0 : (b.mas || 0) + b.halladas.length - aqui.length, valores: valores(b.fuera ? [] : b.halladas) };
+    }, [base, todas, filtros, campos, orden, q]);
     var lista = encontradas.lista, aproximada = !!(encontradas.parecidas || encontradas.fuera), deUna = !!cat && !encontradas.fuera;   /* (deUna: todas las que salen son de esta categoría) */
     var enMapa = tieneMapa && quiereMapa && !encontradas.fuera;
     useEffect(function () { if (enMapa) dejarDeElegir(); }, [enMapa]);
@@ -548,17 +551,16 @@
     var conOrden = lista.length > 1 && !aproximada && !enMapa, conPortadas = MR.store.estado.enLinea && sinFoto.length > 0 && !aproximada && !enMapa && !eligiendo;
 
     /* los que solo salen si hay algo que elegir */
-    var conFaceta = !!campoFaceta && !aLaVista && encontradas.facetas.length > 0, conEtiqueta = opciones.etiquetas.length > 0 || !!filtros.etiqueta, conPersona = opciones.personas.length > 0 || !!filtros.persona;
+    var losPropios = campos.filter(function (c) { return propios[c.id] || (sirven.indexOf(c) >= 0 && (!aLaVista || encontradas.valores[c.id].length > 0)); }), conEtiqueta = opciones.etiquetas.length > 0 || !!filtros.etiqueta, conPersona = opciones.personas.length > 0 || !!filtros.persona;
     /* [clave, cómo se dice, lo que lo quita] (el que ya se ve encendido encima de la lista no se repite) */
     var puestos = [
       filtros.favoritos && ["favoritos", t("Favoritos"), { favoritos: false }],
       filtros.estado && ["estado", cat ? MR.nombreEstado(cat.id, filtros.estado) : t(MR.ESTADOS[filtros.estado].nombre), { estado: "" }],
       filtros.notaMin && ["notaMin", filtros.notaMin === "sin" ? t("Sin nota") : t("Nota") + ": " + (filtros.notaMin === "10" ? "10" : t("{n} o más", { n: filtros.notaMin })), { notaMin: "" }],
       filtros.anio && ["anio", filtros.anio, { anio: "" }],
-      faceta && !aLaVista && ["faceta", MR.tOp(faceta), { faceta: "", facetaDe: "" }],
       filtros.etiqueta && ["etiqueta", t("Etiqueta") + ": " + filtros.etiqueta, { etiqueta: "" }],
       filtros.persona && ["persona", t("Con quién") + ": " + filtros.persona, { persona: "" }]
-    ].filter(Boolean);
+    ].concat(aLaVista ? [] : puestosPropios.map(function (c) { return [c.id, MR.tOp(propios[c.id]), propiosCon(c.id, "")]; })).filter(Boolean);
 
     function anadirla(clase) { return anadirBuscada(p.busqueda, clase, function (texto) { p.anadir(cat ? cat.id : null, null, texto); }); }
 
@@ -596,9 +598,9 @@
         </div>`}
 
         <!-- (en el móvil, con el mapa, sale con los demás filtros: si no, el mapa queda debajo de la pantalla) -->
-        ${aLaVista && encontradas.facetas.length > 0 && html`<${Faceta} campo=${campoFaceta} valores=${encontradas.facetas} puesto=${faceta} poner=${ponerFaceta} todas=${t("Todas")} clase=${enMapa && !verFiltros && !faceta ? "solo-ancho" : ""} />`}
+        ${aLaVista && losPropios.map(function (c) { return html`<${Faceta} key=${c.id} campo=${c} valores=${encontradas.valores[c.id]} puesto=${propios[c.id]} poner=${function (v) { setFiltros(propiosCon(c.id, v)); }} todas=${t("Todas")} clase=${enMapa && !verFiltros && !puestosPropios.length ? "solo-ancho" : ""} />`; })}
 
-        ${verFiltros && html`<div class="filtros" data-cuantos=${4 + (conFaceta ? 1 : 0) + (conEtiqueta ? 1 : 0) + (conPersona ? 1 : 0)}>
+        ${verFiltros && html`<div class="filtros" data-cuantos=${4 + (aLaVista ? 0 : losPropios.length) + (conEtiqueta ? 1 : 0) + (conPersona ? 1 : 0)}>
           <div class=${"campo estado" + (filtros.estado ? " puesto" : "")}><label class="solo-lector" for="fl-estado">${t("Estado")}</label>
             <select id="fl-estado" value=${filtros.estado} onChange=${function (e) { setFiltros({ estado: e.target.value }); }}>
               <option value="">${t("Estado")}</option>
@@ -612,11 +614,11 @@
             <select id="fl-anio" value=${filtros.anio} onChange=${function (e) { setFiltros({ anio: e.target.value }); }}>
               <option value="">${t("Año")}</option>
               ${opciones.anios.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>
-          ${conFaceta && html`<div class=${"campo medio propio" + (faceta ? " puesto" : "")}><label class="solo-lector" for="fl-faceta">${t(campoFaceta.etiqueta)}</label>
-            <select id="fl-faceta" value=${faceta} onChange=${function (e) { ponerFaceta(e.target.value); }}>
-              <option value="">${t(campoFaceta.etiqueta)}</option>
-              ${encontradas.facetas.map(function (o) { return html`<option key=${o.valor} value=${o.valor}>${MR.tOp(o.valor) + " (" + o.n + ")"}</option>`; })}</select></div>`}
-          ${conEtiqueta && html`<div class=${"campo medio" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
+          ${!aLaVista && losPropios.map(function (c) { return html`<div class=${"campo medio propio" + (propios[c.id] ? " puesto" : "")} key=${c.id}><label class="solo-lector" for=${"fl-" + c.id}>${t(c.etiqueta)}</label>
+            <select id=${"fl-" + c.id} value=${propios[c.id] || ""} onChange=${function (e) { setFiltros(propiosCon(c.id, e.target.value)); }}>
+              <option value="">${t(c.etiqueta)}</option>
+              ${encontradas.valores[c.id].map(function (o) { return html`<option key=${o.valor} value=${o.valor}>${MR.tOp(o.valor) + " (" + o.n + ")"}</option>`; })}</select></div>`; })}
+          ${conEtiqueta && html`<div class=${"campo medio etiqueta" + (filtros.etiqueta ? " puesto" : "")}><label class="solo-lector" for="fl-etiqueta">${t("Etiqueta")}</label>
             <select id="fl-etiqueta" value=${filtros.etiqueta} onChange=${function (e) { setFiltros({ etiqueta: e.target.value }); }}>
               <option value="">${t("Etiqueta")}</option>
               ${opciones.etiquetas.map(function (a) { return html`<option key=${a} value=${a}>${a}</option>`; })}</select></div>`}
@@ -1174,7 +1176,7 @@
     var e3 = useState(""), valor = e3[0], setValor = e3[1];
     var pendientes = useMemo(function () { return p.fichas.filter(function (f) { return f.estado === "pendiente"; }); }, [p.fichas]);
     var cuentas = contar(pendientes), filtro = cuentas[elegido] ? elegido : "";   /* (si era el último de su categoría, todos) */
-    var campo = filtro ? campoPropio(MR.cat(filtro)) : null;
+    var campo = filtro ? camposPropios(MR.cat(filtro))[0] : null;   /* (aquí basta con el primero: se elige de un vistazo) */
     var deCategoria = useMemo(function () {
       var peso = { alta: 0, media: 1, baja: 2 };
       return pendientes.filter(function (f) { return !filtro || f.categoria === filtro; }).sort(function (a, b) {
@@ -1182,7 +1184,7 @@
         return pa - pb || (b.creado || 0) - (a.creado || 0);
       });
     }, [pendientes, filtro]);
-    var valores = useMemo(function () { return deCategoria.length > MUCHOS ? valoresDe(deCategoria, campo) : []; }, [deCategoria]);
+    var valores = useMemo(function () { return campo && deCategoria.length > MUCHOS ? valoresDe(deCategoria, campo) : []; }, [deCategoria]);
     var faceta = valores.some(function (v) { return MR.mismoTexto(v.valor, valor); }) ? valor : "";
     var deEsta = useMemo(function () { return conValor(deCategoria, campo, faceta); }, [deCategoria, faceta]);
     var q = MR.normalizar(p.busqueda).trim();
@@ -1234,7 +1236,7 @@
           ${lista.length > 0 && html`<div class="lista">
             ${lista.slice(0, tope.n).map(function (f) {
               var esta = eligiendo && !!varias.elegidas[f.id], c = MR.cat(f.categoria);
-              var cual = filtro ? valorPropio(f, campo).map(MR.tOp).join(", ") : t(c.singular);   /* (dentro de una categoría no se repite su nombre) */
+              var cual = filtro ? MR.listaDe(f.det && f.det[campo.id]).map(MR.tOp).join(", ") : t(c.singular);   /* (dentro de una categoría no se repite su nombre) */
               return html`<div class=${"fila" + (esta ? " elegida" : "")} key=${f.id} onClick=${eligiendo && MR.entendida(f) ? function () { varias.alternar(f.id); } : undefined}>
                 ${eligiendo && varias.marca(f.id)}
                 <span class="lt-mini"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>
@@ -1518,7 +1520,7 @@
         <${Explicacion} texto=${t("Qué se envía y a quién")}>
           <p>${t("Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
           <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. Para los sitios de comer se envía además por qué zona cae el último punto que marcaste. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
-          <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
+          <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}. El género de los juegos que traes de Steam se pregunta a Wikidata, solo con el número de cada uno.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
       </section>
 

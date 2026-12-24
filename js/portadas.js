@@ -56,6 +56,8 @@
     }, []);
   }
   function pausa(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  /* Con un formulario abierto no se cambia ninguna ficha por detrás: podría ser esa. */
+  async function libre() { while (MR.portadas.quieto) await pausa(400); }
   /* (si después se le ha cambiado el título, lo que se sabía ya no vale) */
   function loSabido(f) { return sabido[f.id] && sabido[f.id].titulo === f.titulo ? sabido[f.id] : null; }
   function viva(id) { var f = MR.store.ficha(id); return f && !f.borrado && !f.portada ? f : null; }
@@ -73,8 +75,7 @@
     var fallos = 0, esperado = false, conforme = false;
     enMarcha = true;
     while (cola.length && MR.store.estado.fase === "listo") {
-      /* (con un formulario abierto se espera: pregunta a las mismas webs, y podría ser esa ficha) */
-      if (MR.portadas.quieto) { await pausa(400); continue; }
+      await libre();   /* (además, pregunta a las mismas webs) */
       var f = viva(cola[0]), r = null, falla = null;
       if (!f) { cola.shift(); vez.vistas++; continue; }
       try { r = await buscarUna(f, conforme); } catch (e) { falla = e; }
@@ -88,7 +89,7 @@
         if (esperado || falla.espera > 65000) conforme = true; else { esperado = true; await pausa(falla.espera); }
         continue;
       }
-      while (MR.portadas.quieto) await pausa(400);
+      await libre();
       fallos = 0; esperado = false; cola.shift(); vez.vistas++;
       try { await apuntar(f, r); } catch (e) { console.warn(e); MR.avisarFallo(e); cola = []; }
       decir();
@@ -179,5 +180,5 @@
       ${nuevas.length ? t("Buscar portadas ({n})", { n: ids.length }) : t("Portadas que faltan ({n})", { n: ids.length })}</button>`;
   };
   /* quieto: hay un formulario abierto; alVer: lo pone la app, y abre la hoja */
-  MR.portadas = { faltan: sinPortada, buscar: buscar, quieto: false, alVer: function () {} };
+  MR.portadas = { faltan: sinPortada, buscar: buscar, libre: libre, quieto: false, alVer: function () {} };
 })();

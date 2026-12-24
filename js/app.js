@@ -251,6 +251,13 @@
       MR.local.guardar("borrador", { ficha: x.ficha, esNueva: !!x.esNueva, rechazada: true, cuando: Date.now() });
       setForm({ inicial: x.ficha, esNueva: !!x.esNueva, recuperado: true, rechazada: true });
     }, [listo, form, cola]);
+    /* A los juegos de Steam les falta el género: se pone de fondo, cuando ya se ve todo y con lo último que hay en la cuenta. */
+    var alDia = listo && !S.provisional;
+    useEffect(function () {
+      if (!alDia) return;
+      var luego = setTimeout(function () { MR.steam.ponerGeneros().catch(function (e) { console.warn(e); }); }, 3000);
+      return function () { clearTimeout(luego); };
+    }, [alDia]);
     /* De vuelta de iniciar sesión en Steam: se abre la hoja, que trae los juegos. */
     useEffect(function () { if (listo && MR.steam.vuelta) verTraer("steam"); }, [listo]);
     /* Lo compartido, cuando no haya otra cosa a medias (el borrador y las rechazadas van primero). */

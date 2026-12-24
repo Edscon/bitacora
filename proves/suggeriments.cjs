@@ -659,7 +659,7 @@ async function recorregut(navegador, nom, mida) {
   await tria("wp:Q9103");
   await ambGenere();
   await copiada(p, caratulaA);
-  ok("en triar un altre joc canvia tot: el títol, els gèneres i la caràtula", (await titol()) === "Hollow Problem" && JSON.stringify((await premuts(p, "Gènere")).sort()) === JSON.stringify(["Indie", "Roguelike"])
+  ok("en triar un altre joc canvia tot: el títol, els gèneres i la caràtula", (await titol()) === "Hollow Problem" && JSON.stringify((await premuts(p, "Gènere")).sort()) === JSON.stringify(["Estratègia", "Indie", "Roguelike"])
     && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere." && (await portadaForm()) !== caratulaA, (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")) + " " + (await omplert(p)));
   ok("la caràtula nova és la vertical de Steam: enllaçada la petita i copiada la gran", vist.peticions.some((x) => x.copia && /apps\/555001\/library_600x900_2x\.jpg$/.test(x.url)));
   ok("el número de Steam ja se sabia: no es torna a demanar", !vist.peticions.slice(abans).some((x) => x.params && x.params.action === "expandtemplates"));
@@ -780,14 +780,14 @@ async function recorregut(navegador, nom, mida) {
   await ambGenere();
   await copiada(p, meva);
   ok("i un joc que sí que en té: el títol, la caràtula i els gèneres passen a ser els seus, en lloc dels que hi havia posat a mà", (await titol()) === "Hollow Problem" && (await portadaForm()) !== meva
-    && JSON.stringify((await premuts(p, "Gènere")).sort()) === JSON.stringify(["Indie", "Roguelike"]) && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere.", (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")) + " " + (await omplert(p)));
+    && JSON.stringify((await premuts(p, "Gènere")).sort()) === JSON.stringify(["Estratègia", "Indie", "Roguelike"]) && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere.", (await titol()) + " " + JSON.stringify(await premuts(p, "Gènere")) + " " + (await omplert(p)));
   ok("l'opinió que hi tenies no es toca", (await p.inputValue("#f-opinion")) === "El vaig trobar per casualitat.");
   await aDalt();
   await c.captura(p, "suggeriments-" + nom + "-06-segon-joc");
   await p.click("[data-guardar]"); await tancat(p);
   f = await fitxa(p, "Hollow Problem");
-  ok("es desa així, apuntant de quin suggeriment ve cada cosa", f && esId(f.portada) && !!f.sug && f.sug.clave === "wp:Q9103" && f.sug.portada === f.portada && JSON.stringify(f.sug.det) === JSON.stringify({ genero: ["Roguelike", "Indie"] })
-    && JSON.stringify(f.det.genero) === JSON.stringify(["Roguelike", "Indie"]) && f.opinion === "El vaig trobar per casualitat.", JSON.stringify(f && [f.portada, f.sug, f.det, f.opinion]));
+  ok("es desa així, apuntant de quin suggeriment ve cada cosa", f && esId(f.portada) && !!f.sug && f.sug.clave === "wp:Q9103" && f.sug.portada === f.portada && JSON.stringify(f.sug.det) === JSON.stringify({ genero: ["Roguelike", "Estrategia", "Indie"] })
+    && JSON.stringify(f.det.genero) === JSON.stringify(["Roguelike", "Estrategia", "Indie"]) && f.opinion === "El vaig trobar per casualitat.", JSON.stringify(f && [f.portada, f.sug, f.det, f.opinion]));
   await quiet(p);
   ok("i la imatge d'abans s'esborra: no en queda cap de sobrera", await fins(async () => (await portades()) === abansEdicio), (await portades()) + " / " + abansEdicio);
   await p.click(".hoja-cab button[aria-label='Tanca']"); await p.waitForFunction(() => !document.querySelector(".hoja"));

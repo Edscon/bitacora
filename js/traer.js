@@ -60,6 +60,10 @@
     var antes = MR.local.leer(clave, []);
     MR.local.guardar(clave, (Array.isArray(antes) ? antes : []).filter(function (k) { return claves.indexOf(k) < 0; }).concat(claves.filter(function (k) { return sinMarcar[k]; })));
   }
+  /* De unas fichas que se han cambiado (antes: como estaban; hechas: como quedaron), las que nadie ha vuelto a tocar: las que se pueden deshacer. */
+  function sinTocar(antes, hechas) {
+    return antes.filter(function (f) { var d = hechas.find(function (x) { return x.id === f.id; }), a = MR.store.ficha(f.id); return d && a && !a.borrado && a.modificado === d.modificado; });
+  }
   /* Guarda las fichas nuevas y las cambiadas (antes: como estaban). Devuelve cómo deshacerlo. Las nuevas llegan de la más
      reciente a la más antigua: se apuntan con un instante de diferencia para que las listas sigan ese orden. */
   async function guardar(nuevas, cambiadas, antes) {
@@ -67,8 +71,7 @@
     nuevas.forEach(function (f, i) { f.creado = ahora - i; });
     var hechas = await MR.store.guardarVarias(nuevas.concat(cambiadas));
     return function () {
-      /* de las cambiadas, solo las que nadie ha vuelto a tocar desde entonces */
-      var vuelven = antes.filter(function (f) { var d = hechas.find(function (x) { return x.id === f.id; }), a = MR.store.ficha(f.id); return d && a && a.modificado === d.modificado; });
+      var vuelven = sinTocar(antes, hechas);
       Promise.all([nuevas.length ? MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })) : null, vuelven.length ? MR.store.guardarVarias(vuelven) : null]).catch(MR.avisarFallo);
     };
   }
@@ -195,5 +198,5 @@
     return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
       ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id, { categoria: p.categoria }); }}>${x.texto()}</button>`; })}</p>`;
   };
-  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, comparar: comparar, guardarComparada: guardarComparada, sinFoto: sinFoto, seguir: seguir, fila: fila, mismoSitio: mismoSitio };
+  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, sinTocar: sinTocar, comparar: comparar, guardarComparada: guardarComparada, sinFoto: sinFoto, seguir: seguir, fila: fila, mismoSitio: mismoSitio };
 })();

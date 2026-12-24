@@ -439,6 +439,70 @@ async function tornar(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* El gènere no el diu Steam: el sap Wikidata, pel número del joc. Als que es porten els arriba amb la fitxa; als que ja hi eren, en obrir la web. */
+async function generes(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== steam · el gènere · " + nom);
+  await c.netejar();
+  const { uid } = await c.nouUsuari("anna@example.com", CLAU);
+  const joc = (id, titulo, app, mes) => posar(uid, id, Object.assign({ titulo, categoria: "videojuegos", estado: "terminado", inicio: "2025-04-01", fin: "2025-05-01", nota: 8, veredicto: "gusto", veredictoManual: false, subnotas: {}, opinion: "",
+    etiquetas: [], con: [], favorito: false, det: { plataforma: "PC", horas: 3 }, prioridad: null, recomendado: "", motivo: "", portada: app ? "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" + app + "/library_600x900.jpg" : null, v: 1, creado: 1, modificado: 7 }, mes || {}));
+  await Promise.all([joc("jocsensegen", "Sense gènere", 21), joc("jocambgener", "Ja en té", 22, { det: { plataforma: "PC", genero: ["Puzles"] } }), joc("jocdesconeg", "Que no surt enlloc", 23), joc("jocdeconsola", "De consola", null),
+    joc("joctriat0001", "Triat a mà", 24, { sug: { clave: "wp:Q1", fuente: "Wikipedia", portada: null, det: {} } })]);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina, demanat = [], st = { calla: false };
+  const SAP = { 21: "action-adventure game, survival horror", 22: "racing video game", 24: "racing video game", 11: "turn-based strategy video game, 4X, video game with LGBT character", 12: "association football video game", 15: "science fiction video game",
+    101: "city-building game, construction and management simulation", 102: "walking simulator, adventure game", 103: "Metroidvania, 2D platform game, soulsvania", 104: "first-person shooter, tactical shooter", 105: "fighting game", 106: "tactical role-playing game" };
+  await D.ctx.route("https://www.wikidata.org/**", (r) => {
+    const q = new URL(r.request().url()).searchParams, cap = { "access-control-allow-origin": "*" }; demanat.push(q.get("srsearch") || q.get("text"));
+    if (st.calla) return r.fulfill({ status: 429, headers: cap, body: "" });
+    const cos = q.get("action") === "query" ? { query: { search: q.get("srsearch").match(/\d+(?=\||$)/g).filter((n) => SAP[n]).map((n) => ({ ns: 0, title: "Q" + n })) } }
+      : { expandtemplates: { wikitext: q.get("text").split("\n").map((l) => l.split("=")[0]).map((e) => e + "=" + e.slice(1) + "|" + SAP[e.slice(1)]).join("\n") } };
+    return r.fulfill({ status: 200, contentType: "application/json", headers: cap, body: JSON.stringify(cos) });
+  });
+  await D.ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+  const genere = (id) => p.evaluate((x) => { const f = MR.store.ficha(x); return MR.listaDe(f.det.genero).join(); }, id), avis = () => p.locator(".aviso").allInnerTexts();
+  const esperaAvis = () => p.waitForFunction(() => [...document.querySelectorAll(".aviso")].some((x) => /g[éè]ner/i.test(x.textContent)), null, { timeout: 15000 });
+  await esperaAvis();
+  ok("en obrir la web, el joc de Steam que no tenia gènere ja en té, i es diu", (await genere("jocsensegen")) === "Acción,Aventura,Terror,Supervivencia", (await genere("jocsensegen")) + " · " + (await avis()).join());
+  ok("als altres no se'ls toca res", (await genere("jocambgener")) === "Puzles" && (await genere("jocdesconeg")) === "" && (await genere("jocdeconsola")) === "" && (await genere("joctriat0001")) === "");
+  ok("a Wikidata només hi va el número de cada joc", demanat.length === 2 && /^haswbstatement:P1733=2[13]\|P1733=2[13]$/.test(demanat[0]) && !/sense|surt/i.test(demanat.join()), JSON.stringify(demanat));
+  ok("no compta com si s'hagués tocat la fitxa", (await p.evaluate(() => MR.store.ficha("jocsensegen").modificado)) === 8);
+  const d = await c.desbordaments(p); ok("sense desbordaments", d.length === 0, d.join(" | ")); await c.captura(p, "steam-generes-" + nom);
+  await p.click(".aviso button:not(.aviso-cerrar)"); await p.waitForFunction(() => !MR.listaDe(MR.store.ficha("jocsensegen").det.genero).length && MR.store.estado.sinSubir === 0);
+  demanat.length = 0; await c.recarregar(p); await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo" && !MR.store.estado.provisional); await p.waitForTimeout(3600);
+  ok("es pot desfer, i ja no s'hi torna a posar ni es torna a preguntar pel que no se sap", (await genere("jocsensegen")) === "" && demanat.length === 0, (await genere("jocsensegen")) + " · " + demanat.join());
+
+  /* en portar la llista */
+  const obrir = async () => { await p.evaluate(() => { MR.quitarAvisos(); location.hash = "ajustes"; }); await p.click("[data-accion='steam']"); await p.waitForSelector("#steam-texto"); await p.evaluate((x) => navigator.clipboard.writeText(x), JSON.stringify(LLISTA)); await p.click("[data-accion='steam-pegar']"); await p.waitForSelector("[data-steam='lista']"); };
+  const desar = async () => { await p.click("[data-accion='steam-guardar']"); await p.waitForFunction(() => (document.querySelector("[data-steam='hecho']") || !document.querySelector(".hoja")) && MR.store.estado.sinSubir === 0); if (await p.locator("[data-steam='hecho']").count()) await p.click("[data-accion='steam-ahora-no']"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(400); };
+  const nous = () => p.evaluate(() => ["Joc Nou", "Joc Vell"].map((x) => { const f = MR.store.activas().find((y) => y.titulo === x); return f ? MR.listaDe(f.det.genero).join("+") : "no hi és"; }).join());
+  st.calla = true; await obrir(); await desar();
+  ok("si Wikidata no contesta, els jocs es desen igualment", (await nous()) === ",", await nous());
+  st.calla = false; await c.recarregar(p); await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo"); await esperaAvis();
+  ok("i el gènere arriba el següent cop que s'obre la web", (await nous()) === "Estrategia,Deportes", await nous());
+  await p.evaluate(async () => { MR.quitarAvisos(); await MR.store.eliminarVarias(MR.store.activas().filter((f) => /^Joc /.test(f.titulo)).map((f) => f.id)); });
+  await obrir(); await p.waitForFunction(() => MR.sugerencias.generosSabidos(["12"])["12"]); await desar();
+  ok("si contesta mentre es tria què desar, les fitxes ja arriben amb el gènere, sense cap més avís", (await nous()) === "Estrategia,Deportes" && !(await avis()).some((x) => /g[éè]ner/i.test(x)), (await nous()) + " · " + (await avis()).join());
+  await p.evaluate(() => { MR.quitarAvisos(); location.hash = "videojuegos"; }); await p.click("[data-filtros]"); await p.waitForSelector("#fl-genero");
+  const triar = await p.evaluate(() => Array.from(document.querySelectorAll("#fl-genero option")).slice(1).map((e) => e.value).sort().join());
+  await p.selectOption("#fl-genero", "Estrategia"); await p.waitForTimeout(150);
+  ok("a Videojocs es pot filtrar pel gènere; per la plataforma no, que tots són de PC", triar === "Deportes,Estrategia,Puzles" && (await p.locator("#fl-plataforma").count()) === 0 && (await p.locator(".rejilla .tarjeta").count()) === 1 && (await p.locator(".rejilla .tarjeta[aria-label^='Joc Nou']").count()) === 1, triar);
+  await c.captura(p, "steam-generes-filtre-" + nom);
+  if (nom === "mobil") {
+    const g = await p.evaluate(async (l) => { const r = await MR.sugerencias.generosDeSteam(l); return Object.keys(r).filter((n) => n > 100 && r[n]).map((n) => n + ":" + r[n].genero.join("+")).join(); }, ["101", "102", "103", "104", "105", "106"].concat(Array.from({ length: 15 }, (x, i) => String(900 + i))));
+    ok("els noms de Wikidata passen als gèneres de la web", g === "101:Simulación+Estrategia,102:Aventura,103:Metroidvania+Plataformas+Soulslike,104:Shooter,105:Lucha,106:Rol+Estrategia", g);
+    ok("i es pregunten per tandes", demanat.filter((x) => /P1733=9/.test(x)).length === 2 && demanat.every((x) => !/^hasw/.test(x) || x.length <= 300), String(demanat.length));
+    await p.evaluate(() => MR.store.guardarAjustes({ sugerencias: false })); await p.waitForFunction(() => !MR.sugerencias.activas()); demanat.length = 0;
+    await p.evaluate(async () => { MR.local.quitar("steam-sin-genero"); const f = MR.clonar(MR.store.ficha("jocdesconeg")); await MR.store.guardarVarias([f]); await MR.steam.ponerGeneros(); });
+    ok("amb els suggeriments desactivats no es pregunta res", demanat.length === 0, demanat.join());
+  }
+  const falten = await p.evaluate(() => Array.from(MR.faltan || []));
+  ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
+  ok("sense errors a la consola", D.errors.filter(filtreErrors).filter((x) => !/429/.test(x)).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
+  await D.ctx.close();
+}
+
 /* Les expansions (DLC) es veuen amb el seu joc: són les que tenen el gènere «Expansión» i un títol que comença com ell. */
 async function expansions(navegador, nom, mida, opcions) {
   opcions = opcions || {};
@@ -583,6 +647,8 @@ async function puntuar(navegador, nom, mida, opcions) {
   await dies(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await tornar(navegador, "mobil", c.MOBIL);
   await tornar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
+  await generes(navegador, "mobil", c.MOBIL);
+  await generes(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await exemples(navegador, "mobil", c.MOBIL);
   await exemples(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await puntuar(navegador, "mobil", c.MOBIL);

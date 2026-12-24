@@ -487,10 +487,11 @@
     [/horror|slasher/i, "Terror"], [/\bwar\b/i, "Bélico"], [/superhero/i, "Superhéroes"], [/children's|family/i, "Familiar"]
   ];
   var GEN_JUEGO = [
-    [/role[- ]playing|\brpgs?\b/i, "Rol"], [/\baction\b/i, "Acción"], [/adventure/i, "Aventura"], [/platform/i, "Plataformas"],
-    [/metroidvania/i, "Metroidvania"], [/soulslike/i, "Soulslike"], [/roguelike|roguelite/i, "Roguelike"], [/shooter/i, "Shooter"],
-    [/strategy|tactic/i, "Estrategia"], [/puzzle/i, "Puzles"], [/simulat/i, "Simulación"], [/\bsports\b/i, "Deportes"],
-    [/racing/i, "Carreras"], [/fighting games|^fighting$|beat 'em up/i, "Lucha"], [/horror/i, "Terror"], [/survival/i, "Supervivencia"],
+    [/role[- ]playing|\brpgs?\b/i, "Rol"], [/\baction\b|hack[- ]and[- ]slash/i, "Acción"], [/adventure|walking sim/i, "Aventura"], [/platform/i, "Plataformas"],
+    [/metroidvania/i, "Metroidvania"], [/souls(?:like|vania)/i, "Soulslike"], [/roguelike|roguelite/i, "Roguelike"], [/shooter/i, "Shooter"],
+    [/strateg|tactics|tactical ro|\b4x\b|wargame|tower defen[cs]e|city[- ]building|battle arena|deck[- ]building|collectible card/i, "Estrategia"], [/puzzle/i, "Puzles"],
+    [/^(?!.*(?:walking|immersive) sim).*(?:simulat|\bsims?\b|city[- ]building)/i, "Simulación"], [/\bsports\b|football|soccer|basketball|baseball|hockey|\bgolf\b|tennis|skateboard/i, "Deportes"],
+    [/racing/i, "Carreras"], [/\bfighting games?\b|^fighting$|beat 'em up/i, "Lucha"], [/horror/i, "Terror"], [/survival/i, "Supervivencia"],
     [/open-world|open world/i, "Mundo abierto"], [/stealth/i, "Sigilo"], [/visual novel/i, "Novela visual"], [/\bindie\b/i, "Indie"]
   ];
   var WIKI = {
@@ -547,34 +548,63 @@
       return im;
     });
   }
-  var PROPIEDADES = [["steam", "P1733"], ["twitch", "P4467"]];
+  /* Lo que dice Wikidata de unos elementos, en una sola petición: { Q123: [lo de cada propiedad] }. Llega como texto; si una
+     propiedad tiene varios valores, separados por comas. */
+  function wikidata(pares, senal) {
+    return pedir("Wikidata", "https://www.wikidata.org/w/api.php?" + consulta(Object.assign({ format: "json", formatversion: 2, origin: "*" }, pares)), null, senal);
+  }
+  function deWikidata(elementos, propiedades, senal) {
+    return wikidata({
+      action: "expandtemplates", prop: "wikitext",
+      text: elementos.map(function (q) { return q + "=" + propiedades.map(function (p) { return "{{#property:" + p + "|from=" + q + "}}"; }).join("|"); }).join("\n")
+    }, senal).then(function (d) {
+      var r = {}, ultima = propiedades.length - 1;
+      String((d && d.expandtemplates && d.expandtemplates.wikitext) || "").split("\n").forEach(function (linea) {
+        var m = /^\s*(Q\d+)=(.*)$/.exec(linea), v = m && m[2].split("|");
+        if (m && elementos.indexOf(m[1]) >= 0) r[m[1]] = v.slice(0, ultima).concat(v.slice(ultima).join("|"));
+      });
+      return r;
+    });
+  }
+  var EN_STEAM = "P1733", EN_TWITCH = "P4467", SU_GENERO = "P136";
   var enWikidata = {};   /* elemento de Wikidata → { steam: su número, twitch: cómo se llama allí } (lo que tenga) */
   function numerosDeWikidata(obras, senal) {
-    var faltan = obras.filter(function (o) { return /^Q\d+$/.test(o.clave) && !(o.clave in enWikidata); });
-    /* Una línea por juego: «Q1=número en Steam|nombre en Twitch» (vacío lo que Wikidata no tenga). */
-    var listo = !faltan.length ? Promise.resolve() : pedir("Wikidata", "https://www.wikidata.org/w/api.php?" + consulta({
-      action: "expandtemplates", format: "json", formatversion: 2, origin: "*", prop: "wikitext",
-      text: faltan.map(function (o) {
-        return o.clave + "=" + PROPIEDADES.map(function (par) { return "{{#property:" + par[1] + "|from=" + o.clave + "}}"; }).join("|");
-      }).join("\n")
-    }), null, senal).then(function (d) {
-      var texto = String((d && d.expandtemplates && d.expandtemplates.wikitext) || "");
-      faltan.forEach(function (o) { enWikidata[o.clave] = {}; });
-      texto.split("\n").forEach(function (linea) {
-        var m = /^\s*(Q\d+)=(.*)$/.exec(linea);
-        if (!m || !enWikidata[m[1]]) return;
-        var valores = m[2].split("|");
-        var steam = /^\s*(\d{1,10})\b/.exec(valores[0] || "");   /* si hay varios, el primero */
-        if (steam) enWikidata[m[1]].steam = steam[1];
-        var twitch = limpiarTitulo(valores.slice(1).join("|"));
-        if (twitch && twitch.length <= 120 && !/[<>{}\[\]]/.test(twitch)) enWikidata[m[1]].twitch = twitch;
+    var faltan = obras.map(function (o) { return o.clave; }).filter(function (q) { return /^Q\d+$/.test(q) && !(q in enWikidata); });
+    return (faltan.length ? deWikidata(faltan, [EN_STEAM, EN_TWITCH], senal) : Promise.resolve({})).then(function (r) {
+      faltan.forEach(function (q) {
+        var v = r[q] || [], steam = /^\s*(\d{1,10})\b/.exec(v[0] || ""), twitch = limpiarTitulo(v[1]);   /* si hay varios números, el primero */
+        enWikidata[q] = {};
+        if (steam) enWikidata[q].steam = steam[1];
+        if (twitch && twitch.length <= 120 && !/[<>{}\[\]]/.test(twitch)) enWikidata[q].twitch = twitch;
       });
-    }, function () {});
-    return listo.then(function () {
+    }, function () {}).then(function () {
       obras.forEach(function (o) { o.numeros = enWikidata[o.clave] || {}; });
       return obras;
     });
   }
+  /* Los géneros de unos juegos por su número de Steam, sin buscarlos por el nombre: { 504230: { clave, genero: ["Plataformas"] } };
+     de los que Wikidata no lo tiene, null, y los que falten es que ha dejado de contestar. Va por tandas: qué elemento es cada
+     número y, de esos, el género. Lo que ya se sabe no se vuelve a pedir (generosSabidos lo da sin preguntar). */
+  var TANDA = 18, deCadaNumero = {}, colaGeneros = Promise.resolve();   /* (la búsqueda de Wikidata no admite más de 300 letras) */
+  function generosDeSteam(numeros) {
+    colaGeneros = colaGeneros.then(async function () {
+      var faltan = numeros.filter(function (n, i) { return !(n in deCadaNumero) && numeros.indexOf(n) === i; });
+      while (faltan.length) await generosDeTanda(faltan.splice(0, TANDA));
+    }).catch(function (e) { console.warn(e); }).then(function () { return generosSabidos(numeros); });
+    return colaGeneros;
+  }
+  async function generosDeTanda(numeros) {
+    var d = await wikidata({ action: "query", list: "search", srsearch: "haswbstatement:" + numeros.map(function (n) { return EN_STEAM + "=" + n; }).join("|"), srlimit: 50, srprop: "" });
+    if (!d || !d.query) throw new Error("Wikidata");
+    var elementos = (d.query.search || []).map(function (x) { return x.title; }).filter(function (q) { return /^Q\d+$/.test(q); });
+    var r = elementos.length ? await deWikidata(elementos, [EN_STEAM, SU_GENERO]) : {};
+    numeros.forEach(function (n) { deCadaNumero[n] = null; });
+    Object.keys(r).forEach(function (q) {
+      var g = generos(r[q][1].split(","), GEN_JUEGO, "generos_juego", 4);
+      if (g.length) (r[q][0].match(/\d+/g) || []).forEach(function (n) { if (deCadaNumero[n] === null) deCadaNumero[n] = { clave: "wp:" + q, genero: g }; });
+    });
+  }
+  function generosSabidos(numeros) { var r = {}; numeros.forEach(function (n) { if (n in deCadaNumero) r[n] = deCadaNumero[n]; }); return r; }
   /* ¿Es el mismo juego? Se llama igual o es una edición suya («Hollow Knight: Voidheart Edition»); no vale otro
      juego de la serie («Hollow Knight: Silksong», «Portal 2»). */
   function llano(x) { return palabras(String(x || "").replace(/[™®©]/g, "")).join(" "); }
@@ -1229,6 +1259,8 @@
     aMano: function (categoria) { return (FUENTES[categoria] && FUENTES[categoria][0].aMano) || null; },
     hayPortadas: function (categoria) { return !!FUENTES[categoria] && !FUENTES[categoria][0].sinImagen; },
     caratulaDeSteam: function (numero) { return deSteam(numero).ligera; },
+    generosDeSteam: generosDeSteam,
+    generosSabidos: generosSabidos,
     activas: function () { var a = MR.store && MR.store.estado.ajustes; return !(a && a.sugerencias === false); },
     /* de dónde sale lo que se enseña en una categoría (incluidas las que solo dan imágenes); con «deMas», también
        las fuentes a las que solo se pregunta cuando hace falta otra portada */

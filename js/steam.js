@@ -176,7 +176,33 @@
     f.det = { plataforma: j.plataforma || "PC" };
     if (j.horas) f.det.horas = j.horas;
     if (/^\d+$/.test(j.app)) f.portada = MR.sugerencias.caratulaDeSteam(j.app);
-    return MR.prepararFicha(f);
+    return conGenero(MR.prepararFicha(f), MR.sugerencias.generosSabidos([j.app])[j.app]);
+  }
+
+  /* Steam no dice el género: lo sabe Wikidata, por el número del juego. Se pregunta mientras se elige qué guardar, para que las
+     fichas ya lleguen con él. A las que no (y a las de Playnite: de ese archivo no sale nada antes de guardar), se lo pone la web al guardarlas o al abrirse. */
+  var SIN_GENERO = "steam-sin-genero";   /* los números de los que Wikidata no lo sabe: en este dispositivo no se vuelve a preguntar */
+  function seBusca() { return MR.store.estado.enLinea && MR.sugerencias.activas(); }
+  function conGenero(f, g) { return g ? MR.sugerencias.rellenar(f, { clave: g.clave, fuente: "Wikidata", titulo: f.titulo, det: { genero: g.genero } }).ficha : f; }
+  /* (con «sug» ya se le ha puesto algo una vez: si no tiene género, es que se lo han quitado) */
+  function sinGenero(fichas) {
+    var no = MR.local.leer(SIN_GENERO, []);
+    return fichas.filter(function (f) { return f && !f.borrado && esMia(f) && !f.sug && !MR.listaDe(f.det && f.det.genero).length && numeroDe(f) && no.indexOf(numeroDe(f)) < 0; });
+  }
+  /* traidas: las que se acaban de guardar (no se avisa: si no se quieren, se deshace todo junto). Sin ellas, todas. */
+  async function ponerGeneros(traidas) {
+    var faltan = sinGenero(traidas || MR.store.activas());
+    if (!faltan.length || !seBusca()) return;
+    var g = await MR.sugerencias.generosDeSteam(faltan.map(numeroDe));
+    MR.local.guardar(SIN_GENERO, MR.local.leer(SIN_GENERO, []).concat(faltan.map(numeroDe).filter(function (n) { return g[n] === null; })));
+    await MR.portadas.libre();
+    var antes = sinGenero(faltan.map(function (f) { return MR.store.ficha(f.id); })).filter(function (f) { return g[numeroDe(f)]; });
+    if (!antes.length) return;
+    var hechas = await MR.store.guardarVarias(antes.map(function (f) { return conGenero(f, g[numeroDe(f)]); }), true);
+    if (!traidas) MR.avisar(antes.length === 1 ? t("Se ha puesto el género a un juego.") : t("Se ha puesto el género a {n} juegos.", { n: antes.length }), { accion: { texto: t("Deshacer"), hacer: function () {
+      /* (con «sug» vacío, ningún otro dispositivo se lo vuelve a poner) */
+      MR.store.guardarVarias(MR.traer.sinTocar(antes, hechas).map(function (f) { return Object.assign(MR.clonar(f), { sug: { clave: g[numeroDe(f)].clave, fuente: "Wikidata", portada: null, det: {} } }); }), true).catch(MR.avisarFallo);
+    } } });
   }
 
   /* Ir a iniciar sesión en Steam. El número al azar vuelve con la respuesta: así se sabe que se había pedido desde aquí. */
@@ -279,6 +305,7 @@
         c.cortado = !!dias && dias.cortado && c.sinDia > 0;
         if (!c.nuevos.length && !c.cambian.length) callarDias(c);
         setError(""); setLista(c);
+        if (seBusca() && !playnite) MR.sugerencias.generosDeSteam(c.nuevos.map(function (j) { return j.app; }).filter(function (n) { return /^\d+$/.test(n); }));
         if (nueva || primera) {
           var no = MR.traer.fuera(DESCARTADOS, c.nuevos.map(function (j) { return j.app; }));
           c.finales.forEach(function (x) { if (x.ficha.estado === "en_curso") no[FINAL + x.ficha.id] = true; });
@@ -302,6 +329,7 @@
       });
       try {
         var deshacer = await MR.traer.guardar(nuevas, cambiadas, antes);
+        ponerGeneros(nuevas).catch(function (e) { console.warn(e); });
         MR.traer.recordar(DESCARTADOS, lista.nuevos.map(function (j) { return j.app; }), fuera);
         callarDias(lista);
         var texto = [nuevas.length ? MR.plural(nuevas.length, "juego añadido", "juegos añadidos") : "",
@@ -404,5 +432,5 @@
     </${U.Hoja}>`;
   };
 
-  MR.steam = { leer: leer, leerDias: leerDias, leerPlaynite: leerPlaynite, comparar: comparar, sinDia: sinDia, vuelta: leerVuelta() };
+  MR.steam = { leer: leer, leerDias: leerDias, leerPlaynite: leerPlaynite, comparar: comparar, sinDia: sinDia, ponerGeneros: ponerGeneros, vuelta: leerVuelta() };
 })();
