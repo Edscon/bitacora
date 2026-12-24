@@ -50,8 +50,11 @@
     var antes = MR.local.leer(clave, []);
     MR.local.guardar(clave, (Array.isArray(antes) ? antes : []).filter(function (k) { return claves.indexOf(k) < 0; }).concat(claves.filter(function (k) { return sinMarcar[k]; })));
   }
-  /* Guarda las fichas nuevas y las cambiadas (antes: como estaban). Devuelve cómo deshacerlo. */
+  /* Guarda las fichas nuevas y las cambiadas (antes: como estaban). Devuelve cómo deshacerlo. Las nuevas llegan de la más
+     reciente a la más antigua: se apuntan con un instante de diferencia para que las listas sigan ese orden. */
   async function guardar(nuevas, cambiadas, antes) {
+    var ahora = Date.now();
+    nuevas.forEach(function (f, i) { f.creado = ahora - i; });
     await MR.store.guardarVarias(nuevas.concat(cambiadas));
     return function () {
       Promise.all([nuevas.length ? MR.store.eliminarVarias(nuevas.map(function (f) { return f.id; })) : null, antes.length ? MR.store.guardarVarias(antes) : null]).catch(MR.avisarFallo);

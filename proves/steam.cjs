@@ -200,7 +200,8 @@ async function pantalla(navegador, nom, mida, opcions) {
   let l = await fitxes(); const de = (t) => l.find((f) => f.t === t) || { d: {} };
   ok("es desen amb les hores, la plataforma i la caràtula", l.length === 4 && de("Joc Nou").e === "en_curso" && de("Joc Nou").fi === null && de("Joc Nou").d.horas === 13 && de("Joc Nou").d.plataforma === "PC" && /\/apps\/11\//.test(de("Joc Nou").p)
     && de("Joc Vell").e === "abandonado" && !!de("Joc Vell").fi, JSON.stringify(l));
-  ok("i totes consten apuntades a la vegada, perquè a Inici surtin primer les jugades fa menys", await p.evaluate(() => new Set(MR.store.activas().filter((f) => /steam/.test(f.portada || "")).map((f) => f.creado)).size) === 1);
+  const ordre = await p.evaluate(() => MR.store.activas().filter((f) => /steam/.test(f.portada || "")).sort((a, b) => b.creado - a.creado).map((f) => (f.fin || "9999")));
+  ok("i queden apuntades en ordre: primer, les jugades fa menys", ordre.length > 2 && ordre.join() === ordre.slice().sort().reverse().join(), ordre.join());
   const meu = de("El meu joc");
   ok("de la fitxa que ja hi era només canvien les hores", meu.d.horas === 20 && meu.d.plataforma === "PS5" && meu.n === 8 && meu.o === "La meva opinió" && meu.fav === true && meu.fi === "2024-05-01" && meu.p === null, JSON.stringify(meu));
   ok("la clau no es desa enlloc del dispositiu", !(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes("0123456789abcdef"));

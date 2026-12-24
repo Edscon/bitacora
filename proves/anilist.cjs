@@ -86,6 +86,20 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForSelector("[data-anilist]", { state: "detached" }); await p.waitForTimeout(400);
 
   await p.evaluate(() => document.querySelector("[data-panel='steam']").scrollIntoView()); await mirar("ajustos");
+
+  /* després de portar-ne moltes: l'ordre és el d'AniList (l'últim tocat, primer) i «En curs» no és una tira sense fi */
+  const orig = MANGA[1].slice(); MANGA[1].push(...Array.from({ length: 30 }, (_, i) => entrada("CURRENT", obra(2000 + i, "Seguida " + i), { progress: 1, updatedAt: 5000 + (i * 7) % 30 })));
+  try {
+    await p.click("[data-panel='steam'] [data-accion='anilist']"); await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-anilist='lista']");
+  } finally { MANGA[1].splice(0, 99, ...orig); }
+  await p.click("[data-accion='anilist-guardar']"); await p.waitForSelector("[data-anilist]", { state: "detached" });
+  await p.evaluate(() => { location.hash = "inicio"; }); await p.waitForSelector("[data-accion='todo-en-curso']");
+  const tira = await p.evaluate(() => [...document.querySelector(".carril").querySelectorAll(".tarjeta")].map((x) => x.getAttribute("aria-label").split(",")[0]));
+  const espera = Array.from({ length: 30 }, (_, i) => i).sort((a, b) => (b * 7) % 30 - (a * 7) % 30).slice(0, 12).map((i) => "Seguida " + i);
+  ok("a l'inici, les dotze últimes en l'ordre d'AniList", tira.join() === espera.join(), tira.join());
+  await mirar("en-curs");
+  await p.click("[data-accion='todo-en-curso']"); await p.waitForSelector("[data-grupo='1']");
+  ok("i «Mostra-les totes» les ensenya totes", /32/.test(await p.textContent(".cuenta-lista p")) && !/:/.test(await p.textContent("[data-grupo='1'] p")), await p.textContent("[data-grupo='1'] p") + " " + await p.textContent(".cuenta-lista p"));
   const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter((e) => !/Failed to load resource/.test(e));
   ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.join(" | ") + errors.join(" || "));
   await D.ctx.close();

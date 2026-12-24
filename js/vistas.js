@@ -87,14 +87,15 @@
   V.Vacio = Vacio;
 
   /* ---------------- Inicio ---------------- */
+  var EN_CARRIL = 12;   /* tarjetas en cada tira de Inicio */
   V.Inicio = function (p) {
     var estTal = useState(false), verTalDia = estTal[0], setVerTalDia = estTal[1];
     var fichas = p.fichas;
     var cuentas = contar(fichas);
     var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
-      .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0); });
+      .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0) || (b.creado || 0) - (a.creado || 0); });
     /* lo que está en curso ya sale arriba: aquí, el resto */
-    var recientes = fichas.filter(function (f) { return enCurso.indexOf(f) < 0; }).sort(porRecientes).slice(0, 12);
+    var recientes = fichas.filter(function (f) { return enCurso.indexOf(f) < 0; }).sort(porRecientes).slice(0, EN_CARRIL);
     var pendientes = fichas.filter(function (f) { return f.estado === "pendiente"; }).length;
     var ejemplos = fichas.filter(function (f) { return f.ejemplo; }).length;
 
@@ -134,8 +135,9 @@
       <${BandaCopia} fichas=${fichas} />
 
       ${enCurso.length > 0 && html`<section class="seccion">
-        <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span></div>
-        <div class="carril">${enCurso.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} sinEstado=${true} />`; })}</div>
+        <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span>
+          ${enCurso.length > EN_CARRIL && html`<button type="button" class="enlace" data-accion="todo-en-curso" onClick=${function () { p.verGrupo("fichas", { titulo: t("En curso"), ids: enCurso.map(function (f) { return f.id; }) }); }}>${t("Ver todas")}</button>`}</div>
+        <div class="carril">${enCurso.slice(0, EN_CARRIL).map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} abrir=${p.abrir} sinEstado=${true} />`; })}</div>
       </section>`}
 
       ${recientes.length > 0 && html`<section class="seccion" data-seccion="recientes">
@@ -178,13 +180,13 @@
 
   /* ---------------- Listas ---------------- */
   /* (faceta: el valor elegido en el filtro propio de una categoría, y facetaDe, de qué categoría es) */
-  /* (grupo: unas fichas concretas, { ruta, texto, ids, orden (si pide el suyo) }; vale solo en esa lista y se olvida al salir de ella) */
+  /* (grupo: unas fichas concretas, { ruta, texto (o titulo, si no viene del resumen), ids, orden (si pide el suyo) }; vale solo en esa lista y se olvida al salir de ella) */
   var FILTROS_VACIOS = { estado: "", notaMin: "", anio: "", etiqueta: "", persona: "", favoritos: false, faceta: "", facetaDe: "", grupo: null };
   var memoria = { filtros: Object.assign({}, FILTROS_VACIOS), orden: "fecha_desc", verFiltros: false };
   V.ponerGrupo = function (ruta, g) {
     var ids = {};
     g.ids.forEach(function (id) { ids[id] = true; });
-    memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, ids: ids, orden: g.orden } });
+    memoria.filtros = Object.assign({}, FILTROS_VACIOS, { grupo: { ruta: ruta, texto: g.texto, titulo: g.titulo, ids: ids, orden: g.orden } });
   };
   /* Todas las fichas de una persona o de una etiqueta, con los mismos filtros que se ponen a mano: { persona } o { etiqueta }. */
   V.ponerFiltro = function (c) { memoria.filtros = Object.assign({}, FILTROS_VACIOS, c); };
@@ -531,7 +533,7 @@
           ${activos > 0 && html`<button type="button" class="enlace" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}
         </div>`}
 
-        ${grupo && html`<div class="banda" data-grupo="1"><p>${t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
+        ${grupo && html`<div class="banda" data-grupo="1"><p>${grupo.titulo || t("Del resumen: {cuales}", { cuales: grupo.texto })}</p>
           <button type="button" class="boton secundario pequeno" data-accion="quitar-grupo" onClick=${function () { setFiltros({ grupo: null }); }}>${t("Ver todas")}</button></div>`}
 
         ${!verFiltros && (filtros.persona || filtros.etiqueta) && html`<div class="banda" data-filtro-puesto="1">

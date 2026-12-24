@@ -4,7 +4,7 @@
   "use strict";
   var P = window.htmPreact, html = P.html, useState = P.useState, t = MR.t, U = MR.ui, Icono = U.Icono;
   var USUARIO = "anilist-usuario", DESCARTADOS = "anilist-no";   /* en este dispositivo: quién eres allí y lo que dejaste sin marcar */
-  var PREGUNTA = "query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{entries{status " +
+  var PREGUNTA = "query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{entries{status updatedAt " +
     "score(format:POINT_100) progress startedAt{year month day} completedAt{year month day} media{id format countryOfOrigin title{english romaji} coverImage{extraLarge large}}}}}}";
   var ESTADOS = { CURRENT: "en_curso", REPEATING: "terminado", PAUSED: "en_curso", COMPLETED: "terminado", DROPPED: "abandonado", PLANNING: "pendiente" };
 
@@ -31,7 +31,7 @@
     return m.format === "NOVEL" ? "libros" : m.countryOfOrigin === "JP" ? "manga" : "manhwa";
   }
   /* Lo que da AniList → fichas por guardar. La misma obra puede estar en varias listas suyas: cuenta una vez. */
-  function aFichas(entradas, tipo, ahora) {
+  function aFichas(entradas, tipo) {
     var vistas = {}, l = [];
     entradas.forEach(function (e) {
       var m = e && e.media, estado = e && ESTADOS[e.status];
@@ -40,14 +40,14 @@
       var c = categoriaDe(m, tipo), titulo = String((m.title && (m.title.english || m.title.romaji)) || "").trim().slice(0, 300), img = m.coverImage || {};
       if (!c || !titulo) return;
       var f = MR.fichaNueva(c), visto = estado === "en_curso" || estado === "abandonado";
-      f.creado = ahora; f.titulo = titulo;
+      f.titulo = titulo;
       f.estado = c === "peliculas" && estado === "en_curso" ? "pendiente" : estado;
       f.inicio = fecha(e.startedAt); f.fin = fecha(e.completedAt);
       if (f.inicio && f.fin && f.inicio > f.fin) f.inicio = null;
       if (e.score > 0) f.nota = Math.min(100, e.score) / 10;
       f.portada = img.extraLarge || img.large || null;
       if (visto && e.progress > 0 && c !== "peliculas") f.det = { voy: { n: e.progress, u: "capitulo" } };
-      l.push({ clave: "al:" + m.id, ficha: MR.prepararFicha(f) });
+      l.push({ clave: "al:" + m.id, tocada: e.updatedAt || 0, ficha: MR.prepararFicha(f) });
     });
     return l;
   }
@@ -80,7 +80,7 @@
       if (!u || ocupado) return;
       setOcupado(true); setError("");
       Promise.all([pedir(u, "MANGA", 1), pedir(u, "ANIME", 1)]).then(function (r) {
-        var ahora = Date.now(), cosas = aFichas(r[0], "MANGA", ahora).concat(aFichas(r[1], "ANIME", ahora));
+        var cosas = aFichas(r[0], "MANGA").concat(aFichas(r[1], "ANIME")).sort(function (x, y) { return y.tocada - x.tocada; });   /* primero, lo último que tocaste */
         if (!cosas.length) throw { mensaje: t("La lista de «{nombre}» está vacía.", { nombre: u }) };
         var c = comparar(cosas, MR.store.activas());
         MR.local.guardar(USUARIO, u);

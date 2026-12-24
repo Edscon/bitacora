@@ -85,9 +85,8 @@
     return r;
   }
   function estadoDe(j) { return !j.horas ? "pendiente" : j.ultima && MR.diasDesde(new Date(j.ultima + "T12:00:00").getTime()) <= RECIENTE ? "en_curso" : "terminado"; }
-  function aFicha(j, estado, ahora) {
+  function aFicha(j, estado) {
     var f = MR.fichaNueva("videojuegos");
-    f.creado = ahora;   /* todas a la vez */
     f.titulo = j.nombre; f.estado = estado; f.fin = estado === "pendiente" ? null : j.ultima;
     f.det = { plataforma: j.plataforma || "PC" };
     if (j.horas) f.det.horas = j.horas;
@@ -169,7 +168,7 @@
     var cuantos = elegidos.length + (lista ? lista.suben.length : 0);
     async function guardar() {
       setOcupado(true);
-      var ahora = Date.now(), nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j), ahora); });
+      var ahora = Date.now(), nuevas = elegidos.map(function (j) { return aFicha(j, estados[j.app] || estadoDe(j)); });
       var antes = lista.suben.map(function (x) { return x.ficha; });
       var cambiadas = lista.suben.map(function (x) { var f = MR.clonar(x.ficha); f.det = Object.assign({}, f.det, { horas: x.horas }); return f; });
       try {
