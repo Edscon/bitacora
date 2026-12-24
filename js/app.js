@@ -170,9 +170,9 @@
     var e3 = useState(null), form = e3[0], setForm = e3[1];
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var eD = useState(false), repetidas = eD[0], setRepetidas = eD[1];   /* la hoja de las fichas repetidas */
-    var eP = useState(null), portadas = eP[0], setPortadas = eP[1];   /* la hoja de las portadas que no están claras: { ids, hechas } */
-    useEffect(function () { MR.portadas.alVer = setPortadas; }, []);
-    useEffect(function () { MR.portadas.quieto = !!form; }, [form]);
+    var eP = useState(null), faltan = eP[0], setFaltan = eP[1];   /* la hoja de lo que falta y no está claro: { ids, hechas } */
+    useEffect(function () { MR.completar.alVer = setFaltan; }, []);
+    useEffect(function () { MR.completar.quieto = !!form; }, [form]);
     var eS = useState(null), traer = eS[0], setTraer = eS[1];   /* la hoja para traer cosas: { de: "steam", "playnite" (las otras tiendas), "anilist", "goodreads", "letterboxd", "googlemaps" o "lista", y con qué se abre } */
     function verTraer(de, datos) { setTraer(Object.assign({}, datos, { de: de })); }
     var eI = useState(null), imagen = eI[0], setImagen = eI[1];   /* el resumen de un año en una imagen: { anio, cuentas, cifras } */
@@ -295,8 +295,11 @@
       setForm({ inicial: f, esNueva: true, sugerir: true });
     }
     function editar(ficha, modificada, campo) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, modificada: !!modificada, campo: campo }); }
-    /* Desde las portadas que no salen: el título, con sus sugerencias, y de vuelta a la hoja. */
-    function corregir(ficha) { MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, sugerir: true, deVuelta: true }); }
+    /* Desde lo que no ha salido, y de vuelta a la hoja: el título, con sus sugerencias, o el mapa de un sitio. */
+    function corregir(ficha) {
+      var sitio = ficha.categoria === "comer";
+      MR.quitarAvisos(); setForm({ inicial: ficha, esNueva: false, sugerir: !sitio, campo: sitio ? "campo-punto" : undefined, deVuelta: true });
+    }
     /* Darlo por terminado desde una lista: la nota, y de vuelta a la lista. */
     function terminar(ficha) { MR.quitarAvisos(); setForm({ inicial: MR.alCambiarEstado(ficha, "terminado"), esNueva: false, modificada: true, enLista: true }); }
     /* Una ficha abierta desde otra (lo que se hizo en un viaje): al cerrarla se vuelve a la primera. */
@@ -347,8 +350,8 @@
     }
 
     function cerrarTraer() { setTraer(null); }
-    function verMapa(buscar) {   /* los sitios recién traídos, en el mapa; y, si a alguno le falta el punto, se busca */
-      MR.mapa.alAbrir = buscar ? "buscar" : "ver";
+    function verMapa() {   /* los sitios recién traídos, en el mapa (que busca los que no tienen punto) */
+      MR.mapa.alAbrir = true;
       setBusqueda(""); setLista(function (n) { return n + 1; });
       setTimeout(function () { ir(MR.cat("comer").ruta); }, 0);
     }
@@ -361,7 +364,7 @@
     else if (ruta === "tiempo") vista = html`<${V.Tiempo} ...${comun} />`;
     else if (ruta === "resumen") vista = html`<${V.Resumen} ...${comun} verGrupo=${verGrupo} verImagen=${setImagen} />`;
     else if (ruta === "mas") vista = html`<${V.Mas} ...${comun} />`;
-    else vista = html`<${V.Fichas} key=${"lista" + lista} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} verPortadas=${setPortadas} />`;
+    else vista = html`<${V.Fichas} key=${"lista" + lista} ...${comun} categoria=${catRuta ? catRuta.id : null} busqueda=${busqueda} buscar=${buscar} verFaltan=${setFaltan} />`;
 
     function NavItem(n) {
       return html`<button type="button" class="nav-item" aria-current=${n.activo ? "page" : undefined} onClick=${function () { ir(n.ruta); }}>
@@ -433,7 +436,7 @@
           alGuardar=${function (g) { setForm(null); if (form.enLista) MR.avisar(t("Marcada como {estado}", { estado: MR.minus(MR.nombreEstado(g.categoria, g.estado)) }), { accion: { texto: t("Abrir la ficha"), hacer: function () { setAbierta(g.id); } } }); else if (!form.esNueva && !form.deVuelta) setAbierta(g.id); }} /></${U.Red}>`}
       ${traer && html`<${U.Red} de=${traer.de} alCerrar=${cerrarTraer}><${HOJAS_TRAER[traer.de] || U.HojaArchivo} ...${traer} alCerrar=${cerrarTraer} puntuar=${pasarA} verMapa=${verMapa} /></${U.Red}>`}
       ${repetidas && html`<${U.Red} de="repetidas" alCerrar=${function () { setRepetidas(false); }}><${U.HojaRepetidas} fichas=${fichas} alCerrar=${function () { setRepetidas(false); }} /></${U.Red}>`}
-      ${portadas && !form && html`<${U.Red} de="portadas" alCerrar=${function () { setPortadas(null); }}><${U.HojaPortadas} ...${portadas} editar=${corregir} alCerrar=${function () { setPortadas(null); }} /></${U.Red}>`}
+      ${faltan && !form && html`<${U.Red} de="portadas" alCerrar=${function () { setFaltan(null); }}><${U.HojaCompletar} ...${faltan} editar=${corregir} alCerrar=${function () { setFaltan(null); }} /></${U.Red}>`}
       ${imagen && html`<${U.Red} de=${imagen.anio} alCerrar=${function () { setImagen(null); }}><${U.ImagenDelAnio} ...${imagen} alCerrar=${function () { setImagen(null); }} /></${U.Red}>`}
       <${U.Avisos} />
       <${U.Dialogo} />

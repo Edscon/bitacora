@@ -841,9 +841,10 @@
     var l = COCINAS.filter(function (c) { return c[0].test(cuisine); }).map(function (c) { return c[1]; }).slice(0, 3);
     return l.length ? l : LOCALES[tipo] ? [LOCALES[tipo]] : [];
   }
-  function sitios(texto, senal) {
-    /* lo que cae cerca del último punto marcado, primero; se manda la zona (a 1 km), no el sitio */
-    var z = MR.mapa.zona(), zona = z ? { lat: z.lat.toFixed(2), lon: z.lng.toFixed(2), zoom: 12 } : {};
+  /* desde: por qué zona se mira; si no se dice, la del último punto marcado (se manda a 1 km, no el sitio); null, ninguna */
+  function redondo(z) { return z ? { lat: Math.round(z.lat * 100) / 100, lng: Math.round(z.lng * 100) / 100 } : null; }
+  function sitios(texto, senal, desde) {
+    var z = desde === undefined ? MR.mapa.zona() : desde, zona = z ? { lat: z.lat.toFixed(2), lon: z.lng.toFixed(2), zoom: 12 } : {};
     var url = "https://photon.komoot.io/api/?" + consulta(Object.assign({ q: texto.trim(), limit: 10 }, zona))
       + Object.keys(LOCALES).map(function (k) { return "&osm_tag=amenity:" + k; }).join("");
     return pedir("OpenStreetMap", url, null, senal).then(function (d) {
@@ -868,15 +869,26 @@
     };
   }
   /* Lo mismo con el buscador del mapa, que solo admite una pregunta cada vez: por eso va con un botón. */
-  function sitiosAMano(texto) {
-    var z = MR.mapa.zona();
-    return MR.mapa.buscar(texto, z ? { lat: Math.round(z.lat * 100) / 100, lng: Math.round(z.lng * 100) / 100 } : null).then(function (l) {
+  function sitiosAMano(texto, desde) {
+    return MR.mapa.buscar(texto, redondo(desde === undefined ? MR.mapa.zona() : desde)).then(function (l) {
       return MR.mapa.primeroDeComer(l).map(function (x) {
         return {
+          otraCosa: !MR.mapa.deComer(x),   /* (un pueblo o una calle que se llaman igual) */
           clave: "osm:" + (x.osm || x.punto.lat + "," + x.punto.lng), fuente: "OpenStreetMap", titulo: x.nombre, linea: unir([x.direccion, x.ciudad]) || x.resto, fama: 0, mini: "", portada: "",
           det: { punto: x.punto, ciudad: x.ciudad, direccion: x.direccion, cocina: deCocina(x.tipo, "") }, completar: x.osm ? cocinaDe(x.osm, x.tipo) : null
         };
       });
+    });
+  }
+  /* Dónde puede estar un sitio que ya está apuntado (js/completar.js). rapido: en Photon, que busca a ojo y trae también otros que no tienen
+     nada que ver (esos se quitan); si no, en el buscador del mapa, que entiende las ciudades en cualquier idioma. Con su ciudad no se
+     dice por qué zona se mira. */
+  function sitio(f, rapido) {
+    var ciudad = String((f.det || {}).ciudad || "").trim(), texto = String(f.titulo || "").trim() + (ciudad ? ", " + ciudad : ""), desde = ciudad ? null : undefined;
+    if (!rapido) return sitiosAMano(texto, desde);
+    var control = new AbortController(), reloj = setTimeout(function () { control.abort(); }, FUENTES.comer[0].maximo);
+    return sitios(texto, control.signal, desde).finally(function () { clearTimeout(reloj); }).then(function (l) {
+      return l.filter(function (s) { return MR.coinciden(f, s) >= 0 && (Math.min(parecido(f.titulo, s.titulo), parecido(s.titulo, f.titulo)) < 3 || esErrata(f.titulo, s.titulo)); });
     });
   }
 
@@ -1256,6 +1268,7 @@
   MR.sugerencias = {
     MIN: MIN,
     hay: function (categoria) { return !!FUENTES[categoria]; },
+    sitio: sitio,
     aMano: function (categoria) { return (FUENTES[categoria] && FUENTES[categoria][0].aMano) || null; },
     hayPortadas: function (categoria) { return !!FUENTES[categoria] && !FUENTES[categoria][0].sinImagen; },
     caratulaDeSteam: function (numero) { return deSteam(numero).ligera; },

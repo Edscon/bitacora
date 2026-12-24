@@ -52,8 +52,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("un color per als visitats i un altre per als que vull anar", color("Bar U") === color("Bar Dos") && color("Bar U") !== color("Vull"), colors.join(" | "));
   const llegenda = net((await p.locator("[data-leyenda]").allInnerTexts()).join(" "));
   ok("la llegenda diu quin és quin i quants n'hi ha", llegenda === (es ? "Visitado 2 Quiero ir 1" : "Visitat 2 Hi vull anar 1"), llegenda);
-  const sense = net(await p.innerText(".mapa-sin summary"));
-  ok("els que no tenen punt es compten a sota", sense === (es ? "1 sitio sin punto en el mapa" : "1 lloc sense punt al mapa"), sense);
+  await p.waitForSelector("[data-accion='sin-punto'][data-sabidas='1']"); await p.evaluate(() => MR.quitarAvisos());
+  const sense = net(await p.innerText("[data-accion='sin-punto']"));
+  ok("el que no té punt ja s'ha buscat sol; com que no surt, es diu quants en falten", sense === (es ? "Faltan en el mapa (1)" : "Falten al mapa (1)"), sense);
   ok("sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "llocs-" + nom + "-01-mapa");
 
@@ -86,9 +87,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("la cerca, també", (await pins()) === "Bar U" && await dins(), await pins());
   ok("un sol punt no s'acosta massa", (await p.evaluate(() => MR.mapa.deSitios.getZoom())) === 16);
   await p.fill(CERCA, "sense punt"); await p.waitForSelector(".mapa-sitios .vacio");
-  ok("si cap dels que queden té punt, ho diu", (await p.locator(".mapa.grande").count()) === 0 && (await p.locator("[data-sin-punto='1']").count()) === 1);
-  await p.click("[data-sin-punto] .fila"); await p.waitForSelector(".hoja .ficha-cabeza");
-  ok("i des de la llista dels que no en tenen s'obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "Sense punt");
+  ok("si cap dels que queden té punt, ho diu, sense repetir-ho", (await p.locator(".mapa.grande").count()) === 0 && (await p.locator("[data-accion='sin-punto']").count()) === 1 && net(await p.innerText(".mapa-sitios")) === (es ? "Este sitio aún no sale en el mapa Faltan en el mapa (1)" : "Aquest lloc encara no surt al mapa Falten al mapa (1)").replace(/^[^F]+/, (x) => x.toUpperCase()), await p.innerText(".mapa-sitios"));
+  await p.click("[data-accion='sin-punto']"); await p.waitForSelector("[data-portadas='hoja']");
+  ok("i d'allà es veu quin és", (await p.locator("[data-nada='1'] [data-corregir='Sense punt']").count()) === 1);
   await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
   await p.fill(CERCA, ""); await p.click("[data-faceta-valor='']");
   await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio]");
@@ -102,39 +103,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => !document.querySelector(".mapa.grande .quiero"));
   ok("quan un lloc passa a visitat canvia de color i el mapa no es mou", (await centre()) === c1, c1 + " / " + (await centre()));
 
-  /* --- posar al mapa els que no tenen punt --- */
-  const cerques = [];
-  await D.ctx.route("https://nominatim.openstreetmap.org/**", (r) => { const u = new URL(r.request().url()); cerques.push(u.searchParams.get("q"));
-    const troba = /^Sense punt/.test(cerques[cerques.length - 1]);
-    return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(troba ? [{ lat: "41.7", lon: "1.8", name: "Sense punt", type: "isolated_dwelling", display_name: "Sense punt, Manresa", address: { city: "Manresa" } }, { type: "restaurant", lat: "41.983", lon: "2.824", name: "Sense punt", display_name: "Sense punt, Carrer Nou, Girona", address: { road: "Carrer Nou", house_number: "4", city: "Girona" } }] : []) }); });
-  await p.evaluate(async () => { for (const [id, o] of [["cap", { titulo: "No hi és", det: {} }], ["ambenllac", { titulo: "Té enllaç", det: { mapa: "https://www.google.com/maps/place/X/@41.98,2.82,17z/data=!3d41.981!4d2.821" } }]]) await MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { id: id }, o))); });
-  await p.waitForSelector("[data-poner-puntos='3']");
-  ok("diu quants en falten i no busca res fins que es demana", cerques.length === 0);
-  await p.click("[data-accion='buscar-puntos']"); await p.waitForSelector("[data-nada='1']", { timeout: 15000 });
-  await p.waitForFunction(() => document.querySelectorAll("[data-duda]").length === 2 && !document.querySelector("[data-accion='buscar-puntos']"));
-  ok("un botó els busca tots, amb la ciutat; el que ja ho diu a l'enllaç no es pregunta", cerques.slice().sort().join("|") === "No hi és|Sense punt, Girona", cerques.join("|"));
-  ok("no en desa cap sense que diguis que sí", await p.evaluate(() => MR.store.activas().filter((f) => f.categoria === "comer" && !f.det.punto).length === 3));
-  ok("sense desbordaments, amb els resultats", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
-  await p.evaluate(() => document.querySelector("[data-poner-puntos]").scrollIntoView({ block: "center" }));
-  await c.captura(p, "llocs-" + nom + "-05-posar");
-  ok("primer proposa el que és un lloc per menjar, no el poble que es diu igual", net(await p.innerText("[data-duda]:has-text('Sense punt')")).includes("Carrer Nou, 4 · Girona"));
-  await p.click("[data-duda]:has-text('Sense punt') [data-no]");
-  ok("«No» ensenya el següent que s'hi assembla", net(await p.innerText("[data-duda]:has-text('Sense punt')")).includes("Manresa"));
-  await p.click("[data-duda]:has-text('Sense punt') [data-no]");
-  ok("i quan no en queden, el deixa com a no trobat", (await p.locator("[data-duda]").count()) === 1 && (await p.locator("[data-nada='2']").count()) === 1);
-  const titolDuda = await p.innerText("[data-duda] b"); await p.click("[data-si]");
-  await p.waitForSelector("[data-poner-puntos='2']");
-  await p.click("[data-aviso-accion]"); await p.waitForSelector("[data-poner-puntos='3']");
-  /* de nou, i ara el bo */
-  await p.click("[data-vista='rejilla']"); await p.click("[data-vista='mapa']"); await p.click("[data-accion='buscar-puntos']"); await p.waitForSelector("[data-nada='1']", { timeout: 15000 });
-  const tots = net(await p.innerText("[data-accion='todos-puntos']")); await p.click("[data-accion='todos-puntos']"); await p.waitForSelector("[data-poner-puntos='1']");
-  ok("i es poden posar de cop els que coincideixen", tots.includes("2"), tots);
-  const posat = await p.evaluate((x) => MR.store.activas().find((f) => f.titulo === x).det, "Sense punt");
-  ok("«És aquest» el posa al mapa, amb el que en faltava", !!posat.punto && posat.direccion === "Carrer Nou, 4" && posat.ciudad === "Girona", JSON.stringify(posat));
-  await p.click("[data-aviso-accion]"); await p.waitForSelector("[data-poner-puntos='3']");
-  ok("i es pot desfer", await p.evaluate((x) => !MR.store.activas().find((f) => f.titulo === x).det.punto, titolDuda));
-  await p.evaluate(async () => { const s = MR.clonar(MR.store.activas().find((f) => f.titulo === "Sense punt")); s.det.punto = null; s.det.direccion = ""; await MR.store.guardar(MR.prepararFicha(s)); await MR.store.eliminar("cap"); await MR.store.eliminar("ambenllac"); });
-  await esperaPins("Bar Dos,Bar U,Vull anar-hi"); await p.evaluate(() => { document.getElementById("principal").scrollTop = 0; });
+  await p.evaluate(() => { document.getElementById("principal").scrollTop = 0; });
 
   /* --- a tota la pantalla, i del món al portal --- */
   await p.click("[data-accion='ampliar-mapa']"); await p.waitForTimeout(250);
@@ -229,11 +198,114 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
   await D.ctx.close();
 }
+/* Els que no tenen punt es busquen sols en obrir el mapa: què es posa sense preguntar, què es pregunta i què no es torna a demanar.
+   Photon (que busca a ull) i Nominatim, simulats. */
+async function sols(navegador, nom, mida, opcions) {
+  opcions = opcions || {}; const es = opcions.idioma === "es";
+  console.log("\n== llocs que es busquen sols · " + nom);
+  await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina, E = { "access-control-allow-origin": "*" }, photon = [], mapa = [], st = { cau: false, espera: 0 };
+  p.setDefaultTimeout(15000);
+  const json = (r, x) => r.fulfill({ status: 200, contentType: "application/json", headers: E, body: JSON.stringify(x) });
+  /* amb quina pregunta surt, nom, latitud, longitud, carrer, ciutat, què és */
+  const PH = [[/^Clar\b/, "Clar", 41.4, 2.17, "Carrer Nou, 4", "Barcelona", "restaurant"], [/^Clar\b/, "Clar", 40.4, -3.7, "Calle Nueva, 9", "Madrid", "restaurant"], [/Dos Noms/, "Dos Noms", 41.41, 2.18, "Carrer Vell, 1", "Barcelona", "bar"],
+    [/^Repetit/, "Repetit", 41.39, 2.16, "Carrer Alt, 2", "Barcelona", "cafe"], [/^Repetit/, "Repetit", 41.3901, 2.1601, "Carrer Alt, 2", "Barcelona", "cafe"], [/^Dues vegades/, "Dues vegades", 41.38, 2.15, "Carrer A, 1", "Barcelona", "bar"],
+    [/^Dues vegades/, "Dues vegades", 41.42, 2.2, "Carrer B, 2", "Barcelona", "bar"], [/^Sense ciutat/, "Sense ciutat", 41.93, 2.25, "Plaça Major, 3", "Vic", "bar"], [/^No hi és/, "Una altra cosa", 41.4, 2.1, "Carrer C, 3", "Barcelona", "bar"],
+    [/^Un altre/, "Un altre", 41.44, 2.19, "Carrer D, 4", "Barcelona", "bar"], [/^A poc a poc/, "A poc a poc", 41.45, 2.21, "Carrer E, 5", "Barcelona", "bar"]];
+  const NO = [[/^Només al mapa/, "Només al mapa", 41.98, 2.82, "Carrer F, 6", "Girona", "restaurant"], [/^No hi és/, "Barcelona", 41.38, 2.17, "", "Barcelona", "city"], [/^Sense Photon/, "Sense Photon", 41.43, 2.17, "Carrer G, 7", "Barcelona", "pub"]];
+  await D.ctx.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: TESSELA }));
+  await D.ctx.route("https://photon.komoot.io/**", async (r) => {
+    const u = new URL(r.request().url()).searchParams, q = u.get("q"); photon.push(q + (u.get("lat") ? " @" : "")); if (st.espera) await new Promise((f) => setTimeout(f, st.espera));
+    if (st.cau) return r.fulfill({ status: 500, headers: E, body: "" });
+    json(r, { features: PH.filter((x) => x[0].test(q)).map((x, i) => ({ geometry: { coordinates: [x[3], x[2]] }, properties: { name: x[1], street: x[4].split(", ")[0], housenumber: x[4].split(", ")[1], city: x[5], osm_value: x[6], osm_type: "N", osm_id: PH.indexOf(x) + 1 } })) });
+  });
+  await D.ctx.route("https://nominatim.openstreetmap.org/**", (r) => {
+    const u = new URL(r.request().url()), q = u.searchParams.get("q"); mapa.push(q || u.pathname);
+    if (u.pathname === "/lookup") return json(r, u.searchParams.get("osm_ids") === "N1" ? [{ extratags: { cuisine: "italian" } }] : []);
+    if (u.pathname === "/reverse") return json(r, { lat: "41.981", lon: "2.821", name: "", type: "house", display_name: "Carrer H, 8, Girona", address: { road: "Carrer H", house_number: "8", city: "Girona" } });
+    json(r, NO.filter((x) => x[0].test(q)).map((x) => ({ osm_type: "node", osm_id: 90 + NO.indexOf(x), lat: String(x[2]), lon: String(x[3]), name: x[1], type: x[6], display_name: x[1] + ", " + x[4] + ", " + x[5], address: { road: x[4].split(", ")[0], house_number: x[4].split(", ")[1], city: x[5] } })));
+  });
+  const una = (t) => p.evaluate((x) => { const f = MR.store.activas().find((y) => y.titulo === x); return f ? { d: f.det, s: f.sug || null, n: f.nota, m: f.modificado } : null; }, t);
+  const posa = (l) => p.evaluate((x) => MR.store.guardarVarias(x.map(([titulo, det]) => MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { titulo, nota: 8, det: det || {} })))), l);
+  const acabat = async () => { await p.waitForFunction(() => !document.querySelector("[data-buscando]") && document.querySelector("[data-aviso-accion]")); return net(await p.locator(".aviso").last().innerText()); };
+  const avisNet = () => p.evaluate(() => MR.quitarAvisos()), pins = () => p.evaluate(() => [...document.querySelectorAll(".mapa.grande [data-sitio]")].length + [...document.querySelectorAll(".mapa.grande [data-juntos]")].reduce((n, x) => n + Number(x.dataset.juntos), 0));
+  const centre = () => p.evaluate(() => { const x = MR.mapa.deSitios.getCenter(); return x.lat.toFixed(3) + "," + x.lng.toFixed(3) + "," + MR.mapa.deSitios.getZoom(); });
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await p.evaluate(() => { MR.faltan = new Set(); MR.mapa.PAUSA = 40; });
+  await posa([["Clar", { ciudad: "Barcelona" }], ["Restaurant Dos Noms", { ciudad: "Barcelona" }], ["Repetit", { ciudad: "Barcelona" }], ["Només al mapa", { ciudad: "Girona" }], ["Té enllaç", { mapa: "https://www.google.com/maps/place/X/@41.98,2.82,17z/data=!3d41.981!4d2.821" }],
+    ["Dues vegades", { ciudad: "Barcelona" }], ["Sense ciutat"], ["No hi és", { ciudad: "Barcelona" }]]);
+
+  /* el mapa surt de seguida, i s'omple sol */
+  await p.evaluate(() => { location.hash = "sitios-de-comer"; }); await p.waitForSelector(".rejilla .tarjeta"); await p.waitForTimeout(500);
+  ok("sense obrir el mapa no es pregunta res", photon.length + mapa.length === 0);
+  st.espera = 250; await p.click("[data-vista='mapa']"); await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-buscando]");
+  ok("encara que cap lloc tingui punt, el mapa surt ja i diu per on va", / 8$/.test(await p.innerText("[data-buscando]")) && (await p.locator(".mapa-sitios .vacio").count()) === 0, await p.innerText("[data-buscando]"));
+  await c.captura(p, "llocs-" + nom + "-10-buscant");
+  const avis = await acabat(); st.espera = 0;
+  ok("el que és clar es posa sol, i es diu què queda", avis === (es ? "5 sitios más en el mapa · 2 por elegir · 1 sin encontrar Ver" : "5 llocs més al mapa · 2 per triar · 1 sense trobar Mostra"), avis);
+  ok("i tots són a la vista, amb «Tot» premut", (await pins()) === 5 && (await p.getAttribute("[data-zona='']", "aria-pressed")) === "true", String(await pins()));
+  let f = await una("Clar");
+  ok("del que es diu igual a la seva ciutat n'arriben el punt, l'adreça i la cuina", f.d.punto.lat === 41.4 && f.d.direccion === "Carrer Nou, 4" && f.d.cocina.join() === "Italiana" && f.d.ciudad === "Barcelona" && f.n === 8, JSON.stringify(f));
+  ok("«Restaurant X» i «X» són el mateix, i el que surt dos cops al mateix lloc, també", (await una("Restaurant Dos Noms")).d.punto.lat === 41.41 && (await una("Repetit")).d.punto.lat === 41.39);
+  ok("si Photon no el té, es pregunta a l'altre cercador", (await una("Només al mapa")).d.direccion === "Carrer F, 6");
+  f = await una("Té enllaç");
+  ok("si l'enllaç ja diu on és, no se'n pregunta el nom, només l'adreça", f.d.punto.lat === 41.981 && f.d.direccion === "Carrer H, 8" && f.d.ciudad === "Girona" && !photon.concat(mapa).some((x) => /enlla/.test(x)), JSON.stringify(f));
+  ok("si n'hi ha dos a la mateixa ciutat, no es pregunta a ningú més", !mapa.some((x) => /Dues/.test(x)) && !(await una("Dues vegades")).d.punto);
+  ok("amb la ciutat, no es diu per quina zona es mira", photon.length === 7 && photon.filter((x) => / @$/.test(x)).every((x) => /^Sense ciutat/.test(x)), photon.join("|"));
+  await c.captura(p, "llocs-" + nom + "-11-ple");
+
+  /* els dubtosos */
+  await p.click("[data-aviso-accion]"); await p.waitForSelector("[data-portadas='hoja']"); await p.waitForTimeout(250);
+  const opcions2 = (t) => p.evaluate((x) => [...document.querySelectorAll("[data-duda='" + x + "'] .cual-sitio")].map((b) => b.innerText.replace(/\s+/g, " ").trim() + (b.getAttribute("aria-pressed") === "true" ? "*" : "")).join("|"), t);
+  ok("dels dubtosos es veu l'adreça de cadascun", (await opcions2("Dues vegades")) === "Carrer A, 1 · Barcelona|Carrer B, 2 · Barcelona" && (await opcions2("Sense ciutat")) === "Plaça Major, 3 · Vic", (await opcions2("Dues vegades")) + " / " + (await opcions2("Sense ciutat")));
+  ok("i el que no hi té res a veure no s'ensenya", (await p.locator("[data-nada='1'] [data-corregir='No hi és']").count()) === 1);
+  ok("sense desbordaments: la fulla", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await c.captura(p, "llocs-" + nom + "-12-dubtes");
+  const tria = async (i, lat) => { await p.locator("[data-duda='Dues vegades'] .cual-sitio").nth(i).click(); await p.waitForFunction((y) => { const g = MR.store.activas().find((x) => x.titulo === "Dues vegades").det.punto; return (g ? g.lat : 0) === y; }, lat); };
+  await tria(0, 41.38); await tria(1, 41.42); await tria(1, 0); await tria(0, 41.38);
+  ok("tocar-ne un el posa, un altre el canvia i tornar-hi el treu", (await opcions2("Dues vegades")) === "Carrer A, 1 · Barcelona*|Carrer B, 2 · Barcelona");
+
+  /* sense ciutat: es posa allà mateix */
+  await p.click("[data-duda='Sense ciutat'] [data-accion='ninguna']"); await p.waitForSelector("[data-nada='2'] .poner-ciudad"); photon.length = 0;
+  ok("només es demana la ciutat del que no en té", (await p.locator(".poner-ciudad").count()) === 1 && await p.isDisabled(".poner-ciudad button"));
+  await p.fill(".poner-ciudad .entrada", "Vic"); await c.captura(p, "llocs-" + nom + "-13-ciutat"); await p.keyboard.press("Enter");
+  await p.waitForSelector("[data-nada='1']"); f = await una("Sense ciutat");
+  ok("amb la ciutat posada allà mateix es torna a buscar, i es troba", f.d.punto.lat === 41.93 && f.d.ciudad === "Vic" && photon.join() === "Sense ciutat, Vic", JSON.stringify(f) + photon.join());
+  await p.click("[data-corregir='No hi és']"); await p.waitForSelector("#campo-punto-buscar");
+  ok("del que no surt, el nom obre la fitxa amb el mapa ja buscant", (await p.inputValue("#campo-punto-buscar")) === "No hi és, Barcelona" && (await p.locator("#campo-punto .mapa").count()) === 1);
+  await p.keyboard.press("Escape"); await p.waitForSelector("#campo-punto-buscar", { state: "detached" }); await p.waitForSelector("[data-portadas='hoja']");
+  await p.click("[data-accion='portadas-listo']"); await p.waitForSelector(".hoja", { state: "detached" }); await p.waitForTimeout(300); await avisNet();
+
+  /* desfer-ho, i el mapa no es mou si l'has mogut tu */
+  photon.length = 0; await posa([["Un altre", { ciudad: "Barcelona" }]]); const sol = await acabat();
+  ok("un de nou es busca sol amb el mapa obert", sol === (es ? "1 sitio más en el mapa Deshacer" : "1 lloc més al mapa Desfés") && !!(await una("Un altre")).d.punto, sol);
+  await p.click("[data-aviso-accion]"); await p.waitForFunction(() => !MR.store.activas().find((x) => x.titulo === "Un altre").det.punto); await p.waitForTimeout(900); f = await una("Un altre");
+  ok("es pot desfer, i cap aparell no l'hi torna a posar", photon.length === 1 && f.s && f.s.clave === "osm:N10" && !Object.keys(f.s.det).length && !f.d.direccion, JSON.stringify(f) + photon.join());
+  st.espera = 700; await avisNet(); await posa([["A poc a poc", { ciudad: "Barcelona" }]]); await p.waitForSelector("[data-buscando]");
+  await p.evaluate(() => MR.mapa.deSitios.setView([41.7, 2.3], 10, { animate: false })); const abans = await centre(); await acabat(); await p.waitForTimeout(200); st.espera = 0;
+  ok("si has mogut el mapa, els que es van trobant no se l'enduen", !!(await una("A poc a poc")).d.punto && (await centre()) === abans, abans + " / " + (await centre()));
+  st.cau = true; await avisNet(); await posa([["Sense Photon", { ciudad: "Barcelona" }]]); await acabat(); st.cau = false;
+  ok("si Photon no contesta, el troba l'altre cercador", (await una("Sense Photon")).d.direccion === "Carrer G, 7");
+
+  /* no es torna a preguntar pel que no se sap */
+  await c.recarregar(p); await p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo" && !MR.store.estado.provisional); photon.length = mapa.length = 0;
+  await p.waitForSelector(".mapa.grande[data-mapa='listo'] [data-sitio], .mapa.grande[data-mapa='listo'] [data-juntos]"); await p.waitForTimeout(1200);
+  ok("en tornar un altre dia no es pregunta pel que ja se sap que no surt", photon.length + mapa.length === 0 && /\(2\)/.test(await p.innerText("[data-accion='sin-punto']")), photon.concat(mapa).join("|") + " " + await p.innerText("[data-accion='sin-punto']"));
+  await p.evaluate(() => { MR.faltan = MR.faltan || new Set(); MR.mapa.PAUSA = 40; }); await p.evaluate(() => MR.store.guardarAjustes({ sugerencias: false })); await p.waitForFunction(() => !MR.sugerencias.activas());
+  await posa([["Callat", { ciudad: "Barcelona" }]]); await p.waitForTimeout(900);
+  ok("amb els suggeriments desactivats, només si es demana", photon.length === 0 && /\(3\)/.test(await p.innerText("[data-accion='sin-punto']")));
+  await p.click("[data-accion='sin-punto']"); await acabat(); ok("i el botó els busca", photon.length === 3, photon.join("|"));
+  const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter(filtreErrors);
+  ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.concat(errors).slice(0, 4).join(" | "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   await recorregut(navegador, "mobil", c.MOBIL);
   await recorregut(navegador, "ordinador", c.ORDINADOR);
   await recorregut(navegador, "mobil-fosc-castella", c.MOBIL, { tema: "dark", idioma: "es" });
+  await sols(navegador, "mobil", c.MOBIL);
+  await sols(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

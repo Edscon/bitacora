@@ -186,8 +186,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("una nota compartida amb unes quantes línies s'obre com a llista", (await grups()) === "comer-terminado:Bar Provat|comer-pendiente:Pizzeria Provada", await grups());
   await p.route("https://nominatim.openstreetmap.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q"), hi = q === "Bar Provat, Girona";
     r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(hi ? [{ lat: "41.98", lon: "2.82", name: "Bar Provat", type: "bar", address: { city: "Girona", road: "Carrer Provat" } }] : []) }); });
-  await desa(); await p.waitForSelector("[data-nada='1']");
-  ok("i si són llocs, en desar els busca tots dos al mapa sense haver de demanar-ho un altre cop", (await p.locator("[data-duda]").count()) === 1 && /Bar Provat/.test(await p.textContent("[data-duda]")) && /Pizzeria Provada/.test(await p.textContent("[data-nada]")));
+  await desa(); await p.waitForSelector("[data-accion='sin-punto'][data-sabidas='1']");
+  ok("i si són llocs, en desar se'n van al mapa: el que és clar s'hi posa sol, i de l'altre es diu que falta", (await p.locator(".mapa-pin[data-sitio][title^='Bar Provat']").count()) === 1 && /\(1\)/.test(await p.textContent("[data-accion='sin-punto']")));
   await mirar("llocs");
 
   /* i des dels pendents, si no n'hi ha cap */

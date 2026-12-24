@@ -279,83 +279,19 @@
     return { lista: lista, lejos: lejos, primera: primera };
   }
 
-  /* Los sitios guardados que no tienen punto: se buscan todos de una vez por su nombre, y se dice que sí o que no a
-     cada uno. Si el enlace guardado ya dice dónde está, no se pregunta a nadie. p: fichas (las que no tienen punto) */
-  function PonerPuntos(p) {
-    var e1 = useState({}), hallado = e1[0], setHallado = e1[1];   /* id → { sitio, otros } | { nada } | { fallo } */
-    var e2 = useState(false), buscando = e2[0], setBuscando = e2[1];
-    var vivo = useRef(true);
-    useEffect(function () {
-      vivo.current = true;
-      if (M.alAbrir === "buscar") { M.alAbrir = ""; buscarTodos(); }   /* (se ha pedido antes de llegar aquí) */
-      return function () { vivo.current = false; };
-    }, []);
-    function apuntar(id, r) { setHallado(function (h) { var n = Object.assign({}, h); n[id] = r; return n; }); }
-    /* seguro: es un sitio de comer y se ha buscado con su ciudad; solo esos se pueden poner todos de golpe */
-    function candidato(lista, ciudad) { return lista.length ? { sitio: lista[0], otros: lista.slice(1), ciudad: ciudad, seguro: !!ciudad && M.deComer(lista[0]) } : { nada: true }; }
-    function buscarUno(f) {
-      var d = f.det || {}, enlace = typeof d.mapa === "string" && MR.leerPunto(d.mapa.trim());
-      if (enlace) return Promise.resolve({ otros: [], seguro: true, sitio: { nombre: f.titulo, direccion: d.direccion || "", ciudad: d.ciudad || "", punto: enlace.punto } });
-      var ciudad = String(d.ciudad || "").trim();
-      return M.buscar(f.titulo + (ciudad ? ", " + ciudad : ""), ciudad ? null : M.zona()).then(function (l) { return candidato(M.primeroDeComer(l, ciudad), ciudad); });
-    }
-    function buscarTodos() {
-      var cola = p.fichas.filter(function (f) { return !hallado[f.id] || hallado[f.id].fallo; });
-      setBuscando(true);
-      (function sigue() {
-        var f = cola.shift();
-        if (!vivo.current) return;
-        if (!f) { setBuscando(false); return; }
-        /* (de uno en uno, como pide el buscador; si falla, no se insiste con los demás) */
-        buscarUno(f).then(function (r) { if (vivo.current) { apuntar(f.id, r); sigue(); } },
-          function () { if (vivo.current) { apuntar(f.id, { fallo: true }); setBuscando(false); } });
-      })();
-    }
-    function poner(fichas) {
-      fichas.reduce(function (antes, f) {
-        return antes.then(function () {
-          var s = hallado[f.id].sitio, n = MR.clonar(f);
-          n.det = Object.assign({}, n.det, { punto: s.punto });
-          if (!n.det.ciudad && s.ciudad) n.det.ciudad = s.ciudad;
-          if (!n.det.direccion && s.direccion) n.det.direccion = s.direccion;
-          return MR.store.guardar(MR.prepararFicha(n));
-        });
-      }, Promise.resolve()).then(function () {
-        MR.avisar(fichas.length === 1 ? t("«{titulo}» ya está en el mapa.", { titulo: fichas[0].titulo }) : t("{n} sitios más en el mapa.", { n: fichas.length }),
-          { accion: { texto: t("Deshacer"), hacer: function () { fichas.forEach(function (f) { MR.store.guardar(f); }); } } });
-      }, function () { MR.avisar(t("No se ha podido guardar. Vuelve a intentarlo."), { error: true }); });
-    }
-    var dudas = p.fichas.filter(function (f) { return hallado[f.id] && hallado[f.id].sitio; });
-    var seguras = dudas.filter(function (f) { return hallado[f.id].seguro; });
-    var nada = p.fichas.filter(function (f) { return hallado[f.id] && hallado[f.id].nada; });
-    var fallo = p.fichas.some(function (f) { return hallado[f.id] && hallado[f.id].fallo; });
-    var quedan = p.fichas.some(function (f) { return !hallado[f.id] || hallado[f.id].fallo; });
-    return html`<section class="poner-puntos" data-poner-puntos=${p.fichas.length}>
-      <p>${p.fichas.length === 1 ? t("Hay 1 sitio que no sale en el mapa.") : t("Hay {n} sitios que no salen en el mapa.", { n: p.fichas.length })}</p>
-      ${(quedan || buscando) && html`<button type="button" class="boton pequeno" data-accion="buscar-puntos" disabled=${buscando} onClick=${buscarTodos}>
-        <${Icono} n="buscar" t=${15} />${buscando ? t("Buscando…") : fallo ? t("No ha contestado: volver a buscar") : t("Buscar dónde están")}</button>`}
-      ${dudas.length > 0 && html`<ul class="puntos-dudas" aria-label=${t("Resultados de la búsqueda")}>
-        ${dudas.map(function (f) {
-          var s = hallado[f.id].sitio;
-          return html`<li key=${f.id} data-duda=${f.id}>
-            <div><b>${f.titulo}</b><span>${[s.nombre === f.titulo ? "" : s.nombre, s.direccion, s.ciudad].filter(Boolean).join(" · ") || s.resto || t("Lo dice su enlace")}</span></div>
-            <button type="button" class="boton pequeno" data-si=${f.id} aria-label=${t("Poner «{titulo}» en el mapa", { titulo: f.titulo })} onClick=${function () { poner([f]); }}>${t("Es este")}</button>
-            <button type="button" class="boton secundario pequeno" data-no=${f.id} aria-label=${t("No es «{titulo}»", { titulo: f.titulo })} onClick=${function () { apuntar(f.id, candidato(hallado[f.id].otros, hallado[f.id].ciudad)); }}>${t("No")}</button></li>`;
-        })}</ul>`}
-      ${seguras.length > 1 && !buscando && html`<button type="button" class="boton secundario pequeno" data-accion="todos-puntos" onClick=${function () { poner(seguras); }}>${t("Poner los {n} que coinciden en nombre y ciudad", { n: seguras.length })}</button>`}
-      ${nada.length > 0 && html`<p class="ayuda" role="status" data-nada=${nada.length}>${t("Sin encontrar: {sitios}. Ábrelos, pulsa Editar y márcalos en «Ubicación».", { sitios: nada.map(function (f) { return f.titulo; }).join(", ") })}</p>`}
-    </section>`;
-  }
-
-  /* Todos los sitios de una lista en un solo mapa. Tocar un punto abre su ficha.
-     p: fichas (las que pasan la búsqueda y los filtros), categoria, abrir(id) */
+  /* Todos los sitios de una lista en un solo mapa. Tocar un punto abre su ficha. Los que no tienen punto se buscan solos (js/completar.js)
+     y van saliendo; de los que no están claros se pregunta en su hoja.
+     p: fichas (las que pasan la búsqueda y los filtros), categoria, abrir(id), verFaltan({ ids }) */
   U.MapaSitios = function (p) {
     var caja = useRef(null), vivo = useRef(null), ultimo = useRef(p); ultimo.current = p;
     var e1 = useState("cargando"), fase = e1[0], setFase = e1[1];
     var e2 = useState(false), sinDibujo = e2[0], setSinDibujo = e2[1];
     var con = [], sin = [];
     p.fichas.forEach(function (f) { var pt = MR.puntoLimpio(f.det && f.det.punto); if (pt) con.push({ ficha: f, punto: pt }); else sin.push(f); });
-    var hay = con.length > 0;
+    MR.completar.usar();
+    var buscando = MR.completar.buscando(sin), hay = con.length > 0, ver = hay || !!buscando || MR.completar.porMirar(sin).length > 0;   /* (el mapa sale ya vacío, y se va llenando) */
+    var faltan = sin.map(function (f) { return f.id + f.titulo + (f.det && f.det.ciudad); }).join("|"), S = MR.store.estado;
+    useEffect(function () { MR.completar.sitios(sin); }, [faltan, S.provisional, S.enLinea, MR.sugerencias.activas()]);
     /* Dónde estoy: solo si se pide, y no se guarda en ningún sitio: al salir del mapa se olvida. */
     var e3 = useState(null), yo = e3[0], setYo = e3[1];
     var e4 = useState(false), ubicando = e4[0], setUbicando = e4[1];
@@ -378,26 +314,29 @@
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     }
     /* Las zonas donde tienes sitios, para ir de una a otra. Si están muy lejos entre sí, verlos todos a la vez no
-       enseña nada: se empieza por la zona del último punto que marcaste. */
-    var zonas = zonasDe(con), e6 = useState(null), elegida = e6[0], setElegida = e6[1];
-    var zona = elegida === null ? (zonas.lejos ? zonas.primera : null) : zonas.lista.find(function (z) { return z.nombre === elegida; }) || null;
+       enseña nada: se empieza por la zona del último punto que marcaste. Si al abrirlo no había ninguno, se han visto ir saliendo: todos. */
+    var deCero = useRef(!hay), zonas = zonasDe(con), e6 = useState(null), elegida = e6[0], setElegida = e6[1];
+    var zona = elegida === null ? (zonas.lejos && !deCero.current ? zonas.primera : null) : zonas.lista.find(function (z) { return z.nombre === elegida; }) || null;
     function verZona(n) { setYo(null); setElegida(n); }
     var pantalla = usarPantalla(vivo, false);
     var cerca = yo ? con.map(function (x) { return { ficha: x.ficha, punto: x.punto, metros: MR.distancia(yo, x.punto) }; })
       .sort(function (a, b) { return a.metros - b.metros; }).slice(0, 5) : [];
     /* solo se vuelve a encuadrar cuando cambian los puntos, no cada vez que se guarda algo */
     var cuales = con.map(function (x) { return x.ficha.id + "," + x.punto.lat + "," + x.punto.lng; }).sort().join("|") + (yo ? "|yo," + yo.lat + "," + yo.lng : zona ? "|zona," + zona.nombre : "");
+    /* lo que se ha pedido ver: si no cambia y ya has movido el mapa, los puntos que se añaden no se lo llevan a otro sitio */
+    var pedido = p.fichas.map(function (f) { return f.id; }).sort().join() + "|" + elegida + (yo ? "|yo" : "");
     var comoSon = con.map(function (x) { return x.ficha.id + x.ficha.estado + x.ficha.titulo; }).sort().join("|");
 
     useEffect(function () {
-      if (!hay) return;
+      if (!ver) return;
       var activo = true, mapa = null, obs = null;
       setFase("cargando");
       M.cargar().then(function (L) {
         if (!activo || !caja.current) return;
         mapa = L.map(caja.current, { center: [M.CENTRO.lat, M.CENTRO.lng], zoom: M.CENTRO.zoom, scrollWheelZoom: false, minZoom: ZOOM.minZoom, maxZoom: ZOOM.maxZoom });
         mapa.attributionControl.setPrefix(false); sinSaltos(mapa); conRueda(mapa);
-        var grupo = L.featureGroup().addTo(mapa), marcaYo = null, dibujada = false, buenas = 0;
+        var grupo = L.featureGroup().addTo(mapa), marcaYo = null, dibujada = false, buenas = 0, solo = false, movido = false;
+        mapa.on("movestart", function () { if (!solo) movido = true; });
         function dibujar() {   /* (el dibujo se pide ya encuadrado, para no bajar trozos que no se van a ver) */
           if (dibujada) return;
           dibujada = true;
@@ -443,7 +382,7 @@
             } });
         }
         vivo.current = {
-          mapa: mapa, puntos: "", lista: [], grupos: "",
+          mapa: mapa, puntos: null, pedido: "", lista: [], grupos: null,
           /* Los que a este zoom se taparían salen en un solo punto con cuántos son. Si no cambia quién va con quién, no se toca nada. */
           poner: function () {
             var z = mapa.getZoom(), l = [];
@@ -457,14 +396,20 @@
             mapa.closePopup(); grupo.clearLayers();
             l.forEach(function (g) { if (g.cosas.length > 1) ponerJuntos(g.cosas); else ponerUno(g.cosas[0]); });
           },
-          pintar: function (lista, clave, yo, cerca, zona) {
+          pintar: function (lista, clave, pedido, yo, cerca, zona) {
             if (marcaYo) { marcaYo.remove(); marcaYo = null; }
             if (yo) marcaYo = L.marker([yo.lat, yo.lng], { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: "mapa-yo", iconSize: [20, 20] }) }).addTo(mapa);
-            this.lista = lista; this.grupos = "";
-            if (this.puntos !== clave) { this.puntos = clave;
-              /* sabiendo dónde estoy, se enseña eso y los tres sitios más próximos; si no, todos */
-              var ver = yo ? [yo].concat(cerca.slice(0, 3).map(function (x) { return x.punto; })) : zona ? zona.puntos : lista.map(function (x) { return x.punto; });
-              mapa.fitBounds(L.latLngBounds(ver.map(function (q) { return [q.lat, q.lng]; })), { padding: [36, 44], maxZoom: 16, animate: false }); }
+            this.lista = lista; this.grupos = null;
+            if (this.pedido !== pedido) { this.pedido = pedido; movido = false; }
+            if (this.puntos !== clave && !movido) {
+              /* sabiendo dónde estoy, se enseña eso y los tres sitios más próximos; si no, todos; y si aún no hay ninguno, la zona de siempre */
+              var ver = yo ? [yo].concat(cerca.slice(0, 3).map(function (x) { return x.punto; })) : zona ? zona.puntos : lista.map(function (x) { return x.punto; }), i = M.inicio();
+              solo = true;
+              if (ver.length) mapa.fitBounds(L.latLngBounds(ver.map(function (q) { return [q.lat, q.lng]; })), { padding: [36, 44], maxZoom: 16, animate: false });
+              else mapa.setView([i.lat, i.lng], i.zoom, { animate: false });
+              solo = false;
+            }
+            this.puntos = clave;
             this.poner();
             dibujar();
           }
@@ -479,31 +424,30 @@
         if (obs) obs.disconnect();
         if (mapa) { if (M.deSitios === mapa) M.deSitios = null; mapa.remove(); }
       };
-    }, [hay]);
-    useEffect(function () { if (vivo.current && hay) vivo.current.pintar(con, cuales, yo, cerca, zona); }, [cuales, comoSon, fase, MR.idioma]);
+    }, [ver]);
+    useEffect(function () { if (vivo.current && ver) vivo.current.pintar(con, cuales, pedido, yo, cerca, zona); }, [cuales, pedido, comoSon, fase, MR.idioma]);
 
     var quiero = con.filter(function (x) { return x.ficha.estado === "pendiente"; }).length;
-    var listaSin = html`<div class="lista">${sin.map(function (f) {
-        return html`<button type="button" class="fila lt-enlace" key=${f.id} onClick=${function () { p.abrir(f.id); }}>
-          <span class="fila-cuerpo"><span class="fila-titulo">${f.titulo}</span>${f.det && typeof f.det.ciudad === "string" && f.det.ciudad && html`<span class="fila-sub">${f.det.ciudad}</span>`}</span><${Icono} n="derecha" t=${18} /></button>`;
-      })}</div>`;
     return html`<div class="mapa-sitios">
       ${hay && zonas.lista.length > 1 && html`<div class="faceta-ops mapa-zonas" role="group" aria-label=${t("Zona del mapa")}>
         <button type="button" class="opcion" data-zona="" aria-pressed=${!zona && !yo} onClick=${function () { verZona(""); }}>${t("Todo")}</button>
         ${zonas.lista.map(function (z) {
           return html`<button type="button" class="opcion" key=${z.nombre} data-zona=${z.nombre} aria-pressed=${zona === z && !yo} onClick=${function () { verZona(z.nombre); }}>${z.nombre} <small>${z.puntos.length}</small></button>`;
         })}</div>`}
-      ${hay && html`<div class=${"mapa grande" + pantalla.clase} data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
+      ${ver && html`<div class=${"mapa grande" + pantalla.clase} data-mapa=${fase} role="group" aria-label=${t("Mapa con todos los sitios")}>
         <div class="mapa-lienzo" ref=${caja}></div>
         ${fase === "listo" && pantalla.boton}
         ${fase === "cargando" && html`<p class="mapa-nota">${t("Cargando el mapa…")}</p>`}
         ${fase === "error" && html`<p class="mapa-nota" role="alert">${t("No se ha podido cargar el mapa. Si hay un punto guardado, no se pierde.")}</p>`}
-        ${fase === "listo" && sinDibujo && html`<p class="mapa-nota abajo">${t("Sin conexión no se ve el dibujo del mapa.")}</p>`}
-      </div>
+        ${fase === "listo" && sinDibujo ? html`<p class="mapa-nota abajo">${t("Sin conexión no se ve el dibujo del mapa.")}</p>`
+          : fase === "listo" && buscando && html`<p class="mapa-nota abajo" role="status"><${U.Faltan} fichas=${sin} /></p>`}
+      </div>`}
+      ${hay && html`
       <div class="mapa-leyenda">
         ${con.length > quiero && html`<span data-leyenda="visitado"><i class="mapa-pin"></i>${MR.nombreEstado(p.categoria, "terminado")} <b>${con.length - quiero}</b></span>`}
         ${quiero > 0 && html`<span data-leyenda="quiero"><i class="mapa-pin quiero"></i>${MR.nombreEstado(p.categoria, "pendiente")} <b>${quiero}</b></span>`}
         <button type="button" class="boton secundario pequeno" data-accion="cerca" disabled=${ubicando || fase !== "listo"} onClick=${ubicar}><${Icono} n="localizar" t=${15} />${ubicando ? t("Buscando dónde estás…") : t("Qué tengo cerca")}</button>
+        ${sin.length > 0 && !buscando && html`<${U.Faltan} fichas=${sin} ver=${p.verFaltan} />`}
       </div>
       ${falloYo && html`<p class="error-campo" role="alert">${falloYo}</p>`}
       ${yo && html`<section data-cerca="1"><p class="ayuda" role="status">${t("Lo más cerca de ti, en línea recta. Tu ubicación no se guarda.")}</p>
@@ -511,12 +455,8 @@
           return html`<button type="button" class="fila lt-enlace" key=${x.ficha.id} onClick=${function () { p.abrir(x.ficha.id); }}>
             <span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span><span class="fila-sub">${MR.nombreEstado(x.ficha.categoria, x.ficha.estado)}</span></span><b class="distancia">${MR.fmtDistancia(x.metros)}</b></button>`;
         })}</div></section>`}`}
-      ${!hay && html`<div class="vacio"><h3>${t("Ningún sitio tiene punto en el mapa")}</h3></div>`}
-      ${sin.length > 0 && html`<${PonerPuntos} key="poner" fichas=${sin} />`}
-      ${sin.length > 0 && (hay ? html`<details class="mapa-sin" data-sin-punto=${sin.length}>
-        <summary>${sin.length === 1 ? t("1 sitio sin punto en el mapa") : t("{n} sitios sin punto en el mapa", { n: sin.length })}</summary>
-        ${listaSin}
-      </details>` : html`<div data-sin-punto=${sin.length}>${listaSin}</div>`)}
+      ${!ver && html`<div class="vacio"><h3>${sin.length === 1 ? t("Este sitio aún no sale en el mapa") : t("Estos sitios aún no salen en el mapa")}</h3>
+        <div class="acciones"><${U.Faltan} fichas=${sin} ver=${p.verFaltan} clase="boton" /></div></div>`}
     </div>`;
   };
 
@@ -531,7 +471,8 @@
      (o se pegan unas coordenadas), el punto se pone solo. Si no lo lleva —los enlaces cortos del móvil—, se puede
      buscar por el nombre, pegar su «código plus», usar la ubicación del móvil o tocar el mapa.
      p: campo, campoEnlace, ficha, alRellenar(fijos, siVacios, titulo) — lo de fijos se pone siempre; lo de siVacios, solo donde
-     no hay nada; titulo, el nombre del sitio si venía pegado junto al enlace (solo se usa si la ficha aún no tiene título). */
+     no hay nada; titulo, el nombre del sitio si venía pegado junto al enlace (solo se usa si la ficha aún no tiene título) —, buscarYa
+     (se ha venido a ponerle el punto: se busca sin esperar a que se pida). */
   U.CampoPunto = function (p) {
     var det = p.ficha.det || {};
     var punto = MR.puntoLimpio(det.punto);
@@ -541,7 +482,7 @@
     /* mientras se escriben unas coordenadas a mano todavía no se da por malo: se leen al terminar */
     var enlaceMal = !!enlace.trim() && !enlaceBien && !/^\(?\s*-?\d[\d.,;\s-]*\)?$/.test(enlace.trim())
       && !/^[2-9CFGHJMPQRVWX]{1,8}(?:\+.*)?$/i.test(enlace.trim());   /* ni un código plus a medio escribir */
-    var e1 = useState(!!punto), abierto = e1[0], setAbierto = e1[1];
+    var buscarYa = p.buscarYa && !punto, e1 = useState(!!punto), abierto = e1[0], setAbierto = e1[1];
     var e2 = useState(null), q = e2[0], setQ = e2[1];              /* null: aún no se ha escrito; se propone el título y la ciudad */
     var e3 = useState(null), resultados = e3[0], setResultados = e3[1];
     var e4 = useState(""), tarea = e4[0], setTarea = e4[1];        /* "" | buscando | ubicando */
@@ -798,9 +739,11 @@
     function tocado(pt) { rellenar({ punto: pt }); MR.local.guardar("ultimo-punto", pt); setAviso(null); }
     function quitar() { rellenar({ punto: null }); setAviso(null); setResultados(null); }
 
+    useEffect(function () { if (buscarYa) buscarNombre(); }, []);
+
     /* (lo que sale de un recorte es la calle o la población, no el sitio: no se marca) */
     var enMapa = !!resultados && resultados.length > 0 && !resultados[0].aprox;
-    return html`<fieldset class="campo ancho campo-punto" data-campo="punto">
+    return html`<fieldset class="campo ancho campo-punto" id="campo-punto" data-campo="punto">
       <legend>${t(p.campo.etiqueta)}</legend>
       ${!abierto && !sinPunto && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="abrir-mapa" onClick=${buscarNombre}><${Icono} n="buscar" t=${15} />${t("Buscarlo en el mapa")}</button></div>`}
       ${ce && html`

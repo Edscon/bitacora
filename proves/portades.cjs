@@ -103,15 +103,15 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("i «Continua cercant» només demana la que faltava", demanat[demanat.length - 1] === "far clar"); await acabada();
 
   /* mentre hi ha un formulari obert, s'espera; i si la fitxa ha canviat, no s'hi posa res */
-  await p.evaluate(async () => { const f = (titulo) => MR.prepararFicha(Object.assign(MR.fichaNueva("series"), { titulo, estado: "terminado", fin: "2020-01-01", nota: null })); const l = await MR.store.guardarVarias([f("Quieta u"), f("Quieta dos")]); MR.portadas.quieto = true; MR.portadas.buscar(l.map((x) => x.id)); });
+  await p.evaluate(async () => { const f = (titulo) => MR.prepararFicha(Object.assign(MR.fichaNueva("series"), { titulo, estado: "terminado", fin: "2020-01-01", nota: null })); const l = await MR.store.guardarVarias([f("Quieta u"), f("Quieta dos")]); MR.completar.quieto = true; MR.completar.buscar(l.map((x) => x.id)); });
   demanat.length = 0; await p.waitForTimeout(900);
   ok("amb un formulari obert no es pregunta res", demanat.length === 0, demanat.join());
-  await nets(); await p.evaluate(() => { MR.portadas.quieto = false; }); await acabada();
+  await nets(); await p.evaluate(() => { MR.completar.quieto = false; }); await acabada();
   ok("i en tancar-lo es continua", demanat[0] === "quieta u" && demanat.includes("quieta dos"), demanat.join());
   await p.evaluate(() => MR.store.guardarAjustes({ sugerencias: false })); await quieta();
-  ok("amb els suggeriments desactivats, en portar una llista no es pregunta res fora", await p.evaluate(() => MR.traer.sinFoto(MR.store.activas()).length === 0));
+  ok("amb els suggeriments desactivats, en portar una llista no es pregunta res fora", await p.evaluate(() => MR.traer.faltan(MR.store.activas()).length === 0));
   await p.evaluate(() => MR.store.guardarAjustes({ sugerencias: true })); await quieta();
-  ok("i tornant-los a activar, sí", await p.evaluate(() => MR.traer.sinFoto(MR.store.activas()).length > 0));
+  ok("i tornant-los a activar, sí", await p.evaluate(() => MR.traer.faltan(MR.store.activas()).length > 0));
 
   /* el títol: com l'escriu la font, si només el vas picar de pressa; una errada, només si l'has triat tu */
   const titols = [["breaking bad", "Breaking Bad", "Breaking Bad"], ["Spider man", "Spider-Man", "Spider-Man"], ["Parasitos", "Parásitos", "Parásitos"], ["Élite", "Elite", "Élite"], ["La Casa de Papel", "La casa de papel", "La Casa de Papel"], ["nana", "NANA", "nana"], ["Dune", "Dune: Part Two", "Dune"], ["Breking bat", "Breaking Bad", "Breking bat"],

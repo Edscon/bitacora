@@ -838,7 +838,7 @@
             ${cat.campos.map(function (c) {
               if (c.tipo === "punto") {
                 var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
-                return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
+                return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} buscarYa=${p.campo === "campo-punto"} />`;
               }
               /* lo que solo se sabe después (qué pedí, lo mejor…) no se pregunta antes de tiempo, si no hay nada escrito */
               if (c.hecho && (f.estado === "pendiente" || (c.hecho === "fin" && f.estado !== "terminado")) && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;

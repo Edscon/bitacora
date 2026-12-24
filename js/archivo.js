@@ -188,7 +188,7 @@
       ir: "https://letterboxd.com/settings/data/", irTexto: function () { return t("Ir a Letterboxd"); },
       paso: function () { return t("En Letterboxd, abre los ajustes, apartado «Data», y pulsa «Export your data». Se descarga un .zip."); } }
   };
-  /* p: de ("goodreads", "letterboxd" o "googlemaps"), alCerrar, verMapa(buscar) */
+  /* p: de ("goodreads", "letterboxd" o "googlemaps"), alCerrar, verMapa() */
   U.HojaArchivo = function (p) {
     var web = WEBS[p.de], cat = web.cat, deMapas = cat === "comer", ref = P.useRef(null);
     var e1 = useState(""), error = e1[0], setError = e1[1];

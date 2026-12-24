@@ -290,7 +290,7 @@
     series: "The Bear T2 E5\nDark 9/10\nSeverance", libros: "1984 - George Orwell\nEl hobbit 8/10\nDune cap. 12", manga: "One Piece cap. 1100\nMonster 10/10\nVagabond",
     manhwa: "Solo Leveling cap. 179\nTower of God 9/10\nLookism", comer: "Can Paixano, Barcelona\nCasa Montaña, Valencia 8/10", viajes: "Roma, Italia\nLisboa 2019\nJapón"
   };
-  /* p: categoria, estado, texto (lo que ya viene escrito), alCerrar, verMapa(buscar) */
+  /* p: categoria, estado, texto (lo que ya viene escrito), alCerrar, verMapa() */
   U.HojaLista = function (p) {
     var inicial = useRef(null);
     if (!inicial.current) {

@@ -116,8 +116,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   const fora = () => p.evaluate(() => [...document.querySelectorAll("[data-de] .elegir-marca[aria-pressed='false']")].map((b) => b.closest("[data-de]").dataset.de).join("+"));
   ok("surten els llocs, un sol cop, i marcats només els que semblen de menjar", (await files()) === "de-comer:Restaurant Provat+Bar Vell+Pizzeria Provada|otros:Ferreteria Provada+Mirador Provat" && (await fora()) === "Ferreteria Provada+Mirador Provat", (await files()) + " / fora: " + (await fora()));
   await mirar("llocs");
-  await desa(); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]"); await p.waitForSelector("[data-nada='1']"); await mirar("llocs-fet");
-  ok("en desar es van a veure al mapa, amb els punts posats, i ja busca el que en falta", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1 && /Pizzeria Provada/.test(await p.textContent("[data-nada='1']")));
+  await desa(); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]"); await p.waitForSelector("[data-accion='sin-punto'][data-sabidas='1']"); await mirar("llocs-fet");
+  ok("en desar es van a veure al mapa, amb els punts posats, i ja busca el que en falta", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && /\(1\)/.test(await p.textContent("[data-accion='sin-punto']")));
   f = await una("Restaurant Provat");
   ok("el que té ressenya és visitat, amb la nota sobre 10, el text, l'adreça, la ciutat i el punt, i sense inventar el dia", f && f.e === "terminado" && f.fi === null && f.n === 8 && f.o === "Bones croquetes" && f.d.ciudad === "Barcelona" && f.d.punto.lat === 41.4036 && f.d.mapa === "https://maps.google.com/?cid=11", JSON.stringify(f));
   f = await una("Bar Vell"); ok("també amb els noms de camp antics", f && f.e === "pendiente" && f.d.ciudad === "Girona" && f.d.punto.lng === 2.8214, JSON.stringify(f));

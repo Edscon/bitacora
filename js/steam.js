@@ -195,7 +195,7 @@
     if (!faltan.length || !seBusca()) return;
     var g = await MR.sugerencias.generosDeSteam(faltan.map(numeroDe));
     MR.local.guardar(SIN_GENERO, MR.local.leer(SIN_GENERO, []).concat(faltan.map(numeroDe).filter(function (n) { return g[n] === null; })));
-    await MR.portadas.libre();
+    await MR.completar.libre();
     var antes = sinGenero(faltan.map(function (f) { return MR.store.ficha(f.id); })).filter(function (f) { return g[numeroDe(f)]; });
     if (!antes.length) return;
     var hechas = await MR.store.guardarVarias(antes.map(function (f) { return conGenero(f, g[numeroDe(f)]); }), true);
@@ -248,7 +248,7 @@
     var e6 = useState({}), fuera = e6[0], setFuera = e6[1];     /* juegos sin marcar */
     var e7 = useState({}), estados = e7[0], setEstados = e7[1];
     var e8 = useState(false), ocupado = e8[0], setOcupado = e8[1];
-    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera, sinFoto }: ya guardado, con juegos por puntuar */
+    var e9 = useState(null), hecho = e9[0], setHecho = e9[1];   /* { texto, deshacer, primera, faltan }: ya guardado, con juegos por puntuar */
     var conLlave = /^[0-9a-f]{32}$/i.test(llave.trim());
     /* Un botón que abre en otra pestaña lo que da Steam; mientras falte la clave (o el número), no se puede pulsar */
     function abrir(accion, texto, listo, metodo, mas) {
@@ -336,9 +336,9 @@
           cambiadas.length ? MR.plural(cambiadas.length, "juego puesto al día", "juegos puestos al día") : ""].filter(Boolean).join(" · ");
         /* los terminados llegan sin nota: se ofrece ponérsela ya, empezando por el más reciente */
         var acabados = nuevas.concat(cambiadas.filter(function (f, i) { return f.estado !== antes[i].estado; })).filter(MR.sinValorar).sort(function (a, b) { return (b.fin || "").localeCompare(a.fin || ""); });
-        var r = { texto: texto, deshacer: deshacer, sinFoto: MR.traer.sinFoto(nuevas) };
+        var r = { texto: texto, deshacer: deshacer, faltan: MR.traer.faltan(nuevas) };
         if (!acabados.length) { MR.traer.seguir(r, p); return; }
-        if (r.sinFoto.length) MR.portadas.buscar(r.sinFoto);
+        if (r.faltan.length) MR.completar.buscar(r.faltan);
         setHecho(Object.assign(r, { primera: acabados[0].id }));
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
@@ -363,7 +363,7 @@
         <button type="button" class="boton" data-accion="steam-puntuar" onClick=${function () { p.alCerrar(); p.puntuar(hecho.primera); }}>${t("Ponerles nota")}</button>`}>
       <div class="traer-pasos" data-steam="hecho"><h3 role="status">${hecho.texto}</h3>
         <p>${t("Llegan sin tu nota. Puedes ponérsela ahora, uno tras otro, o más tarde desde la ficha de cada juego.")}</p>
-        ${hecho.sinFoto.length > 0 && html`<p class="ayuda">${t("Fuera de Steam llegan sin carátula: se están buscando.")}</p>`}
+        ${hecho.faltan.length > 0 && html`<p class="ayuda">${t("Fuera de Steam llegan sin carátula: se están buscando.")}</p>`}
         <div class="acciones"><button type="button" class="enlace" data-accion="steam-deshacer" onClick=${function () { hecho.deshacer(); p.alCerrar(); }}>${t("Deshacer")}</button></div></div>
     </${U.Hoja}>`;
 

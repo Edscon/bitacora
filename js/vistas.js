@@ -491,7 +491,7 @@
     var ordenes = q && !(grupo && grupo.orden) ? [["encaje", "Más relevantes"]].concat(ORDENES) : ORDENES;
     /* El mapa solo existe donde hay puntos (los sitios de comer): se recuerda aparte, y las demás listas siguen como estaban. */
     /* (MR.mapa.alAbrir: se viene a ver el mapa, aunque la lista no se deje así) */
-    var e6 = useState(function () { var ya = MR.mapa.alAbrir; if (ya === "ver") MR.mapa.alAbrir = ""; return !!ya || MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
+    var e6 = useState(function () { var ya = MR.mapa.alAbrir; MR.mapa.alAbrir = false; return ya || MR.local.leer("vista-mapa", false) === true; }), quiereMapa = e6[0], setQuiereMapa = e6[1];
     var tieneMapa = !!cat && cat.campos.some(function (c) { return c.tipo === "punto"; });
     function ponerMapa(si) { if (si !== quiereMapa) { MR.local.guardar("vista-mapa", si); setQuiereMapa(si); } }
     function setVista(v) { MR.local.guardar("vista", v); setVistaE(v); if (tieneMapa) ponerMapa(false); }
@@ -547,7 +547,7 @@
     var lista = encontradas.lista, aproximada = !!(encontradas.parecidas || encontradas.fuera), deUna = !!cat && !encontradas.fuera;   /* (deUna: todas las que salen son de esta categoría) */
     var enMapa = tieneMapa && quiereMapa && !encontradas.fuera;
     useEffect(function () { if (enMapa) dejarDeElegir(); }, [enMapa]);
-    var sinFoto = useMemo(function () { return MR.portadas.faltan(lista); }, [lista]);
+    var sinFoto = useMemo(function () { return MR.completar.sinPortada(lista); }, [lista]);
     var conOrden = lista.length > 1 && !aproximada && !enMapa, conPortadas = MR.store.estado.enLinea && sinFoto.length > 0 && !aproximada && !enMapa && !eligiendo;
 
     /* los que solo salen si hay algo que elegir */
@@ -589,7 +589,7 @@
               <select id="fl-orden" value=${orden} onChange=${function (e) { setOrden(e.target.value); }}>
                 ${ordenes.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${t(o[1])}</option>`; })}</select></label>`}
             ${conOrden && !eligiendo && varias.boton}
-            ${conPortadas && html`<${U.FaltanPortadas} fichas=${sinFoto} ver=${p.verPortadas} />`}</div>`}
+            ${conPortadas && html`<${U.Faltan} fichas=${sinFoto} ver=${p.verFaltan} />`}</div>`}
           <div class="conmutador" role="group" aria-label=${t("Forma de ver la lista")}>
             <button type="button" data-vista="rejilla" aria-pressed=${!enMapa && vista === "rejilla"} aria-label=${t("Portadas")} onClick=${function () { setVista("rejilla"); }}><${Icono} n="rejilla" t=${17} /></button>
             <button type="button" data-vista="tabla" aria-pressed=${!enMapa && vista === "tabla"} aria-label=${t("Tabla compacta")} onClick=${function () { setVista("tabla"); }}><${Icono} n="lista" t=${17} /></button>
@@ -647,7 +647,7 @@
                 : t("Aquí aparecerá todo lo que apuntes.")} traer=${cat && html`<${U.Traer} ver=${p.verTraer} categoria=${cat.id} />`} />`
           : nadaCoincide(t("Ninguna ficha cumple los filtros que has puesto."), html`<button type="button" class="boton secundario" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`))}
 
-        ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${abrir} />`}
+        ${lista.length > 0 && enMapa && html`<${U.MapaSitios} fichas=${lista} categoria=${cat.id} abrir=${abrir} verFaltan=${p.verFaltan} />`}
 
         ${lista.length > 0 && !enMapa && vista === "rejilla" && html`<div class="rejilla">
           ${visibles.map(function (f) { return html`<${U.Tarjeta} key=${f.id} ficha=${f} sinCategoria=${deUna} abrir=${eligiendo ? alternar : abrir} elegida=${eligiendo ? !!elegidas[f.id] : undefined} />`; })}
@@ -1519,7 +1519,7 @@
         </div>
         <${Explicacion} texto=${t("Qué se envía y a quién")}>
           <p>${t("Al elegir una sugerencia se ponen el título, la portada, los géneros y otros datos de esa obra. Tu nota, tu opinión, las fechas y las etiquetas no se tocan, y se puede deshacer.")}</p>
-          <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. Para los sitios de comer se envía además por qué zona cae el último punto que marcaste. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
+          <p>${t("Para buscarlas, lo que escribes en el título se envía a {fuentes}. Si Wikipedia no contesta, el de un videojuego se envía también a Microsoft Store. Para los sitios de comer se envía además por qué zona cae el último punto que marcaste; y al abrir el mapa se busca así, con su ciudad, dónde están los que aún no salen en él. No se envía nada más de tus fichas; esos servicios ven tu dirección IP, como cualquier web que visitas.", { fuentes: MR.sugerencias.todas().join(", ") })}</p>
           <p>${t("Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}. El género de los juegos que traes de Steam se pregunta a Wikidata, solo con el número de cada uno.", { fuentes: MR.sugerencias.deMas().join(", ") })}</p>
         </${Explicacion}>
       </section>

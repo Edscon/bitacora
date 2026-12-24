@@ -333,6 +333,14 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .cual.elegida { color: var(--tinta); }
 .cual.elegida .cual-foto { outline: 3px solid var(--tinta); outline-offset: 1px; }
 .cual .marca-elegir { position: absolute; right: 6px; top: 6px; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+/* (los sitios no tienen foto: una fila cada uno) */
+.cual-sitio { justify-content: space-between; min-height: 52px; color: var(--tinta); font-size: 0.875rem; line-height: 1.35; overflow-wrap: anywhere; cursor: pointer; }
+.cual-sitio b { display: block; font-weight: 600; }
+.fila:has(.poner-ciudad) { flex-wrap: wrap; gap: 4px 12px; }
+.fila:has(.poner-ciudad) .fila-cuerpo { flex: 1 1 180px; }
+.poner-ciudad { flex: 1 1 260px; display: flex; gap: 8px; }
+.poner-ciudad .entrada { flex: 1; min-width: 0; }
+.poner-ciudad .boton { flex: none; min-height: var(--toque); }
 .traer-buscar { width: 100%; }
 .elegir-fila .campo { flex: none; margin: 0; }
 /* Pendientes: categorías y botones; en el ordenador, en la misma fila */
@@ -869,21 +877,11 @@ a.boton { text-decoration: none; }
 .mapa-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.875rem; }
 .mapa-leyenda span { display: inline-flex; align-items: center; gap: 7px; }
 .mapa-leyenda i { width: 12px; height: 12px; border-radius: 50%; background: currentColor; filter: none; }
-.mapa-sin summary { min-height: var(--toque); display: flex; align-items: center; cursor: pointer; font-size: 0.875rem; color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
 .campo-punto { gap: 8px; }
 .mapa-buscar { display: flex; gap: 8px; align-items: center; }
 .mapa-buscar .entrada { flex: 1 1 auto; min-width: 0; }
 .mapa-buscar .boton { flex: none; min-height: var(--toque); }
 .mapa-resultados { list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
-.poner-puntos { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.poner-puntos p { margin: 0; }
-.puntos-dudas { width: 100%; list-style: none; margin: 0; padding: 0; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
-.puntos-dudas li + li { border-top: 1px solid var(--linea-suave); }
-.puntos-dudas b { display: block; font-weight: 600; }
-.puntos-dudas span { display: block; font-size: 0.8125rem; color: var(--tinta-2); overflow-wrap: anywhere; }
-.puntos-dudas li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
-.puntos-dudas li div { flex: 1 1 auto; min-width: 0; }
-.puntos-dudas li .boton { flex: none; width: auto; min-height: var(--toque); }
 .mapa-resultados li + li { border-top: 1px solid var(--linea-suave); }
 .mapa-resultados button {
   display: block; width: 100%; min-height: var(--toque); padding: 8px 12px; border: 0; background: none;

@@ -128,24 +128,24 @@
     if (n.veces && !MR.vecesDe(f).length) f.veces = MR.clonar(n.veces);
     return MR.prepararFicha(f);
   }
-  /* Guarda lo elegido de una comparación. → { texto, deshacer, sinFoto (ids de las que no tienen portada), sitios y sinPunto (cuántos) } */
+  /* Guarda lo elegido de una comparación. → { texto, deshacer, faltan (ids de las que se pueden completar), sitios (¿son todo sitios de comer?) } */
   async function guardarComparada(nuevas, acaban, completan) {
     var deshacer = await guardar(nuevas, acaban.map(acabada).concat(completan.map(completada)), acaban.concat(completan).map(function (x) { return x.ficha; }));
-    var sitios = nuevas.concat(completan.map(completada)).filter(function (f) { return f.categoria === "comer"; });
-    return { deshacer: deshacer, sinFoto: sinFoto(nuevas), sitios: sitios.length, sinPunto: sitios.filter(function (f) { return !f.det.punto; }).length,
+    var todas = nuevas.concat(completan.map(completada));
+    return { deshacer: deshacer, faltan: faltan(todas), sitios: todas.length > 0 && todas.every(function (f) { return f.categoria === "comer"; }),
       texto: [nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", acaban.length ? MR.plural(acaban.length, "terminada", "terminadas") : "",
         completan.length ? MR.plural(completan.length, "completada", "completadas") : ""].filter(Boolean).join(" · ") };
   }
   /* (con las sugerencias desactivadas no se pregunta nada fuera sin que lo pidas) */
-  function sinFoto(fichas) { return MR.store.estado.enLinea && MR.sugerencias.activas() ? MR.portadas.faltan(fichas).map(function (f) { return f.id; }) : []; }
-  /* Después de guardar no se pregunta nada: se cierra la hoja, se dice lo hecho (con «Deshacer») y lo que falta sigue solo. Las
-     portadas se buscan de fondo; si son todo sitios, se ven en el mapa, que busca los que no tienen punto.
+  function faltan(fichas) { return MR.store.estado.enLinea && MR.sugerencias.activas() ? MR.completar.faltan(fichas).map(function (f) { return f.id; }) : []; }
+  /* Después de guardar no se pregunta nada: se cierra la hoja, se dice lo hecho (con «Deshacer») y lo que falta (la portada, el punto de un
+     sitio…) se busca solo. Si son todo sitios, se va al mapa, que es donde salen.
      r: lo que da guardarComparada; p: lo que recibe la hoja (alCerrar, verMapa) */
   function seguir(r, p) {
     p.alCerrar();
-    if (r.sinFoto.length) MR.portadas.buscar(r.sinFoto);
-    else if (r.sitios) p.verMapa(r.sinPunto > 0);
-    MR.avisar(r.texto + (r.sinFoto.length ? " · " + t("buscando portadas…") : ""), { accion: { texto: t("Deshacer"), hacer: r.deshacer } });
+    if (r.faltan.length) MR.completar.buscar(r.faltan);
+    if (r.sitios) p.verMapa();
+    MR.avisar(r.texto + (r.faltan.length && !r.sitios ? " · " + t("buscando portadas…") : ""), { accion: { texto: t("Deshacer"), hacer: r.deshacer } });
   }
   /* Una cosa nueva, como fila para elegir. otro: el título que se enseña en lugar del suyo */
   function fila(x, otro) {
@@ -198,5 +198,5 @@
     return html`<p class="vacio-traer"><span>${t("¿Ya lo tienes en otro sitio?")}</span>
       ${l.map(function (x) { return html`<button type="button" class="enlace" key=${x.id} data-traer=${x.id} onClick=${function () { p.ver(x.id, { categoria: p.categoria }); }}>${x.texto()}</button>`; })}</p>`;
   };
-  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, sinTocar: sinTocar, comparar: comparar, guardarComparada: guardarComparada, sinFoto: sinFoto, seguir: seguir, fila: fila, mismoSitio: mismoSitio };
+  MR.traer = { fuera: fuera, recordar: recordar, guardar: guardar, sinTocar: sinTocar, comparar: comparar, guardarComparada: guardarComparada, faltan: faltan, seguir: seguir, fila: fila, mismoSitio: mismoSitio };
 })();
