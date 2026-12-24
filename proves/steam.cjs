@@ -47,6 +47,30 @@ async function comptes(navegador) {
   await D.ctx.close();
 }
 
+/* El text de la llista, tal com pot arribar quan es copia amb el mòbil: tallat, enganxat dues vegades, amb salts de línia… */
+async function trencada(navegador) {
+  console.log("\n== steam · text que no arriba sencer");
+  const D = await c.dispositiu(navegador, c.MOBIL), p = D.pagina;
+  await p.goto(c.WEB); await p.waitForFunction(() => window.MR && MR.steam);
+  const r = await p.evaluate((L) => {
+    L.response.games[2].name = "El {joc} \"rar\" \\ [3]";
+    const s = JSON.stringify(L), tall = s.indexOf("El {joc}");
+    const llegir = (x) => { try { const l = MR.steam.leer(x); return [l.juegos.length + l.pocos, l.faltan, l.juegos.map((j) => j.app + ":" + j.horas).sort().join()].join("/"); } catch (e) { return e.mensaje; } };
+    return { be: llegir(s), final: llegir(s.slice(0, -3)), mig: llegir(s.slice(0, tall)), dos: llegir(s + s), dues: llegir(s.slice(0, tall) + s), linies: [3, 7, 11].map((n) => llegir(s.replace(new RegExp("(.{" + n + "})", "g"), "$1\n"))).join("|"), resta: llegir(s.slice(tall)),
+      nom: MR.steam.leer(s.slice(0, -3)).juegos.find((j) => j.app === "13").nombre, espai: MR.steam.leer(s.replace("Joc Vell", "Joc\nVell")).juegos.find((j) => j.app === "12").nombre,
+      clau: llegir("Forbidden\n\nAccess is denied. Retrying will not help. Please verify your key= parameter."), altre: llegir("hola {\"a\":1}") };
+  }, LLISTA);
+  const totes = "6/0/11:13,12:2,13:100,15:20,16:5";
+  ok("sencera, es llegeix com sempre", r.be === totes, r.be);
+  ok("si falten els últims signes, dues vegades, o tallada i tornada a enganxar, hi són tots", r.final === totes && r.dos === totes && r.dues === totes, [r.final, r.dos, r.dues].join(" · "));
+  ok("amb salts de línia pel mig, també, i amb les hores bones", r.linies === [totes, totes, totes].join("|") && r.espai === "Joc Vell", r.linies + " · " + r.espai);
+  ok("tallada pel mig, surten els que han arribat i se sap quants en falten", r.mig === "2/4/11:13,12:2", r.mig);
+  ok("i l'altre tros, sol, també es llegeix", r.resta === "3/0/15:20,16:5", r.resta);
+  ok("un nom amb claus, cometes i barres no la confon", r.nom === "El {joc} \"rar\" \\ [3]", r.nom);
+  ok("si Steam no reconeix la clau, es diu això i no que el text no val", r.clau !== r.altre && /clau|clave/.test(r.clau), r.clau + " · " + r.altre);
+  await D.ctx.close();
+}
+
 /* Les altres botigues, amb el fitxer que deixa Playnite (complement «Playnite Library Exporter», versió 1). */
 const joc = (name, botiga, hores, mes) => Object.assign({ playniteId: "id-" + name + botiga, name, sourceName: botiga, steamAppId: null, hidden: false, platforms: ["PC (Windows)"], lastActivity: null, playtimeSeconds: Math.round(hores * 3600) }, mes || {});
 const PLAYNITE = { schemaVersion: 1, generator: { name: "Playnite Library Exporter" }, games: [
@@ -183,7 +207,15 @@ async function pantalla(navegador, nom, mida, opcions) {
   await mirar("passos");
   await p.fill("#steam-texto", "qualsevol cosa"); await p.click("[data-accion='steam-ver']");
   ok("un text que no és la llista ho diu al costat", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "no es la lista" : "no és la llista"));
-  await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
+  const tota = JSON.stringify(LLISTA), tall = tota.indexOf("Joc Antic"), enrere = async () => { await p.locator(".hoja .boton.secundario").last().click(); await p.waitForSelector("#steam-texto"); };
+  await p.fill("#steam-texto", tota.slice(0, tall)); await p.waitForSelector("[data-steam='nuevos']");
+  ok("en enganxar, els jocs surten sols; si el text s'ha tallat, es diu quants n'han arribat", /2 .* 6/.test(await p.textContent("[data-steam='cortada']")), await p.textContent("[data-steam='cortada']"));
+  await mirar("tallada");
+  await enrere(); await p.waitForTimeout(500);
+  ok("tornant enrere s'hi queda, amb el text", (await p.inputValue("#steam-texto")).length === tall && (await p.locator("[data-steam='nuevos']").count()) === 0);
+  await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='cortada']"); await enrere();
+  await p.click("#steam-texto"); await p.keyboard.press("Control+End"); await p.keyboard.insertText(tota.slice(tall)); await p.waitForSelector("[data-steam='nuevos']");
+  ok("i si s'hi enganxa el que faltava, hi són tots", (await p.locator("[data-steam='cortada']").count()) === 0);
   ok("el que ja hi era puja d'hores; els nous surten a part", (await p.textContent("[data-steam='suben'] .lista")) === "El meu joc12 → 20 h" && (await p.locator(".elegir-fila").count()) === 4, await p.textContent("[data-steam='suben'] .lista"));
   const estat = (app) => p.locator("[data-clave='" + app + "'] select").inputValue();
   ok("el jugat fa poc surt en curs i l'altre, acabat", (await estat(11)) === "en_curso" && (await estat(12)) === "terminado");
@@ -207,7 +239,7 @@ async function pantalla(navegador, nom, mida, opcions) {
   ok("la clau no es desa enlloc del dispositiu", !(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)))).includes("0123456789abcdef"));
   await obrir();
   ok("en tornar-hi, la clau no hi és", (await p.inputValue("#steam-llave")) === "");
-  await p.fill("#steam-texto", JSON.stringify(LLISTA)); await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='nuevos']");
+  await p.fill("#steam-texto", tota); await p.waitForSelector("[data-steam='nuevos']");
   ok("repetir-ho no duplica res, i el que es va deixar fora continua sense marcar", (await p.locator(".elegir-fila").count()) === 1 && (await p.getAttribute("[data-clave='13'] .elegir-marca", "aria-pressed")) === "false" && await p.locator("[data-accion='steam-guardar']").isDisabled());
   await p.click("[data-todas]"); await p.click("[data-accion='steam-guardar']"); await p.waitForSelector("[data-steam='hecho']");
   ok("i es pot afegir més tard", (await fitxes()).length === 5);
@@ -350,6 +382,7 @@ async function puntuar(navegador, nom, mida, opcions) {
 (async () => {
   const navegador = await c.chromium.launch();
   await comptes(navegador);
+  await trencada(navegador);
   await connectar(navegador, "mobil", c.MOBIL);
   await connectar(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await playnite(navegador, "mobil", c.MOBIL);

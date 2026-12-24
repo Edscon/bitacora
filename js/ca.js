@@ -416,6 +416,8 @@
     "año": "any", "años": "anys",
     "día": "dia", "días": "dies",
     "Esto no es la lista de Steam. Copia todo el texto de la página y vuelve a pegarlo.": "Això no és la llista de Steam. Copia tot el text de la pàgina i torna'l a enganxar.",
+    "Steam no reconoce esa clave. Vuelve a copiarla de «Ver mi clave».": "Steam no reconeix aquesta clau. Torna-la a copiar de «Veure la meva clau».",
+    "Han llegado {n} juegos de {total}: el texto se ha cortado al copiarlo. Guarda estos, o vuelve atrás y pega también lo que falta.": "Han arribat {n} jocs de {total}: el text s'ha tallat en copiar-lo. Desa aquests, o torna enrere i enganxa-hi també el que falta.",
     "Steam no ha dado ningún juego. Comprueba el número de tu cuenta y que la clave sea tuya.": "Steam no ha donat cap joc. Comprova el número del teu compte i que la clau sigui teva.",
     "La lista ha llegado sin los nombres de los juegos. Ábrela con el enlace de aquí.": "La llista ha arribat sense els noms dels jocs. Obre-la amb l'enllaç d'aquí.",
     "juego añadido": "joc afegit",
