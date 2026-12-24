@@ -222,6 +222,20 @@ async function recorregut(navegador, nom, mida) {
   ok("i es pot desfer, tal com estava", (await deixada()) === "abandonado,true,Se'm feia llarga,false,8", await deixada());
   await tancar();
 
+  /* --- una sèrie de la qual ja has vist temporades: el comptador comença per la que toca --- */
+  await crear({ categoria: "series", titulo: "Sèrie represa", estado: "en_curso", inicio: avui(), fin: null, det: { temporadas: 2 } }); await quiet(p);
+  await anar(p, "series"); await p.click(".tarjeta[aria-label^='Sèrie represa']"); await p.waitForSelector("#progreso-t");
+  ok("amb dues temporades vistes, es proposa la tercera, sense apuntar-la encara", (await p.getAttribute("#progreso-t", "placeholder")) === "3" && (await p.inputValue("#progreso-t")) === "" && (await det("Sèrie represa")).voy === undefined);
+  await p.click("[data-accion='mas']"); await quiet(p);
+  ok("i el primer capítol és el de la tercera", JSON.stringify((await det("Sèrie represa")).voy) === JSON.stringify({ n: 1, u: "capitulo", t: 3 }), JSON.stringify(await det("Sèrie represa")));
+  await p.fill("#progreso-n", ""); await p.click("[data-bloque='progreso'] h4"); await p.waitForFunction(() => MR.store.activas().find((y) => y.titulo === "Sèrie represa").det.voy === undefined); await quiet(p);
+  await p.fill("#progreso-n", "4"); await p.press("#progreso-n", "Enter"); await quiet(p);
+  ok("i si s'escriu el capítol, també", JSON.stringify((await det("Sèrie represa")).voy) === JSON.stringify({ n: 4, u: "capitulo", t: 3 }), JSON.stringify(await det("Sèrie represa")));
+  await p.fill("#progreso-n", ""); await p.click("[data-bloque='progreso'] h4"); await p.waitForFunction(() => MR.store.activas().find((y) => y.titulo === "Sèrie represa").det.voy === undefined); await quiet(p);
+  await p.click("[data-accion='mas-temporada']"); await quiet(p);
+  ok("també amb el botó de temporada", (await det("Sèrie represa")).voy.t === 3, JSON.stringify(await det("Sèrie represa")));
+  await tancar(); await p.evaluate(() => MR.store.aPapelera(MR.store.activas().find((y) => y.titulo === "Sèrie represa").id)); await quiet(p);
+
   /* --- la fitxa del llibre: el percentatge i la seva barra --- */
   await obrir("libros", "Llibre en percentatge");
   const barra = () => p.evaluate(() => { const i = document.querySelector("[data-bloque='progreso'] .pista i"); return i ? parseFloat(i.style.width) : null; });

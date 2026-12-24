@@ -611,12 +611,20 @@
         .catch(MR.avisarFallo)
         .then(function () { enCamino.current--; if (vivo.current) repintar(Date.now()); });
     }
-    function paso(d) { setTecleado(null); guardar({ n: MR.pasoProgreso(pr, meta.current.n, d) }); }
+    /* si aún no hay nada apuntado pero se sabe cuántas temporadas has visto, toca la siguiente */
+    var vistas = conTemporada && pr.n === null && pr.t === null ? Number((p.ficha.det || {}).temporadas) : 0;
+    var toca = vistas >= 1 ? Math.min(999, Math.floor(vistas) + 1) : null;
+    function paso(d) {
+      setTecleado(null);
+      var cambio = { n: MR.pasoProgreso(pr, meta.current.n, d) };
+      if (toca && meta.current.n === null && meta.current.t === null) cambio.t = toca;
+      guardar(cambio);
+    }
     /* Temporada siguiente: se empieza por su primer capítulo. Al volver atrás (una corrección) el capítulo no se toca. */
     function pasoTemporada(d) {
       setTecleado(null);
       var te = meta.current.t;
-      if (d > 0) guardar(te === null ? { t: 1 } : { t: Math.min(999, te + 1), n: 1 });
+      if (d > 0) guardar(te === null ? { t: meta.current.n === null && toca || 1 } : { t: Math.min(999, te + 1), n: 1 });
       else if (te !== null && te > 1) guardar({ t: te - 1 });
     }
     function leer(texto, cual) {
@@ -631,6 +639,7 @@
       var cambio = {};
       if (txt === "") { if (meta.current[cual] === null) return; cambio[cual] = null; if (cual === "n") cambio.t = null; }
       else { var v = leer(txt, cual); if (v === null || v === meta.current[cual]) return; cambio[cual] = v; }
+      if (cual === "n" && cambio.n && toca && meta.current.t === null) cambio.t = toca;
       guardar(cambio);
     }
     function valorDe(cual) {
@@ -640,7 +649,7 @@
     function entrada(cual, id, nombre) {
       return html`<label class="progreso-numero">
         <span class=${pr.campo.progreso ? "solo-lector" : ""}>${nombre}</span>   <!-- (las horas ya las dice el rótulo de arriba) -->
-        <input class="entrada" id=${id} type="number" inputmode=${cual === "t" ? "numeric" : "decimal"} min="0" step="any" value=${valorDe(cual)} placeholder="–"
+        <input class="entrada" id=${id} type="number" inputmode=${cual === "t" ? "numeric" : "decimal"} min="0" step="any" value=${valorDe(cual)} placeholder=${cual === "t" && toca ? String(toca) : "–"}
           onInput=${function (e) { setTecleado({ cual: cual, texto: e.target.value }); }} onChange=${function () { terminarDeEscribir(cual); }}
           onKeyDown=${function (e) { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }} />
       </label>`;
