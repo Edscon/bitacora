@@ -114,7 +114,7 @@
     "Más detalles": "Més detalls",
     "Opinión": "Opinió",
     "Qué te ha parecido, con tus palabras": "Què t'ha semblat, amb les teves paraules",
-    "Notas por apartado (opcionales)": "Notes per apartat (opcionals)",
+    "Notas por apartado": "Notes per apartat",
     "Etiquetas": "Etiquetes",
     "Separa con comas": "Separa amb comes",
     "Con quién": "Amb qui",

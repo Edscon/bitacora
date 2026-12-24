@@ -260,6 +260,7 @@
     var e12 = useState(null), relleno = e12[0], setRelleno = e12[1];
     var e13 = useState(null), galeria = e13[0], setGaleria = e13[1];   /* portadas encontradas con el botón de buscar */
     var e14 = useState(""), notaEnlace = e14[0], setNotaEnlace = e14[1];   /* lo que se ha leído del enlace de donde lo lees */
+    var e15 = useState(false), subsPedidas = e15[0], setSubsPedidas = e15[1];
     var refTitulo = useRef(null), refCampoTitulo = useRef(null);
     /* Al acabar algo desde su ficha, lo que toca es la nota y la fecha: qué es y su estado ya se saben, y se enseñan si se piden. */
     var eQ = useState(!(p.modificada && !p.esNueva && String(p.inicial.titulo || "").trim())), verQue = eQ[0], setVerQue = eQ[1];
@@ -274,6 +275,11 @@
     var cat = MR.cat(f.categoria);
     var leyenda = MR.store.leyenda();
     var sug = useMemo(function () { return sugerencias(MR.store.activas(), f.categoria); }, [f.categoria, MR.store.estado.version]);
+    /* Las notas por apartado se ven si esta ficha ya tiene, si las pones en esta categoría o si las pides; si no, son un botón. */
+    var usaSubs = useMemo(function () {
+      return MR.store.activas().some(function (x) { return x.categoria === f.categoria && !x.ejemplo && x.subnotas && Object.keys(x.subnotas).length > 0; });
+    }, [f.categoria, MR.store.estado.version]);
+    var verSubs = subsPedidas || usaSubs || Object.keys(f.subnotas || {}).length > 0;
 
     P.useLayoutEffect(function () {   /* antes de pintar: si no, lo primero que se escribe se pierde */
       if (p.esNueva && refTitulo.current) refTitulo.current.focus();
@@ -830,8 +836,13 @@
 
           ${f.estado === "pendiente" && opinion}   <!-- (antes de verlo, lo primero es lo de saber qué es y dónde está) -->
 
-          ${!sinNota && cat.subnotas.length > 0 && html`<fieldset class="campo">
-            <legend>${t("Notas por apartado (opcionales)")}</legend>
+          ${!sinNota && cat.subnotas.length > 0 && !verSubs && html`<div class="acciones">
+            <button type="button" class="boton secundario pequeno" data-accion="poner-subnotas" onClick=${function () { setSubsPedidas(true);
+              window.setTimeout(function () { var el = document.getElementById("f-sub-" + cat.subnotas[0]); if (el) el.focus(); }, 0); }}><${Icono} n="mas" t=${15} />${t("Notas por apartado")}</button>
+            <span class="ayuda">${cat.subnotas.map(function (k) { return t(MR.SUBNOTAS[k]); }).join(" · ")}</span>
+          </div>`}
+          ${!sinNota && cat.subnotas.length > 0 && verSubs && html`<fieldset class="campo">
+            <legend>${t("Notas por apartado")}</legend>
             ${cat.subnotas.map(function (k) {
               var v = f.subnotas ? f.subnotas[k] : null;
               return html`<${U.ControlNota} key=${k} id=${"f-sub-" + k} compacta=${true} etiqueta=${t(MR.SUBNOTAS[k])}

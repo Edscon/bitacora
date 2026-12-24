@@ -205,11 +205,25 @@ async function recorregut(navegador, nom, mida, opcions) {
   if (mida.width < 900) ok("i al mòbil, si hi tornaria i el que he gastat comparteixen fila", hiTorno === 0, String(hiTorno));
   ok("sense desbordaments al formulari", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await c.captura(p, "llocs-" + nom + "-07-formulari");
+  /* les notes per apartat: un botó si no en poses mai, i obertes si n'hi ha en aquesta categoria */
+  const subs = () => p.locator("[id^='f-sub-']").count();
+  ok("si no poses mai notes per apartat, són un sol botó", (await subs()) === 0 && (await p.locator("[data-accion='poner-subnotas']").count()) === 1);
+  await p.locator("[data-accion='poner-subnotas']").scrollIntoViewIfNeeded(); await c.captura(p, "llocs-" + nom + "-08-apartats");
+  await p.click("[data-accion='poner-subnotas']"); await p.waitForSelector("#f-sub-comida");
+  ok("en prémer-lo surten totes, amb la primera a punt", (await p.locator("#f-sub-comida, #f-sub-servicio, #f-sub-ambiente, #f-sub-calidad_precio").count()) === 4 && (await p.locator("[data-accion='poner-subnotas']").count()) === 0
+    && await p.waitForFunction(() => document.activeElement && document.activeElement.id === "f-sub-comida", null, { timeout: 3000 }).then(() => true, () => false));
+  await p.click(".cat-opcion.c1"); await p.waitForSelector("#f-sub-jugabilidad");
+  await p.click(".cat-opcion.c7"); await p.waitForSelector("#campo-pedido");
   await p.locator(".hoja .opcion", { hasText: es ? "Quiero ir" : "Hi vull anar" }).first().click(); await p.waitForSelector("#campo-pedido", { state: "detached" });
   ok("si encara hi vull anar, no pregunta què vaig demanar ni gastar, i l'adreça sí", (await p.locator("#campo-gasto").count()) === 0 && (await p.locator("#campo-ciudad").count()) === 1);
   await p.locator(".hoja .opcion", { hasText: es ? "Visitado" : "Visitat" }).first().click(); await p.fill("#campo-pedido", "Croquetes");
   await p.locator(".hoja .opcion", { hasText: es ? "Quiero ir" : "Hi vull anar" }).first().click(); await p.waitForSelector("#campo-gasto", { state: "detached" });
   ok("però el que ja hi havia escrit no s'amaga", (await p.inputValue("#campo-pedido")) === "Croquetes");
+  await p.keyboard.press("Escape"); const surt = p.locator("[data-accion='descartar'], button", { hasText: /^(Descartar|Descarta)/ }); if (await surt.count()) await surt.first().click();
+  await p.waitForSelector("#f-titulo", { state: "detached" });
+  await p.evaluate(() => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { titulo: "Amb apartats", nota: 7, subnotas: { comida: 8 } }))));
+  await p.click(mida.width < 900 ? ".nav-mas" : ".pagina .boton.solo-ancho"); await p.waitForSelector("#f-titulo"); await p.evaluate(() => { document.querySelector(".hoja details.plegable").open = true; });
+  ok("si en poses en aquesta categoria, ja surten obertes", await p.waitForSelector("#f-sub-comida", { timeout: 3000 }).then(() => true, () => false));
   const falten = await p.evaluate(() => Array.from(MR.faltan));
   ok("cap text sense traduir", falten.length === 0, falten.slice(0, 5).join(" | "));
   ok("sense errors a la consola", D.errors.filter(filtreErrors).length === 0, D.errors.filter(filtreErrors).slice(0, 4).join(" || "));
