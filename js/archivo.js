@@ -3,6 +3,8 @@
 (function () {
   "use strict";
   var P = window.htmPreact, html = P.html, useState = P.useState, t = MR.t, U = MR.ui, Icono = U.Icono;
+  /* La clave con la que se recuerda, en este dispositivo, lo que no quisiste traer. Así se guardó: no cambia aunque MR.claveTitulo aprenda cosas. */
+  function fija(titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
 
   /* ---------------- Leer ---------------- */
   /* Un CSV → [{ columna: valor }], con los nombres de columna en minúsculas. Entre comillas puede haber comas, saltos de
@@ -120,7 +122,7 @@
       if (una) { f.fin = una.fecha; f.nota = una.nota; f.opinion = una.comentario; if (dias.length) f.veces = dias; }
       if (f.nota === null && !dias.length) f.nota = o.nota;
       f.det = o.anio ? { estreno: o.anio } : {};
-      return { clave: "lb:" + MR.claveTitulo(o.titulo) + "|" + (o.anio || ""), tocada: o.tocada, sub: o.anio ? String(o.anio) : "", aqui: MR.tituloAqui("peliculas", f.titulo, o.anio), ficha: MR.prepararFicha(f) };
+      return { clave: "lb:" + fija(o.titulo) + "|" + (o.anio || ""), tocada: o.tocada, sub: o.anio ? String(o.anio) : "", aqui: MR.tituloAqui("peliculas", f.titulo, o.anio), ficha: MR.prepararFicha(f) };
     });
   }
 
@@ -171,7 +173,7 @@
       var f = MR.fichaNueva("comer");
       f.inicio = f.fin = null;   /* el día de la reseña no es el de la visita */
       f.titulo = x.titulo; f.estado = x.estuve ? "terminado" : "pendiente"; f.nota = x.nota; f.opinion = x.texto; f.det = x.det;
-      return { clave: "gm:" + MR.claveTitulo(x.titulo) + "|" + (x.det.ciudad || x.vez), tocada: x.tocada, sub: [x.det.ciudad || x.det.direccion, x.listas.join(", ")].filter(Boolean).join(" · "), aqui: "",
+      return { clave: "gm:" + fija(x.titulo) + "|" + (x.det.ciudad || x.vez), tocada: x.tocada, sub: [x.det.ciudad || x.det.direccion, x.listas.join(", ")].filter(Boolean).join(" · "), aqui: "",
         deComer: DE_COMER.test(MR.normalizar(x.titulo + " " + x.listas.join(" "))), ficha: MR.prepararFicha(f) };
     });
   }

@@ -117,7 +117,7 @@
       if (!x || hacer(x) === false) return;
       l = limpiar(l.slice(0, x.index) + " " + l.slice(x.index + x[0].length));
     }
-    function conocido(x) { return (MR.FAMOSAS[cat.id] || []).some(function (n) { return MR.claveTitulo(n) === MR.claveTitulo(x); }); }   /* «Mob Psycho 100» se llama así */
+    function conocido(x) { var k = MR.claveTitulo(x); return MR.famosas(cat.id).some(function (y) { return y.k === k; }); }   /* «Mob Psycho 100» se llama así */
     function ponerNota(n) { if (f.nota !== null || !(n >= 0 && n <= 10)) return false; f.nota = Math.round(n * 2) / 2; return true; }
     function ponerFecha(d) { if (!d || f.fin) return false; f.fin = d; return true; }
     /* un año suelto: el de estreno, el del viaje o la visita, o (en lo que no lleva ninguno) solo sirve para distinguir la obra */

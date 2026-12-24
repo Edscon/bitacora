@@ -6,6 +6,7 @@ const { ok } = c;
 const CLAU = "clau-de-prova-1", CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After" };
 const show = (id, name, any, mes) => ({ show: Object.assign({ id, name, weight: 50, premiered: any + "-01-01", genres: ["Drama"], status: "Ended", image: { medium: "https://static.tvmaze.com/" + id + ".jpg", original: "https://static.tvmaze.com/" + id + "g.jpg" } }, mes) });
 const TV = { "far clar": [show(1, "Far Clar", 2020)], "dues vegades": [show(2, "Dues vegades", 1990), show(3, "Dues vegades", 2015)], "gairebe igual": [show(4, "Gairebé iguals", 2001)], "tornara": [show(5, "Tornarà", 2011)],
+  "squid game": [show(11, "Squid Game: The Challenge", 2023, { weight: 90 }), show(12, "Squid Game", 2021, { weight: 100 })],
   "molt coneguda": [show(6, "Molt coneguda", 2005, { weight: 98 }), show(7, "Molt coneguda", 1971, { weight: 40 })], "amb genere": [show(8, "Amb gènere", 2012, { status: "Running" })], "sense imatge": [show(10, "Sense imatge", 1999, { image: null })] };
 /* dues pel·lícules que es diuen igual, d'anys diferents: cada una amb la seva direcció i les seves categories */
 const PELIS = [["Duna provada", 2021, "Dina Nova"], ["Duna provada", 1984, "David Vell"]].map(([title, any, qui], i) => ({ pageid: 50 + i, title: title + " (" + any + " film)", index: i + 1, description: any + " film by " + qui, pageprops: { wikibase_item: "Q90" + any },
@@ -136,6 +137,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   muda = false; await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().some((x) => x.categoria === "libros" && x.portada), null, { timeout: 15000 });
   const llibre = await p.evaluate(() => { const f = MR.store.activas().find((x) => x.categoria === "libros"); return JSON.stringify([f.det.autor, f.det.genero, f.det.voy.n, f.det.paginas || null, !!f.portada]); });
   ok("i quan contesta arriba amb l'autor; les pàgines no, si ja en portes més", llibre === '["Anna Autora",["Fantasía"],400,null,true]', llibre);
+  await acabada(); await nets();
+
+  /* una sèrie apuntada amb el nom que té aquí: la font només la coneix pel de fora (js/famosas.js) */
+  await p.evaluate(async () => { const l = await MR.store.guardarVarias([MR.prepararFicha(Object.assign(MR.fichaNueva("series"), { titulo: "El juego del calamar", estado: "terminado", fin: "2022-01-01" }))]); MR.completar.buscar(l.map((x) => x.id)); });
+  await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "El juego del calamar" && f.portada), null, { timeout: 15000 }).catch(() => {});
+  const calamar = await p.evaluate(() => { const f = MR.store.activas().find((x) => /calamar/i.test(x.titulo)); return [f.titulo, /tvmaze\.com\/12g?\.jpg$/.test(f.portada || ""), f.det.emision].join(":"); });
+  ok("una sèrie apuntada amb el nom d'aquí rep la portada de la que allà es diu d'una altra manera, i conserva el nom", calamar === "El juego del calamar:true:finalizada", calamar);
   await acabada(); await nets();
 
   /* la font deixa de contestar a mitges */

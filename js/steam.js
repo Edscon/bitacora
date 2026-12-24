@@ -140,14 +140,13 @@
      finales: [{ ficha, fin }], los que podrían acabar otro día: se había dado por acabado y se ha vuelto a jugar (si las repeticiones
      se apuntan a mano, no), o sigue «En curso» y hace más de un mes que no se juega. */
   function comparar(juegos, fichas) {
-    var porApp = {}, porTitulo = {}, r = { nuevos: [], cambian: [], finales: [], iguales: 0, sinDia: 0 };
+    var porApp = {}, porTitulo = MR.porNombre(fichas), r = { nuevos: [], cambian: [], finales: [], iguales: 0, sinDia: 0 };   /* (por cualquiera de sus nombres: «Los Sims 4») */
     fichas.filter(esMia).forEach(function (f) {
       var n = numeroDe(f);
       if (n && !porApp[n]) porApp[n] = f;
-      if (!porTitulo[clave(f.titulo)]) porTitulo[clave(f.titulo)] = f;
     });
     juegos.forEach(function (j) {
-      var f = porApp[j.app] || porTitulo[clave(j.nombre)], x = { ficha: f }, final = false;
+      var f = porApp[j.app] || (porTitulo["videojuegos|" + clave(j.nombre)] || [])[0], x = { ficha: f }, final = false;
       if (!j.primera && !(f && (f.inicio || f.estado === "pendiente"))) r.sinDia++;
       if (!f) { r.nuevos.push(j); return; }
       if (f.estado !== "pendiente") {

@@ -59,11 +59,9 @@
   /* Qué es nuevo y qué ya está. De lo que ya está cambia el capítulo de lo que se está leyendo, solo hacia delante, y se
      rellena lo que falte. */
   function comparar(cosas, fichas) {
-    var por = {}, r = { nuevos: [], suben: [], llenan: [], iguales: 0 };
-    function clave(f) { return f.categoria + "|" + MR.claveTitulo(f.titulo); }
-    fichas.forEach(function (f) { if (!f.ejemplo && MR.entendida(f) && !por[clave(f)]) por[clave(f)] = f; });
+    var por = MR.porNombre(fichas), r = { nuevos: [], suben: [], llenan: [], iguales: 0 };
     cosas.forEach(function (x) {
-      var f = por[clave(x.ficha)], voy = x.ficha.det.voy, antes = f && f.det && f.det.voy;
+      var f = (por[x.ficha.categoria + "|" + MR.claveTitulo(x.ficha.titulo)] || [])[0], voy = x.ficha.det.voy, antes = f && f.det && f.det.voy;
       if (!f) { r.nuevos.push(x); return; }
       var sube = voy && f.estado === "en_curso" && f.categoria !== "series" && (!antes || (antes.u === "capitulo" && antes.n < voy.n)), campos = llena(f, x).campos;
       if (sube) r.suben.push({ ficha: f, antes: antes ? antes.n : 0, n: voy.n });

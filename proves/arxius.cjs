@@ -146,13 +146,15 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
-  const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n";
+  const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n2023-12-31,Schindler's List,1993,u\n";
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");
-  ok("els coneguts surten en castellà, si l'any també hi casa", (await files()) === "terminado:Tiburón+Jaws+Origen", await files());
+  ok("els coneguts surten en castellà, si l'any també hi casa", (await files()) === "terminado:Tiburón+Jaws+Origen+La lista de Schindler", await files());
+  /* (el que no vols portar es recorda en aquell aparell amb aquesta clau: no pot canviar, o tornaria a sortir) */
+  ok("la clau amb què es recorda cada fila és la de sempre", (await p.getAttribute("[data-de='La lista de Schindler']", "data-clave")) === "lb:schindler s list|1993" && (await p.getAttribute("[data-de='Tiburón']", "data-clave")) === "lb:jaws|1975", await p.getAttribute("[data-de='La lista de Schindler']", "data-clave"));
   ok("«Spirited Away» és «El viaje de Chihiro», que ja era pendent", (await p.textContent("[data-archivo='acaban']")).includes("El viaje de Chihiro"));
   ok("i sota hi ha el títol d'allà", /Jaws/.test(await p.textContent("[data-de='Tiburón'] .fila-sub")));
   await mirar("titols");
-  await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "terminado:Jaws+Jaws+Inception", await files());
+  await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "terminado:Jaws+Jaws+Inception+Schindler's List", await files());
   await p.click("[data-accion='titulos-aqui']"); await desa();
   ok("i es desen amb el nom triat", (await una("Origen")) && (await una("Tiburón")) && (await una("El viaje de Chihiro")).e === "terminado" && !(await una("Inception")));
   ok("els llibres casen per l'autor", await p.evaluate(() => MR.tituloAqui("libros", "The Hobbit", "J.R.R. Tolkien") === "El hobbit" && MR.tituloAqui("libros", "The Hobbit", "Un altre") === "" && MR.tituloAqui("libros", "One Hundred Years of Solitude", "Gabriel García Márquez") === "Cien años de soledad"));

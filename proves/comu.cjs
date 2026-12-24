@@ -61,7 +61,7 @@ async function posarRegles(text) {
 const REGLES_TANCADES = "rules_version = '2';\nservice cloud.firestore { match /databases/{d}/documents { match /{document=**} { allow read: if request.auth != null; allow write: if false; } } }";
 
 const FONTS_BUIDES = {
-  "graphql.anilist.co": { data: { Page: { media: [] } } },
+  "graphql.anilist.co": { data: { p0: { media: [] }, fama: { media: [] } } },
   "openlibrary.org": { numFound: 0, docs: [] },
   "api.mangabaka.org": { status: 200, pagination: { count: 0 }, data: [] },
   "api.tvmaze.com": [],

@@ -582,6 +582,15 @@
     x.veces = MR.vecesDe(x).filter(function (v) { return v.id !== id; });
     return MR.prepararFicha(x);
   };
+  /* Las fichas por su título: categoría|clave → [fichas]. También por los otros nombres que se les conocen («Ataque a los titanes» es
+     «Attack on Titan»), detrás de las que se llaman así. */
+  MR.porNombre = function (fichas) {
+    var por = {}, mias = fichas.filter(function (f) { return !f.ejemplo && MR.entendida(f); });
+    function apuntar(f, n) { var k = f.categoria + "|" + MR.claveTitulo(n); (por[k] = por[k] || []).push(f); }
+    mias.forEach(function (f) { apuntar(f, f.titulo); });
+    mias.forEach(function (f) { MR.otrosNombres(f).forEach(function (n) { apuntar(f, n); }); });
+    return por;
+  };
   /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). Ni las mayúsculas ni
      los signos cuentan: «Elden Ring: Nightreign» es «ELDEN RING Nightreign». */
   MR.mismoTitulo = function (fichas, titulo, categoria, menosId) {
@@ -595,8 +604,12 @@
   /* Una ficha de ejemplo que se edita, se puntúa o se repite pasa a ser del usuario: borrar los ejemplos no se la lleva. */
   MR.yaPropia = function (f) { var x = Object.assign({}, f); delete x.ejemplo; return x; };
 
-  /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. */
-  MR.claveTitulo = function (titulo) { return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); };
+  /* «DARK SOULS™: REMASTERED» y «Dark Souls Remastered» son el mismo juego. Y «Assassin's Creed» y «assassins creed», «SPY×FAMILY» y «Spy x Family». */
+  MR.claveTitulo = function (titulo) {
+    return MR.normalizar(String(titulo || "").replace(/[™®©]/g, "").replace(/×/g, " x ").replace(/(\p{L})['’‘`´](s|t|m|d|re|ve|ll)(?![\p{L}\p{N}])/giu, "$1$2")).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  };
+  /* …y hay quien escribe «assassin creed»: el título sin esa «s». */
+  MR.sinPosesivo = function (titulo) { return String(titulo || "").replace(/(\p{L})['’‘`´]s(?![\p{L}\p{N}])/giu, "$1"); };
   /* Una expansión (un DLC) es un videojuego con el género «Expansión». Su juego es el que tiene el título por el que
      empieza el suyo: «Elden Ring: Shadow of the Erdtree» va con «Elden Ring». No se guarda nada: se mira al enseñarlo. */
   MR.esExpansion = function (f) { return f.categoria === "videojuegos" && MR.listaDe(f.det && f.det.genero).indexOf("Expansión") >= 0; };
