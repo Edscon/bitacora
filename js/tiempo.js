@@ -104,10 +104,10 @@
     return zoom === "todo" ? ancho / dias : zoom === "anio" ? ancho / 366 : Math.max(18, ancho / 31);
   };
 
-  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, FILAS_SUELTAS = 3;
+  var MARGEN_CARRIL = 5, ANCHO_PERIODO = 28, FILAS_MINIMAS = 8;
   /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan);
-     filas: cuántas a la vez, como mucho, en un carril que comparte pantalla con otros */
-  T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22, filas: 12 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28, filas: 8 } };
+     filas: las que hay para todo el gráfico, entre todos los carriles; con una sola categoría, el doble */
+  T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22, filas: 100 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28, filas: 64 } };
   T.ALTO_FILA = T.MEDIDAS.raton.fila; T.MARGEN_CARRIL = MARGEN_CARRIL;
   /* Lo que ocupa un nombre puesto al lado (la letra de .lt-fuera, con sus márgenes) */
   var lienzo = null, letra = "";
@@ -144,13 +144,14 @@
      Los puntos van en la fila de arriba; los que caen en la misma casilla de 22 px se juntan en un grupo con su
      contador (la casilla es fija, así que al desplazarse no cambian). Las barras y los periodos aproximados (un mes
      o un año entero, una sola marca por periodo aunque tenga muchas fichas) se reparten en filas sin pisarse.
-     Si en el carril son muchas las que no caben en tres filas, las barras más cortas que una casilla también se juntan en grupos.
-     Y si a la vez hay más que filas, las que sobran se juntan en la última: «varias», una marca por año (de cerca, por mes) con
-     las que son de entonces, o una sola mientras sean las mismas. Con «todas», no: cada una en su fila.
+     Cada barra tiene su línea; con «conNombre», también sitio para su nombre, que va al lado si no cabe dentro.
+     Si no caben en «max» filas, las barras más cortas que una casilla también se juntan en grupos. Y si aún hay más que filas, las
+     que sobran se juntan en la última: «varias», una marca por año (de cerca, por mes) con las que son de entonces, o una sola
+     mientras sean las mismas.
      Si el nombre no cabe en su marca y al lado hay sitio libre (hasta el día «hasta»), se pone ahí: «rotulo».
      Devuelve { filas, marcas: [{ tipo: "punto" | "grupo" | "barra" | "periodo" | "varias", x, ancho, fila, sucesos, rotulo }] }. */
-  T.carril = function (sucesos, ppd, origen, medidas, hasta, todas) {
-    var M = medidas || T.MEDIDAS.raton, CELDA = M.celda, ANCHO_MIN_BARRA = M.minimo, tope = todas ? Infinity : M.filas;
+  T.carril = function (sucesos, ppd, origen, medidas, hasta, max, conNombre) {
+    var M = medidas || T.MEDIDAS.raton, CELDA = M.celda, ANCHO_MIN_BARRA = M.minimo, tope = max || Infinity;
     function x(d) { return (d - origen) * ppd; }
     var celdas = {}, tramos = [], periodos = {}, hayPuntos = false, marcas = [];
     sucesos.forEach(function (s) {
@@ -166,19 +167,29 @@
         hayPuntos = true;
       }
     });
-    tramos.sort(function (a, b) { return a.x - b.x || b.ancho - a.ancho; });
     var filas = 0;
+    /* Lo que ocupa una: su marca y, con «conNombre», el nombre que no cabe dentro: a la derecha o, si se saldría, a la izquierda. */
+    function sitioDe(m) {
+      var der = m.x + m.ancho, pide = conNombre && m.sucesos.length === 1 ? anchoNombre(m.sucesos[0].ficha.titulo, CELDA === T.MEDIDAS.dedo.celda) : 0;
+      if (m.ancho >= pide + 6) pide = 0;
+      return der + pide <= x(hasta + 1) ? { m: m, ini: m.x, fin: der + pide } : { m: m, ini: m.x - pide, fin: der };
+    }
     /* cada una, en la primera fila libre; devuelve las que no caben en «max» filas */
     function repartir(max) {
       var finales = [];
-      var sobran = tramos.filter(function (m) {
-        m.fila = finales.findIndex(function (x) { return x <= m.x - 2; });
-        if (m.fila < 0) m.fila = finales.length;
-        if (m.fila >= max) return true;
-        finales[m.fila] = m.x + m.ancho;
+      var sobran = tramos.map(sitioDe).sort(function (a, b) { return a.ini - b.ini || b.fin - a.fin; }).filter(function (s) {
+        s.m.fila = finales.findIndex(function (x) { return x <= s.ini - 2; });
+        if (s.m.fila < 0) s.m.fila = finales.length;
+        if (s.m.fila >= max) return true;
+        finales[s.m.fila] = s.fin;
       });
       filas = finales.length;
-      return sobran;
+      /* de arriba abajo, según cuándo empieza la primera de cada fila (un nombre puesto delante no cuenta) */
+      var primeras = finales.map(function () { return Infinity; });
+      tramos.forEach(function (m) { if (m.fila < max) primeras[m.fila] = Math.min(primeras[m.fila], m.x); });
+      var orden = primeras.map(function (x, i) { return i; }).sort(function (a, b) { return primeras[a] - primeras[b] || a - b; });
+      tramos.forEach(function (m) { if (m.fila < max) m.fila = orden.indexOf(m.fila); });
+      return sobran.map(function (s) { return s.m; });
     }
     /* las que no caben: en cada época, una marca por cada tramo seguido; si la siguiente tiene las mismas, es la misma marca */
     function juntar(sobran) {
@@ -212,8 +223,8 @@
       });
     }
     var sobran = repartir(tope);
-    /* un carril lleno de barras cortas: las que comparten casilla pasan a ser un grupo, como los puntos */
-    if (tramos.filter(function (m) { return m.fila >= FILAS_SUELTAS; }).length > tramos.length / 10) {
+    /* las barras cortas que comparten casilla pasan a ser un grupo, como los puntos */
+    if (sobran.length) {
       var cuantas = {};
       Object.keys(celdas).forEach(function (i) { cuantas[i] = celdas[i].length; });
       tramos.forEach(function (m) { if (m.casilla !== null) cuantas[m.casilla] = (cuantas[m.casilla] || 0) + 1; });
@@ -492,20 +503,38 @@
       return "left:" + izquierda + "px;width:" + anchoCaja + "px;" + (s.abajo + 220 > s.alto && s.arriba > 200 ? "bottom:" + (s.alto - s.arriba + 8) + "px" : "top:" + (s.abajo + 8) + "px");
     }
 
+    /* Al bajar por un gráfico más alto que la pantalla, los años y la categoría se quedan arriba. (Con «sticky» no se puede:
+       .lt-vista ya se desplaza, hacia los lados.) */
+    var cuadro = useRef(null);
+    useEffect(function () {
+      var c = cuadro.current, principal = c.closest(".principal");
+      function bajar() {
+        var baja = Math.max(0, Math.min(principal.getBoundingClientRect().top - c.getBoundingClientRect().top - c.clientTop, c.offsetHeight - 120));
+        c.style.setProperty("--baja", baja + "px");
+        c.classList.toggle("bajado", baja > 0);
+      }
+      principal.addEventListener("scroll", bajar, { passive: true });
+      return function () { principal.removeEventListener("scroll", bajar); };
+    }, []);
+
     /* ---- carriles ---- */
     var enteros = useMemo(function () {
       if (!ancho) return [];
       var porCat = {};
       p.sucesos.forEach(function (s) { (porCat[s.cat] = porCat[s.cat] || []).push(s); });
-      return p.cats.map(function (c) {
-        var r = T.carril(porCat[c.id] || [], ppd, rango.desde, M, rango.hasta, p.cats.length === 1);   /* (con una sola categoría, el gráfico es todo para ella) */
-        return { cat: c, marcas: r.marcas, alto: r.filas * ALTO_FILA + 2 * MARGEN_CARRIL };
+      var filas = M.filas * (p.cats.length === 1 ? 2 : 1), usadas = 0, rs = [];
+      function carril(i, max, conNombre) { return T.carril(porCat[p.cats[i].id] || [], ppd, rango.desde, M, rango.hasta, max, conNombre); }
+      /* Las filas se reparten empezando por los carriles que piden menos; al que no le llegan, sin sitio para los nombres */
+      p.cats.map(function (c, i) { return { i: i, r: carril(i, Infinity, true) }; }).sort(function (a, b) { return a.r.filas - b.r.filas; }).forEach(function (c) {
+        rs[c.i] = usadas + c.r.filas <= filas ? c.r : carril(c.i, Math.max(FILAS_MINIMAS, filas - usadas));
+        usadas += rs[c.i].filas;
       });
+      return p.cats.map(function (c, i) { return { cat: c, marcas: rs[i].marcas, alto: rs[i].filas * ALTO_FILA + 2 * MARGEN_CARRIL }; });
     }, [p.sucesos, p.cats, ppd, rango.desde, ancho, M]);
-    /* De cerca, cada carril ocupa solo las filas que se usan por aquí: las de su época más llena dejarían un hueco. Se mira
-       media pantalla más a cada lado, así que lo que entra al desplazarse ya tiene su sitio. */
+    /* Si no se ve todo, cada carril ocupa solo las filas que se usan por aquí: las de su época más llena dejarían un hueco. Se
+       mira media pantalla más a cada lado, así que lo que entra al desplazarse ya tiene su sitio. */
     var carriles = useMemo(function () {
-      if (zoom !== "mes") return enteros;
+      if (zoom === "todo") return enteros;
       return enteros.map(function (c) {
         var cerca = c.marcas.filter(function (m) { return m.x + Math.max(m.ancho, CELDA) >= izq - ancho / 2 && m.x - CELDA <= izq + 2 * ancho; }), filas = {};
         cerca.forEach(function (m) { filas[m.fila] = true; });
@@ -592,10 +621,10 @@
           </select></label>
       </div>
 
-      <div class="lt-cuadro">
+      <div class="lt-cuadro" ref=${cuadro}>
         <div class="lt-nombres" aria-hidden="true">
           <div class="lt-nombre-eje" style=${"height:" + altoEje + "px"}></div>
-          ${carriles.map(function (c) { return html`<div class="lt-nombre" key=${c.cat.id} data-carril=${c.cat.id} style=${"height:" + c.alto + "px"}><${U.Sello} categoria=${c.cat.id} /><span>${t(c.cat.nombre)}</span></div>`; })}
+          ${carriles.map(function (c, i) { return html`<div class="lt-nombre" key=${c.cat.id} data-carril=${c.cat.id} style=${"height:" + c.alto + "px;--arriba:" + (arribas[i] - altoEje) + "px;--alto:" + c.alto + "px"}><${U.Sello} categoria=${c.cat.id} /><span>${t(c.cat.nombre)}</span></div>`; })}
         </div>
         <div class="lt-vista" ref=${vista} tabindex="0" role="group" aria-label=${t("Línea temporal: desplázate hacia los lados para ver otras épocas")}
           onScroll=${function (e) { apuntar(e.currentTarget.scrollLeft); alDesplazar(); }}
@@ -739,6 +768,7 @@
     var visibles = useMemo(function () { return cats.filter(function (c) { return seVe(c.id); }); }, [clave]);
     var sucesos = useMemo(function () { return todos.filter(function (s) { return seVe(s.cat); }); }, [todos, clave]);
     var viajes = useMemo(function () { return T.viajes(sucesos); }, [sucesos]);
+    var sinDia = MR.steam.sinDia(p.fichas).length;
     var anios = [];
     for (var a = rango.anioHasta; a >= rango.anioDesde; a--) anios.push(String(a));
     function elegir(id) {
@@ -763,6 +793,8 @@
     return html`<div class=${"pagina lt-pagina" + (enGrafico ? " ancha" : "")}>
       <div class="cabecera-pagina lt-cab"><div><h1 class="titulo-pagina">${t("Línea temporal")}</h1></div>${conmutador}</div>
       <${U.Categorias} cats=${cats} cuentas=${cuentas} total=${total} elegidas=${elegidas} elegir=${elegir} />
+      ${sinDia > 0 && seVe("videojuegos") && html`<p class="ayuda lt-falta" data-sin-dia=${sinDia}>${sinDia === 1 ? t("Un juego de Steam no sale entero: falta el día en que lo empezaste.") : t("{n} juegos de Steam no salen enteros: falta el día en que los empezaste.", { n: sinDia })}
+        ${" "}<button type="button" class="enlace" data-accion="traer-dias" onClick=${function () { p.verTraer("steam", { dias: true }); }}>${t("Traerlo de Steam")}</button></p>`}
       ${enGrafico
           ? html`<${Grafico} sucesos=${sucesos} cats=${visibles} viajes=${viajes} rango=${rango} anios=${anios} hoy=${hoy} dedo=${!ancha} abrir=${p.abrir} />`
           : html`<${Lista} sucesos=${sucesos} viajes=${viajes} abrir=${p.abrir} />`}

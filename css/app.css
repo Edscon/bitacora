@@ -310,8 +310,10 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .traer-pasos h3 { font-size: 1rem; font-weight: 700; }
 .traer-pasos section { display: flex; flex-direction: column; gap: 10px; }
 .pasos-lista { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.traer-falta { padding: 14px 16px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); }
 .traer-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .traer-cab .cuenta { color: var(--tinta-3); }
+.traer-cab .enlace { flex-shrink: 0; }
 .fila .elegir-marca, .traer-de .fila-cuerpo { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
 .traer-de .fila { padding-block: 2px; }
 @media (max-width: 599px) { .traer-de .fila { min-height: 50px; } }
@@ -1036,8 +1038,14 @@ button.lt-tic:hover { color: var(--tinta); background: var(--superficie-2); }
 .lt-linea.fuerte { background: var(--linea); }
 .lt-carril { position: absolute; left: 0; width: 100%; border-top: 1px solid var(--linea-suave); pointer-events: none; }
 
-/* de cerca, los carriles cambian de alto al desplazarse: sin saltos */
-.lt[data-zoom="mes"] :is(.lt-nombre, .lt-carril, .lt-marca, .lt-fuera, .lt-lienzo) { transition: top .2s, height .2s; }
+/* al bajar por un gráfico alto (--baja), los años y la categoría se quedan arriba */
+.lt-eje, .lt-nombre-eje { transform: translateY(var(--baja, 0px)); }
+.lt-nombre > * { transform: translateY(clamp(0px, var(--baja, 0px) - var(--arriba), var(--alto) - 40px)); }
+.lt-cuadro.bajado :is(.lt-eje, .lt-nombre-eje) { background: var(--superficie); z-index: 5; }
+.lt-cuadro.bajado :is(.lt-bloque, .lt-tic) { box-shadow: inset 1px 0 0 var(--linea-suave); }
+
+/* si no se ve todo, los carriles cambian de alto al desplazarse: sin saltos */
+.lt:not([data-zoom="todo"]) :is(.lt-nombre, .lt-carril, .lt-marca, .lt-fuera, .lt-lienzo) { transition: top .2s, height .2s; }
 
 /* los viajes, de fondo: cruzan todos los carriles */
 .lt-viaje {

@@ -689,8 +689,12 @@ async function comptes(navegador) {
       moltes: (function () {   /* deu barres curtes seguides i una de llarga, i dues més de juntes: dos comptadors i la llarga */
         const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: "barra", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false, fecha: de });
         const deu = Array.from({ length: 10 }, (_, i) => b("s" + i, "2020-03-" + (10 + i), 5)).concat([b("llarga", "2020-01-05", 400), b("x", "2022-03-01", 5), b("y", "2022-03-02", 5)]);
-        const k = T.carril(deu, 0.1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo);
+        const k = T.carril(deu, 0.1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo, null, 8);
         return k.filas + ":" + k.marcas.map((m) => m.tipo + m.sucesos.length).sort().join() + ":" + k.marcas.reduce((n, m) => n + m.sucesos.length, 0);
+      })(),
+      noms: (function () {   /* quatre barres curtes, una rere l'altra: amb lloc per al nom, cadascuna a la seva fila; sense, totes a la mateixa */
+        const l = [0, 40, 80, 120].map((d) => ({ clave: "b" + d, ficha: { titulo: "Un nom que ocupa lloc" }, cat: "videojuegos", tipo: "barra", desde: T.deFecha("2020-01-10") + d, hasta: T.deFecha("2020-01-10") + d + 20, aprox: false }));
+        return [true, false].map((nom) => { const k = T.carril(l, 1, T.deFecha("2020-01-01"), T.MEDIDAS.dedo, T.deFecha("2021-12-31"), 0, nom); return k.filas + ":" + k.marcas.filter((m) => m.rotulo).length; }).join(" ");
       })(),
       alhora: (function () {   /* vint-i-cinc sèries seguides a la vegada: cap damunt d'una altra; les que no hi caben, juntes a l'última fila */
         const O = T.deFecha("2024-01-01"), una = (id, de, a) => ({ clave: id, ficha: { titulo: id }, cat: "manhwa", tipo: "barra", desde: de, hasta: a, aprox: false, fecha: "2024-01-01" });
@@ -699,8 +703,8 @@ async function comptes(navegador) {
         const despres = Array.from({ length: 8 }, (_, i) => una("d" + i, T.deFecha("2027-01-01") + i, T.deFecha("2027-06-01")));
         /* una rere l'altra tot l'any, deu a la vegada: de prop, cada mes amb les seves */
         const cadena = Array.from({ length: 30 }, (_, i) => una("c" + i, O + i * 12, O + i * 12 + 110));
-        const mira = (sucesos, m, todas, ppd = 1) => {
-          const k = T.carril(sucesos, ppd, O, m, null, todas), de = (t) => k.marcas.filter((x) => x.tipo === t), dia = (px) => O + px / ppd;
+        const mira = (sucesos, max, ppd = 1) => {
+          const k = T.carril(sucesos, ppd, O, T.MEDIDAS.dedo, null, max), de = (t) => k.marcas.filter((x) => x.tipo === t), dia = (px) => O + px / ppd;
           const pisen = k.marcas.filter((a, i) => k.marcas.some((b, j) => j > i && a.fila === b.fila && a.x < b.x + b.ancho && b.x < a.x + a.ancho)).length;
           /* en cada any (o mes, de prop) que ocupa una marca, hi són totes les que compta */
           const fora = de("varias").filter((x) => { for (let d = Math.ceil(dia(x.x)) + 2; d < dia(x.x + x.ancho) - 2; d++) { const e = T.periodo(T.aFecha(d).slice(0, ppd >= 10 ? 7 : 4)); if (x.sucesos.some((s) => s.hasta < e.desde || s.desde > e.hasta)) return true; } return false; }).length;
@@ -708,7 +712,7 @@ async function comptes(navegador) {
           return { files: k.filas, barres: de("barra").length, juntes: de("varias").map((x) => x.sucesos.length).join(), mal: [pisen, fora, sucesos.length - totes].join() };
         };
         const curt = (r) => r.files + " files, " + r.barres + "+" + r.juntes + ", " + r.mal;
-        return [curt(mira(l, T.MEDIDAS.dedo)), curt(mira(l, T.MEDIDAS.raton)), curt(mira(l, T.MEDIDAS.dedo, true)), curt(mira(l.concat(despres), T.MEDIDAS.dedo)), curt(mira(cadena, T.MEDIDAS.dedo, false, 20))].join(" / ");
+        return [curt(mira(l, 8)), curt(mira(l, 12)), curt(mira(l)), curt(mira(l.concat(despres), 8)), curt(mira(cadena, 8, 20))].join(" / ");
       })(),
       alCostat: (function () {   /* el nom al costat: a la dreta si hi cap, a l'esquerra si no, sense trepitjar ningú */
         const b = (n, de, dies) => ({ clave: n, ficha: { titulo: n }, cat: "series", tipo: dies ? "barra" : "punto", desde: T.deFecha(de), hasta: T.deFecha(de) + dies, aprox: false });
@@ -720,7 +724,8 @@ async function comptes(navegador) {
     };
   });
   ok("un carril ple de barres curtes: comptadors i les llargues a part, sense perdre'n cap", /^2:barra1,grupo10,grupo2:13$/.test(r.moltes), r.moltes);
-  ok("cap barra no en tapa una altra: les que no hi caben van juntes, any per any, i amb una sola categoria hi surten totes", r.alhora.split(" / ").slice(0, 4).join(" / ") === "8 files, 7+12,18, 0,0,0 / 12 files, 11+8,14, 0,0,0 / 25 files, 25+, 0,0,0 / 8 files, 15+12,18, 0,0,0", r.alhora);
+  ok("cada barra té lloc per al seu nom; i si no, comparteixen fila", r.noms === "4:4 1:1", r.noms);
+  ok("cap barra no en tapa una altra: les que no hi caben van juntes, any per any, i si hi ha files per a totes, hi surten totes", r.alhora.split(" / ").slice(0, 4).join(" / ") === "8 files, 7+12,18, 0,0,0 / 12 files, 11+8,14, 0,0,0 / 25 files, 25+, 0,0,0 / 8 files, 15+12,18, 0,0,0", r.alhora);
   ok("de prop, cada mes diu les que hi ha aquell mes, i no se'n perd cap", /^8 files, \d+\+\d(,\d){5,}, 0,0,0$/.test(r.alhora.split(" / ")[4]), r.alhora);
   ok("el nom que no hi cap va al costat, on hi ha lloc; i si no n'hi ha, no es posa", r.alCostat === "dreta,dins,esquerra / sense,sense,sense,dreta", r.alCostat);
   ok("una barra va del primer dia a l'últim", r.a.t === "barra" && r.a.de === "2020-02-10" && r.a.a === "2020-03-01" && !r.a.ap, JSON.stringify(r.a));
@@ -742,29 +747,57 @@ async function comptes(navegador) {
   await D.ctx.close();
 }
 
-/* Vint-i-cinc manhwas seguits a la vegada, amb la resta de categories a la mateixa pantalla. */
+/* Moltes coses a la vegada, amb la resta de categories a la mateixa pantalla: cada una té la seva línia i el seu nom. Només quan
+   n'hi ha més que files (cent deu manhwas), les que no hi caben van juntes. */
 async function alhora(navegador) {
-  await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
-  for (const [nom, mida, opcions, quants] of [["mòbil", c.MOBIL, {}, 18], ["ordinador, fosc", c.ORDINADOR, { tema: "dark" }, 14]]) {
+  for (const [nom, mida, opcions] of [["mòbil", c.MOBIL, {}], ["ordinador, fosc", c.ORDINADOR, { tema: "dark" }]]) {
     console.log("\n== línia temporal · moltes alhora · " + nom);
+    await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
     const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
     await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
-    await p.evaluate(async () => {
-      MR.faltan = new Set();
-      if (MR.store.activas().length) return;
+    const posar = (de, a, altres) => p.evaluate(async ([de, a, altres]) => {
       const f = (o) => MR.prepararFicha(Object.assign(MR.fichaNueva(o.categoria), o)), dia = (n) => MR.tiempo.aFecha(MR.tiempo.deFecha(MR.hoy()) - n);
-      await MR.store.guardarVarias(Array.from({ length: 25 }, (_, i) => f({ categoria: "manhwa", titulo: "Sèrie " + (i + 1), estado: "en_curso", inicio: dia(700 - i * 5) })).concat([f({ categoria: "peliculas", titulo: "Una peli", fin: dia(3) })]));
-    });
-    await p.waitForFunction(() => MR.store.activas().length === 26);
-    await anar(p, "tiempo"); await p.waitForSelector("[data-varias]");
+      const jocs = Array.from({ length: 30 }, (_, i) => { const fa = 10 + i * 23, dura = [3, 200, 12, 40, 90][i % 5]; return f({ categoria: "videojuegos", titulo: "Joc número " + (i + 1), estado: "terminado", inicio: dia(fa + dura), fin: dia(fa) }); });
+      await MR.store.guardarVarias(Array.from({ length: a - de }, (_, i) => f({ categoria: "manhwa", titulo: "Sèrie " + (de + i + 1), estado: "en_curso", inicio: MR.tiempo.aFecha(MR.tiempo.deFecha("2025-02-01") + de + i) })).concat(altres ? jocs.concat([f({ categoria: "peliculas", titulo: "Una peli", fin: dia(3) })]) : []));
+    }, [de, a, altres]);
     const mira = () => p.evaluate(() => {
-      const l = Array.from(document.querySelectorAll(".lt-barra, .lt-varias")).map((e) => e.getBoundingClientRect());
-      return { barres: document.querySelectorAll(".lt-barra").length, tapades: l.filter((a, i) => l.some((b, j) => j > i && Math.abs(a.top - b.top) < 4 && a.left < b.right - 1 && b.left < a.right - 1)).length };
+      const m = Array.from(document.querySelectorAll(".lt-barra, .lt-varias")), l = m.map((e) => e.getBoundingClientRect()), fora = Array.from(document.querySelectorAll(".lt-fuera")).map((e) => e.textContent), vista = document.querySelector(".lt-vista").getBoundingClientRect();
+      const barres = m.filter((e) => e.matches(".lt-barra"));
+      return { barres: barres.length, tapades: l.filter((a, i) => l.some((b, j) => j > i && Math.abs(a.top - b.top) < 4 && a.left < b.right - 1 && b.left < a.right - 1)).length, juntes: document.querySelectorAll(".lt-grupo").length,
+        senseNom: barres.filter((e) => { const r = e.getBoundingClientRect(); return r.left >= vista.left && r.right <= vista.right + 1 && !e.querySelector(".lt-rotulo") && !fora.includes(e.getAttribute("aria-label").split(",")[0]); }).length };
     });
+    const zoom = async (z) => { await p.click("button[data-zoom='" + z + "']"); await p.waitForFunction((x) => document.querySelector(".lt").dataset.zoom === x, z); await quieta(p); };
+    await p.evaluate(() => { MR.faltan = new Set(); });
+    await posar(0, 25, true); await p.waitForFunction(() => MR.store.activas().length === 56);
+    await anar(p, "tiempo"); await p.waitForSelector(".lt-barra");
+    for (const z of ["anio", "todo"]) {
+      await zoom(z); const m = await mira();
+      ok("«" + z + "»: cada cosa té la seva línia i el seu nom, i cap no en tapa una altra", (z === "anio" || m.barres === 55) && m.tapades === 0 && m.juntes === 0 && m.senseNom === 0 && (await p.locator("[data-varias]").count()) === 0, JSON.stringify(m));
+      await c.captura(p, "temps-linies-" + z + "-" + (mida.width < 900 ? "mobil" : "ordinador"));
+    }
+    const baixa = async (y) => { await p.evaluate((x) => { document.querySelector("#principal").scrollTop = x; }, y); await quieta(p); };
+    await zoom("todo"); const files = await p.evaluate(() => { const x = {}; document.querySelectorAll(".lt-barra[aria-label^='Joc']").forEach((e) => { const r = e.getBoundingClientRect(), k = Math.round(r.top); x[k] = Math.min(x[k] === undefined ? Infinity : x[k], r.left); }); return Object.keys(x).sort((a, b) => a - b).map((k) => Math.round(x[k])); });
+    ok("les files van del que va començar abans al que va començar després", files.length > 3 && files.every((x, i) => !i || x >= files[i - 1] - 1), files.join());
+    await zoom("anio");
+    const buides = [];
+    for (const any of ["2024", "2025", "2026"]) {
+      await p.selectOption("#lt-anio", any); await quieta(p); await p.waitForTimeout(400);
+      buides.push(await p.evaluate(() => { const alts = new Set([...document.querySelectorAll(".lt-marca.c1")].map((e) => e.style.top)), fila = document.querySelector(".lt.dedo") ? 38 : 24; return (document.querySelector(".lt-nombre[data-carril='videojuegos']").offsetHeight - 10) / fila - Math.max(1, alts.size); }));
+    }
+    ok("en cap any el carril no té files buides", buides.join() === "0,0,0", buides.join());
+    await p.click("[data-accion='hoy']"); await quieta(p);
+    await posar(25, 110, false); await p.waitForFunction(() => MR.store.activas().length === 141); await p.waitForSelector("[data-varias]");
+    let quants = 0;
     for (const z of ["mes", "todo", "anio"]) {
-      await p.click("button[data-zoom='" + z + "']"); await p.waitForFunction((x) => document.querySelector(".lt").dataset.zoom === x, z); await quieta(p);
-      const m = await mira(), diu = net(await p.textContent("[data-varias]"));
-      ok("«" + z + "»: cap barra no en tapa una altra, i la resta diu quantes són", m.tapades === 0 && m.barres === 25 - quants && diu === quants + " més", JSON.stringify(m) + " " + diu);
+      await zoom(z); await p.waitForSelector("[data-varias]");
+      const m = await mira(), diu = net(await p.textContent("[data-varias]")), man = await p.locator(".lt-barra[aria-label^='Sèrie']").count(); quants = 110 - man;
+      ok("«" + z + "»: si n'hi ha més que files, cap no en tapa una altra i la resta diu quantes són", m.tapades === 0 && man > 25 && diu === quants + " més", JSON.stringify(m) + " " + man + " " + diu);
+      if (z !== "todo") continue;
+      await baixa(await p.evaluate(() => { const pr = document.querySelector("#principal"); return document.querySelector(".lt-nombre[data-carril='manhwa']").getBoundingClientRect().top - pr.getBoundingClientRect().top + pr.scrollTop + 200; }));
+      const dalt = await p.evaluate(() => { const y = (e) => e.getBoundingClientRect(), eix = y(document.querySelector(".lt-eje")), nom = document.querySelector(".lt-nombre[data-carril='manhwa']"); return [eix.top - y(document.querySelector("#principal")).top, y(nom).top - eix.bottom, y(nom.firstElementChild).top - eix.bottom].map(Math.round); });
+      ok("en baixar pel gràfic, els anys i la categoria es queden a dalt", dalt[0] === 0 && dalt[1] < -100 && dalt[2] >= 0 && dalt[2] < 14, dalt.join());
+      await c.captura(p, "temps-baixat-" + (mida.width < 900 ? "mobil" : "ordinador")); await baixa(0);
+      ok("i en tornar a pujar, tornen al seu lloc", await p.evaluate(() => Math.abs(document.querySelector(".lt-eje").getBoundingClientRect().top - document.querySelector(".lt-vista").getBoundingClientRect().top) < 1));
     }
     await p.locator("[data-varias]").scrollIntoViewIfNeeded(); await quieta(p);
     await c.captura(p, "temps-alhora-" + (mida.width < 900 ? "mobil" : "ordinador"));
@@ -773,7 +806,7 @@ async function alhora(navegador) {
     await p.keyboard.press("Escape"); await p.evaluate(() => { document.querySelector("#principal").scrollTop = 0; });
     await p.locator(".fichas-cats .ficha-cat", { hasText: "Manhwa" }).click(); await p.waitForFunction(() => !document.querySelector("[data-varias]"));
     const sola = await mira();
-    ok("amb la categoria sola, hi surten totes amb el seu nom", sola.barres === 25 && sola.tapades === 0 && (await p.locator(".lt-barra .lt-rotulo").count()) === 25, JSON.stringify(sola));
+    ok("amb la categoria sola, hi surten totes amb el seu nom", sola.barres === 110 && sola.tapades === 0 && (await p.locator(".lt-barra .lt-rotulo").count()) === 110, JSON.stringify(sola));
     ok("sense desbordaments, textos sense traduir ni errors", (await c.desbordaments(p)).length === 0 && !(await p.evaluate(() => MR.faltan.size)) && D.errors.filter(filtreErrors).length === 0, (await c.desbordaments(p)).join(" | ") + D.errors.filter(filtreErrors).join(" | "));
     await p.click("button[data-zoom='mes']"); await p.reload(); await p.waitForSelector(".lt[data-zoom]");
     ok("en tornar a obrir la web, recorda el zoom", (await p.getAttribute(".lt", "data-zoom")) === "mes");

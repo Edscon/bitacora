@@ -2,7 +2,7 @@
    Steam només diu qui ets i quins jocs tens a un servidor, i la web no en té cap.
      /entrar    porta a l'inici de sessió de Steam
      /tornada   comprova amb Steam que l'inici de sessió és de debò i torna a la web amb un passi de deu minuts
-     /jocs      amb el passi, dona la llista de jocs d'aquell compte
+     /jocs      amb el passi, dona la llista de jocs d'aquell compte, amb el dia que va començar cadascun (first_playtime)
    No desa res. La clau de Steam (STEAM_KEY) només és aquí: ni la web ni el navegador no la veuen mai. */
 const STEAM = "https://steamcommunity.com/openid/login", NS = "http://specs.openid.net/auth/2.0";
 const SIGNATS = "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle";
@@ -35,6 +35,21 @@ async function comprovar(url, tornada) {
   return r.ok && /^is_valid:true$/m.test(await r.text()) ? m[1] : null;
 }
 
+/* El que contesta Steam sobre els jocs d'un compte. */
+const demanar = (env, que, mes) => fetch("https://api.steampowered.com/IPlayerService/" + que + "/v1/?" + new URLSearchParams(Object.assign({ key: env.STEAM_KEY, format: "json" }, mes)));
+
+/* Steam diu en un altre lloc quin dia es va començar cada joc, i només del compte de qui és la clau: es posa a la llista si
+   és el mateix que ha iniciat la sessió (coincideix l'últim instant que es va jugar a algun joc). */
+const PRIMERS = ["first_playtime", "first_windows_playtime", "first_mac_playtime", "first_linux_playtime", "first_deck_playtime"], DE_DEBO = 1041379200;
+function posarDies(llista, dies) {
+  const jocs = (llista.response || {}).games || [], per = new Map(((dies.response || {}).games || []).map((g) => [g.appid, g]));
+  if (!jocs.some((g) => g.rtime_last_played > DE_DEBO && (per.get(g.appid) || {}).last_playtime === g.rtime_last_played)) return;
+  jocs.forEach((g) => {
+    const x = per.get(g.appid) || {}, sabuts = PRIMERS.map((k) => x[k]).filter((s) => s > DE_DEBO);
+    if (sabuts.length) g.first_playtime = Math.min(...sabuts);
+  });
+}
+
 const porta = (on) => new Response(null, { status: 302, headers: { Location: on, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 
 export default {
@@ -61,8 +76,11 @@ export default {
       const compte = await llegirPassi(env, (peticio.headers.get("Authorization") || "").replace(/^Bearer /, ""));
       if (!compte) return diu(401, "{}");
       try {
-        const r = await fetch("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?" + new URLSearchParams({ key: env.STEAM_KEY, steamid: compte, include_appinfo: "1", include_played_free_games: "1", format: "json" }));
-        return r.ok ? diu(200, await r.text()) : diu(502, "{}");
+        const [r, d] = await Promise.all([demanar(env, "GetOwnedGames", { steamid: compte, include_appinfo: "1", include_played_free_games: "1" }), demanar(env, "ClientGetLastPlayedTimes").catch(() => null)]);
+        if (!r.ok) return diu(502, "{}");
+        const llista = await r.json();
+        try { posarDies(llista, await d.json()); } catch (e) {}   /* (sense els dies, la llista val igual) */
+        return diu(200, JSON.stringify(llista));
       } catch (e) { return diu(502, "{}"); }
     }
     return diu(404, "{}");

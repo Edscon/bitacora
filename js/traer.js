@@ -6,11 +6,12 @@
   var LARGA = 15;    /* con más cosas que estas, sale el buscador */
   var DE_ENTRADA = 60, MAS = 200, POCAS = 20;   /* filas que se pintan por grupo; si solo quedan unas pocas, salen ya */
 
-  /* Trae de un toque lo que se ha copiado, sin abrir el teclado. Si el navegador no tiene cómo, no sale.
-     p: poner(texto), noDeja() (no ha dado permiso), clase, icono, accion */
+  /* Trae de un toque lo que se ha copiado, sin abrir el teclado. Si el navegador no tiene cómo, no sale (o, con «siempre», es como si no diera permiso).
+     p: poner(texto), noDeja() (no ha dado permiso), clase, icono, accion, siempre */
   U.BotonPegar = function (p) {
-    if (!navigator.clipboard || !navigator.clipboard.readText) return null;
-    return html`<button type="button" class=${p.clase} data-accion=${p.accion} onClick=${function () { navigator.clipboard.readText().then(p.poner, p.noDeja); }}>
+    var puede = navigator.clipboard && navigator.clipboard.readText;
+    if (!puede && !p.siempre) return null;
+    return html`<button type="button" class=${p.clase} data-accion=${p.accion} onClick=${function () { if (puede) navigator.clipboard.readText().then(p.poner, p.noDeja); else p.noDeja(); }}>
       ${p.icono && html`<${Icono} n="pegar" t=${17} />`}${t("Pegar lo copiado")}</button>`;
   };
 
