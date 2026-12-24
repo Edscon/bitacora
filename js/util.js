@@ -528,7 +528,7 @@
   MR.ultimaNota = function (f) {
     if (!MR.vecesDe(f).length) return { nota: f.nota === undefined ? null : f.nota, fecha: MR.fechaPrincipal(f) || null, propia: true };
     var h = MR.historial(f);
-    for (var i = 0; i < h.length; i++) if (h[i].nota !== null && h[i].nota !== undefined) return { nota: h[i].nota, fecha: h[i].fecha, propia: h[i].id === null };
+    for (var i = 0; i < h.length; i++) if (h[i].nota !== null && h[i].nota !== undefined) return { nota: h[i].nota, fecha: h[i].fecha, propia: h[i].id === null, vez: h[i].id };
     return { nota: null, fecha: null, propia: true };
   };
   MR.notaDe = function (f) { return MR.ultimaNota(f).nota; };

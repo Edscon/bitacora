@@ -696,7 +696,10 @@
       if (!v.fecha) { setSinFecha(true); return; }
       p.alGuardar(v);
     }
-    return html`<form class="vez-form" data-vez-form=${p.vez.id} onSubmit=${enviar}>
+    /* se pinta arriba: si se ha abierto desde el historial, que se vea */
+    var refForm = useRef(null);
+    useEffect(function () { refForm.current.parentNode.scrollIntoView({ block: "nearest" }); }, []);
+    return html`<form class="vez-form" ref=${refForm} data-vez-form=${p.vez.id} onSubmit=${enviar}>
       <fieldset class="campo">
         <legend>${t("Nota de esta vez")}</legend>
         <${U.ControlNota} id="vez-nota" valor=${v.nota} leyenda=${p.leyenda} alCambiar=${function (x) { cambiar("nota", x); }} />
@@ -820,6 +823,14 @@
         if (await salir()) p.editar(f, false, campo);
       };
     }
+    /* lo mismo con una de las veces: se corrige en la propia ficha (la primera es la ficha misma) */
+    function corrigeVez(id) {
+      if (id === null) return corrige("f-nota");
+      return !entendida || vezForm ? null : function (e) {
+        if (e.target.closest("a") || String(window.getSelection())) return;
+        abrirVez(MR.vecesDe(f).find(function (v) { return v.id === id; }));
+      };
+    }
     async function verTodas(filtro) { if (await salir()) p.verFiltro(filtro); }
     var durante = f.categoria === "viajes" ? MR.tiempo.duranteViaje(f, MR.store.activas(), MR.hoy()) : [];
     var subs = (cat.subnotas || []).filter(function (k) { return f.subnotas && f.subnotas[k] !== undefined && f.subnotas[k] !== null; });
@@ -885,6 +896,7 @@
     var alFinal = !!pr && f.estado === "en_curso" && pr.total !== null && pr.n !== null && pr.n >= pr.total;
     function terminar(estado) { p.editar(MR.alCambiarEstado(f, estado), true); }
 
+    var notaToca = entendida && !(vezForm && !un.propia);   /* (mientras se corrige debajo, no) */
     var puedeEmpezar = puedeEmpezarse(f);
     var puedeTerminar = entendida && f.estado !== "terminado";
     var puedeAbandonar = entendida && (f.estado === "en_curso" || f.estado === "al_dia") && cat.estados.indexOf("abandonado") >= 0;
@@ -914,7 +926,7 @@
               : f.fin ? MR.fmtFechaLarga(f.fin).replace(/^./, function (c) { return c.toUpperCase(); })
               : f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : t("Sin fecha")}
           </p>
-          ${MR.vecesDe(f).length > 0 && MR.ultimaFecha(f) !== MR.fechaPrincipal(f) && html`<p class="ficha-fechas" data-ultima-vez="1">${t("Última vez: {fecha}", { fecha: MR.fmtFecha(MR.ultimaFecha(f)) })}</p>`}
+          ${MR.vecesDe(f).length > 0 && MR.ultimaFecha(f) !== MR.fechaPrincipal(f) && html`<p class="ficha-fechas" data-ultima-vez="1" data-corrige=${entendida && !vezForm ? "vez" : undefined} onClick=${corrigeVez(historial[0].id)}>${t("Última vez: {fecha}", { fecha: MR.fmtFecha(MR.ultimaFecha(f)) })}</p>`}
         </div>
       </div>
 
@@ -922,14 +934,14 @@
       <div class="ficha-resto">
       ${pr && enMarcha && entendida && html`<${Progreso} key=${f.id} ficha=${f} progreso=${pr} fin=${alFinal && botonTerminar} />`}
       <!-- (con su clave: al pasar de botón a bloque, no se rehace el formulario de debajo) -->
-      ${tieneNota && html`<${un.propia && entendida ? "button" : "div"} key="nota" type=${un.propia && entendida ? "button" : undefined} class="ficha-nota" data-corrige=${un.propia ? "f-nota" : undefined} onClick=${un.propia ? corrige("f-nota") : null}>
+      ${tieneNota && html`<${notaToca ? "button" : "div"} key="nota" type=${notaToca ? "button" : undefined} class="ficha-nota" data-corrige=${!notaToca ? undefined : un.propia ? "f-nota" : "vez-nota"} onClick=${un.propia ? corrige("f-nota") : corrigeVez(un.vez)}>
         <span class="cifra">${MR.fmtNota(un.nota)}<small> /10</small></span>
         <span class="texto">
           ${ver && html`<span class="veredicto"><${Icono} n=${ver.icono} t=${18} />${MR.nombreVeredicto(ver, f.estado)}</span>`}
           <span class="ayuda">${MR.textoLeyenda(leyenda, un.nota)}</span>
           ${!un.propia && html`<span class="ayuda" data-nota-de="ultima">${t("Es la nota de la última vez.")}</span>`}
         </span>
-        ${un.propia && entendida && html`<${Icono} n="editar" t=${16} />`}
+        ${notaToca && html`<${Icono} n="editar" t=${16} />`}
       <//>`}
       ${sinValorar && puntuando && html`<${Puntuar} key=${f.id} ficha=${f} leyenda=${leyenda} siguientes=${siguientes} pasarA=${p.pasarA}
         alTocar=${function (x) { escrito.current = x && { nota: x.nota === null || x.nota === undefined ? x.veredicto : x.nota }; }} alAcabar=${function () { setPuntuando(false); }} />`}
@@ -969,12 +981,12 @@
           ${historial.map(function (v) {
             if (vezForm && v.id && vezForm.id === v.id) return null;   /* se está corrigiendo arriba */
             var vv = v.nota === null || v.nota === undefined ? null : MR.veredicto(v.id === null ? f.veredicto : MR.veredictoDeNota(v.nota));
-            return html`<li key=${v.id || "ficha"} data-vez=${v.id || "ficha"}>
+            return html`<li key=${v.id || "ficha"} data-vez=${v.id || "ficha"} data-corrige=${entendida && !vezForm ? "vez" : undefined} onClick=${vezForm ? null : corrigeVez(v.id)}>
               <div class="vez-cab">
                 <b>${v.fecha ? MR.fmtFecha(v.fecha) : t("Sin fecha")}</b>
                 ${v.primera && html`<span class="pildora">${t("Primera vez")}</span>`}
                 ${v.nota !== null && v.nota !== undefined && html`<span class="nota">${MR.fmtNota(v.nota)}${vv && html`<${Icono} n=${vv.icono} t=${15} />`}</span>`}
-                ${v.id && entendida && html`<span class="vez-acciones">
+                ${v.id && entendida && html`<span class="vez-acciones" onClick=${function (e) { e.stopPropagation(); }}>
                   <button type="button" class="boton-icono" data-accion="editar-vez" aria-label=${t("Corregir esta vez")} disabled=${!!vezForm} onClick=${function () { abrirVez(v); }}><${Icono} n="editar" t=${16} /></button>
                   <button type="button" class="boton-icono" data-accion="quitar-vez" aria-label=${t("Quitar esta vez del historial")} disabled=${!!vezForm} onClick=${function () { quitarVez(v); }}><${Icono} n="papelera" t=${16} /></button>
                 </span>`}

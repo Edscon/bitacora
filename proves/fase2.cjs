@@ -370,6 +370,20 @@ async function recorregut(navegador, nom, mida) {
   ok("sense desbordaments a l'historial", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   ok("els botons de corregir i treure fan prou per tocar-los", await p.evaluate(() => Array.from(document.querySelectorAll(".vez-acciones button")).every((b) => { const r = b.getBoundingClientRect(); return r.width >= 36 && r.height >= 36; })));
 
+  /* la nota gran és la de l'última vegada: en tocar-la es corregeix aquella; i en tocar-ne una de l'historial, també */
+  const esVeu = () => p.evaluate(() => { const r = document.querySelector("[data-vez-form] #vez-nota").getBoundingClientRect(), d = document.querySelector("#ficha-cuerpo").getBoundingClientRect(); return r.top >= d.top && r.bottom <= d.bottom; });
+  const deixa = async () => { await p.click("[data-accion='cancelar-vez']"); await p.waitForFunction(() => !document.querySelector("[data-vez-form]")); };
+  await p.click(".hoja button.ficha-nota"); await p.waitForSelector("[data-vez-form]");
+  ok("tocar la nota de l'última vegada la corregeix allà mateix", (await p.textContent("[data-bloque='vez'] h4")) === "Corregeix aquesta vegada" && net(await p.textContent("[data-vez-form] .nota-cifra")) === "6" && await esVeu() && (await p.locator("button.ficha-nota").count()) === 0);
+  await p.waitForTimeout(200); await c.captura(p, "fase2-" + nom + "-06-corregir-ultima"); await deixa();
+  await p.click("[data-ultima-vez]"); await p.waitForSelector("[data-vez-form]");
+  ok("i tocar «Última vegada», també", net(await p.textContent("[data-vez-form] .nota-cifra")) === "6"); await deixa();
+  await p.locator("[data-bloque='historial'] .opinion", { hasText: "A casa, sense nota" }).click(); await p.waitForSelector("[data-vez-form]"); await p.waitForTimeout(100);
+  ok("tocar una vegada de l'historial la corregeix, i el formulari es veu encara que siguis avall", (await p.inputValue("#vez-comentario")) === "A casa, sense nota" && await esVeu()); await deixa();
+  await p.locator("[data-vez='ficha'] b").click(); await p.waitForSelector("#f-titulo");
+  ok("la primera vegada és la fitxa: s'obre el formulari a la nota", (await enDada()) === "f-nota", await enDada());
+  await p.click(".hoja .boton.secundario:text-is('Cancel·la')"); await p.waitForSelector(".hoja .ficha-cabeza");
+
   /* corregir-ne una */
   const idDel2023 = (await fitxa(p, "Pel·lícula de prova")).veces.find((v) => v.fecha === "2023").id;
   await p.click("[data-vez='" + idDel2023 + "'] [data-accion='editar-vez']");
@@ -429,7 +443,7 @@ async function recorregut(navegador, nom, mida) {
   ok("«Cancel·la» tanca el formulari sense afegir res", (await fitxa(p, "Pel·lícula de prova")).veces.length === 3 && (await p.locator(".hoja .ficha-cabeza").count()) === 1);
 
   /* tocar una dada de la fitxa obre el formulari en aquella dada */
-  const tocables = await p.evaluate(() => Array.from(document.querySelectorAll(".hoja [data-corrige]")).map((e) => e.dataset.corrige));
+  const tocables = await p.evaluate(() => Array.from(document.querySelectorAll(".hoja [data-corrige]")).map((e) => e.dataset.corrige).filter((x) => !x.startsWith("vez")));
   ok("el títol, la data i l'opinió es corregeixen tocant-los; la nota, no, que aquí és la de l'última vegada", ["f-titulo", "f-fin", "f-opinion"].every((x) => tocables.includes(x)) && !tocables.includes("f-nota"), tocables.join());
   for (const x of tocables) {
     await p.locator(".hoja [data-corrige='" + x + "']").click({ position: { x: 5, y: 5 } }); await p.waitForSelector("#f-titulo");

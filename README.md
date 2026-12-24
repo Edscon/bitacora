@@ -61,7 +61,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 ## Què s'hi pot fer
 
 - **Per on vaig.** Mentre una cosa està en curs, la fitxa porta el compte: temporada i capítol, capítol o tom, pàgina o percentatge, o hores jugades. Se suma i es resta amb un botó. Es comença amb la unitat que vas fer servir l'última vegada o, si no, amb la que té el total apuntat. Es desa a `det.voy` com `{ n, u }` (número i unitat; a les sèries, a més, `t`, la temporada); les hores d'un joc són a `det.horas`. En acabar una sèrie, les temporades vistes queden posades amb la temporada per on anaves.
-- **Corregir una dada.** Tocar-la a la fitxa (la nota, la data, el títol, l'opinió, el director…) obre el formulari allà mateix. En editar, la categoria és una línia amb «Canvia-la».
+- **Corregir una dada.** Tocar-la a la fitxa (la nota, la data, el títol, l'opinió, el director…) obre el formulari allà mateix; una vegada de l'historial, també. En editar, la categoria és una línia amb «Canvia-la».
 - **Repeticions.** Tornar a jugar, veure o visitar no duplica la fitxa: s'hi afegeix una vegada amb la seva data, nota i comentari (`veces`, una llista de `{ id, fecha, nota, comentario }`). La primera vegada és la mateixa fitxa. L'última és la que surt a les targetes i la que compta en ordenar i filtrar.
 - **En acabar o deixar una cosa**, el formulari comença per la nota i la data; la resta queda darrere d'un botó.
 - **Títol repetit.** La llista de suggeriments marca els que ja són a les teves fitxes. Si ja hi ha una fitxa amb el mateix títol i categoria (sense comptar majúscules ni signes), el formulari ho avisa i ofereix afegir-hi una repetició o obrir-la; si estava pendent o a mitges, també passar-hi el que s'està escrivint.
