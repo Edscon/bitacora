@@ -44,6 +44,16 @@ async function comptes(navegador) {
   ok("reconeix els que ja hi són, per la caràtula o pel nom; els exemples i les altres categories no compten", r.nous === "11,13" && r.pugen === "Un altre nom:2", r.nous + " · " + r.pugen);
   ok("si ja hi tens més hores, o el tens pendent, no es toca", r.iguals === 2, String(r.iguals));
   ok("cada text que no serveix diu què passa", new Set([r.text, r.buit, r.senseNoms]).size === 3 && r.altre === r.text && !/cap error/.test([r.text, r.buit, r.senseNoms].join()), JSON.stringify(r));
+  const parts = await p.evaluate((ara) => {
+    const g = (appid, name, min, dies) => ({ appid, name, playtime_forever: min, rtime_last_played: ara - dies * 86400 });
+    const l = MR.steam.leer(JSON.stringify({ response: { games: [g(1, "Batalla Provada™ 6", 270, 50), g(2, "Batalla Provada™ 6 Open Beta", 230, 10), g(3, "Crida: Guerra", 30, 900), g(4, "Crida: Guerra - Multiplayer", 2831, 800),
+      g(5, "Crida: Guerra - Zombies", 10, 700), g(6, "Sol Playtest", 90, 5), g(7, "Rovell - Staging Branch", 0, 1), g(8, "Rovell", 20, 3), g(9, "Contest", 120, 2)] } }));
+    const x = (name, sourceName, h) => ({ playniteId: name, name, sourceName, playtimeSeconds: h * 3600 });
+    return { jocs: l.juegos.map((j) => [j.nombre, j.horas, Math.round((ara * 1000 - new Date(j.ultima + "T12:00:00")) / 86400000), (j.partes || []).join("+")].join(":")).sort().join("|"), pocs: l.pocos,
+      altres: MR.steam.leerPlaynite(JSON.stringify([x("Joc Provat", "Epic", 3), x("Joc Provat (Beta)", "Steam", 2)])).juegos.map((j) => [j.nombre, j.horas, j.tiendas.join("+")].join(":")).join("|") };
+  }, ARA);
+  ok("la beta i les parts d'un joc que també hi és se sumen a ell; si el joc no hi és, surten soles", /^Batalla Provada 6:8:(9|10|11):Open Beta\|Contest:2:\d+:\|Crida: Guerra:48:(699|700|701):Multiplayer\|Sol Playtest:2:\d+:$/.test(parts.jocs) && parts.pocs === 1, parts.jocs + " · " + parts.pocs);
+  ok("i entre botigues, també", parts.altres === "Joc Provat:5:Epic+Steam", parts.altres);
   await D.ctx.close();
 }
 
@@ -195,8 +205,10 @@ async function pantalla(navegador, nom, mida, opcions) {
   await posar(uid, "elmeu00001", { titulo: "El meu joc", categoria: "videojuegos", estado: "terminado", inicio: null, fin: "2024-05-01", nota: 8, veredicto: "gusto", veredictoManual: false, subnotas: {}, opinion: "La meva opinió",
     etiquetas: [], con: [], favorito: true, det: { plataforma: "PS5", horas: 12 }, prioridad: null, recomendado: "", motivo: "", portada: null, v: 1, creado: 1, modificado: 1 });
   const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  await D.ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
   const obrir = async () => { await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-accion='steam']"); await p.waitForSelector("#steam-texto"); };
+  const enganxa = async (text) => { await p.evaluate((x) => navigator.clipboard.writeText(x), text); await p.click("[data-accion='steam-pegar']"); };
   const fitxes = () => p.evaluate(() => MR.store.activas().map((f) => ({ t: f.titulo, e: f.estado, fi: f.fin, d: f.det, n: f.nota, o: f.opinion, fav: f.favorito, p: f.portada })));
   const mirar = async (n) => { const d = await c.desbordaments(p); ok("sense desbordaments: " + n, d.length === 0, d.join(" | ")); await c.captura(p, "steam-" + n + "-" + nom); };
   await obrir();
@@ -206,8 +218,8 @@ async function pantalla(navegador, nom, mida, opcions) {
   const a = await p.evaluate(() => { const x = document.querySelector("a[data-accion='steam-abrir']"); return x && { h: x.href, r: x.rel, t: x.target }; });
   ok("amb tots dos, obre la llista de Steam en una altra pestanya, sense dir d'on ve", a && a.h.startsWith("https://api.steampowered.com/IPlayerService/GetOwnedGames/") && a.h.includes("steamid=76561190000000000") && a.t === "_blank" && a.r.includes("noreferrer"), JSON.stringify(a));
   await mirar("passos");
-  await p.fill("#steam-texto", "qualsevol cosa"); await p.click("[data-accion='steam-ver']");
-  ok("un text que no és la llista ho diu al costat", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "no es la lista" : "no és la llista"));
+  await p.fill("#steam-texto", "qualsevol cosa"); await p.waitForSelector("#steam-cuerpo .error-campo");
+  ok("un text on no hi ha cap joc ho diu al costat", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "ningún juego" : "cap joc") && (await p.locator("[data-accion='steam-ver']").count()) === 0);
   const tota = JSON.stringify(LLISTA), tall = tota.indexOf("Joc Antic"), enrere = async () => { await p.locator(".hoja .boton.secundario").last().click(); await p.waitForSelector("#steam-texto"); };
   await p.fill("#steam-texto", tota.slice(0, tall)); await p.waitForSelector("[data-steam='nuevos']");
   ok("en enganxar, els jocs surten sols; si el text s'ha tallat, es diu quants n'han arribat", /2 .* 6/.test(await p.textContent("[data-steam='cortada']")), await p.textContent("[data-steam='cortada']"));
@@ -215,6 +227,14 @@ async function pantalla(navegador, nom, mida, opcions) {
   await enrere(); await p.waitForTimeout(500);
   ok("tornant enrere s'hi queda, amb el text", (await p.inputValue("#steam-texto")).length === tall && (await p.locator("[data-steam='nuevos']").count()) === 0);
   await p.click("[data-accion='steam-ver']"); await p.waitForSelector("[data-steam='cortada']"); await enrere();
+  await enganxa(tota); await p.waitForSelector("[data-steam='nuevos']"); await enrere();
+  ok("amb el botó, el que s'ha copiat substitueix el que hi havia: no es pot repetir", (await p.inputValue("#steam-texto")) === tota);
+  await p.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error("sense permís")); }); await p.click("[data-accion='steam-pegar']"); await p.waitForSelector("#steam-cuerpo .error-campo");
+  ok("si el navegador no el deixa llegir, ho diu i porta al quadre", (await p.textContent("#steam-cuerpo .error-campo")).includes(es ? "no deja leer" : "no deixa llegir") && await p.evaluate(() => document.activeElement.id === "steam-texto"));
+  await p.evaluate(() => { delete navigator.clipboard.readText; });
+  await enganxa(JSON.stringify({ response: { games: Array.from({ length: 75 }, (x, i) => ({ appid: 100 + i, name: "Joc de la llista " + i, playtime_forever: 90 })) } })); await p.waitForSelector("[data-steam='nuevos']");
+  ok("si només en faltarien uns quants per pintar, surten tots de cop", (await p.locator(".elegir-fila").count()) === 75 && (await p.locator("[data-ver-mas]").count()) === 0, await p.locator(".elegir-fila").count());
+  await enrere(); await enganxa(tota.slice(0, tall)); await p.waitForSelector("[data-steam='cortada']"); await enrere();
   await p.click("#steam-texto"); await p.keyboard.press("Control+End"); await p.keyboard.insertText(tota.slice(tall)); await p.waitForSelector("[data-steam='nuevos']");
   ok("i si s'hi enganxa el que faltava, hi són tots", (await p.locator("[data-steam='cortada']").count()) === 0);
   ok("el que ja hi era puja d'hores; els nous surten a part", (await p.textContent("[data-steam='suben'] .lista")) === "El meu joc12 → 20 h" && (await p.locator(".elegir-fila").count()) === 4, await p.textContent("[data-steam='suben'] .lista"));

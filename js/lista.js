@@ -322,10 +322,8 @@
       if (texto.trim()) MR.avisar(t("Lo que has escrito se queda aquí: al volver a abrir la lista, sigue ahí."));
       p.alCerrar();
     }
-    function pegar() {
-      /* (con lo pegado se quita el teclado del móvil, para que se vea lo que se ha entendido) */
-      navigator.clipboard.readText().then(function (x) { if (x.trim()) { setTexto(x.trim()); area.current.blur(); } }, function () { if (area.current) area.current.focus(); });
-    }
+    /* (con lo pegado se quita el teclado del móvil, para que se vea lo que se ha entendido) */
+    function pegar(x) { if (x.trim()) { setTexto(x.trim()); area.current.blur(); } }
     async function guardar() {
       setOcupado(true);
       try {
@@ -334,14 +332,13 @@
         MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
-    var puedePegar = !!(navigator.clipboard && navigator.clipboard.readText);
     return html`<${U.Hoja} titulo=${t("Una lista escrita")} alCerrar=${cerrar} id="lista-cuerpo" pie=${hay > 0 && html`
       <button type="button" class="boton" data-accion="lista-guardar" disabled=${ocupado || !cuantas} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantas })}</button>`}>
       <div class="traer-pasos" data-lista-escrita="1">
         <div class="campo">
           <div class="campo-cab"><label for="l-texto">${t("Una cosa por línea")}</label>
             ${texto ? html`<button type="button" class="enlace" key="borrar" data-accion="lista-borrar" onClick=${function () { setTexto(""); area.current.focus(); }}>${t("Borrar")}</button>`
-              : puedePegar && html`<button type="button" class="enlace" key="pegar" data-accion="lista-pegar" onClick=${pegar}>${t("Pegar lo copiado")}</button>`}</div>
+              : html`<${U.BotonPegar} key="pegar" clase="enlace" accion="lista-pegar" poner=${pegar} noDeja=${function () { area.current.focus(); }} />`}</div>
           <textarea id="l-texto" class="lista-texto" ref=${area} value=${texto} placeholder=${EJEMPLOS[cat]} spellcheck="false" onInput=${function (e) { setTexto(e.target.value); }}></textarea>
           <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, por dónde vas, el autor o la ciudad.")}</span>
         </div>

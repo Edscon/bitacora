@@ -4,7 +4,15 @@
   "use strict";
   var P = window.htmPreact, html = P.html, useState = P.useState, t = MR.t, U = MR.ui, Icono = U.Icono;
   var LARGA = 15;    /* con más cosas que estas, sale el buscador */
-  var DE_ENTRADA = 60, MAS = 200;   /* filas que se pintan por grupo */
+  var DE_ENTRADA = 60, MAS = 200, POCAS = 20;   /* filas que se pintan por grupo; si solo quedan unas pocas, salen ya */
+
+  /* Trae de un toque lo que se ha copiado, sin abrir el teclado. Si el navegador no tiene cómo, no sale.
+     p: poner(texto), noDeja() (no ha dado permiso), clase, icono, accion */
+  U.BotonPegar = function (p) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) return null;
+    return html`<button type="button" class=${p.clase} data-accion=${p.accion} onClick=${function () { navigator.clipboard.readText().then(p.poner, p.noDeja); }}>
+      ${p.icono && html`<${Icono} n="pegar" t=${17} />`}${t("Pegar lo copiado")}</button>`;
+  };
 
   /* p: grupos [{ id, titulo, ayuda, cosas: [{ clave, titulo, sub, imagen, lado(marcada) }] }], fuera { clave: true } (las que
      no están marcadas), poner(fuera). Sin título, el grupo va sin cabecera. */
@@ -23,6 +31,7 @@
       ${ps.length > 0 && !grupos.length && html`<p class="ayuda" role="status">${t("No tienes nada con «{texto}».", { texto: texto.trim() })}</p>`}
       ${grupos.map(function (g) {
         var todas = g.cosas.every(function (x) { return !p.fuera[x.clave]; }), tope = topes[g.id] || DE_ENTRADA, quedan = g.cosas.length - tope;
+        if (quedan <= POCAS) { tope += POCAS; quedan = 0; }
         return html`<section key=${g.id} data-grupo-traer=${g.id}>
           ${g.titulo && html`<div class="traer-cab"><h3>${g.titulo} <span class="cuenta">${g.cosas.length}</span></h3>
             <button type="button" class="enlace" data-todas=${g.id} onClick=${function () { marcar(g.cosas, !todas); }}>${todas ? t("Desmarcar todos") : t("Marcar todos")}</button></div>`}
