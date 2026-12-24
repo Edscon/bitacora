@@ -1,4 +1,4 @@
-/* Lo que comparten las hojas para traer cosas de otros sitios (Steam, otras tiendas, AniList, Goodreads, Letterboxd) y la de las portadas que
+/* Lo que comparten las hojas para traer cosas de otros sitios (Steam, otras tiendas, AniList, Goodreads, Letterboxd, Google Maps) y la de las portadas que
    faltan: la lista para elegir, guardar con «Deshacer» y de dónde se pueden traer. */
 (function () {
   "use strict";
@@ -69,7 +69,8 @@
     { id: "playnite", nombre: function () { return t("Otras tiendas de juegos"); }, texto: function () { return t("Juegos de otras tiendas"); }, para: ["videojuegos"] },
     { id: "anilist", nombre: function () { return "AniList"; }, texto: function () { return t("Manga y anime de AniList"); }, para: ["manga", "manhwa", "series"] },
     { id: "goodreads", nombre: function () { return "Goodreads"; }, texto: function () { return t("Libros de Goodreads"); }, para: ["libros"] },
-    { id: "letterboxd", nombre: function () { return "Letterboxd"; }, texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] }
+    { id: "letterboxd", nombre: function () { return "Letterboxd"; }, texto: function () { return t("Películas de Letterboxd"); }, para: ["peliculas"] },
+    { id: "googlemaps", nombre: function () { return "Google Maps"; }, texto: function () { return t("Sitios de Google Maps"); }, para: ["comer"] }
   ];
   /* p: ver(id), categoria (solo lo que le sirve; sin ella, todo), copia() (además, una copia), botones (una fila por sitio, con lo que trae) */
   U.Traer = function (p) {

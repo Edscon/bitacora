@@ -313,6 +313,8 @@ button.sinc-texto::after { content: ""; position: absolute; inset: -8px 0; }
 .traer-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .traer-cab .cuenta { color: var(--tinta-3); }
 .fila .elegir-marca, .traer-de .fila-cuerpo { flex-direction: row; align-items: center; gap: 12px; min-height: var(--toque); }
+.traer-de .fila { padding-block: 2px; }
+.traer-de .fila-cuerpo > span:last-child { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; }
 .elegir-fila:not(.elegida) .fila-titulo { color: var(--tinta-2); }
 .portada-hallada { flex: none; width: 44px; height: 60px; border-radius: 6px; object-fit: cover; background: var(--superficie-2); }
 [data-portadas] progress { width: 100%; accent-color: var(--tinta); }

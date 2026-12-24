@@ -1291,7 +1291,7 @@
       <div>
       <section class="panel" data-panel="steam">
         <h3>${t("Traer lo que ya tienes")}</h3>
-        <p>${t("Eliges qué guardar antes de que entre nada. Si lo repites más adelante, pone al día las horas y los capítulos sin duplicar.")}</p>
+        <p>${t("Eliges qué guardar. Repetirlo no duplica.")}</p>
         <${U.Traer} botones=${true} ver=${p.verSteam} />
       </section>
 

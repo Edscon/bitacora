@@ -32,7 +32,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
   await p.waitForSelector("[data-traer]");
   const de = () => p.evaluate(() => [...document.querySelectorAll("[data-traer]")].map((x) => x.dataset.traer).join());
-  ok("el primer dia s'ofereix tot el que es pot portar", (await de()) === "steam,playnite,anilist,goodreads,letterboxd,copia", await de());
+  ok("el primer dia s'ofereix tot el que es pot portar", (await de()) === "steam,playnite,anilist,goodreads,letterboxd,googlemaps,copia", await de());
   await mirar("inici");
   const buida = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(300); return de(); };
   ok("en una categoria buida, només el que hi va", (await buida("videojuegos")) === "steam,playnite" && (await buida("manga")) === "anilist" && (await buida("viajes")) === "", await de());

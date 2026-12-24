@@ -19,6 +19,20 @@ const LB = {
   "deleted/diary.csv": "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2023-01-02,Esborrada,2001,https://boxd.it/z,4,,,2023-01-01\n",
   "profile.csv": "Date Joined,Username\n2020-01-01,prova\n"
 };
+/* Google Maps: els destacats amb els noms de camp d'ara i amb els d'abans, les ressenyes i dues llistes */
+const lloc = (lng, lat, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties });
+const GM = {
+  "Takeout/archive_browser.html": "<p>res</p>",
+  "Takeout/Maps (els teus llocs)/Saved Places.json": JSON.stringify({ type: "FeatureCollection", features: [
+    lloc(2.1744, 41.4036, { date: "2024-05-01T10:00:00Z", google_maps_url: "http://maps.google.com/?cid=11", location: { address: "Carrer Provat, 1, 08013 Barcelona, Spain", country_code: "ES", name: "Restaurant Provat" } }),
+    lloc(2.8214, 41.9794, { Title: "Bar Vell", Published: "2017-09-01T20:56:41Z", "Google Maps URL": "http://maps.google.com/?cid=12", Location: { Address: "Plaça Vella, 2, 17001 Girona", "Business Name": "Bar Vell" } }),
+    lloc(2.15, 41.38, { date: "2023-01-01T10:00:00Z", google_maps_url: "http://maps.google.com/?cid=13", location: { address: "Carrer Llarg, 3, 08001 Barcelona, Spain", name: "Ferreteria Provada" } }),
+    lloc(0, 0, { date: "2023-01-01T10:00:00Z", google_maps_url: "http://maps.google.com/?q=41.5,2.1", location: {} }) ] }),
+  "Takeout/Maps (els teus llocs)/Reviews.json": JSON.stringify({ type: "FeatureCollection", features: [
+    lloc(2.1744, 41.4036, { date: "2024-06-01T10:00:00Z", five_star_rating_published: 4, google_maps_url: "http://maps.google.com/?cid=11", review_text_published: "Bones croquetes", location: { address: "Carrer Provat, 1, 08013 Barcelona, Spain", name: "Restaurant Provat" } }) ] }),
+  "Takeout/Maps/altres.json": "{ trencat",
+  "Takeout/Desats/Per anar.csv": "La meva llista\n\nTitle,Note,URL,Tags,Comment\n,,,,\nPizzeria Provada,Diuen que és bona,https://www.google.com/maps/place/Pizzeria+Provada/data=!4m2!3m1!1s0x1:0x2,,\nMirador Provat,,https://www.google.com/maps/place/Mirador/data=!4m2!3m1!1s0x3:0x4,,\nBar Vell,,https://www.google.com/maps/place/Bar+Vell/data=!4m2!3m1!1s0x5:0x6,,\nUna web,,https://example.com/,,\n"
+};
 /* un .zip de debò: cada fitxer comprimit (el primer, tal qual) i l'índex al final */
 function zip(fitxers) {
   const parts = [], index = []; let on = 0;
@@ -50,7 +64,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* Goodreads */
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
   const llocs = await p.evaluate(() => [...document.querySelectorAll("[data-panel='steam'] [data-accion]")].map((b) => ({ id: b.dataset.accion, alt: b.getBoundingClientRect().height, y: b.getBoundingClientRect().top, sub: b.querySelector(".fila-sub").textContent })));
-  ok("a la configuració, un lloc per fila, amb el que en ve i prou alt per prémer-lo", llocs.map((x) => x.id).join() === "steam,playnite,anilist,goodreads,letterboxd" && llocs.every((x, i) => x.sub && x.alt >= 44 && (!i || x.y > llocs[i - 1].y)), JSON.stringify(llocs));
+  ok("a la configuració, un lloc per fila, amb el que en ve i prou alt per prémer-lo", llocs.map((x) => x.id).join() === "steam,playnite,anilist,goodreads,letterboxd,googlemaps" && llocs.every((x, i) => x.sub && x.alt >= 44 && (!i || x.y > llocs[i - 1].y)), JSON.stringify(llocs));
   await p.click("[data-panel='steam'] [data-accion='goodreads']"); await p.waitForSelector("[data-archivo='pedir']");
   await mirar("goodreads");
   await posar(fitxer("foto.csv", "hola,adeu\n1,2\n")); await p.waitForSelector("[data-archivo] [role='alert']");
@@ -92,8 +106,28 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await p.click("[data-accion='archivo-portadas']"); await p.waitForSelector("[data-portadas]");
   ok("en acabar es poden buscar les portades", true);
 
-  /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
+  /* Google Maps: el .zip de Takeout */
   await p.keyboard.press("Escape"); await p.waitForSelector("[data-portadas]", { state: "detached" }); await quieta();
+  await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await p.waitForSelector("[data-archivo='pedir']"); await mirar("google-maps");
+  await posar(fitxer("takeout.zip", zip(GM), "application/zip")); await p.waitForSelector("[data-archivo='lista']");
+  const fora = () => p.evaluate(() => [...document.querySelectorAll("[data-de] .elegir-marca[aria-pressed='false']")].map((b) => b.closest("[data-de]").dataset.de).join("+"));
+  ok("surten els llocs, un sol cop, i marcats només els que semblen de menjar", (await files()) === "de-comer:Restaurant Provat+Bar Vell+Pizzeria Provada|otros:Ferreteria Provada+Mirador Provat" && (await fora()) === "Ferreteria Provada+Mirador Provat", (await files()) + " / fora: " + (await fora()));
+  await mirar("llocs");
+  await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta(); await mirar("llocs-fet");
+  f = await una("Restaurant Provat");
+  ok("el que té ressenya és visitat, amb la nota sobre 10, el text, l'adreça, la ciutat i el punt, i sense inventar el dia", f && f.e === "terminado" && f.fi === null && f.n === 8 && f.o === "Bones croquetes" && f.d.ciudad === "Barcelona" && f.d.punto.lat === 41.4036 && f.d.mapa === "https://maps.google.com/?cid=11", JSON.stringify(f));
+  f = await una("Bar Vell"); ok("també amb els noms de camp antics", f && f.e === "pendiente" && f.d.ciudad === "Girona" && f.d.punto.lng === 2.8214, JSON.stringify(f));
+  f = await una("Pizzeria Provada"); ok("el d'una llista porta la nota escrita i l'enllaç, i el punt queda per buscar", f && f.o === "Diuen que és bona" && !f.d.punto && /^https:/.test(f.d.mapa) && /1/.test(await p.textContent("[data-archivo='hecho'] p")), JSON.stringify(f));
+  await p.click("[data-accion='archivo-mapa']"); await p.waitForSelector("[data-mapa]"); await p.waitForSelector(".mapa-pin[data-sitio]");
+  ok("i «Veure'ls al mapa» hi porta, amb els punts posats i el que falta per buscar", (await p.locator(".mapa-pin[data-sitio]").count()) === 2 && (await p.locator("[data-sin-punto='1']").count()) === 1);
+  await p.evaluate(() => { location.hash = "ajustes"; }); await p.waitForSelector("[data-panel='steam']");
+  await p.click("[data-panel='steam'] [data-accion='googlemaps']"); await posar(fitxer("Per anar.csv", GM["Takeout/Desats/Per anar.csv"])); await p.waitForSelector("[data-archivo='lista']");
+  ok("amb una llista solta també va, i no repeteix el que ja hi és", (await files()) === "otros:Mirador Provat", await files());
+  await p.click("[data-de='Mirador Provat'] .elegir-marca"); await p.click("[data-accion='ya-estuve']"); await p.click("[data-accion='archivo-guardar']"); await p.waitForSelector("[data-archivo='hecho']"); await quieta();
+  ok("«Ja he estat a tots» els desa com a visitats", (await una("Mirador Provat")).e === "terminado");
+
+  /* els títols: allà són en anglès; els coneguts surten en castellà i no es dupliquen */
+  await p.click("[data-accion='archivo-ahora-no']"); await p.waitForSelector("[data-archivo]", { state: "detached" });
   await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
   const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n";
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");

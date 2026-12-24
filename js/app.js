@@ -167,7 +167,7 @@
     var e4 = useState(""), busqueda = e4[0], setBusqueda = e4[1];
     var eD = useState(false), repetidas = eD[0], setRepetidas = eD[1];   /* la hoja de las fichas repetidas */
     var eP = useState(null), portadas = eP[0], setPortadas = eP[1];   /* las fichas (ids) a las que se les busca la portada */
-    var eS = useState(false), steam = eS[0], setSteam = eS[1];   /* la hoja para traer cosas: "steam", "playnite" (las otras tiendas), "anilist", "goodreads" o "letterboxd" */
+    var eS = useState(false), steam = eS[0], setSteam = eS[1];   /* la hoja para traer cosas: "steam", "playnite" (las otras tiendas), "anilist", "goodreads", "letterboxd" o "googlemaps" */
     var eI = useState(null), imagen = eI[0], setImagen = eI[1];   /* el resumen de un año en una imagen: { anio, cuentas, cifras } */
     var S = MR.store.estado;
 
@@ -394,7 +394,8 @@
           alCerrar=${function () { setForm(null); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
           alGuardar=${function (g) { setForm(null); if (!form.esNueva) setAbierta(g.id); }} /></${U.Red}>`}
-      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}>${steam === "goodreads" || steam === "letterboxd" ? html`<${U.HojaArchivo} de=${steam} alCerrar=${function () { setSteam(false); }} verPortadas=${setPortadas} />` : steam === "anilist" ? html`<${U.HojaAnilist} alCerrar=${function () { setSteam(false); }} />` : html`<${U.HojaSteam} de=${steam} alCerrar=${function () { setSteam(false); }} puntuar=${pasarA} verPortadas=${setPortadas} />`}</${U.Red}>`}
+      ${steam && html`<${U.Red} de="steam" alCerrar=${function () { setSteam(false); }}>${steam === "goodreads" || steam === "letterboxd" || steam === "googlemaps" ? html`<${U.HojaArchivo} de=${steam} alCerrar=${function () { setSteam(false); }} verPortadas=${setPortadas}
+        verMapa=${function () { MR.local.guardar("vista-mapa", true); setBusqueda(""); setLista(function (n) { return n + 1; }); setTimeout(function () { ir(MR.cat("comer").ruta); }, 0); }} />` : steam === "anilist" ? html`<${U.HojaAnilist} alCerrar=${function () { setSteam(false); }} />` : html`<${U.HojaSteam} de=${steam} alCerrar=${function () { setSteam(false); }} puntuar=${pasarA} verPortadas=${setPortadas} />`}</${U.Red}>`}
       ${repetidas && html`<${U.Red} de="repetidas" alCerrar=${function () { setRepetidas(false); }}><${U.HojaRepetidas} fichas=${fichas} alCerrar=${function () { setRepetidas(false); }} /></${U.Red}>`}
       ${portadas && html`<${U.Red} de="portadas" alCerrar=${function () { setPortadas(null); }}><${U.HojaPortadas} fichas=${portadas} alCerrar=${function () { setPortadas(null); }} /></${U.Red}>`}
       ${imagen && html`<${U.Red} de=${imagen.anio} alCerrar=${function () { setImagen(null); }}><${U.ImagenDelAnio} ...${imagen} alCerrar=${function () { setImagen(null); }} /></${U.Red}>`}
