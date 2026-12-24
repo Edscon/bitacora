@@ -101,6 +101,7 @@ async function recorregut(navegador, nom, mida) {
   await p.click(".cat-opcion.c1");
   ok("joc acabat: les hores són a «Més detalls»", await p.evaluate(() => { const h = document.querySelector("#campo-horas"); return !!h && !!h.closest("details"); }));
   await p.click("[data-estado='en_curso']");
+  ok("joc en curs: no es pregunta si l'has completat fins que l'acabes", await p.evaluate(() => { const l = MR.t("Completado al 100 %"); return !Array.from(document.querySelectorAll(".hoja legend")).some((x) => x.textContent.trim() === l); }));
   ok("joc en curs: «Hores jugades» puja a dalt, a la vista, i no es repeteix a «Més detalls»", await p.evaluate(() => { const h = document.querySelectorAll("#campo-horas"); return h.length === 1 && !h[0].closest("details") && document.querySelector("label[for='campo-horas']").textContent === "Hores jugades"; }));
   await p.fill("#campo-horas", "12");
   await p.click("[data-guardar]"); await tancat(p);

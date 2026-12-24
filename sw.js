@@ -1,7 +1,7 @@
 /* Service worker de Bitàcola: desa la web al dispositiu perquè s'obri sense connexió.
    Les dades (fitxes, portades) no passen per aquí: les desa i sincronitza Firebase.
    VERSIO i FITXERS els escriu «node eines/preparar.mjs»; no els toquis a mà. */
-const VERSIO = "97a57ef7e4f7";
+const VERSIO = "4430240b5e89";
 const FITXERS = [
   "./",
   "manifest.webmanifest",

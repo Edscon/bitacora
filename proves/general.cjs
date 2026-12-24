@@ -217,6 +217,8 @@ async function enCastella(navegador, nom, mida) {
   await afegir();
   ok("la pista del títol hi cap sencera", await p.evaluate(() => { const e = document.getElementById("f-titulo"), k = document.createElement("canvas").getContext("2d"), s = getComputedStyle(e); k.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return k.measureText(e.placeholder).width < e.clientWidth - 24; }));
   ok("en afegir des de Videojocs, la categoria ja ve posada", await p.getAttribute(".cat-opcion.c1", "aria-pressed") === "true");
+  const ordreCamps = await p.evaluate(() => MR.CATEGORIAS.map((c) => c.campos.map((x) => x.id).join()));
+  ok("a cada categoria, el gènere (que omple el suggeriment) va l'últim; el que només saps tu, abans", ordreCamps.slice(0, 6).every((x) => x.endsWith("genero")) && ordreCamps[0] === "plataforma,horas,completo,genero" && ordreCamps[1].startsWith("donde,"), ordreCamps.join(" | "));
   ok("data per defecte: avui", await p.inputValue("#f-fin") === await p.evaluate(() => MR.hoy()));
   await p.fill("#f-titulo", "Hades");
   await posaNota(p, 9.5);

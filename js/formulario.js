@@ -823,9 +823,8 @@
                 var deEnlace = cat.campos.find(function (x) { return x.id === c.enlace; }) || null;
                 return html`<${U.CampoPunto} key=${cat.id + c.id} campo=${c} campoEnlace=${deEnlace} ficha=${f} alRellenar=${rellenarDet} />`;
               }
-              /* lo que solo se sabe después (qué pedí, lo mejor…) no se pregunta mientras está pendiente, si no hay nada escrito */
-              /* (las temporadas vistas, tampoco mientras se está viendo: ya lo dice «por dónde voy») */
-              if (c.hecho && (f.estado === "pendiente" || (c.id === "temporadas" && verVoy)) && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;
+              /* lo que solo se sabe después (qué pedí, lo mejor…) no se pregunta antes de tiempo, si no hay nada escrito */
+              if (c.hecho && (f.estado === "pendiente" || (c.hecho === "fin" && f.estado !== "terminado")) && (!f.det || f.det[c.id] === null || f.det[c.id] === undefined || f.det[c.id] === "")) return null;
               if (c.tipo === "progreso" || (verVoy && c === campoVoy)) return null;   /* va arriba, junto a las fechas, mientras se está en ello */
               /* el enlace que va dentro del bloque de ubicación no se pinta otra vez */
               if (cat.campos.some(function (x) { return x.tipo === "punto" && x.enlace === c.id; })) return null;

@@ -80,7 +80,8 @@ MR.NOMBRES_LISTA = {
      | progreso (por dónde vas: un número y su unidad; totales dice qué otro campo guarda el total de cada unidad;
        temporada: lleva además el número de temporada)
    progreso (en un campo numérico): ese número es el avance de la ficha mientras está en curso, contado en esa unidad
-   hecho: solo se sabe después; mientras está pendiente no se pregunta
+   (el orden: primero lo tuyo, que solo sabes tú; después lo de la obra, que casi siempre lo rellena la sugerencia)
+   hecho: solo se sabe después; mientras está pendiente no se pregunta ("fin": hasta que se termina)
    medio: es corto; en el móvil comparte fila con el siguiente
    sugerir: ofrece los valores que ya has usado en otras fichas
    lectura: el enlace es el de la página donde se lee; la ficha lo abre con un botón
@@ -93,9 +94,9 @@ MR.CATEGORIAS = [
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
     campos: [
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "consolas" },
-      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_juego", varias: true },
       { id: "horas", etiqueta: "Horas jugadas", tipo: "numero", sufijo: "h", progreso: "hora", hecho: true, medio: true },
-      { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no", hecho: true, medio: true }
+      { id: "completo", etiqueta: "Completado al 100 %", tipo: "si_no", hecho: "fin", medio: true },
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_juego", varias: true }
     ],
     subnotas: ["historia", "jugabilidad", "graficos", "musica"]
   },
@@ -105,9 +106,9 @@ MR.CATEGORIAS = [
     estados: ["pendiente", "terminado", "abandonado"], fechaUnica: true,
     nombresEstado: { terminado: "Vista", abandonado: "Abandonada" },
     campos: [
+      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"], hecho: true },
       { id: "director", etiqueta: "Director", tipo: "texto", sugerir: true },
       { id: "estreno", etiqueta: "Año de estreno", tipo: "numero" },
-      { id: "donde", etiqueta: "Dónde la vi", tipo: "eleccion", lista: "video", antes: ["Cine"], hecho: true },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true }
     ],
     subnotas: ["historia", "personajes", "visual"]
@@ -120,9 +121,9 @@ MR.CATEGORIAS = [
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], temporada: true },
       { id: "plataforma", etiqueta: "Plataforma", tipo: "eleccion", lista: "video" },
-      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true },
+      { id: "temporadas", etiqueta: "Temporadas vistas", tipo: "numero", hecho: "fin" },
       { id: "emision", etiqueta: "Emisión", tipo: "opcion", opciones: [["finalizada", "Finalizada"], ["en_emision", "En emisión"]] },
-      { id: "temporadas", etiqueta: "Temporadas vistas", tipo: "numero", hecho: true }
+      { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_video", varias: true }
     ],
     subnotas: ["historia", "personajes", "visual"]
   },
@@ -132,10 +133,10 @@ MR.CATEGORIAS = [
     estados: ["pendiente", "en_curso", "terminado", "abandonado"],
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "pagina", "porcentaje"], totales: { capitulo: "capitulos", pagina: "paginas" } },
-      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
+      { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
         ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
-      { id: "formato", etiqueta: "Formato", tipo: "opcion", opciones: [["papel", "Papel"], ["ebook", "Ebook"], ["audiolibro", "Audiolibro"], ["online", "En la web"]] },
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "capitulos", etiqueta: "Capítulos totales", tipo: "numero", medio: true },
       { id: "paginas", etiqueta: "Páginas", tipo: "numero", medio: true },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_libro", varias: true }
@@ -148,9 +149,9 @@ MR.CATEGORIAS = [
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo", "tomo"] },
-      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
         ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "total", etiqueta: "Capítulos o tomos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
       { id: "demografia", etiqueta: "Demografía", tipo: "eleccion", lista: "demografias" },
@@ -164,9 +165,9 @@ MR.CATEGORIAS = [
     estados: ["pendiente", "en_curso", "al_dia", "terminado", "abandonado"],
     campos: [
       { id: "voy", etiqueta: "Por dónde voy", tipo: "progreso", unidades: ["capitulo"], totales: { capitulo: "total" } },
-      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "enlace", etiqueta: "Enlace para leerlo", tipo: "enlace", lectura: true,
         ayuda: "Si lo lees en una web, pega aquí su dirección: la ficha tendrá un botón para abrirla y seguir leyendo." },
+      { id: "autor", etiqueta: "Autor", tipo: "texto", sugerir: true },
       { id: "total", etiqueta: "Capítulos totales", tipo: "texto" },
       { id: "publicacion", etiqueta: "Publicación", tipo: "opcion", opciones: [["finalizado", "Finalizado"], ["en_publicacion", "En publicación"]] },
       { id: "genero", etiqueta: "Género", tipo: "eleccion", lista: "generos_comic", varias: true }
