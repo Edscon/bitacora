@@ -478,6 +478,22 @@ async function mobil(navegador) {
     const n = await noms();
     ok("«" + z + "»: el nom, al costat de les marques petites, sense trepitjar res", (z === "mes" || n.n > 0) && !n.xocs.length && !n.solts.length, JSON.stringify(n));
   }
+  /* amb lloc de sobra, un nom no es talla mai: ni els curts ni els de lletres amples */
+  const tallats = await p.evaluate(() => ["Dune", "Up", "WWW Mamma", "Els set samurais", "La lliga dels homes extraordinaris"].filter((titulo) => {
+    const s = { tipo: "punto", desde: 400, hasta: 400, ficha: { titulo } }, r = MR.tiempo.carril([s], 1, 0, MR.tiempo.MEDIDAS.dedo, 800).marcas[0].rotulo;
+    const e = document.createElement("span"); e.className = "lt-fuera"; e.style.width = r.ancho + "px"; e.textContent = titulo; document.querySelector(".lt.dedo").appendChild(e);
+    const curt = e.scrollWidth > e.clientWidth; e.remove(); return curt;
+  }));
+  ok("un nom al costat amb lloc de sobra surt sencer", tallats.length === 0, tallats.join());
+  /* a les llistes, les categories sense res no hi ocupen lloc; la que s'està mirant sí que hi és */
+  const tira = () => p.evaluate(() => Array.from(document.querySelectorAll(".fichas-cats [data-lista-cat]")).map((e) => [e.dataset.listaCat, +e.querySelector(".cuenta").textContent]));
+  const buida = await p.evaluate(() => MR.CATEGORIAS.find((x) => !MR.store.activas().some((f) => f.categoria === x.id)));
+  await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForSelector(".fichas-cats [data-lista-cat='todas'][aria-pressed='true']"); await p.waitForTimeout(200);
+  ok("a «Fitxes», només les categories que en tenen", !!buida && (await tira()).length === 8 && (await tira()).every((x) => x[1] > 0), JSON.stringify(await tira()));
+  await p.evaluate((r) => { location.hash = r; }, buida.ruta); await p.waitForSelector(".fichas-cats [data-lista-cat='" + buida.id + "'][aria-pressed='true']");
+  ok("dins d'una de buida, també surt i es pot tornar a les altres", (await tira()).length === 9);
+  await p.evaluate(() => { location.hash = "mas"; }); await p.waitForSelector(".lista .fila"); ok("a «Més», cap zero", !(await p.locator(".lista .cuenta").allTextContents()).includes("0"));
+  await p.evaluate(() => { location.hash = "tiempo"; }); await p.waitForSelector(".lt-cuadro .lt-marca");
   /* de prop, cap carril guarda lloc per a files que no es fan servir, ni quan es va cap enrere */
   await p.click("button[data-zoom='mes']"); await p.waitForTimeout(500);
   const buits = () => p.evaluate(() => {

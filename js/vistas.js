@@ -472,7 +472,7 @@
       </div>
 
       <!-- (en pantalla ancha ya están en la barra lateral) -->
-      ${todas.length > 0 && html`<div class="solo-movil"><${U.Categorias} cats=${MR.CATEGORIAS} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
+      ${todas.length > 0 && html`<div class="solo-movil"><${U.Categorias} cats=${MR.CATEGORIAS.filter(function (c) { return cuentas[c.id] || c === cat; })} cuentas=${cuentas} total=${todas.length} elegidas=${cat ? [cat.id] : []}
         elegir=${function (id) { p.ir(id ? MR.cat(id).ruta : "fichas"); }} /></div>`}
 
       <div class="seccion">

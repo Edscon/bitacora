@@ -108,6 +108,13 @@
   /* fila: alto de cada fila; barra: su alto y el ancho mínimo; celda: lo que ocupa un punto (los que caen en la misma se juntan) */
   T.MEDIDAS = { raton: { fila: 24, barra: 18, minimo: 6, celda: 22 }, dedo: { fila: 38, barra: 28, minimo: 14, celda: 28 } };
   T.ALTO_FILA = T.MEDIDAS.raton.fila; T.MARGEN_CARRIL = MARGEN_CARRIL;
+  /* Lo que ocupa un nombre puesto al lado (la letra de .lt-fuera, con sus márgenes) */
+  var lienzo = null, letra = "";
+  function anchoNombre(texto, dedo) {
+    if (!lienzo) { lienzo = document.createElement("canvas").getContext("2d"); letra = getComputedStyle(document.body).fontFamily; }
+    lienzo.font = "600 " + (dedo ? 13 : 12) + "px " + letra;
+    return Math.ceil(lienzo.measureText(texto).width) + 12;
+  }
   /* El nombre de un punto o de una barra corta, a la derecha o, si no cabe, a la izquierda, sin pisar a los de su fila.
      Si no cabe entero en ningún lado, se corta; y con menos de 56 px no se pone. */
   function rotular(marcas, celda, fin) {
@@ -120,7 +127,7 @@
         var der = borde(m, 1), izq = borde(m, -1), antes = libre;
         libre = Math.max(libre, der);
         if (m.tipo === "grupo" || m.sucesos.length > 1) return;
-        var pide = m.sucesos[0].ficha.titulo.length * 7.2 + 10;
+        var pide = anchoNombre(m.sucesos[0].ficha.titulo, celda === T.MEDIDAS.dedo.celda);
         if (m.ancho >= pide + 6) return;
         var aDer = (l[i + 1] ? borde(l[i + 1], -1) : fin) - der, aIzq = izq - antes, sitio = Math.max(aDer, aIzq);
         if (sitio < pide && (sitio < 56 || m.ancho >= 44)) return;
@@ -730,7 +737,7 @@
     return html`<div class="pagina">
       <h1 class="titulo-pagina">${t("Más")}</h1>
       <div class="lista">
-        ${fila("pendientes", "pendiente", t("Pendientes"), t("Lo que quieres jugar, ver, leer o visitar"), pendientes)}
+        ${fila("pendientes", "pendiente", t("Pendientes"), t("Lo que quieres jugar, ver, leer o visitar"), pendientes || undefined)}
         ${fila("resumen", "resumen", t("Resumen"), t("Tu año, de un vistazo"))}
         ${fila("ajustes", "ajustes", t("Ajustes"), t("Copia de seguridad, apariencia, idioma y cuenta"))}
         ${fila("papelera", "papelera", t("Papelera"), t("Lo borrado, durante {n} días", { n: MR.DIAS_PAPELERA }))}
