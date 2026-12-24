@@ -49,6 +49,17 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(async () => { const f = MR.clonar(MR.store.activas().find((x) => /hades/i.test(x.titulo))); f.nota = 9; await MR.store.guardar(MR.prepararFicha(f)); });
   await p.locator("[data-aviso-accion]").last().click(); await quieta();
   ok("«Desfés» no trepitja la que has tornat a canviar", (await una("hades")).length === 1 && (await una("hades"))[0].n === 9 && (await una("taverna")).length === 2);
+  /* un avís cada cop: la còpia, les repetides i els exemples, en aquest ordre */
+  const avisos = () => p.evaluate(() => [...document.querySelectorAll("#principal .banda")].map((b) => b.dataset.bandaCopia ? "copia" : b.dataset.bandaRepetidas ? "repetides" : b.querySelector("[data-borrar-ejemplos]") ? "exemples" : "?").join());
+  await p.evaluate(async () => {
+    const vell = Date.now() - 60 * 86400000, l = Array.from({ length: 22 }, (_, i) => Object.assign(MR.fichaNueva("series"), { titulo: "Sèrie " + i, creado: vell }));
+    await MR.store.guardarVarias(l.map(MR.prepararFicha)); await MR.store.cargarEjemplos();
+  });
+  await p.waitForSelector("[data-banda-copia]"); const ordre = [await avisos()]; await mirar("un-avis");
+  await p.click("[data-accion='copia-luego']"); await p.waitForSelector("[data-banda-repetidas]"); ordre.push(await avisos());
+  await p.click("[data-accion='ver-repetidas']"); await p.locator("[data-accion='distintas']").first().click(); await p.waitForSelector("#repetidas-cuerpo", { state: "detached" });
+  await p.waitForSelector("[data-borrar-ejemplos]"); ordre.push(await avisos());
+  ok("a l'inici surt un sol avís, i en resoldre'l ve el següent", ordre.join("|") === "copia|repetides|exemples", ordre.join("|"));
   const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter((e) => !/Failed to load resource|ERR_|Access to fetch|CORS/.test(e));
   ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.join(" | ") + errors.join(" | "));
   await D.ctx.close();

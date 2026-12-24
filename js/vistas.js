@@ -48,13 +48,12 @@
     if (ultima) return ahora - ultima > 90 * DIA;
     return propias.some(function (f) { return f.creado && ahora - f.creado > 30 * DIA; });
   };
+  /* p: fichas, alCallar (ya no hace falta) */
   function BandaCopia(p) {
     var e1 = useState(false), ocupado = e1[0], setOcupado = e1[1];
-    var otra = useState(0)[1];
     var ultima = MR.local.leer("ultima-copia", 0);
-    if (!MR.tocaCopia(p.fichas, ultima, MR.local.leer("copia-callada", 0), Date.now())) return null;
-    async function bajar() { setOcupado(true); await descargarCopia(); setOcupado(false); }
-    function callar() { MR.local.guardar("copia-callada", Date.now()); otra(function (v) { return v + 1; }); }
+    async function bajar() { setOcupado(true); await descargarCopia(); setOcupado(false); p.alCallar(); }
+    function callar() { MR.local.guardar("copia-callada", Date.now()); p.alCallar(); }
     return html`<div class="banda" data-banda-copia="1">
       <p><b>${t("Copia de seguridad")}.</b> ${ultima ? t("Última copia descargada en este dispositivo: {fecha}.", { fecha: MR.fmtFechaLarga(MR.hoy(new Date(ultima))) })
         : t("Todavía no has descargado ninguna copia en este dispositivo.")}</p>
@@ -92,6 +91,8 @@
     var estTal = useState(false), verTalDia = estTal[0], setVerTalDia = estTal[1];
     var fichas = p.fichas;
     var cuentas = contar(fichas);
+    var repintar = useState(0)[1], distintas = MR.local.leer("repetidas-no", []) || [];
+    var repetidas = useMemo(function () { return MR.repetidas(fichas); }, [fichas, distintas.length]);
     var enCurso = fichas.filter(function (f) { return f.estado === "en_curso" || f.estado === "al_dia"; })
       .sort(function (a, b) { return (b.modificado || 0) - (a.modificado || 0) || (b.creado || 0) - (a.creado || 0); });
     /* lo que está en curso ya sale arriba: aquí, el resto */
@@ -131,9 +132,10 @@
         </div>
       </div>
 
-      <${BandaEjemplos} cuantas=${ejemplos} propias=${ejemplos < fichas.length} />
-      <${BandaCopia} fichas=${fichas} />
-      <${U.BandaRepetidas} fichas=${fichas} ver=${p.verRepetidas} />
+      <!-- un aviso cada vez: primero lo que protege tus datos -->
+      ${MR.tocaCopia(fichas, MR.local.leer("ultima-copia", 0), MR.local.leer("copia-callada", 0), Date.now()) ? html`<${BandaCopia} fichas=${fichas} alCallar=${function () { repintar(function (n) { return n + 1; }); }} />`
+        : repetidas.length ? html`<${U.BandaRepetidas} grupos=${repetidas} ver=${p.verRepetidas} />`
+        : html`<${BandaEjemplos} cuantas=${ejemplos} propias=${ejemplos < fichas.length} />`}
 
       ${enCurso.length > 0 && html`<section class="seccion">
         <div class="seccion-cab"><h2>${t("En curso")}</h2><span class="cuenta">${enCurso.length}</span>

@@ -111,7 +111,7 @@ async function principal(navegador) {
   servidor = await alServidor(anna.uid, "fichas");
   ok("en tornar la connexió es puja sol", servidor.some((f) => f.titulo === "Apuntada al metro") && !!servidor.find((f) => f.titulo === "Hades").borrado);
   await esperaFitxa(d, "Apuntada al metro");
-  ok("i arriba a l'ordinador", await d.evaluate(() => MR.store.papelera().some((f) => f.titulo === "Hades")));
+  ok("i arriba a l'ordinador", await d.waitForFunction(() => MR.store.papelera().some((f) => f.titulo === "Hades"), null, { timeout: 10000 }).then(() => true, () => false));   /* cada fitxa arriba pel seu compte */
   ok("el xip torna a «desat»", (await xip(m)) === "bien", await xip(m));
   await m.evaluate(() => { const f = MR.store.papelera().find((x) => x.titulo === "Hades"); return MR.store.restaurar(f.id); });
   await sincronitzat(m);

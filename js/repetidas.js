@@ -83,10 +83,9 @@
     } } });
   }
 
-  /* El aviso de Inicio. p: fichas, ver() */
+  /* El aviso de Inicio. p: grupos (los de MR.repetidas), ver() */
   U.BandaRepetidas = function (p) {
-    var grupos = MR.repetidas(p.fichas);
-    if (!grupos.length) return null;
+    var grupos = p.grupos;
     return html`<div class="banda" data-banda-repetidas=${grupos.length}>
       <p>${grupos.length === 1 ? t("«{titulo}» parece estar dos veces.", { titulo: grupos[0][0].titulo }) : t("Hay {n} cosas que parecen estar repetidas.", { n: grupos.length })}</p>
       <button type="button" class="boton secundario pequeno" data-accion="ver-repetidas" onClick=${p.ver}>${t("Revisarlas")}</button></div>`;
