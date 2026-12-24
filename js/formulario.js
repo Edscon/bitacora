@@ -259,7 +259,7 @@
     var e4 = useState(!!p.recuperado || !!p.modificada), tocado = e4[0], setTocado = e4[1];
     var e5 = useState(false), intentado = e5[0], setIntentado = e5[1];
     var e6 = useState(false), verLeyenda = e6[0], setVerLeyenda = e6[1];
-    var e7 = useState(function () { return !p.esNueva || !!p.compartida || MR.local.leer("mas-detalles", false); }), abierto = e7[0], setAbierto = e7[1];
+    var e7 = useState(function () { return (!p.esNueva && !p.modificada) || !!p.compartida || (!!p.esNueva && MR.local.leer("mas-detalles", false)); }), abierto = e7[0], setAbierto = e7[1];
     var e8 = useState(false), subiendo = e8[0], setSubiendo = e8[1];
     var e9 = useState(""), errorFoto = e9[0], setErrorFoto = e9[1];
     var e10 = useState({ abierto: false, lista: [], cargando: false }), caja = e10[0], setCaja = e10[1];   /* sugerencias para el título */
@@ -658,7 +658,8 @@
     }
 
     var sinNota = f.estado === "pendiente";
-    var verInicio = !cat.fechaUnica && f.estado !== "pendiente";
+    /* al darlo por terminado (o dejarlo) solo se pide la nota, cuándo y qué te ha parecido: cuándo empezaste ya se sabe */
+    var verInicio = !cat.fechaUnica && f.estado !== "pendiente" && (verQue || !p.inicial.inicio);
     var verFin = f.estado === "terminado" || f.estado === "abandonado";
     var etqFin = cat.fechaUnica ? (f.estado === "abandonado" ? t("Cuándo la dejé") : t("Fecha"))
       : f.estado === "abandonado" ? t("Cuándo lo dejé") : (f.categoria === "viajes" ? t("Vuelta") : t("Fin"));
@@ -817,13 +818,15 @@
         <input class="entrada" id="f-motivo" type="text" value=${f.motivo || ""} onInput=${function (e) { cambiar({ motivo: e.target.value }); }} />
       </div>`}
 
-      ${!verQue && html`<button type="button" class="enlace" data-accion="ver-que" onClick=${function () {
-        setVerQue(true); var el = document.getElementById("formulario-cuerpo"); if (el) el.scrollTop = 0; }}>${t("Cambiar el título, la categoría o el estado")}</button>`}
+      ${!verQue && opinion}
 
-      <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); MR.local.guardar("mas-detalles", e.target.open); }}>
+      ${!verQue && html`<button type="button" class="enlace" data-accion="ver-que" onClick=${function () {
+        setVerQue(true); var el = document.getElementById("formulario-cuerpo"); if (el) el.scrollTop = 0; }}>${t("Cambiar el título, la fecha de inicio o el estado")}</button>`}
+
+      <details class="plegable" open=${abierto} onToggle=${function (e) { setAbierto(e.target.open); if (verQue) MR.local.guardar("mas-detalles", e.target.open); }}>
         <summary>${t("Más detalles")} <${Icono} n="abajo" /></summary>
         <div class="plegable-cuerpo">
-          ${f.estado !== "pendiente" && opinion}
+          ${verQue && f.estado !== "pendiente" && opinion}
 
           <div class="dos-col campos">
             ${cat.campos.map(function (c) {
