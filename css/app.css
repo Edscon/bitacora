@@ -797,6 +797,11 @@ a.boton { text-decoration: none; }
 .mapa.a-pantalla .mapa-ampliar { top: calc(10px + env(safe-area-inset-top)); }
 .mapa.a-pantalla .leaflet-top { top: env(safe-area-inset-top); }
 .mapa-zonas small { font-size: 0.8125rem; font-weight: 400; opacity: 0.8; }
+.mapa-juntos b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 5px solid currentColor; background: #fff; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.mapa-juntos span { color: #14161a; }
+.mapa-lista { display: flex; flex-direction: column; gap: 2px; }
+.mapa-lista .enlace { min-height: 36px; text-align: left; font-size: 0.875rem; }
+.mapa .leaflet-popup-content-wrapper, .mapa .leaflet-popup-tip { background: var(--superficie); color: var(--tinta); }
 .mapa-pin.quiero { color: var(--c2); }
 .mapa .mapa-pin:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; border-radius: 6px; }
 .mapa-yo { border-radius: 50%; background: var(--c1); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--c1), 0 1px 6px rgba(0,0,0,.5); }

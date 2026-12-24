@@ -275,6 +275,7 @@
     "Solo se pone lo que falta. Comprueba que es el mismo sitio.": "Només s'hi posa el que falta. Comprova que és el mateix lloc.",
     "completada": "completada",
     "completadas": "completades",
+    "{n} sitios": "{n} llocs",
     "Mis libros de Goodreads": "Els meus llibres de Goodreads",
     "Los títulos más conocidos salen en castellano.": "Els títols més coneguts surten en castellà.",
     "Los títulos salen como en la otra web.": "Els títols surten com a l'altra web.",

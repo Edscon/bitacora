@@ -18,12 +18,12 @@ async function recorregut(navegador, nom, mida, opcions) {
   let tesseles = 0, talla = false;
   await D.ctx.route("https://tile.openstreetmap.org/**", (r) => { tesseles++; return talla ? r.abort("internetdisconnected") : r.fulfill({ status: 200, contentType: "image/svg+xml", headers: { "cache-control": "no-store" }, body: TESSELA }); });
   const anar = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(250); };
-  const pins = () => p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title.split(" · ")[0]).sort().join());
+  const pins = () => p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio], .mapa.grande [data-juntos]")).flatMap((x) => x.dataset.juntos ? x.title.split(": ")[1].split(", ") : [x.title.split(" · ")[0]]).sort().join());   /* (els que es tapen surten junts) */
   /* el mapa es repinta un moment després de filtrar: s'espera el resultat, no un temps fix (si no arriba, la comprovació falla) */
   const esperaPins = async (quins) => { for (let i = 0; i < 40 && (await pins()) !== quins; i++) await p.waitForTimeout(100); await p.waitForTimeout(150); };
   /* tots els marcadors, dins del que es veu del mapa */
   const dins = () => p.evaluate(() => { const m = document.querySelector(".mapa.grande").getBoundingClientRect();
-    return Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).every((x) => { const r = x.getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }); });
+    return Array.from(document.querySelectorAll(".mapa.grande [data-sitio], .mapa.grande [data-juntos]")).every((x) => { const r = x.getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }); });
   await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
   await p.evaluate(() => { MR.faltan = new Set(); });
   await p.evaluate(async () => {
@@ -43,6 +43,10 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("un punt per cada lloc que en té", (await pins()) === "Bar Dos,Bar U,Vull anar-hi", await pins());
   ok("tots a la vista, sense haver de moure el mapa", await dins());
   ok("i ara sí que es veu el dibuix", tesseles > 0, String(tesseles));
+  ok("els que es taparien surten en un sol punt amb quants són", (await p.locator("[data-juntos='2']").innerText()) === "2" && (await p.locator("[data-sitio]").count()) === 1);
+  await c.captura(p, "llocs-" + nom + "-00-junts");
+  await p.locator("[data-juntos='2']").click(); await p.waitForSelector("[data-sitio][title^='Bar U']");
+  ok("i en tocar-lo el mapa s'hi acosta fins que se separen", (await p.locator("[data-juntos]").count()) === 0 && await p.evaluate(() => { const b = MR.mapa.deSitios.getBounds(); return b.contains([41.38, 2.17]) && b.contains([41.41, 2.19]); }));
   const colors = await p.evaluate(() => Array.from(document.querySelectorAll(".mapa.grande [data-sitio]")).map((x) => x.title + "=" + getComputedStyle(x).color));
   const color = (t) => (colors.find((x) => x.startsWith(t)) || "").split("=")[1];
   ok("un color per als visitats i un altre per als que vull anar", color("Bar U") === color("Bar Dos") && color("Bar U") !== color("Vull"), colors.join(" | "));
@@ -145,6 +149,14 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("una zona per cada lloc on en tens, amb quants", (await zones()) === (es ? "Todo" : "Tot") + "|Barcelona 2|Vull anar-hi 1", await zones());
   await p.click("[data-zona='Barcelona']"); await p.waitForTimeout(300);
   ok("prémer una zona hi porta el mapa", await p.evaluate(() => { const b = MR.mapa.deSitios.getBounds(); return b.contains([41.38, 2.17]) && b.contains([41.41, 2.19]) && !b.contains([41.98, 2.82]); }));
+  /* dos al mateix portal: per molt que s'acosti no se separen, i surt la llista */
+  await p.evaluate(() => MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { id: "veina", titulo: "La del costat", estado: "pendiente", det: { ciudad: "Barcelona", punto: { lat: 41.38, lng: 2.17 } } }))));
+  await p.waitForSelector("[data-juntos='2']"); await p.focus("[data-juntos='2']"); await p.keyboard.press("Enter"); await p.waitForSelector(".mapa-lista");
+  ok("si són al mateix portal, surt la llista per triar", (await p.locator("[data-en-lista]").allInnerTexts()).map((x) => x.split(" · ")[0]).sort().join() === "Bar U,La del costat"); await c.captura(p, "llocs-" + nom + "-06-portal");
+  await p.click("[data-en-lista='veina']"); await p.waitForSelector(".hoja .ficha-cabeza");
+  ok("i d'allà s'obre la fitxa", (await p.textContent(".hoja .ficha-cabeza h3")) === "La del costat");
+  await p.keyboard.press("Escape"); await p.waitForSelector(".hoja", { state: "detached" });
+  await p.evaluate(() => MR.store.eliminar("veina")); await p.waitForSelector("[data-juntos]", { state: "detached" });
   await p.click("[data-zona='']"); await p.waitForTimeout(300);
   ok("i «Tot» els torna a ensenyar", await dins());
   await p.evaluate(async () => { MR.local.guardar("ultimo-punto", { lat: 41.39, lng: 2.18 }); await MR.store.guardar(MR.prepararFicha(Object.assign(MR.fichaNueva("comer"), { id: "lluny", titulo: "Lluny", det: { ciudad: "Roma", punto: { lat: 41.9, lng: 12.49 } } }))); });

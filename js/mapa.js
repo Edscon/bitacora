@@ -42,6 +42,7 @@
   }
 
   /* De ver el mundo entero a ver un portal. (Del 19 en adelante no hay dibujo más fino: se agranda el que hay.) */
+  var JUNTOS = 26;   /* a menos píxeles que estos, dos puntos se tapan */
   var ZOOM = { minZoom: 2, maxZoom: 21 };
   function dibujo(L) { return L.tileLayer(M.TESELAS, { minZoom: 2, maxZoom: 21, maxNativeZoom: 19, attribution: ATRIBUCION }); }
   /* La rueda del ratón acerca y aleja solo cuando ya se ha tocado el mapa: si no, atraparía a quien baja por la página. */
@@ -379,33 +380,72 @@
           capa.on("tileload", function () { buenas++; if (activo) setSinDibujo(false); });
           capa.on("tileerror", function () { if (activo && !buenas) setSinDibujo(true); });
         }
+        /* n: { donde, nombre, clase, html, tam, pie, dato, valor, hacer } */
+        function marca(n) {
+          var m = L.marker(n.donde, { title: n.nombre, alt: n.nombre, riseOnHover: true, autoPanOnFocus: false,
+            icon: L.divIcon({ className: "mapa-pin" + n.clase, iconSize: n.tam, iconAnchor: n.pie, html: n.html }) });
+          m.on("click", n.hacer);
+          m.addTo(grupo);
+          var el = m.getElement();
+          if (!el) return;
+          el.setAttribute("aria-label", n.nombre); el.dataset[n.dato] = n.valor;
+          /* con el teclado, el mapa va hacia el punto enfocado; con el ratón no se mueve, que se perdería el clic */
+          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); n.hacer(); } });
+          el.addEventListener("focus", function () { if (el.matches(":focus-visible")) mapa.panInside(m.getLatLng(), { padding: [36, 44], animate: false }); });
+        }
+        function como(x) { return x.ficha.titulo + " · " + MR.nombreEstado(x.ficha.categoria, x.ficha.estado); }
+        function ponerUno(x) {
+          marca({ donde: [x.punto.lat, x.punto.lng], nombre: como(x), clase: x.ficha.estado === "pendiente" ? " quiero" : "", html: PIN, tam: [30, 38], pie: [15, 37],
+            dato: "sitio", valor: x.ficha.id, hacer: function () { ultimo.current.abrir(x.ficha.id); } });
+        }
+        /* Al tocarlo, el mapa se acerca hasta separarlos; si están en el mismo portal, sale la lista. */
+        function ponerJuntos(l) {
+          var caja = L.latLngBounds(l.map(function (x) { return [x.punto.lat, x.punto.lng]; })), centro = caja.getCenter();
+          marca({ donde: centro, clase: " mapa-juntos" + (l.every(function (x) { return x.ficha.estado === "pendiente"; }) ? " quiero" : ""), html: "<b><span>" + l.length + "</span></b>", tam: [36, 36], pie: [18, 18],
+            nombre: t("{n} sitios", { n: l.length }) + ": " + l.slice(0, 6).map(function (x) { return x.ficha.titulo; }).join(", ") + (l.length > 6 ? "…" : ""), dato: "juntos", valor: l.length,
+            hacer: function () {
+              if (MR.distancia(caja.getSouthWest(), caja.getNorthEast()) > 12) { mapa.fitBounds(caja, { padding: [60, 60], maxZoom: 20, animate: false }); return; }
+              var d = document.createElement("div");
+              d.className = "mapa-lista";
+              l.forEach(function (x) {
+                var b = document.createElement("button");
+                b.type = "button"; b.className = "enlace"; b.textContent = como(x); b.dataset.enLista = x.ficha.id;
+                b.addEventListener("click", function () { ultimo.current.abrir(x.ficha.id); });
+                d.appendChild(b);
+              });
+              L.popup({ closeButton: false, offset: [0, -10], maxWidth: 240, maxHeight: 220 }).setLatLng(centro).setContent(d).openOn(mapa);
+              d.firstChild.focus();
+            } });
+        }
         vivo.current = {
-          mapa: mapa, puntos: "",
+          mapa: mapa, puntos: "", lista: [], grupos: "",
+          /* Los que a este zoom se taparían salen en un solo punto con cuántos son. Si no cambia quién va con quién, no se toca nada. */
+          poner: function () {
+            var z = mapa.getZoom(), l = [];
+            this.lista.forEach(function (x) {
+              var q = mapa.project([x.punto.lat, x.punto.lng], z), g = l.find(function (o) { return Math.abs(o.q.x - q.x) < JUNTOS && Math.abs(o.q.y - q.y) < JUNTOS; });
+              if (g) g.cosas.push(x); else l.push({ q: q, cosas: [x] });
+            });
+            var clave = l.map(function (g) { return g.cosas.map(function (x) { return x.ficha.id; }).join("+"); }).join("|");
+            if (clave === this.grupos) return;
+            this.grupos = clave;
+            mapa.closePopup(); grupo.clearLayers();
+            l.forEach(function (g) { if (g.cosas.length > 1) ponerJuntos(g.cosas); else ponerUno(g.cosas[0]); });
+          },
           pintar: function (lista, clave, yo, cerca, zona) {
             if (marcaYo) { marcaYo.remove(); marcaYo = null; }
             if (yo) marcaYo = L.marker([yo.lat, yo.lng], { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: "mapa-yo", iconSize: [20, 20] }) }).addTo(mapa);
-            grupo.clearLayers();
-            lista.forEach(function (x) {
-              var nombre = x.ficha.titulo + " · " + MR.nombreEstado(x.ficha.categoria, x.ficha.estado);
-              var m = L.marker([x.punto.lat, x.punto.lng], { title: nombre, alt: nombre, riseOnHover: true, autoPanOnFocus: false,
-                icon: L.divIcon({ className: "mapa-pin" + (x.ficha.estado === "pendiente" ? " quiero" : ""), iconSize: [30, 38], iconAnchor: [15, 37], html: PIN }) });
-              m.on("click", function () { ultimo.current.abrir(x.ficha.id); });
-              m.addTo(grupo);
-              var el = m.getElement();
-              if (!el) return;
-              el.setAttribute("aria-label", nombre); el.dataset.sitio = x.ficha.id;
-              /* con el teclado, el mapa va hacia el punto enfocado; con el ratón no se mueve, que se perdería el clic */
-              el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); ultimo.current.abrir(x.ficha.id); } });
-              el.addEventListener("focus", function () { if (el.matches(":focus-visible")) mapa.panInside(m.getLatLng(), { padding: [36, 44], animate: false }); });
-            });
-            if (this.puntos !== clave) { this.puntos = clave; 
+            this.lista = lista; this.grupos = "";
+            if (this.puntos !== clave) { this.puntos = clave;
               /* sabiendo dónde estoy, se enseña eso y los tres sitios más próximos; si no, todos */
-              var ver = yo ? L.latLngBounds([[yo.lat, yo.lng]].concat(cerca.slice(0, 3).map(function (x) { return [x.punto.lat, x.punto.lng]; }))) : zona ? L.latLngBounds(zona.puntos.map(function (q) { return [q.lat, q.lng]; })) : grupo.getBounds();
-              mapa.fitBounds(ver, { padding: [36, 44], maxZoom: 16, animate: false }); }
+              var ver = yo ? [yo].concat(cerca.slice(0, 3).map(function (x) { return x.punto; })) : zona ? zona.puntos : lista.map(function (x) { return x.punto; });
+              mapa.fitBounds(L.latLngBounds(ver.map(function (q) { return [q.lat, q.lng]; })), { padding: [36, 44], maxZoom: 16, animate: false }); }
+            this.poner();
             dibujar();
           }
         };
         if (window.ResizeObserver) { obs = new ResizeObserver(function () { if (mapa) mapa.invalidateSize(); }); obs.observe(caja.current); }
+        mapa.on("zoomend", function () { if (vivo.current) vivo.current.poner(); });
         M.deSitios = mapa;
         setFase("listo");
       }, function () { if (activo) setFase("error"); });
