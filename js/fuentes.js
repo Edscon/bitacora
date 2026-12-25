@@ -527,6 +527,9 @@
     [/^apple tv/i, "Apple TV+"], [/^movistar/i, "Movistar Plus+"], [/^filmin/i, "Filmin"], [/^skyshowtime/i, "SkyShowtime"],
     [/^crunchyroll/i, "Crunchyroll"], [/^(tv3|3cat)/i, "3Cat"], [/^youtube/i, "YouTube"]
   ];
+  /* Entre dos series que se llaman igual, quien tiene la web en castellano o en catalán busca antes la que está en uno de esos idiomas
+     («Crims», la de TV3 y no una inglesa del mismo nombre), si no es mucho menos vista: hasta tantos puestos de los 100 de TVmaze. */
+  var DE_AQUI = /^(Spanish|Catalan)$/, MARGEN_AQUI = 30;
   function tvmaze(texto, senal, entero) {
     function preguntar(q) {
       return pedir("TVmaze", "https://api.tvmaze.com/search/shows?" + consulta({ q: q }), null, senal);
@@ -537,9 +540,8 @@
       if ((!d || !d.length) && ps.length > 1 && !entero && !/\s$/.test(texto)) return preguntar(ps.slice(0, -1).join(" "));
       return d;
     }).then(function (d) {
-      return (d || []).map(function (r) {
-        var s = r.show || {};
-        if (!s.name) return null;
+      var shows = (d || []).map(function (r) { return r.show || {}; }).filter(function (s) { return s.name; });
+      var l = shows.map(function (s) {
         var cadena = ((s.webChannel || s.network || {}).name) || "";
         var det = {};
         var g = generos((s.genres || []).concat([s.type || ""]), GEN_SERIE, "generos_video", 4);
@@ -556,7 +558,17 @@
           /* La imagen original pesa demasiado para enlazarla: se copia reducida; si no se puede, queda la pequeña. */
           mini: img.medium || "", portada: img.original || img.medium || "", ligera: img.medium || "", det: det
         };
-      }).filter(Boolean);
+      });
+      /* (la de aquí pasa delante de la que se llama igual: se cambian la fama, que es lo que las ordena) */
+      l.forEach(function (x, i) {
+        if (!DE_AQUI.test(shows[i].language || "")) return;
+        var k = MR.claveTitulo(x.titulo), puesto = Number(shows[i].weight) || 0;
+        l.forEach(function (y, j) {
+          if (y.fama <= x.fama || DE_AQUI.test(shows[j].language || "") || MR.claveTitulo(y.titulo) !== k || (Number(shows[j].weight) || 0) - puesto > MARGEN_AQUI) return;
+          var f = x.fama; x.fama = y.fama; y.fama = f;
+        });
+      });
+      return l;
     });
   }
 

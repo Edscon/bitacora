@@ -45,26 +45,30 @@ Crayon Shin-chan=Shin Chan|5 Centimeters per Second=5 centímetros por segundo|Y
 Appleseed|Magic Knight Rayearth=Las guerreras mágicas|Chobits|X|Clover|Zatch Bell!|Air Gear|Afro Samurai|Biomega|Knights of Sidonia|Eden: It's an Endless World!
 Dragon Quest: The Adventure of Dai=Dragon Quest: Las aventuras de Dai|Kekkaishi|Medaka Box|Hayate the Combat Butler|Love Hina|Negima!|School Rumble|Toradora!|Lucky Star|K-On!|Azumanga Daioh
 Non Non Biyori`,
-    manhwa: `Solo Leveling|Omniscient Reader's Viewpoint|Tower of God|The Beginning After the End~tbate|Lookism|The God of High School|Noblesse|Sweet Home|True Beauty|Bastard|Eleceed|Wind Breaker|The Breaker
-Return of the Mount Hua Sect=Return of the Blossoming Blade|Second Life Ranker|SSS-Class Revival Hunter|The Remarried Empress=La emperatriz divorciada|Who Made Me a Princess
-Villains Are Destined to Die|What's Wrong with Secretary Kim|Painter of the Night|Killing Stalking|Nano Machine|Legend of the Northern Blade|Mercenary Enrollment|Teenage Mercenary|Weak Hero
-Viral Hit|How to Fight|Questism|Overgeared|The World After the Fall|The Boxer|The Horizon|Pick Me Up|Ranker Who Lives a Second Time|Solo Max-Level Newbie|Leveling with the Gods
-A Returner's Magic Should Be Special|Reaper of the Drifting Moon|Murim Login|Dungeon Reset|Hardcore Leveling Warrior|Kill the Hero|Kubera|UnOrdinary|Lore Olympus|My Dear Cold-Blooded King
-Your Throne|Under the Oak Tree|The Greatest Estate Developer|Trash of the Count's Family=Lout of Count's Family|Doom Breaker|Chronicles of Heavenly Demon|Martial Peak|Tales of Demons and Gods
-The King's Avatar|Jungle Juice|Juvenile Prison|Peerless Dad|Mystic Prince|Infinite Mage|The Novel's Extra|Regressor Instruction Manual|Swordmaster's Youngest Son|Eternally Regressing Knight
-Surviving the Game as a Barbarian|Itaewon Class|Cheese in the Trap|Solo Leveling: Ragnarok|Revenge of the Baskerville Bloodhound|I'm the Max-Level Newbie|The Archmage Returns After 4000 Years
-My Blasted Reincarnated Life|Tomb Raider King|Latna Saga: Survival of a Sword King|The Lazy Lord Masters the Sword|The Player Who Can't Level Up|The Stellar Swordmaster
-The Extra's Academy Survival Guide|After Ten Millennia in Hell|The Max Level Hero Strikes Back!|The Academy's Genius Swordsman|The Knight Only Lives Today|Level Up with the Gods
-The Reason Why Raeliana Ended Up at the Duke's Mansion|Return of the Mad Demon|The Return of the 8th Class Mage|The Regressed Mercenary Has a Plan|The Frozen Player Returns|Beware the Villainess!
-Mythic Item Obtained|66,666 Years: Advent of the Dark Mage|I Shall Master this Family!|The Skeleton Soldier Failed to Defend the Dungeon|Unholy Blood|How to Use a Returner
-The Advanced Player of the Tutorial Tower|I Killed the Main Player|FFF-Class Trashero|Blink Master of the Magic Academy|The 100th Regression of the Max-Level Player|Dungeon Odyssey
-The Villainess Turns the Hourglass|Villain to Kill|My S-Class Hunters|Leviathan|Girls of the Wild's|Absolute Regression|Shotgun Boy|The Gamer|The Sound of Magic: Annarasumanara
-A Stepmother's Märchen|Seasons of Blossom|Return to Player|Doctor Elise: The Royal Lady with the Lamp|Positively Yours|I Am the Sorcerer King|Reality Quest|The Tutorial Is Too Tough!|Study Group
-Absolute Sword Sense|Pigpen|The Legendary Moonlight Sculptor|Operation: True Love|Kill the Villainess|Hero Killer|See You in My 19th Life|The Lone Necromancer|DICE|Descent of the Demon Master
-Get Schooled|The Villainess is a Marionette|The Second Coming of Gluttony|I Am the Real One|The Top Dungeon Farmer|My Daughter Is the Final Boss|Gosu|Lost in the Cloud|Killer Peter
-Surviving Romance|Seoul Station's Necromancer|Marriage of Convenience|MEMORIZE|A Business Proposal|Heaven Official's Blessing|Grandmaster of Demonic Cultivation: Mo Dao Zu Shi=Mo Dao Zu Shi
-Here U Are|Battle Through the Heavens|Soul Land|Versatile Mage|Release that Witch|Reverend Insanity|Lord of the Mysteries|I Am the Fated Villain|The Ravages of Time|Spare Me, Great Lord!
-Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game|Navillera|Boyfriends.|Let's Play|Freaking Romance|Love Alarm|Orange Marmalade|The Uncanny Counter|A Good Day to Be a Dog|Semantic Error`,
+    manhwa: `Solo Leveling|Omniscient Reader's Viewpoint=El lector omnisciente=El punto de vista del lector omnisciente|Tower of God=Torre de Dios
+The Beginning After the End=El comienzo después del final~tbate|Lookism|The God of High School|Noblesse|Sweet Home|True Beauty=Belleza verdadera|Bastard|Eleceed|Wind Breaker|The Breaker
+Return of the Mount Hua Sect=Return of the Blossoming Blade=El regreso de la secta del Monte Hua|Second Life Ranker=Ranker Who Lives a Second Time|SSS-Class Revival Hunter
+The Remarried Empress=La emperatriz divorciada|Who Made Me a Princess|Villains Are Destined to Die|What's Wrong with Secretary Kim=¿Qué le pasa a la secretaria Kim?|Painter of the Night
+Killing Stalking|Nano Machine|The Legend of the Northern Blade=Legend of the Northern Blade=La leyenda de la espada del norte|Mercenary Enrollment=Teenage Mercenary|Weak Hero=Héroe débil
+Viral Hit=How to Fight|Questism|Overgeared|The World After the Fall|The Boxer|The Horizon|Pick Me Up|Solo Max-Level Newbie=I'm the Max-Level Newbie|Leveling with the Gods=Level Up with the Gods
+A Returner's Magic Should Be Special=La magia de un retornado debe ser especial|Reaper of the Drifting Moon|Murim Login|Dungeon Reset|Hardcore Leveling Warrior|Kill the Hero|Kubera|UnOrdinary
+Lore Olympus|My Dear Cold-Blooded King|Your Throne|Under the Oak Tree=Bajo el roble|The Greatest Estate Developer
+Trash of the Count's Family=Lout of Count's Family=La basura de la familia del conde|Doom Breaker|Chronicles of Heavenly Demon=Crónicas del demonio celestial|Martial Peak
+Tales of Demons and Gods=Cuentos de demonios y dioses|The King's Avatar=El avatar del rey|Jungle Juice|Juvenile Prison|Peerless Dad|Mystic Prince|Infinite Mage|The Novel's Extra
+Regressor Instruction Manual|Swordmaster's Youngest Son|Eternally Regressing Knight|Surviving the Game as a Barbarian|Itaewon Class|Cheese in the Trap|Solo Leveling: Ragnarok
+Revenge of the Baskerville Bloodhound|The Archmage Returns After 4000 Years|My Blasted Reincarnated Life|Tomb Raider King|Latna Saga: Survival of a Sword King|The Lazy Lord Masters the Sword
+The Player Who Can't Level Up|The Stellar Swordmaster|The Extra's Academy Survival Guide|After Ten Millennia in Hell|The Max Level Hero Strikes Back!|The Academy's Genius Swordsman
+The Knight Only Lives Today|The Reason Why Raeliana Ended Up at the Duke's Mansion=¿Por qué Raeliana acabó en la mansión del duque?|Return of the Mad Demon|The Return of the 8th Class Mage
+The Regressed Mercenary Has a Plan|The Frozen Player Returns|Beware the Villainess!|Mythic Item Obtained|66,666 Years: Advent of the Dark Mage|I Shall Master this Family!
+The Skeleton Soldier Failed to Defend the Dungeon|Unholy Blood|How to Use a Returner|The Advanced Player of the Tutorial Tower|I Killed the Main Player|FFF-Class Trashero
+Blink Master of the Magic Academy|The 100th Regression of the Max-Level Player|Dungeon Odyssey|The Villainess Turns the Hourglass|Villain to Kill|My S-Class Hunters|Leviathan|Girls of the Wild's
+Absolute Regression|Shotgun Boy|The Gamer|The Sound of Magic: Annarasumanara|A Stepmother's Märchen|Seasons of Blossom|Return to Player|Doctor Elise: The Royal Lady with the Lamp|Positively Yours
+I Am the Sorcerer King|Reality Quest|The Tutorial Is Too Tough!|Study Group|Absolute Sword Sense|Pigpen|The Legendary Moonlight Sculptor|Operation: True Love|Kill the Villainess|Hero Killer
+See You in My 19th Life|The Lone Necromancer|DICE|Descent of the Demon Master|Get Schooled|The Villainess is a Marionette|The Second Coming of Gluttony|I Am the Real One|The Top Dungeon Farmer
+My Daughter Is the Final Boss|Gosu|Lost in the Cloud|Killer Peter|Surviving Romance|Seoul Station's Necromancer|Marriage of Convenience|MEMORIZE|A Business Proposal|Heaven Official's Blessing
+Grandmaster of Demonic Cultivation: Mo Dao Zu Shi=Mo Dao Zu Shi|Here U Are|Battle Through the Heavens|Soul Land|Versatile Mage|Release that Witch|Reverend Insanity|Lord of the Mysteries
+I Am the Fated Villain|The Ravages of Time|Spare Me, Great Lord!|Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game|Navillera|Boyfriends.|Let's Play|Freaking Romance|Love Alarm|Orange Marmalade
+The Uncanny Counter|A Good Day to Be a Dog|Semantic Error`,
     series: `Breaking Bad|Game of Thrones=Juego de tronos=Joc de trons~got|The Boys|The Bear|The Office|The Last of Us|The Walking Dead|The Big Bang Theory~tbbt|The Sopranos=Los Soprano|The Wire|The Crown
 The Mandalorian|The Witcher|The White Lotus|The Simpsons=Los Simpson|The Good Place|The Good Doctor|The Handmaid's Tale=El cuento de la criada=El conte de la serventa
 The Queen's Gambit=Gambito de dama|The Umbrella Academy|The Pitt|The Penguin=El pingüino|The Studio|The Vampire Diaries=Crónicas vampíricas|One Piece|Stranger Things|Friends|Better Call Saul

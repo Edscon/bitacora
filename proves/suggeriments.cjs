@@ -1057,12 +1057,13 @@ async function ordre(navegador) {
   const D = await c.dispositiu(navegador, c.ORDINADOR), p = D.pagina;
   let peticions = 0; const demanat = [], json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
   const MANGA = [["One", 209], ["One Piece", 239000], ["One Take", 1570], ["One-Punch Man", 180000], ["Fai One", 10098], ["Naruto", 190000], ["Naru al bosc", 12], ["Kiichi!!", 10098],
-    ["Prova Seriosa", 5000, ["Mil torres: a prova do herói", "Tysiąc wież", "Mil torres: la prueba del héroe"]], ["Attack on Titan", 200000], ["Attack on Titan: Before the Fall", 9000], ["Attack no Mori", 40], ["Boy's Abyss", 60000]];
+    ["Prova Seriosa", 5000, ["Mil torres: a prova do herói", "Tysiąc wież", "Mil torres: la prueba del héroe"]], ["Attack on Titan", 200000], ["Attack on Titan: Before the Fall", 9000], ["Attack no Mori", 40], ["Boy's Abyss", 60000],
+    ["Omniscient Reader's Viewpoint", 150000, [], "KR"]];   /* (un manhwa: [nom, fama, altres noms, país]) */
   await p.route("https://graphql.anilist.co/**", (r) => {
     if (r.request().method() === "OPTIONS") return json(r, {});
     const v = JSON.parse(r.request().postData()).variables, d = {};
     const casen = (q) => MANGA.filter((m) => q.split(" ").every((w) => m[0].toLowerCase().split(/[ :-]+/).includes(w)) || m[0].toLowerCase() === q || (q === "one" && m[0] === "Kiichi!!") || (m[2] || []).some((s) => s.toLowerCase().includes(q)))
-      .map((m) => ({ id: MANGA.indexOf(m) + 1, popularity: m[1], title: { english: m[0] }, synonyms: m[2] || [], countryOfOrigin: "JP", startDate: { year: 2000 } }));
+      .map((m) => ({ id: MANGA.indexOf(m) + 1, popularity: m[1], title: { english: m[0] }, synonyms: m[2] || [], countryOfOrigin: m[3] || "JP", startDate: { year: 2000 } }));
     /* (una sola petició: el que s'ha escrit, pel que més hi casa i pel més conegut, i els títols coneguts que poden ser) */
     Object.keys(v).filter((k) => /^q\d+$/.test(k)).forEach((k) => { const q = v[k].toLowerCase(); demanat.push(q); d["p" + k.slice(1)] = { media: casen(q).slice(0, k === "q0" ? 2 : 3) }; });
     d.fama = { media: casen(v.q0.toLowerCase()) };
@@ -1070,12 +1071,14 @@ async function ordre(navegador) {
   });
   const TV = { "break": [["Break Point", 70], ["Day Break", 90]], "breaking bad": [["Breaking Bad", 98]], "prison break": [["Prison Break", 96]], "squid game": [["Squid Game: The Challenge", 90], ["Squid Game", 100]],
     "the simpsons": [["The Simpsons", 100]], "the wir": [["The Wirral", 90], ["The Wire", 10]], "calam": [["Calamity Jane", 60]],
-    "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "24": [["24: Legacy", 60], ["24", 95]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]] };
+    "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "24": [["24: Legacy", 60], ["24", 95]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]],
+    /* (dues que es diuen igual: [nom, lloc, idioma, any]) */
+    "crims": [["Crims", 76, "English", "2015"], ["Crims", 57, "Catalan", "2020"]], "victoria": [["Victoria", 95, "English", "2016"], ["Victoria", 3, "Spanish", "2007"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
     if (q === "the wire") return r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" });
-    json(r, (TV[q] || []).map((x) => { if (!series.includes(x[0])) series.push(x[0]); return { show: { id: series.indexOf(x[0]) + 1, name: x[0], weight: x[1], premiered: "2021-09-17" } }; }));
+    json(r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17" } }; }));
   });
   await p.route("https://en.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || "";
     json(r, { query: { pages: /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
@@ -1126,6 +1129,8 @@ async function ordre(navegador) {
   const at = await cercaL("manga", "ataque a los");
   ok("pel nom que té aquí («ataque a los»): surt amb aquest nom i el d'AniList a sota, i no una altra de la saga", at.startsWith("Ataque a los titanes [Attack on Titan · Manga · 2000] | ← AniList"), at);
   ok("a AniList, tot en una sola petició: el que s'ha escrit i el nom amb què la coneix", peticions === 1 && demanat.join() === "ataque a los,attack on titan", peticions + " / " + demanat.join());
+  const le = await cercaL("manhwa", "el lector");
+  ok("un manhwa pel nom en castellà («el lector»), que AniList no sap: surt amb aquest nom i el d'allà a sota", le === "El lector omnisciente [Omniscient Reader's Viewpoint · Manhwa · 2000] | ← AniList", le);
   demanat.length = 0;
   const ba = await cerca("manga", "boys abyss");
   ok("un títol conegut escrit sense l'apòstrof («boys abyss»), que AniList així no troba, es demana també ben escrit", ba.join() === "Boy's Abyss" && demanat.join() === "boys abyss,boy's abyss", ba.join(" | ") + " / " + demanat.join());
@@ -1139,6 +1144,9 @@ async function ordre(navegador) {
   ok("si la font falla just quan se li pregunta pel títol conegut, val el que ha sortit amb el text escrit: la coneguda, davant", wi.join() === "The Wire,The Wirral", wi.join(" | "));
   const falta = await p.evaluate(() => Promise.all([["series", "the wir"], ["series", "break"]].map(([k, q]) => new Promise((fet) => MR.sugerencias.buscar(k, q, (r) => { if (!r.cargando) fet((r.falta || "") + "/" + (r.espera >= 3000)); })))));
   ok("i s'avisa que a la llista hi pot faltar alguna cosa, i quan es pot tornar a preguntar; si tot ha contestat, no", falta.join(" | ") === "TVmaze/true | /false", falta.join(" | "));
+  const igual = [await cercaL("series", "crims"), await cercaL("series", "victoria")];
+  ok("entre dues sèries que es diuen igual, primer la que és en castellà o en català («Crims», la de TV3), si no és molt menys vista («Victoria»)",
+    igual.join(" || ") === "Crims [2020] | Crims [2015] | ← TVmaze || Victoria [2016] | Victoria [2007] | ← TVmaze", igual.join(" || "));
   const so = [await cercaL("series", "the sopr"), await cercaL("series", "sherl")];
   ok("el que porta el nom d'una coneguda enmig de moltes altres paraules no és ella (surt només el nom); amb poca cosa més, sí", /^The Sopranos \[\] \| ← la (propia|mateixa) web$/.test(so[0]) && so[1] === "BBC Sherlock [2021] | ← TVmaze", so.join(" || "));
   const curt = await p.evaluate(() => [MR.sugerencias.basta("peliculas", "up"), MR.sugerencias.basta("peliculas", "zq"), MR.sugerencias.basta("libros", " It "), MR.sugerencias.basta("comer", "zq"), MR.sugerencias.basta("series", "zqx")].join());
