@@ -962,6 +962,10 @@ a.boton { text-decoration: none; }
 .sug-texto span { font-size: 0.8125rem; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sug-texto .sug-ya { display: flex; align-items: center; gap: 4px; color: var(--tinta); font-weight: 600; }
 .sug-ya .icono { flex: none; color: var(--marca-verde); }
+/* (una propuesta que es de otra categoría: su sello y su nombre delante de la línea) */
+.sug-texto .sug-otra { display: flex; align-items: center; gap: 5px; }
+.sug-otra .sello { flex: none; width: 18px; height: 18px; border-radius: 5px; }
+.sug-otra b { display: inline; font-weight: 600; color: var(--tinta); overflow: visible; }
 .sug-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 12px; min-height: 40px; border-top: 1px solid var(--linea); font-size: 0.75rem; color: var(--tinta-3); }
 .sug-pie .enlace { font-size: 0.8125rem; min-height: 40px; }
 .sug-falta { display: block; }

@@ -336,6 +336,25 @@ async function recorregut(navegador, nom, mida) {
   const imatges = (await c.peticio(BASE + "usuarios/" + usuari.uid + "/portadas", { headers: ADMIN })).documents || [];
   ok("i no en queda cap de sobrera", imatges.length === 1, String(imatges.length));
 
+  /* --- un títol conegut d'una altra categoria: es proposa dient què és i, en triar-lo, la fitxa hi passa --- */
+  await afegir();
+  await p.click("[data-cat='manga']");
+  await escriu(p, "squid game");
+  await oberta(p);
+  const altra = await p.evaluate(() => { const o = document.querySelector("[data-sugerencias] .sug:first-child [data-otra]"), s = o && o.querySelector(".sello"), x = document.querySelector("[data-cat='series']");
+    return { l: Array.from(document.querySelectorAll("[data-sugerencias] .sug b:first-child")).map((b) => b.textContent), linia: o && o.textContent, segell: !!s && s.className.split(" ").pop() === Array.from(x.classList).find((k) => /^c\d/.test(k)) }; });
+  ok("apuntant un manga, «squid game» proposa la primera la sèrie, amb el segell i el nom de la seva categoria", altra.l[0] === "Squid Game" && altra.linia === "Sèrie · 2021 · Netflix" && altra.segell, JSON.stringify(altra));
+  ok("i al peu hi surt també la seva font", (await p.textContent(".sug-pie span")) === "Font: AniList, TVmaze", await p.textContent(".sug-pie span"));
+  await c.captura(p, "suggeriments-" + nom + "-01b-altra-categoria");
+  ok("la llista tampoc no desborda la pantalla", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
+  await p.click("[data-otra]");
+  await p.waitForSelector("[data-relleno]");
+  ok("en triar-la, la fitxa passa a Sèries i ho diu", (await estat()) === "series" && (await titol()) === "Squid Game" && (await omplert(p)) === "Omplert amb TVmaze: portada, gènere, emissió, plataforma. L'he passada a Sèries.", (await estat()) + " / " + (await titol()) + " / " + (await omplert(p)));
+  await copiada(p);
+  await p.click("[data-accion='deshacer-sugerencia']");
+  ok("«Desfés» la torna a Manga, amb el que s'havia escrit", (await estat()) === "manga" && (await titol()) === "squid game" && (await portadaForm()) === "", (await estat()) + " / " + (await titol()) + " / " + (await portadaForm()));
+  await descartar();
+
   /* --- un manga: toms, demografia i res de canviar de categoria --- */
   await afegir();
   await p.click("[data-cat='manga']");
@@ -992,6 +1011,13 @@ async function foscICastella(navegador) {
   await c.captura(p, "suggeriments-mobil-fosc-02-omplert");
   await p.click("[data-guardar]"); await tancat(p);
   await p.click(".nav-mas"); await p.waitForSelector("#f-titulo");
+  await p.click("[data-cat='manga']");
+  await escriu(p, "el juego del calamar");
+  await oberta(p);
+  const lo = await p.evaluate(() => Array.from(document.querySelectorAll("[data-sugerencias] .sug-texto")).map((x) => x.querySelector("b").textContent + " / " + x.querySelector("b + span").textContent).join(" | "));
+  ok("en fosc i en castellà, la sèrie escrita apuntant un manga diu que és una «Serie»", lo.startsWith("El juego del calamar / Serie · Squid Game · 2021 · Netflix | "), lo);
+  await c.captura(p, "suggeriments-mobil-fosc-04-altra-categoria");
+  await p.click("[data-accion='cerrar-sugerencias']");   /* (la llista tapa les categories) */
   await p.click("[data-cat='series']");
   await escriu(p, "el juego del cal");
   await oberta(p);
@@ -1058,13 +1084,13 @@ async function ordre(navegador) {
   let peticions = 0; const demanat = [], json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
   const MANGA = [["One", 209], ["One Piece", 239000], ["One Take", 1570], ["One-Punch Man", 180000], ["Fai One", 10098], ["Naruto", 190000], ["Naru al bosc", 12], ["Kiichi!!", 10098],
     ["Prova Seriosa", 5000, ["Mil torres: a prova do herói", "Tysiąc wież", "Mil torres: la prueba del héroe"]], ["Attack on Titan", 200000], ["Attack on Titan: Before the Fall", 9000], ["Attack no Mori", 40], ["Boy's Abyss", 60000],
-    ["Omniscient Reader's Viewpoint", 150000, [], "KR"], ["Pokémon Adventures", 17000], ["Mestre d'aixada", 300]];   /* (un manhwa: [nom, fama, altres noms, país]) */
+    ["Omniscient Reader's Viewpoint", 150000, [], "KR"], ["Pokémon Adventures", 17000], ["Mestre d'aixada", 300], ["The Office Lady", 40], ["Squid Nou", 30]];   /* (un manhwa: [nom, fama, altres noms, país]) */
   /* (com l'AniList de veritat: troba «Pokémon» si se li pregunta «pokemon», i no torna res si la pregunta porta l'accent, ni amb l'apòstrof corbat) */
   const pla = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   await p.route("https://graphql.anilist.co/**", (r) => {
     if (r.request().method() === "OPTIONS") return json(r, {});
     const v = JSON.parse(r.request().postData()).variables, d = {};
-    const casen = (q) => pla(q) !== q || /’/.test(q) ? [] : MANGA.filter((m) => q.split(" ").every((w) => pla(m[0]).split(/[ :-]+/).includes(w)) || m[0].toLowerCase() === q || (q === "one" && m[0] === "Kiichi!!") || (m[2] || []).some((s) => s.toLowerCase().includes(q)))
+    const casen = (q) => pla(q) !== q || /’/.test(q) ? [] : MANGA.filter((m) => q.split(" ").every((w) => pla(m[0]).split(/[ :-]+/).includes(w)) || m[0].toLowerCase() === q || (/^(one|severance)$/.test(q) && m[0] === "Kiichi!!") || (m[2] || []).some((s) => s.toLowerCase().includes(q)))
       .map((m) => ({ id: MANGA.indexOf(m) + 1, popularity: m[1], title: { english: m[0] }, synonyms: m[2] || [], countryOfOrigin: m[3] || "JP", startDate: { year: 2000 } }));
     /* (una sola petició: el que s'ha escrit, pel que més hi casa i pel més conegut, i els títols coneguts que poden ser) */
     Object.keys(v).filter((k) => /^q\d+$/.test(k)).forEach((k) => { const q = v[k].toLowerCase(); demanat.push(q); d["p" + k.slice(1)] = { media: casen(q).slice(0, k === "q0" ? 2 : 3) }; });
@@ -1084,18 +1110,22 @@ async function ordre(navegador) {
     /* (amb una lletra malament: la font no hi troba res, o hi troba una altra cosa que es diu just així) */
     "prisom break": [["Prisom Break: la paròdia", 10, "English", "2010"]], "the office": [["The Office", 98, "English", "2005"]],
     /* (el número amb lletres o amb xifres: és el mateix títol) */
-    "vuit germanes provades": [["Vuit dies", 60, "English", "2015"], ["8 germanes provades", 50, "English", "2012"]], "two and a half men": [["Two and a Half Men", 99, "English", "2003"]] };
+    "vuit germanes provades": [["Vuit dies", 60, "English", "2015"], ["8 germanes provades", 50, "English", "2012"]], "two and a half men": [["Two and a Half Men", 99, "English", "2003"]],
+    /* (un manga escrit apuntant una sèrie: la font hi troba una sèrie que porta el nom a dins, i una que no hi té res a veure) */
+    "boy's abyss": [["Boys Abroad", 40], ["Així es va fer Boy's Abyss", 60]], "severance": [["Severance", 95, "English", "2022"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
     if (q === "the wire") return r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" });
-    json(r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17" } }; }));
+    /* (i una que contesta tard) */
+    setTimeout(json, q === "severance" ? 1600 : 0, r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17" } }; }));
   });
   await p.route("https://en.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || "";
     json(r, { query: { pages: /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
       : /^League of Legends/i.test(q) ? [{ pageid: 10, index: 1, title: "League of Legends: Wild Rift", description: "2020 video game" }, { pageid: 9, index: 2, title: "League of Legends", description: "2009 video game" }]
       /* (amb xifres: la Wikipedia hi posa primer la continuació, i el joc conegut es demana amb el seu nom, que porta xifres romanes) */
       : /^final fantasy 7/i.test(q) ? [{ pageid: 31, index: 1, title: "Final Fantasy VII Remake", description: "2020 video game" }, { pageid: 30, index: 2, title: "Final Fantasy VII", description: "1997 video game" }, { pageid: 32, index: 3, title: "Final Fantasy", description: "1987 video game" }]
+      : /^one piec/i.test(q) ? [{ pageid: 60, index: 1, title: "One Piece Odyssey", description: "2023 video game" }]
       : /^Final Fantasy VII/.test(q) ? [{ pageid: 30, index: 1, title: "Final Fantasy VII", description: "1997 video game" }]
       : /^joc provat 3/i.test(q) ? [{ pageid: 5, index: 1, title: "Joc Provat III: El retorn", description: "2027 video game" }, { pageid: 4, index: 2, title: "Joc Provat III", description: "2026 video game" }, { pageid: 2, index: 3, title: "Joc Provat", description: "2022 video game" }]
         : [{ pageid: 1, index: 1, title: "Joc Provat: La gran ombra", description: "2024 video game expansion pack" }, { pageid: 2, index: 3, title: "Joc Provat", description: "2022 video game" },
@@ -1164,12 +1194,28 @@ async function ordre(navegador) {
   const num = [await cercaL("series", "vuit germanes provades"), await cercaL("series", "2 hombres y medio")];
   ok("el número amb lletres o amb xifres: «vuit germanes provades» és «8 germanes provades», que va primer i sola; i «2 hombres y medio» és el títol conegut «Dos hombres y medio», demanat pel seu nom",
     num.join(" || ") === "8 germanes provades [2012] | ← TVmaze || Dos hombres y medio [Two and a Half Men · 2003] | ← TVmaze", num.join(" || "));
+  const altra = [await cercaL("manga", "prison break"), await cercaL("manga", "prison br"), await cercaL("series", "boy's abyss"), await cercaL("series", "omnis"), await cercaL("series", "omni")];
+  ok("un títol molt conegut d'una altra categoria («prison break» apuntant un manga) surt dient què és, davant del que només ho porta a dins («Així es va fer Boy's Abyss»), també a mig escriure («prison br») i des de cinc lletres («omnis», un manhwa, apuntant una sèrie); amb quatre («omni»), encara no",
+    altra.join(" || ") === "Prison Break [Sèrie · 2021] | ← AniList, TVmaze || Prison Break [Sèrie · 2021] | ← AniList, TVmaze || Boy's Abyss [Manga · 2000] | Així es va fer Boy's Abyss [2021] | ← TVmaze, AniList || Omniscient Reader's Viewpoint [Manhwa · 2000] | ← TVmaze, AniList || ← TVmaze", altra.join(" || "));
+  const altra2 = [await cercaL("manga", "the office"), await cercaL("manga", "squid"), await cercaL("videojuegos", "one piece"), await cercaL("videojuegos", "one piec")];
+  ok("si aquí n'hi ha que comencen així, la de l'altra categoria va l'última, i només quan és el títol sencer («the office», «one piece»; amb «squid» o «one piec», que no ho són, no surt)",
+    altra2.join(" || ") === "The Office Lady [Manga · 2000] | The Office [Sèrie · 2005] | ← AniList, TVmaze || Squid Nou [Manga · 2000] | ← AniList || One Piece Odyssey [2023] | One Piece [Manga · 2000] | ← Wikipedia, Steam, Twitch, AniList || One Piece Odyssey [2023] | ← Wikipedia, Steam, Twitch", altra2.join(" || "));
+  const jaVistes = vistes.length; demanat.length = 0;
+  const seu = [await cercaL("manga", "naruto"), await cercaL("series", "one piece")];
+  ok("un títol que ja es coneix aquí («naruto» a manga) surt com sempre, i no es demana enlloc més, encara que també hi sigui", /^Naruto \[Manga · 2000\]/.test(seu[0]) && !vistes.slice(jaVistes).includes("naruto") && !demanat.includes("one piece"), seu.join(" || ") + " / " + vistes.slice(jaVistes).join() + " / " + demanat.join());
+  const totes = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("manga", "prison break", (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo + (s.deOtra ? " → " + s.categoria : "")).join()); })));
+  ok("la proposta diu de quina categoria és, perquè en triar-la la fitxa hi passi", totes === "Prison Break → series", totes);
+  const tard = await p.evaluate(() => new Promise((fet) => { const l = []; setTimeout(() => fet(l.join(" → ")), 3000);
+    MR.sugerencias.buscar("manga", "severance", (r) => { if (!r.cargando) l.push(r.lista.map((s) => s.titulo + (s.deOtra ? "*" : "")).join(" | ")); }); }));
+  ok("si l'altra font triga, la llista d'aquí surt sense esperar-la, i quan arriba s'hi afegeix al final: el que ja es veia no es mou", tard === "Kiichi!! → Kiichi!! | Severance*", tard);
+  const nomes = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("manga", "prison break", (r) => { if (!r.cargando) fet(r.lista.length); }, true)));
+  ok("en completar una fitxa desada no es mira a les altres categories: la fitxa ja diu què és", nomes === 0, String(nomes));
   const ac = await cercaL("manga", "pokémon");
-  ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
+  ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac.startsWith("Pokémon Adventures [Manga · 2000] | ") && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
   const apo = await cercaL("manga", "mestre d’aixada");
   ok("i amb l'apòstrof corbat dels mòbils («d’aixada»), amb el recte", apo === "Mestre d'aixada [Manga · 2000] | ← AniList" && demanat.includes("mestre d'aixada"), apo + " / " + demanat.slice(-2).join());
   const le = await cercaL("manhwa", "el lector");
-  ok("un manhwa pel nom en castellà («el lector»), que AniList no sap: surt amb aquest nom i el d'allà a sota", le === "El lector omnisciente [Omniscient Reader's Viewpoint · Manhwa · 2000] | ← AniList", le);
+  ok("un manhwa pel nom en castellà («el lector»), que AniList no sap: surt amb aquest nom i el d'allà a sota", le.startsWith("El lector omnisciente [Omniscient Reader's Viewpoint · Manhwa · 2000] | "), le);
   demanat.length = 0;
   const ba = await cerca("manga", "boys abyss");
   ok("un títol conegut escrit sense l'apòstrof («boys abyss»), que AniList així no troba, es demana també ben escrit", ba.join() === "Boy's Abyss" && demanat.join() === "boys abyss,boy's abyss", ba.join(" | ") + " / " + demanat.join());

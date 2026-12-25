@@ -347,9 +347,9 @@
           var repetir = !r.cargando && !!r.falta && !otraVez && r.espera <= 8000;
           setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando || repetir, fallo: r.fallo,
             nada: !r.cargando && !r.fallo && !r.lista.length, falta: r.cargando || repetir ? "" : r.falta || "" });
-          /* (si llega la misma lista, la que se tenía señalada con las flechas sigue señalada) */
+          /* (si llega la misma lista, o con algo más detrás, la que se tenía señalada con las flechas sigue señalada) */
           var esta = r.lista.map(function (s) { return s.clave; }).join("\n");
-          if (esta !== puesta) setActivo(-1);
+          if (!puesta || esta.indexOf(puesta) !== 0) setActivo(-1);
           puesta = esta;
           /* (si no contesta nadie, se vuelve a probar solo cuando se pueda, un par de veces) */
           if (r.fallo && veces++ < 2) reloj = setTimeout(preguntar, r.espera);
@@ -658,10 +658,11 @@
     /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
        añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
     /* (también si la tienes con su título en el otro idioma) */
-    function yaTengo(titulo, det) {
+    /* (otra: la categoría de una sugerencia que es de otra) */
+    function yaTengo(titulo, det, otra) {
       if (!p.esNueva) return null;
-      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; });
-      return [titulo].concat(MR.otrosNombres({ categoria: f.categoria, titulo: titulo, det: det })).reduce(function (ya, n) { return ya || MR.mismoTitulo(mias, n, f.categoria, f.id)[0]; }, null) || null;
+      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; }), c = otra || f.categoria;
+      return [titulo].concat(MR.otrosNombres({ categoria: c, titulo: titulo, det: det })).reduce(function (ya, n) { return ya || MR.mismoTitulo(mias, n, c, f.id)[0]; }, null) || null;
     }
     var repetida = yaTengo(f.titulo, f.det);
     async function irARepetida(conVez) {
@@ -755,11 +756,15 @@
           ${caja.abierto && html`<div class="sug-panel" id="f-sugerencias" data-sugerencias="1">
             <div role="listbox" aria-label=${t("Sugerencias")}>
               ${caja.lista.map(function (s, i) {
+                /* (la que es de otra categoría lo dice delante, con su sello: «Videojuego · 2022») */
+                var suya = s.deOtra ? MR.cat(s.categoria) : cat, trozos = s.deOtra ? String(s.linea).split(" · ") : [];
                 return html`<div class="sug" role="option" id=${"f-sug-" + i} key=${s.clave} aria-selected=${i === activo} data-sug=${s.clave}
                   onPointerDown=${function (e) { e.preventDefault(); }} onClick=${function () { elegirSugerencia(s, true); }}>
-                  <span class="sug-mini"><${Icono} n=${cat.icono} t=${18} /><${Miniatura} sugerencia=${s} /></span>
-                  <span class="sug-texto"><b>${s.titulo}</b>${s.linea && html`<span>${s.linea}</span>`}
-                    ${yaTengo(s.titulo) && html`<span class="sug-ya" data-ya="1"><${Icono} n="hecho" t=${14} />${t("Ya está en tus fichas")}</span>`}</span>
+                  <span class="sug-mini"><${Icono} n=${suya.icono} t=${18} /><${Miniatura} sugerencia=${s} /></span>
+                  <span class="sug-texto"><b>${s.titulo}</b>${s.deOtra
+                    ? html`<span class="sug-otra" data-otra=${s.categoria}><span class=${"sello c" + suya.slot}><${Icono} n=${suya.icono} t=${11} /></span><b>${trozos[0]}</b>${trozos.length > 1 ? " · " + trozos.slice(1).join(" · ") : ""}</span>`
+                    : s.linea && html`<span>${s.linea}</span>`}
+                    ${yaTengo(s.titulo, null, s.deOtra && s.categoria) && html`<span class="sug-ya" data-ya="1"><${Icono} n="hecho" t=${14} />${t("Ya está en tus fichas")}</span>`}</span>
                 </div>`;
               })}
             </div>

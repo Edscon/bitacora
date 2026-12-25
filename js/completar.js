@@ -39,7 +39,8 @@
        { opciones: [{ obra, imagen }] }: puede ser una de estas. null: no sale. Si no contestan, falla con { espera }; también si
        falta alguna por contestar y no está claro, menos con «conforme»: entonces vale lo que digan las demás. */
   async function buscarObra(f, conforme) {
-    var r = await new Promise(function (ok) { MR.sugerencias.buscar(f.categoria, f.titulo, function (x) { if (!x.cargando) ok(x); }); });
+    /* (solo en su categoría: la ficha ya dice lo que es) */
+    var r = await new Promise(function (ok) { MR.sugerencias.buscar(f.categoria, f.titulo, function (x) { if (!x.cargando) ok(x); }, true); });
     if (r.fallo) throw { espera: r.espera || 3000 };
     var o = ordenar(f, r.lista), m = o.mejores, seguro = m.length > 0 && m[0].casa >= 0 && (m.length === 1 || m[0].s.fama > MUCHO * (m[1].s.fama || 1));
     if (r.aMedias && !seguro && !conforme) throw { espera: r.espera };   /* (puede que la tenga quien no ha contestado) */
