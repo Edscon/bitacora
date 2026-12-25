@@ -1045,7 +1045,8 @@
      Pero no a ciegas: si lo siguiente de una lleva lo escrito en palabras enteras (o es un título conocido) y lo de la otra solo
      empieza por esas letras, va antes la primera: con «it», «It Ends With Us» antes que «Itai no wa Iya nanode…».
      Quita repetidos (y lo que, sin más dato que el título, se llama como otra que sí los trae) y, si algo se parece a lo escrito
-     (aunque sea con una errata), lo que no se parece. */
+     (aunque sea con una errata), lo que no se parece. De los libros, además, los registros repetidos de una misma fuente: Open Library
+     tiene a veces varios del mismo, así que tras el primero de un título solo pasan los que firma otra persona (son otro libro). */
   function mezclar(partes, texto, categoria) {
     var listas = partes.filter(Boolean).map(function (l) {
       return l.map(function (s, i) { return { s: s, i: i, p: peso(texto, s, categoria) }; })
@@ -1061,11 +1062,14 @@
       quedan = mejor >= 0;
       if (quedan) { todas.push(listas[mejor].shift()); turno = (mejor + 1) % listas.length; }
     }
+    var firmados = {};   /* fuente|título → los apellidos de quien firma los que ya han salido */
+    function apellido(s) { return palabras(String((s.det && s.det.autor) || "").split(",")[0]).pop() || ""; }
     todas.forEach(function (s) { if (s.linea) conDatos[MR.claveTitulo(s.titulo)] = true; });
     var unicas = todas.filter(function (s) {
-      var t = MR.claveTitulo(s.titulo), k = t + "|" + MR.normalizar(s.linea);
-      if (vistos[k] || (!s.linea && !s.mini && !s.portada && conDatos[t])) return false;
+      var t = MR.claveTitulo(s.titulo), k = t + "|" + MR.normalizar(s.linea), antes = categoria === "libros" && firmados[s.fuente + "|" + t], a = apellido(s);
+      if (vistos[k] || (!s.linea && !s.mini && !s.portada && conDatos[t]) || (antes && (!a || antes[a]))) return false;
       vistos[k] = true;
+      if (categoria === "libros") (firmados[s.fuente + "|" + t] = antes || {})[a] = true;
       return true;
     });
     var suyas = unicas.filter(function (s) { return notaDe(texto, s) < 3 || esErrata(texto, s.titulo); });

@@ -1103,7 +1103,10 @@ async function ordre(navegador) {
     { key: "/works/T3", title: "El Señor de los Anillos 2003", author_name: ["Un altre"], first_publish_year: 2003, readinglog_count: 1 }];
   const olq = [];
   await p.route("https://openlibrary.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q"); olq.push(q);
-    json(r, { docs: /\) OR title:/.test(q) ? TRES : /\(it\)/i.test(q) ? IT : /camino/i.test(q) ? REIS : /pedro/i.test(q) ? PARAMO : /sic/i.test(q) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(q) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 }] : [] }); });
+    json(r, { docs: /\) OR title:/.test(q) ? TRES : /\(it\)/i.test(q) ? IT : /camino/i.test(q) ? REIS : /pedro/i.test(q) ? PARAMO : /sic/i.test(q) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(q) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 },
+      /* (i tres registres més del mateix títol: un altre del mateix autor, un sense autor i un d'una altra autora, que és un altre llibre) */
+      { key: "/works/D4", title: "Dune", author_name: ["Herbert, Frank"], first_publish_year: 1984, readinglog_count: 40 }, { key: "/works/D5", title: "Dune", first_publish_year: 2009, readinglog_count: 2 },
+      { key: "/works/D6", title: "Dune", author_name: ["Una Altra Autora"], first_publish_year: 2001, readinglog_count: 1 }] : [] }); });
   /* (a MangaBaka, per «it»: una novel·la que només hi comença, la més coneguda, i una altra que el porta sencer) */
   const novela = (id, titol, lloc) => ({ id: id, merged_with: null, titles: [{ language: "en", traits: ["official"], title: titol }], authors: [], cover: {}, popularity: { global: { current: lloc } } });
   await p.route("https://api.mangabaka.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q");
@@ -1160,8 +1163,9 @@ async function ordre(navegador) {
   wes.length = 0;
   const og2 = await cercaL("peliculas", "origen");
   ok("i amb el títol ja sencer («origen»), igual, sense preguntar-ho dues vegades", og2 === og && wes.join() === "origen*", og2 + " / " + wes.join());
-  const du = await cerca("libros", "dune");
-  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit sense cap dada", du.join() === "Dune", du.join(" | "));
+  const du = await cercaL("libros", "dune");
+  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit (un altre registre del mateix autor, o sense autor); el d'una altra autora, sí",
+    du === "Dune [Frank Herbert] | Dune [Una Altra Autora · 2001] | ← Open Library, MangaBaka", du);
   const re = await cercaL("libros", "el camino de los");
   ok("un llibre conegut que la font té amb el títol de fora i una edició cridanera: surt el primer, amb el nom que s'escriu, i no un que només hi comença", re.startsWith("El camino de los reyes [The Way of Kings · Brandon Sanderson · 2010] | El camino de los Reyes Magos [Stefania Lepera · 2020] | ←"), re);
   olq.length = 0;
