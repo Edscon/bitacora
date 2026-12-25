@@ -11,7 +11,7 @@
     series: "The Bear T2 E5\nDark 9/10\nSeverance", libros: "1984 - George Orwell\nEl hobbit 8/10\nDune cap. 12", manga: "One Piece cap. 1100\nMonster 10/10\nVagabond",
     manhwa: "Solo Leveling cap. 179\nTower of God 9/10\nLookism", comer: "Can Paixano, Barcelona\nCasa Montaña, Valencia 8/10", viajes: "Roma, Italia\nLisboa 2019\nJapón"
   };
-  var DE_TODO = "Elden Ring 9,5/10\nThe Bear T2 E5\nOne Piece cap. 1100\nDune (libro)";   /* si no se ha elegido ninguna */
+  var DE_TODO = "Elden Ring 9,5/10\nThe Bear T2 E5\nOne Piece cap. 1100\nAyer vi Dune en HBO";   /* si no se ha elegido ninguna */
   /* p: categoria, estado, texto (lo que ya viene escrito), elegida (false: la categoría es solo la que había puesta), alCerrar, verMapa() */
   U.HojaLista = function (p) {
     var inicial = useRef(null);
@@ -87,7 +87,7 @@
             ${texto ? html`<button type="button" class="enlace" key="borrar" data-accion="lista-borrar" onClick=${function () { setTexto(""); area.current.focus(); }}>${t("Borrar")}</button>`
               : html`<${U.BotonPegar} key="pegar" clase="enlace" accion="lista-pegar" poner=${pegar} noDeja=${function () { area.current.focus(); }} />`}</div>
           <textarea id="l-texto" class="lista-texto" ref=${area} value=${texto} placeholder=${como === "adivina" && !MR.sonSitios(cat) ? DE_TODO : EJEMPLOS[cat]} spellcheck="false" onInput=${function (e) { setTexto(e.target.value); }}></textarea>
-          <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, la plataforma, por dónde vas, el autor o la ciudad.")}</span>
+          <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, la plataforma, por dónde vas, el autor o la ciudad.")} ${t("También entiende una frase: «{frase}».", { frase: t("Ayer vi Dune en HBO con Ana, un 9") })}</span>
         </div>
         ${(reparte || cosas.otras > 0) && html`<p class="ayuda" data-reparte=${reparte ? "1" : "0"}>${reparte && t("Cada cosa va a su categoría.") + " "}
           <button type="button" class="enlace" data-accion=${reparte ? "lista-todo" : "lista-repartir"} onClick=${function () { repartir(!reparte); }}>${reparte ? t("Todo en {categoria}", { categoria: t(MR.cat(deLista).nombre) }) : t("Poner cada cosa en su categoría")}</button></p>`}

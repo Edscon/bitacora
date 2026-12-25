@@ -219,9 +219,14 @@
     l = sinGritar(l.replace(/\s+directed by\s+(.+)$/i, " ($1)"), de);
     return { l: l, de: de, caben: de || !caben.length ? null : caben, en: web && l ? web.en : "" };
   }
-  /* Una cosa y lo que ella misma dice de qué es, con un enlace o un paréntesis: «Dune (libro)», «Fallout (la serie)».
-     → { l: la línea sin eso, linea: tal como estaba, dice } */
-  function trozo(linea, dice) {
+  /* Una línea que es una frase («Ayer vi Dune en HBO»), sin lo que lleve delante; en un chat, «ayer» es el de aquel día. null si no lo es */
+  function frase(linea, sabe) {
+    var chat = CHAT.exec(linea), dia = chat && /(\d{1,2}\/\d{1,2}\/\d{2,4})/.exec(chat[0]);
+    return MR.frase(linea.replace(CHAT, "").replace(VINETA, ""), sabe || MR.sugerencias.deQueEs, dia ? fecha(dia[1]) : "");
+  }
+  /* Una cosa y lo que ella misma dice de qué es, con un enlace, un paréntesis o el verbo: «Dune (libro)», «Fallout (la serie)», «He leído Dune».
+     → [{ l: la línea sin eso, linea: tal como estaba, dice }]; más de uno si la frase habla de varias («He visto Dune y Alien») */
+  function trozo(linea, dice, sabe) {
     var url = MR.primerEnlace(linea, ENLACE), pag = url ? leerPagina(linea.replace(CHAT, "").replace(VINETA, "").replace(ENLACES, " ").trim(), url) : null, suya = pag ? pag.de : "", mas = {};
     var l = (pag ? pag.l : linea).replace(/\s*[(\[]([^()\[\]]{3,40})[)\]]/g, function (todo, x) {
       var de = deQue(x, true), anio = /(?:19|20)\d\d/.exec(x);
@@ -232,8 +237,18 @@
     });
     if (suya) mas = { categoria: suya, suya: true }; else if (pag && pag.caben) mas = { caben: pag.caben };
     if (pag && pag.en) mas.en = pag.en;
-    return { l: url ? (l + " " + url).trim() : l, linea: linea, dice: Object.assign({}, dice, mas) };
+    var dicho = url ? null : frase(l, sabe);
+    if (dicho) {
+      if (!suya && dicho.categoria) mas = { categoria: dicho.categoria, suya: true }; else if (!suya && dicho.caben) mas.caben = dicho.caben;
+      if (dicho.estado) { mas.estado = dicho.estado; mas.suyo = true; }
+      if (dicho.recomendado) mas.recomendado = dicho.recomendado;
+      mas.frase = dicho;
+    }
+    dice = Object.assign({}, dice, mas);
+    if (dicho) return dicho.titulos.map(function (x) { return { l: [x].concat(dicho.piezas).join(" | "), linea: dicho.titulos[1] ? x : linea, dice: dice }; });
+    return [{ l: url ? (l + " " + url).trim() : l, linea: linea, dice: dice }];
   }
+  function juntos(listas) { return [].concat.apply([], listas); }
 
   function numero(x) { return Number(String(x).replace(",", ".")); }
   /* «12/05/2024», «2024-05-12», «mayo de 2024», «5/2024» → como se guarda la fecha. "" si no es una fecha o no ha llegado. */
@@ -282,6 +297,12 @@
     l = limpiar(l.replace(VINETA, "").replace(/(^|\s)[*_~]{1,3}(?=\S)/g, "$1").replace(/([^\s*_~])[*_~]{1,3}(?=[\s.,:;)]|$)/g, "$1"));
     var f = MR.fichaNueva(dice.categoria), cat = MR.cat(f.categoria);
     f.estado = "pendiente"; f.inicio = null; f.fin = null; f.recomendado = dice.recomendado || "";
+    var dicho = dice.frase || {}, cuando = dice.estado !== "pendiente" && dicho.cuando;
+    if (dicho.con) f.con = dicho.con.slice();
+    if (dicho.opinion) f.opinion = dicho.opinion;
+    if (dicho.pedido) f.det.pedido = dicho.pedido;
+    if (dicho.gasto && campo("gasto")) f.det.gasto = dicho.gasto; else if (dicho.costo) f.opinion = [dicho.costo, f.opinion].filter(Boolean).join(". ");
+    if (cuando) { f.fin = cuando[1]; if (cuando[0] !== cuando[1]) f.inicio = cuando[0]; }
     if (url) l = ponerEnlace(f, url, l) || l || nombreEn(url) || url.replace(/^https?:\/\/(?:www\.)?|\/$/g, "");
     var entera = l, avanza = f.estado === "en_curso", temporadas = 0, dichas = "";
     var lleva = cat.campos.find(function (c) { return c.tipo === "progreso" || c.progreso; }), unidades = lleva ? lleva.unidades || [lleva.progreso] : [];
@@ -398,6 +419,7 @@
     if (temporadas && f.estado === "terminado") f.det.temporadas = temporadas; else if (dichas) f.opinion = dichas;
     /* lo que ese estado no guarda no se pierde: una fecha en lo que está en curso es la de inicio; en lo pendiente, va escrito */
     if (f.estado === "en_curso" || f.estado === "al_dia") { f.inicio = f.fin; f.fin = null; }
+    if (dicho.veredicto && f.estado !== "pendiente") f = MR.conVeredicto(f, dicho.veredicto);
     if (f.estado === "pendiente") f.opinion = [f.nota === null ? "" : "★ " + MR.fmtNota(f.nota), f.fin ? MR.fmtFecha(f.fin) : "", f.opinion].filter(Boolean).join(" · ");
     return MR.prepararFicha(f);
   }
@@ -405,7 +427,7 @@
   /* El texto, en trozos: cada cosa con lo que dice de ella su cabecera. Una sola línea con varias cosas («Dune, Alien, Matrix y Origen») se
      parte. (sabe: de qué es un título, si se conoce). Una lista ya partida, [línea…], se deja como está. */
   function trocear(texto, categoria, estado, sabe) {
-    if (Array.isArray(texto)) return texto.map(function (x) { return trozo(x, { categoria: categoria, estado: estado }); });
+    if (Array.isArray(texto)) return juntos(texto.map(function (x) { return trozo(x, { categoria: categoria, estado: estado }, sabe); }));
     var lineas = String(texto || "").split(/[\r\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, TOPE);
     var r = [], dice = { categoria: categoria, estado: estado };
     function apuntar(c) {   /* una categoría nueva empieza de cero; un estado sigue en la que estaba (y «Leídos», detrás de «Pelis», ya no dice que lo sean) */
@@ -422,7 +444,7 @@
       if (c) { apuntar(c); l = delante[2]; }
       var antes = r[r.length - 1], sola = limpia.replace(ENLACE, "").trim() === "";
       if (antes && !c && (sola ? !ENLACE.test(antes.l) : SOLO_NOTA.test(limpia) || (dice.categoria === "comer" && CALLE.test(limpia) && !ENLACE.test(antes.l)))) { antes.l += (sola ? " " : " | ") + limpia; return; }
-      if ((c || lineas.length === 1) && !ENLACE.test(l)) {
+      if ((c || (lineas.length === 1 && !frase(l, sabe))) && !ENLACE.test(l)) {
         var seguida = l.replace(/[,;\s]+etc[.…]*$|\s*(?:\.{3}|…)$/i, ""), acaba = seguida !== l;   /* (si acaba en «etc.», es una lista aunque sea corta) */
         partes = [[/\s*[•▪►➤]\s*/, 2], [/\s*;\s*/, 2], [/\s*,\s*/, /libros|comer|viajes/.test(dice.categoria) ? 4 : c || acaba ? 2 : 3]].map(function (x) {
           var y = seguida.split(x[0]).filter(Boolean), varios = !!sabe && y.filter(function (z) { return sabe(z).length; }).length > 1;   /* («Dune, Drácula» son dos libros) */
@@ -431,7 +453,7 @@
       }
       (partes || [l]).forEach(function (x) { r.push({ l: x, dice: dice }); });
     });
-    return r.map(function (x) { return trozo(x.l, x.dice); });
+    return juntos(r.map(function (x) { return trozo(x.l, x.dice, sabe); }));
   }
   function conNumero(trozos) { return trozos.map(function (x) { return SUELTO.exec(limpiar(x.l.replace(EMOJI, " "))); }).filter(Boolean); }
   /* Si casi todas acaban en un número y son cosas distintas (no «Rocky 2», «Rocky 3»), qué es ese número */
@@ -463,19 +485,22 @@
     var d = f.det, pr = MR.progreso(f);
     return [d.autor || d.director || [d.direccion, d.ciudad].filter(Boolean).join(", ") || d.pais, d.estreno]
       .concat(MR.cat(f.categoria).campos.filter(function (c) { return c.tipo === "eleccion" || c.tipo === "opcion"; }).map(function (c) { return d[c.id] === undefined ? "" : MR.textoCampo(c, d[c.id]); }))
-      .concat(f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : "", pr && pr.n !== null ? MR.textoProgreso(pr) : "", d.temporadas ? MR.plural(d.temporadas, "temporada", "temporadas") : "", d.completo ? t("Completado al 100 %") : "", f.favorito ? t("Favorito") : "", f.recomendado ? t("Recomendado por {quien}", { quien: f.recomendado }) : "",
+      .concat(f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : "", pr && pr.n !== null ? MR.textoProgreso(pr) : "", d.temporadas ? MR.plural(d.temporadas, "temporada", "temporadas") : "", d.completo ? t("Completado al 100 %") : "", f.favorito ? t("Favorito") : "", f.con.length ? t("con {personas}", { personas: f.con.join(", ") }) : "", f.recomendado ? t("Recomendado por {quien}", { quien: f.recomendado }) : "",
         d.mapa || d.enlace || /^https?:/.test(f.opinion) ? t("con enlace") : f.opinion).filter(Boolean).join(" · ");
   }
   /* De qué puede ser una línea por su título: sus categorías, de donde más lo es a donde menos. f: como se ha leído. El título puede llevar aún
      detrás lo que ahí no se entiende («Hollow Knight (Switch)», «One Piece 1100»): se mira si empieza por uno conocido y, si se lee como de
      esa categoría, si se queda en él, o en él con un número o un subtítulo («Far Cry 6»). */
   function deQueEs(x, f, sabe) {
-    var ps = MR.claveTitulo(f.titulo).split(" ").slice(0, 14), son = [];
+    var ps = MR.claveTitulo(f.titulo).split(" ").slice(0, 14), son = [], justas = [];
     for (var n = ps.length; n && !son.length; n--) son = sabe(ps.slice(0, n).join(" "));
-    return son.filter(function (c) {
-      var g = c === f.categoria ? f : deLinea(x.l, Object.assign({}, x.dice, { categoria: c }), "");
-      return !!g && [/$/, /\s+(?:\d{1,4}(?:[.,]\d)?|[IVX]+)$/, /\s*:.*$/].some(function (sin) { return sabe(g.titulo.replace(sin, "")).indexOf(c) >= 0; });
+    son = son.filter(function (c) {
+      var g = c === f.categoria ? f : deLinea(x.l, Object.assign({}, x.dice, { categoria: c }), ""), t = !g ? [""] : x.dice.frase ? g.titulo.split(" | ") : [g.titulo];
+      var es = [/$/, /\s+(?:\d{1,4}(?:[.,]\d)?|[IVX]+)$/, /\s*:.*$/].some(function (sin) { return sabe(t[0].replace(sin, "")).indexOf(c) >= 0; });
+      if (es && t.length < 2) justas.push(c);   /* (de una frase, donde no sobra nada: «The Last of Us en HBO» es la serie) */
+      return es;
     });
+    return justas.length ? justas : son;
   }
   /* …y lo que no se conoce, por dónde se ve, se juega o se lee: «Una cosa (PS5)», «Una cosa en Netflix». null si no lo dice */
   function porDonde(x) {
@@ -509,8 +534,9 @@
     var libres = !como ? [] : trozos.map(function (x, i) {
       if (x.dice.suya || !fichas[i] || fichas[i].categoria !== x.dice.categoria) return null;   /* (lo dice su cabecera, ella misma o su enlace) */
       var caben = x.dice.caben, son = deQueEs(x, fichas[i], sabe).filter(function (c) { return !caben || caben.indexOf(c) >= 0; });
-      if (!son.length && !caben && !MR.sonSitios(categoria)) caben = porDonde(x);
-      return { x: x, son: son.length ? son : caben || [], conocida: son.length > 0 };
+      if (!son.length && !MR.sonSitios(categoria)) { var ahi = porDonde(x) || [], de = caben ? caben.filter(function (c) { return ahi.indexOf(c) >= 0; }) : ahi; if (de.length) caben = de; }
+      x.son = son.length ? son : caben || [];
+      return { x: x, son: x.son, conocida: son.length > 0 };
     }).filter(Boolean);
     var sabidas = libres.filter(function (y) { return y.son.length; });
     sabidas.forEach(function (y) { primeras[y.son[0]] = (primeras[y.son[0]] || 0) + 1; y.son.forEach(function (c) { todas[c] = (todas[c] || 0) + 1; }); });
@@ -530,21 +556,23 @@
     });
     if (cambia) leer();
     var r = trozos.map(function (x, i) {
-      var f = fichas[i];
+      var f = fichas[i], sobra = f && x.dice.frase ? f.titulo.split(" | ") : [];
+      if (sobra.length > 1) { f.titulo = sobra.shift(); f.opinion = [f.opinion].concat(sobra.map(function (y) { return y.charAt(0).toUpperCase() + y.slice(1); })).filter(Boolean).join(". "); }   /* (de una frase, lo que ahí no se entiende es un comentario) */
       return f && { linea: x.linea, suya: !!x.dice.suya || f.categoria !== x.dice.categoria, suyo: !!x.dice.suyo || MARCADA.test(x.l), movida: !!x.movida, puesta: !!x.puesta,
-        clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f) };
+        clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f), son: x.son || [], frase: x.dice.frase || null };
     }).filter(Boolean);
     r.categoria = categoria; r.otras = otras;
     return r;
   };
 
   /* ---------------- Lo que comparte otra app: { titulo, texto, enlace }, todo opcional ---------------- */
-  /* Si es una lista y no una página o un sitio (dos líneas o más y ningún enlace, o varios), su texto; si no, "" */
+  /* Si es una lista y no una página o un sitio (ningún enlace, o varios, y dos líneas o más o una frase que habla de varias cosas), su texto; si no, "" */
   MR.listaCompartida = function (o) {
     var texto = typeof o.texto === "string" ? o.texto.trim() : "", titulo = typeof o.titulo === "string" ? o.titulo.trim() : "";
     var cosas = texto.split(/[\r\n]+/).filter(function (l) { return l.replace(ENLACES, "").trim(); }).length, solos = (texto.match(/^\s*https?:/gim) || []).length;
     var enlaces = ([texto, titulo, o.enlace || ""].join(" ").match(ENLACES) || []).filter(function (e, i, l) { return l.indexOf(e) === i; });
-    return enlaces.length === 1 || Math.max(cosas, solos) < 2 ? "" : (titulo && texto.indexOf(titulo) !== 0 ? titulo + ":\n" : "") + texto;
+    if (enlaces.length === 1 || (Math.max(cosas, solos) < 2 && !((MR.leerTitulo(texto || titulo, "videojuegos") || { titulos: [] }).titulos.length > 1))) return "";
+    return !texto ? titulo : (titulo && texto.indexOf(titulo) !== 0 ? titulo + ":\n" : "") + texto;
   };
   /* Una cosa → su ficha, a medio rellenar, o null si no hay nada aprovechable. categoria: de qué es, si no se sabe: la última que se usó. */
   MR.fichaCompartida = function (o, categoria) {
@@ -556,13 +584,56 @@
     if (MAPAS.test(url)) l = [l, lineas.slice(1).find(function (x) { return CALLE.test(x); })].filter(Boolean).join(" | ");
     else if (MR.leerEnlaceLectura(url)) l = "";   /* (lo dice mejor la dirección) */
     else if (url) l = lineas.find(function (x) { return leerPagina(x, url).l; }) || "";
+    if (!url) categoria = MR.queSera(l, categoria);
     var x = MR.leerLista([(l + " " + url).trim()], categoria, "pendiente", "adivina")[0], f = x && x.ficha;
+    if (x && x.frase) return MR.conLeido(MR.alCambiarEstado(MR.fichaNueva(f.categoria), "pendiente"), MR.leerTitulo(l, categoria, true));   /* (como si se escribiera en el formulario) */
     if (!f || !url) return f || null;
     if (!l && !f.det.enlace && !nombreEn(url)) f.titulo = "";
     if (f.categoria !== "comer" && !MR.leerEnlaceLectura(url)) {   /* (la nota y la fecha que diga una página no son las tuyas) */
       f.estado = "pendiente"; f.nota = null; f.fin = null; f.favorito = false; delete f.det.voy;
     }
     return f;
+  };
+  /* De qué es un título, o una frase, si nadie lo ha dicho. categoria: la última que se usó, que vale si puede ser de ella tanto como de otra
+     («Dune» no es, de entrada, la serie); si ya lo tienes apuntado, de lo que lo tienes. */
+  MR.queSera = function (texto, categoria) {
+    var x = MR.leerLista([texto], categoria, "pendiente", "adivina")[0];
+    if (!x || x.son.length < 2) return x ? x.ficha.categoria : categoria;
+    var mias = MR.store.activas().filter(function (f) { return !f.ejemplo; }), c = x.ficha.categoria;
+    var tengo = x.son.filter(function (y) { return MR.mismoTitulo(mias, x.ficha.titulo, y).length > 0; }), pueden = tengo.length ? tengo : MR.sugerencias.deQueEs(x.ficha.titulo, true).filter(function (y) { return x.son.indexOf(y) >= 0; });
+    return !pueden.length || pueden.indexOf(c) >= 0 ? c : pueden[0];
+  };
+  /* Lo que dice el título del formulario, si es algo más que un título: una frase («Ayer vi Dune en HBO, un 9») o una línea de lista («The Bear
+     T2 E5»); esta, con un título conocido y sin lo que puede ser un subtítulo («Dune: House Atreides», «Babel (1)», «Physical: 100»).
+     elegida: esa categoría la has elegido tú.
+     → null, o { texto, titulos (más de uno si habla de varias cosas), ficha, frase, linea: lo entendido, para enseñarlo } */
+  MR.leerTitulo = function (texto, categoria, elegida) {
+    if (!/\s/.test(String(texto || "").trim()) || ENLACE.test(texto)) return null;
+    if (!elegida) categoria = MR.queSera(texto, categoria);
+    function conocido(y) { return MR.sugerencias.deQueEs(y.ficha.titulo).length > 0; }
+    var r = MR.leerLista([texto], categoria, "pendiente", "adivina"), x = r[0];
+    if (!x) return null;
+    if (!x.frase) {
+      var varias = /,.*,/.test(texto) ? MR.leerLista(texto, categoria, "pendiente", "adivina") : [];
+      if (varias.length > 1 && varias.every(conocido)) r = varias;
+      else if (!conocido(x) || /: ?\d+$/.test(texto) || x.ficha.opinion || x.ficha.det.autor || MR.sonSitios(x.ficha.categoria) || (x.ficha.nota !== null && !/\/ ?10|[★⭐]/.test(texto)) || MR.claveTitulo(x.ficha.titulo) === MR.claveTitulo(texto)) return null;
+    }
+    var f = x.ficha, estado = x.frase ? x.frase.estado : f.estado === "pendiente" ? "" : f.estado;
+    return { texto: texto, titulos: r.map(function (y) { return y.ficha.titulo; }), ficha: f, frase: x.frase, estado: estado,
+      linea: [t(MR.cat(f.categoria).singular), estado && MR.nombreEstado(f.categoria, f.estado), f.fin && MR.fmtFecha(f.fin), x.sub, f.nota !== null ? "★ " + MR.fmtNota(f.nota) : f.veredicto && MR.nombreVeredicto(MR.veredicto(f.veredicto), f.estado)].filter(Boolean).join(" · ") };
+  };
+  /* …y la ficha con cada cosa en su sitio. Lo que no dice se queda como estaba. */
+  MR.conLeido = function (f, x) {
+    var y = x.ficha, dicho = x.frase || {}, r = Object.assign(MR.clonar(f), { categoria: y.categoria, titulo: y.titulo, det: Object.assign({}, f.det, y.det) });
+    if (y.inicio || y.fin) { r.inicio = y.inicio; r.fin = y.fin; }
+    r = MR.alCambiarEstado(r, x.estado ? y.estado : MR.estadoCompatible(MR.cat(y.categoria), f.estado));
+    if (dicho.sinFecha) r.inicio = r.fin = null;
+    if (y.nota !== null || y.veredicto) { r.nota = y.nota; r.veredicto = y.veredicto; r.veredictoManual = y.veredictoManual; }
+    y.con.forEach(function (z) { if (r.con.indexOf(z) < 0) r.con.push(z); });
+    if (y.recomendado) r.recomendado = y.recomendado;
+    if (y.favorito) r.favorito = true;
+    r.opinion = [f.opinion, y.opinion].filter(Boolean).join(". ");
+    return r;
   };
   /* Una ficha con lo que dice el enlace que hay en un texto, o null si no lo hay: cómo se llama, de qué es y lo que tenga vacío. Sigue en su
      estado, si el enlace no dice por dónde vas. */

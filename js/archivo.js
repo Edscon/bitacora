@@ -130,6 +130,7 @@
      el enlace. Los nombres de los campos han cambiado con los años: se miran sin mayúsculas ni separadores. Google no dice de
      qué es cada sitio: si es de comer se adivina por el nombre (o el de su lista), y eso solo decide qué sale marcado. */
   var DE_COMER = /restaura|ristorant|\bbar\b|\bcafe|coffee|pizz|sushi|ramen|burger|hambur|tavern|tabern|tasca|\bbraser|asador|grill|steak|\bfood|gastro|bistro|brunch|baker|pastis|pastel|patisser|\bforn\b|\bhorno\b|panader|gelat|helad|ice cream|xocolat|chocolat|cervec|cervez|brew|\bpub\b|vermut|bodega|celler|cantina|trattor|osteria|izakaya|noodle|kebab|\btaco|taquer|curry|\bthai|tapas|pintxo|marisq|arros|arroc|paella|\bcuina|\bcocina|kitchen|\bfonda\b|\bmeson\b|\bcomer\b|\bcomida|menjar/;
+  MR.deComer = function (nombre) { return DE_COMER.test(MR.normalizar(nombre)); };
   function campos(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { r[k.toLowerCase().replace(/[^a-z]/g, "")] = o[k]; }); return r; }
   function googlemaps(archivos) {
     var l = [], por = {};
@@ -174,7 +175,7 @@
       f.inicio = f.fin = null;   /* el día de la reseña no es el de la visita */
       f.titulo = x.titulo; f.estado = x.estuve ? "terminado" : "pendiente"; f.nota = x.nota; f.opinion = x.texto; f.det = x.det;
       return { clave: "gm:" + fija(x.titulo) + "|" + (x.det.ciudad || x.vez), tocada: x.tocada, sub: [x.det.ciudad || x.det.direccion, x.listas.join(", ")].filter(Boolean).join(" · "), aqui: "",
-        deComer: DE_COMER.test(MR.normalizar(x.titulo + " " + x.listas.join(" "))), ficha: MR.prepararFicha(f) };
+        deComer: MR.deComer(x.titulo + " " + x.listas.join(" ")), ficha: MR.prepararFicha(f) };
     });
   }
 

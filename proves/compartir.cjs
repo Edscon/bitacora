@@ -102,7 +102,8 @@ const PAGINES = [
   ["CAN PROVA, Barcelona - Fotos y Restaurante Opiniones - Tripadvisor", "https://www.tripadvisor.es/Restaurant_Review-g1-d1-Reviews-Can_Prova-Barcelona.html", "series", "comer CAN PROVA ciudad=Barcelona opinion=https://www.tripadvisor.es/Restaurant_Review-g1-d1-Reviews-Can_Prova-Barcelona.html"],
   ["Una altra pel·lícula", "", "peliculas", "peliculas Una altra pel·lícula"],
   ["Crazy, Stupid, Love", "", "peliculas", "peliculas Crazy, Stupid, Love"],
-  ["Dune 9/10", "", "series", "series Dune [terminado] nota=9"],
+  /* (la categoria és l'última que es va fer servir: val si el títol en pot ser tant com d'una altra) */
+  ["Dune 9/10", "", "series", "peliculas Dune [terminado] nota=9"], ["Dark 9/10", "", "series", "series Dark [terminado] nota=9"], ["Dune 9/10", "", "libros", "libros Dune [terminado] nota=9"],
   ["Una cosa rara (2020)", "https://exemple.cat/peli/una-cosa-rara", "peliculas", "peliculas Una cosa rara estreno=2020 opinion=https://exemple.cat/peli/una-cosa-rara"],
   ["Una cosa rara", "http://www.exemple.cat/a/b", "libros", "libros Una cosa rara opinion=http://www.exemple.cat/a/b"],
   ["Mira Una cosa rara", "https://exemple.cat/a/b", "peliculas", "peliculas Mira Una cosa rara opinion=https://exemple.cat/a/b"],

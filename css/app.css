@@ -970,6 +970,7 @@ a.boton { text-decoration: none; }
 .sug-pie .enlace { font-size: 0.8125rem; min-height: 40px; }
 .sug-falta { display: block; }
 .sug-hecho { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8125rem; color: var(--tinta-2); }
+.sug-panel > .sug-hecho { padding: 10px 12px; border-bottom: 1px solid var(--linea); }
 .sug-hecho .icono { flex: none; margin-top: 2px; color: var(--marca-verde); }
 .sug-hecho .lt-mini { width: 36px; }
 .sug-hecho p { flex: 1; min-width: 0; }

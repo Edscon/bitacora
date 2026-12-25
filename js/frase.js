@@ -1,0 +1,365 @@
+/* Una frase, como se dice o se dicta al teclado: «Ayer vi Dune en HBO con Ana, un 9», «Vaig per la pàgina 120 de 1984», «Quiero ver
+   Parásitos». Aquí se saca de ella qué se ha hecho, cuándo, con quién y qué ha parecido, y lo demás se deja escrito como en una lista
+   («Dune | HBO Max | 9/10»), que es lo que entiende js/leer.js. No se envía a ningún sitio.
+   Se mira en llano (sin acentos ni mayúsculas, y con espacios donde haya un apóstrofo o un guion), que es como llega lo dictado; así, cada
+   letra sigue en su sitio y el título se corta del original. */
+(function () {
+  "use strict";
+  function llana(x) { return MR.normalizar(x).replace(/['’·-]/g, " "); }
+  function sinPuntos(x) { return x.replace(/^[\s,;:.…!¡¿("“«]+|[\s,;:.…!?)"”»]+$/g, ""); }
+  function mayuscula(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+
+  /* Los verbos, por sus formas: { de: de qué puede ser lo que se hace, que: lo que dice del estado, forma } */
+  var VERBOS = {}, ESTADO = { hecho: "terminado", acaba: "terminado", platina: "terminado", empieza: "en_curso", deja: "abandonado", compra: "pendiente" };
+  [["peliculas series", "hecho", "ver veure mirar", "visto vista vist mirado mirat", "viendo veient mirando mirant", "vi vimos"],
+    ["libros manga manhwa", "hecho", "leer llegir releer rellegir", "leido leida llegit llegida releido rellegit", "leyendo llegint releyendo rellegint", "lei leimos relei"],
+    ["libros", "hecho", "escuchar escoltar", "escuchado escoltat", "escuchando escoltant", "escuche"],
+    ["videojuegos", "hecho", "jugar rejugar", "jugado jugat rejugado rejugat", "jugando jugant rejugando rejugant", "jugue"],
+    ["comer", "hecho", "comer cenar desayunar almorzar merendar tomar dinar sopar esmorzar berenar menjar", "comido cenado desayunado almorzado merendado tomado dinat sopat esmorzat berenat menjat", "comiendo cenando dinant sopant", "comi comimos cene cenamos desayune desayunamos almorce almorzamos merende merendamos tome tomamos"],
+    ["viajes comer", "hecho", "ir anar viajar viatjar visitar volver tornar", "ido estado viajado anat estat viatjat visitado visitat vuelto tornat", "", "fui fuimos estuve estuvimos viaje viajamos visite visitamos volvi volvimos"],
+    ["comer videojuegos", "hecho", "probar provar", "probado provat", "probando provant", "probe probamos"],
+    ["", "acaba", "acabar terminar completar finalizar", "acabado acabada terminado terminada completado completada finalizado finalizada acabat completat enllestit", "acabando terminando acabant", "acabe acabamos termine terminamos complete completamos"],
+    ["videojuegos", "acaba", "", "pasado passat", "", "pase pasamos"],   /* («me lo he pasado») */
+    ["videojuegos", "platina", "platinar", "platinado platinat", "platinando platinant", "platine platinamos"],
+    ["", "empieza", "empezar comenzar comencar iniciar", "empezado empezada comenzado comenzada comencat comencada iniciado iniciat", "empezando comenzando comencant", "empece empezamos comence comenzamos empiezo comienzo comenco comencem"],
+    ["", "deja", "dejar deixar abandonar", "dejado dejada abandonado abandonada deixat deixada abandonat", "dejando deixant", "deje dejamos abandone abandonamos"],
+    ["", "compra", "comprar pillar conseguir aconseguir", "comprado comprada comprat pillado conseguido aconseguit", "", "compre compramos pille consegui"]
+  ].forEach(function (x) {
+    ["inf", "part", "ger", "pas"].forEach(function (forma, i) {
+      x[i + 2].split(" ").forEach(function (w) { if (w) VERBOS[w] = { de: x[0].split(" ").filter(Boolean), que: x[1], forma: forma }; });
+    });
+  });
+  var QUIERO = "quiero|queremos|querria|querriamos|vull|volem|voldria|voldriem|(?:me|nos) gustaria|(?:m|ens) agradaria|tengo que|tenemos que|hay que|(?:he|hem|hemos|(?:s )?ha|haig) de|cal|caldria|toca|(?:voy|vamos|vaig|anem) a"
+    + "|(?:(?:tengo|tenemos|tinc|tenim) )?gan(?:as|es) de|(?:(?:tengo|tinc) )?(?:pendiente|pendent)(?: de)?|(?:me|em) falta|a ver si|a veure si";
+  var APUNTA = /^(?:(?:pon|posa) que|(?:apunta|anota|anade|afegeix)(?:me| me| m)?(?: que)?) (?=\S)/, A_LA_LISTA = /^(?:a (?:la lista|la llista|pendientes|pendents)(?: de \S+)?|pendiente|pendent)$/, A_MEDIAS = /^(?:(?:la|lo|l) (?:tengo|tinc) )?(?:a medias|a mitges)$/;
+  /* Una cosa dicha por su nombre: «la serie Fargo», «el llibre 1984» */
+  var COSAS = [["peliculas", "pelicula|peli|pel licula|pel li|film|documental"], ["series", "serie"], ["libros", "libro|llibre|novela|novel la"], ["videojuegos", "juego|videojuego|joc|videojoc"],
+    ["manga", "manga"], ["manhwa", "manhwa|webtoon"], ["comer", "restaurante|restaurant"]], COSA = COSAS.map(function (x) { return x[1]; }).join("|");
+  var ES_COSA = new RegExp("^(?:tod[oa] |tota? )?(?:la|el|l|els|les) (" + COSA + ") (?:de |d )?(?=\\S)"), SE_LLAMA = new RegExp("^(?:un|una) (?:(" + COSA + ") ?)?(.*?)(?:que se llama|que es diu|llamad[oa]|anomenad[oa]|anomenat|titulad[oa]|titulat) (?=\\S)");
+  /* …o como se dice al hablar: «el Elden Ring», «la de Dune», «entera The Bear» */
+  var ADORNO = /^(?:(?:enter[oa]|complet[oa]?|sencera?|tod[oa]|tota?) )?(?:(?:al?|el|la|los|las|els|les|l) )?(?:de |d )?(?=\S)/, ENTERA = /^(?:enter[oa]|complet[oa]?|sencera?|del todo|del tot)$/;
+
+  var CIFRA = "(?:\\d{1,4}(?:[.,]\\d{1,2})?|cero|zero|uno?|una|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)", MEDIO = "(?: y medio| i mig| con cinco| coma cinco| amb cinc| coma cinc)?";
+  var PONGO = "(?:(?:he|hemos|hem) )?(?:puesto|dado|posat|donat|pongo|doy|poso|dono|puse|di)", Y = "(?:(?:y|i|pero|que) )*";
+  var NOTA = new RegExp("^" + Y + "(?:(?:(?:le|li|lo|la|l) )?(?:" + PONGO + "|merece|mereix) |(?:se merece|es mereix|(?:mi|la meva|de)? ?nota(?: es| de)?) )?(un )?(" + CIFRA + ")(" + MEDIO + ")( ?\\/ ?10| (?:sobre|de) (?:10|diez|deu)| de nota)?$");
+  var DOY = new RegExp("^(?:le|li) " + PONGO + " (?:un )?(" + CIFRA + ")(" + MEDIO + ") (?:a|al) (?=\\S)"), ESTRELLAS = new RegExp("^" + Y + "(?:(?:le|li) )?(?:" + PONGO + " )?(" + CIFRA + ") (?:estrellas|estrelles|estrella)$");
+  /* Lo que ha parecido, dicho sin nota: detrás del título o delante */
+  var PARECE = [
+    ["no", "no (?:me|nos|m|ens|em) (?:ha |han |va )?(?:gustado|gusto|gustaron|agradat|agradar)(?: (?:nada|gens|mucho|gaire|molt))?|(?:me|nos|m|ens) (?:ha |va )?(?:decepcionado|decepciono|decepcionat|decepcionar)"],
+    ["encanto", "(?:me|nos|m|ens|em) (?:ha |han |va |esta )?(?:encantado|encanto|encanta|encantando|encantat|encantar|encantant|flipado|flipo|flipat|enamorado|enamoro|enamorat)"],
+    ["gusto", "(?:me|nos|m|ens|em) (?:ha |han |va |esta )?(?:gustado|gusto|gustaron|gustando|agradat|agradar|agradant)(?: (?:mucho|bastante|molt|forca|bastant))?"],
+    ["regular", "ni fu ni fa|(?:me|m|nos|ens) (?:ha )?(?:dejado frio|deixat fred)"]
+  ].map(function (x) { return { id: x[0], detras: new RegExp("^" + Y + "(?:" + x[1] + ")$"), delante: new RegExp("^(?:" + x[1] + ") (?=\\S)") }; });
+  var RECOMIENDA = "(?:ha recomendado|recomendo|recomienda|ha recomanat|va recomanar|recomana)";
+  var RECOMENDADA = new RegExp("^" + Y + "(?:(?:me|nos|m|ens|em) )?(?:(?:lo|la|l|ho|el) )?" + RECOMIENDA + " (.+)$|^(?:recomendad[oa]|recomanad[oa]|recomanat|recomendacion|recomanacio) (?:por|per|de) (.+)$");
+  var RECOMIENDAN = new RegExp("^(?:(.{2,40}?) )?(?:me|nos|m|ens|em) (?:han recomendado|han recomanat|" + RECOMIENDA + ") (?:que (?:vea|lea|juegue a|miri|vegi|llegeixi|jugui a) )?(?:(ver|veure|mirar|leer|llegir|jugar) (?:a |al )?)?(?=\\S)");
+
+  /* Por dónde se va: «capítulo 5», «temporada 2 capítulo 5», «la segunda temporada», «página 80 de 300», «45 %», «la mitad», «30 horas» */
+  var UNIDADES = "temporada|temp|t|s|capitulos?|capitols?|cap|episodios?|episodis?|ep|e|paginas?|pagines|pagina|pag|tomos?|toms?|volumen|volum|vol", ORDEN = "primera segunda,segona tercera cuarta,quarta quinta,cinquena sexta,sisena septima,setena octava,vuitena novena decima,desena".split(" ").map(function (x) { return x.split(","); });
+  var ORDINAL = "(?:" + ORDEN.join("|").replace(/,/g, "|") + ") temporada", UNA = "(?:" + UNIDADES + ") " + CIFRA;
+  var AVANCE = "(?:(?:el |la |l )?(?:" + UNA + "(?:,? (?:(?:de la|del?|d|y|i) )?(?:" + UNA + "|" + ORDINAL + ")| (?:de|d) \\d{1,4}(?= |$))?|" + ORDINAL + "(?:,? " + UNA + ")?)|(?:el |al )?\\d{1,3} ?%|(?:la )?(?:mitad|meitat))";
+  var VOY = "(?:(?:ya|ja) )?(?:voy|vamos|vaig|anem|estoy|estic|estamos|estem|me he quedado|m he quedat|he llegado|he arribat|me quede) (?:(?:ya|ja) )?";
+  var POR_DONDE = new RegExp("^" + Y + "(?:" + VOY + ")?(?:(?:por|per|pel|en|al?|hasta|fins) )?(" + AVANCE + ")$"), VOY_POR = new RegExp("^" + VOY + "(?:por|per|pel|en|al?) (" + AVANCE + ") (?:de |d |del )(?=\\S)");
+  var DIA = "(?:al dia|al corriente|al corrent)", AL_DIA = new RegExp("^(?:(?:voy|vamos|vaig|anem|estoy|estic|estamos|estem|ya|ja) )*" + DIA + "(?: (?:con|de|en|amb) (?=\\S)|$)");
+  var HORAS = /^(?:(?:y|i|ya|ja|en|con|amb|solo|nomes|tras|llevo|llevamos|porto|portem|despues de|despres de|unas|unes) )*(\d{1,4}(?:[.,]\d)?) (?:h|horas|hores)(?: (?:jugadas|jugades|de juego|de joc))?$/;
+  /* Lo que se ha hecho a trozos: «el capítulo 5 de», «dos capítulos de», «las tres temporadas de», «40 horas a» */
+  var TROZO = new RegExp("^(?:(?:hasta|fins) )?(?:(" + AVANCE + ")|(?:las|les) (" + CIFRA + ") (?:primeras |primeres )?temporad[ae]s|(?:solo |nomes )?(?:unos|unas|uns|unes|un par de|un parell de|varios|varias|diversos|algunos|algunas|alguns|algunes|el primer|" + CIFRA + ")(?: cuantos| cuantas| quants| quantes)? (?:capitulos?|capitols?|episodios?|episodis?|tomos?|toms?|volums?|volumenes|paginas?|pagin(?:a|es)))(?: mas| mes)? (?:de|d|del) (?=\\S)");
+  /* «Tengo a medias el…», «Me he sacado el platino de…» */
+  var A_MEDIAS_YA = /^(?:(?:ya|ja) )?(?:tengo|tenemos|tinc|tenim) (?:a medias|a mitges|a la mitad|a la meitat|empezad[oa]|comencat|comencada) (?=\S)/;
+  var PLATINO = /^((?:(?:me|nos|m|ens) )?(?:he|hemos|hem) (?:sacado|conseguido|tret|aconseguit) |(?:(?:ya|ja) )?(?:tengo|tenemos|tinc|tenim) )?(?:el |un )?plati(?:no)? (?:de|d|del|en|a|al) (?=\S)/;
+  var HORAS_A = /^(?:(?:unas|unes|mas de|mes de) )?(\d{1,4}) (h|horas|hores) (?:a la|al?|con|amb|en|de) (?=\S)/, LLEVO = /^(?:(?:ya|ja) )?(?:llevo|llevamos|porto|portem) (?:(?:ya|ja) )?(\d{1,4}) (h|horas|hores|capitulos|capitols|episodios|episodis|paginas|pagines)(?: (?:vistos|leidos|leidas|jugadas|vistes|llegits|llegides|jugades))? (?:(?:jugando|jugant) )?(?:a la|al?|con|en|amb|de|del) (?=\S)/;
+
+  /* Con quién: un nombre, alguien de casa o alguien que ya sale en tus fichas */
+  var DE_CASA = /^(?:(?:mis?|els meus|les meves|el meu|la meva|els|les|los|las|unos|unas|uns|unes|la|el) )?(?:padres?|madre|pares?|mare|herman[oa]s?|german[as]?|germans|germanes|hij[oa]s?|fill[as]?|fills|filles|prim[oa]s?|cosins?|cosin[ae]s?|abuel[oa]s?|avis?|avia|ti[oa]s?|oncles?|tieta|sobrin[oa]s?|nebots?|amig[oa]s?|amics?|amigues|companer[oa]s?|companys?|familia|pareja|parella|novi[oa]|nuvia|xicota?|marido|marit|mujer|dona|chic[oa]s?|nin[oa]s|nens)$/;
+  /* Con qué empieza un «cuándo» («Cuentos de verano» no lo es); lo que no da ninguna fecha, y lo que aún no ha llegado */
+  var CUANDO = /^(?:hoy|avui|ayer|ahir|anteayer|antes|abans|despus|anoche|anit|enguany|hace|fa|el|la|l|en|al|a|este|esta|aquest|aquesta|del|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)(?: |$)/;
+  var ALGUN_DIA = /^(?:el otro dia|l altre dia|hace (?:poco|mucho|bastante|tiempo|anos)(?: tiempo)?|fa (?:poc|molt|bastant|temps|anys)(?: de temps| temps)?|un dia|una vez|una vegada|recientemente|recentment|ultimamente|ultimament|darrerament)$/;
+  var LUEGO = /^(?:pasado manana|manana|dema(?: passat)?|(?:la|el|l) \S+ que (?:viene|ve)|(?:la|el) proxim[oa] \S+|(?:la|el) proper[a]? \S+)$/, CON_FECHA = /\d|(?:^| )(?:ener|gener|febr|mar[cz]|abril|mayo|maig|juni|juny|juli|agost|septi|setembr|octub|noviem|novembr|dicie|desembr|veran|estiu|invier|hivern|primaver|oton|tardor|navidad|nadal|semana santa|setmana santa|puente|pont)/;
+  /* Cómo se ha hecho, que se apunta como un comentario; lo segundo, solo detrás de un título conocido («Mi vida en casa») */
+  var COMO = new RegExp("^(?:" + Y + "(?:otra vez|de nuevo|una altra vegada|un altre cop|de nou|(?:por|per) \\S+ (?:vez|cop|vegada)|(?:la )?(?:segunda|segona|tercera|cuarta|quarta|quinta|cinquena) (?:vez|vegada)|en familia|del tiron|de una sentada|d una tirada|de (?:pequen[oa]|nin[oa]|cri[oa]|joven|petita?|jove)|en (?:v ?o ?s?e?|version original|versio original)(?: .{3,20})?"
+    + "|(?:en|amb) (?:solo |nomes )?(?:una?|pocos|pocs|menos de una?|" + CIFRA + ") (?:dias?|dies|tardes?|noches?|nits?|semanas?|setman(?:a|es)|meses|mesos|mes|ratos?|sentadas?|tirada)))$");
+  var COMO_YA = /^(?:(?:y|i) )?(?:(?:cuando|quan) .{3,40}|sol[oa]?|(?:en|a) casa(?: .{2,25})?|en (?:ingles|angles|castellano|castella|catalan|catala|espanol|espanyol|japones|frances|frances)|doblad[ao]|subtitulad[ao]|en (?:digital|streaming|directo)|en (?:el |la )?(?:avion|tren|movil|sofa|ordenador|portatil|tablet)|a l (?:avio|ordinador)|al (?:tren|mobil|sofa|portatil)|a la tauleta)$/;
+  /* …o lo que se opina de ella: «…, muy buena», «…y me ha parecido lenta» */
+  var OPINA = /^(?:(?:y|i|pero) )?(?:muy|mucho|un poco|un pel|una mica|bastante|bastant|demasiado|massa|molt|forca|que|me|nos|m|ens|em|no|es|era|esta|son|tiene|te|genial|brutal|obra maestra|buen\S*|bon[as]?|gran|increible|increib\S*|divertid[oa]|diverti\S*|lent[oa]?|larg[oa]|llarg[oa]?|aburrid[oa]|avorrid[oa]|precios[oa]|bonit[oa]|rar[oa]|flipante|recomendable|recomanable|caro|cara|barato|barata|pero|perque|porque|aunque|encara)(?: |$|,)/;
+  var GASTO = /^(?:(?:por|per|a|(?:nos |me |ens |em )?(?:gastamos|gaste|costo|salio por|salio|va costar|va sortir per|pagamos|pague|vam pagar|vaig pagar)) )?(?:(?:unos|uns|solo|nomes) )?(\d{1,5}(?:[.,]\d{1,2})?) ?(?:euros?|€)(?: (?:por|per) (?:persona|cabeza|barba|cap))?$/, PEDIMOS = /^(?:pedimos|pedi|(?:hemos|he) pedido|(?:vam|vaig) demanar|(?:hem|he) demanat) (?=\S)/;
+  /* sin verbo, si no hay ninguna de estas no es una frase (se mira antes que nada: una lista puede tener mil líneas) */
+  var ALGO = /(?:^| )(?:un|nota|sobre|de (?:10|diez|deu)|estrell\S+|con|amb|me|nos|m|ens|em|ni|recom\S+|hoy|avui|ayer|ahir|anteayer|anoche|anit|hace|fa|el|este|esta|aquest|aquesta|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|en|para|per|pendiente|pendent|voy|vaig|llevo|porto|al dia|vez|vegada|cop|lo|la|l|vist[oa]?|\S+(?:[aei]d[oa]|[aei]t))(?= |[,.;:]|$)/;
+
+  /* «en la Play», «a la Nintendo», sin decir cuál: la que más sale en tus fichas y, si no hay ninguna, la más corriente */
+  function consola(k) {
+    var m = /^en (?:(?:la|mi|la meva) )?(?:(play(?: ?station)?)|nintendo)$/.exec(k), r = m ? m[1] ? "PS5" : "Switch" : "", cuantas = {};
+    if (r) MR.store.activas().forEach(function (f) {
+      MR.listaDe(f.det && f.det.plataforma).forEach(function (x) { if (x.slice(0, 2) !== r.slice(0, 2)) return; cuantas[x] = (cuantas[x] || 0) + 1; if (cuantas[x] > (cuantas[r] || 0)) r = x; });
+    });
+    return r;
+  }
+  function numero(w, medio) { return (/^\d/.test(w) ? Number(w.replace(",", ".")) : /^[cz]ero$/.test(w) ? 0 : w === "dues" ? 2 : Number(MR.conCifras(["", w])[1])) + (medio ? 0.5 : 0); }
+  function enDecimos(n) { return String(n).replace(".", ",") + "/10"; }
+  /* La época que dicen unas palabras → [desde, hasta], como se guardan las fechas (el día, o el mes o el año si no se sabe más); "luego" si
+     aún no ha llegado; null si no dicen ninguna */
+  function cuando(x, hoy) {
+    var k = llana(sinPuntos(x)).trim().replace(/^(?:(?:en|el|al|por|pel|per) )*(?:puente|pont) (?:del?|d) (?=mayo|maig|dici|desem)/, "en "), anio = /^(?:en|el|al) (?:(?:el|l|ano|any) )*((?:19|20)\d\d)$/.exec(k), e, a, b;
+    if (anio) return anio[1] <= hoy.slice(0, 4) ? [anio[1], anio[1]] : "luego";
+    if (LUEGO.test(k)) return "luego";
+    if (!CUANDO.test(k) || /^del? \d{4}$/.test(k) || /(?:^|\s)marc(?:\s|$)/i.test(x)) return null;   /* (Marc es alguien; el mes es «març») */
+    e = MR.epocaDe(k, hoy);
+    if (!e || e.suelta) e = MR.epocaDe("este " + k.replace(/^(?:(?:en|al?|el|la|l|del) )+/, ""), hoy);
+    if (!e || e.resto.length) return null;
+    a = e.tramos[0][0]; b = e.tramos[0][1];
+    if (a > hoy) return "luego";
+    if (/\d .*\d/.test(k) || a === b) return [a, b];
+    a = a.slice(0, 7) === b.slice(0, 7) ? a.slice(0, 7) : a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : "";
+    return a ? [a, a] : null;
+  }
+  /* «temporada 2 capítulo 5», «capítulo 5 de la segunda temporada», «la mitad» → como se escribe en una lista: «T2 E5», «50 %» */
+  function avance(x) {
+    var t = ORDEN.findIndex(function (o) { return o.some(function (w) { return x.indexOf(w + " temporada") >= 0; }); }) + 1, u = null, de = / (?:de|d) (\d{1,4})$/.exec(x);
+    Array.from(x.matchAll(new RegExp("(?:^| )(" + UNIDADES + ") (" + CIFRA + ")(?= |,|$)", "g"))).forEach(function (y) { if (/^(?:te|t$|s$)/.test(y[1])) t = numero(y[2]); else u = y; });
+    if (/%$/.test(x)) return x.replace(/^\D+/, "");
+    if (/(?:mitad|meitat)$/.test(x)) return "50 %";
+    if (t) return "T" + t + (u ? " E" + numero(u[2]) : "");
+    return (/^p/.test(u[1]) ? "pág. " : /^(?:to|vo)/.test(u[1]) ? "tomo " : "cap. ") + numero(u[2]) + (de ? "/" + de[1] : "");
+  }
+
+  /* Qué se ha hecho, si las palabras empiezan por ahí. → { n: cuántas letras ocupa, estado, de, que, flojo }, o null.
+     flojo: así, sin nada más, también puede empezar un título («Ver», «Terminado», «Vi», «Viaje»; no «vimos» ni «viajé») */
+  function verbo(l, k) {
+    var v = null, r = null, i = /^(?:(?:y|i|yo|jo|ya|ja|que|pero|por fin|per fi|finalmente|finalment|como|com a) )*/.exec(k)[0].length, x, me;
+    function sigue(re) { var x = new RegExp("^(?:" + re + ")(?= |$) ?").exec(k.slice(i)); if (x) i += x[0].length; return x; }
+    function es(formas) {   /* (también «verla», «terminarme») */
+      var w = /^\S*/.exec(k.slice(i))[0], corta = sinPuntos(w), y = VERBOS[corta] || VERBOS[corta.replace(/(?:me|nos|l[aeo]s?)$/, "")];
+      if (!y || formas.split(" ").indexOf(y.forma) < 0 || (y !== VERBOS[corta] && y.forma !== "inf")) return null;
+      i += w.length + 1;
+      return y;
+    }
+    function dice(estado, flojo) { r = { estado: estado || ESTADO[v.que], de: v.de, que: v.que, flojo: !!flojo }; }
+    var no = sigue("(?:(?:encara|todavia|aun) )?no");
+    if ((x = sigue(QUIERO + "|por|per|para|a"))) {
+      if ((v = es("inf"))) dice("pendiente", /^(?:por|per|para|a) $/.test(x[0]));
+      else if (/^(?:vo|va|an)\S* a $/.test(x[0]) && (/^\p{Lu}/u.test(l.slice(i)) || MR.nombrePais(l.slice(i)))) return { n: i, estado: "pendiente", de: ["viajes", "comer"], que: "" };   /* «Voy a Lisboa» */
+      else return null;
+    } else {
+      if (sigue("(?:nos|me) (?:voy|vamos) a|(?:m|ens) en (?:vaig|anem) a")) return { n: i, estado: "pendiente", de: ["viajes", "comer"], que: "" };
+      me = sigue("(?:me|nos|m|em|ens|se|s)(?: (?:lo|la|l|els|les))?|lo|la|l");
+      if (sigue("he|hemos|hem|ha|han")) {
+        sigue("ya|ja|por fin|per fi");
+        if ((v = es("part")) && /(?:estado|estat) $/.test(k.slice(0, i)) && (x = es("ger"))) { v = x; dice("en_curso"); }
+      }
+      else if (sigue("vaig|vam|varem")) v = es("inf");
+      else if (sigue("(?:acabo|acabamos|acabem) de")) v = es("inf");
+      else if (sigue("estoy|estamos|estic|estem|sigo|seguimos|segueixo|seguim|continuo|continuamos|continuem")) {
+        if ((v = es("ger"))) dice("en_curso");
+        else if (sigue("(?:enganchad[oa]s?|enganxats?|enganxad[ae]s?) (?:als?|a|con|amb)|con|amb")) return { n: i, estado: "en_curso", de: [], que: "" };
+        else if (sigue("(?:de (?:viaje|viatge) )?(?:en|a|por|per)") && (/^\p{Lu}/u.test(l.slice(i)) || MR.nombrePais(l.slice(i)))) return { n: i, estado: "en_curso", de: ["viajes"], que: "" };
+      }
+      else if (!sigue("(?:estado|estat|ido|anat|pasado|pasat|vuelto|tornat|tomado|tomar)") && (v = es("pas part inf"))) dice(v.forma === "inf" ? "pendiente" : "", !me && !(v.forma === "pas" && /(?:mos|[éí])\s*$/.test(l.slice(0, i))));
+      if (!v) return null;
+      if (!r) dice();
+      /* «He pasado el fin de semana en Cuenca» (y «Me he pasado Elden Ring») */
+      if (/^pas/.test(k.slice(0, i).trim().split(" ").pop()) && !me) {
+        if (!(x = /^((?:\S+ ){1,5}?)(?:en|a|al|por|per) (?=\S)/.exec(k.slice(i)))) return null;
+        return { n: i + x[0].length, estado: "terminado", de: ["viajes"], que: "hecho", rato: l.slice(i, i + x[1].length).trim() };
+      }
+    }
+    if (no) { if (r.estado !== "terminado") return null; r.estado = r.que === "acaba" ? "abandonado" : "pendiente"; }
+    /* «he terminado de leer», «he empezado a ver», «he vuelto a ver», «he ido a cenar», «he ido al cine a ver» */
+    var alCine = r.de[0] === "viajes" && sigue("al cine|al cinema"), fin = i;
+    while (sigue("de|a|d") && (v = es("inf"))) { if (v.de.length) r.de = v.de; if (v.que === "empieza" && r.estado === "terminado") r.estado = "en_curso"; fin = i; }
+    i = fin;
+    if (alCine) { if (r.de[0] === "viajes") return null; r.en = "Cine"; }
+    if (/escuch|escolt/.test(k.slice(0, i))) r.en = "audiolibro";
+    if (r.que === "empieza") sigue("con|amb"); else if (r.que === "deja") sigue("a medias|a mitges|a la mitad|a la meitat");
+    if (r.de[0] === "videojuegos") sigue("a la|a|al|als");
+    if (/^(?:viajes|comer)$/.test(r.de[0])) r.lugar = !!sigue("en|a|al|de");
+    if (r.de[0] === "viajes" && !r.lugar && !/visit/.test(k.slice(0, i)) && !/(?:^| )(?:en|a|al|de) \S/.test(k.slice(i))) return null;   /* se va «a» un sitio */
+    r.n = i;
+    return r;
+  }
+
+  /* Cuándo, con quién, dónde o cómo. x: unas palabras de delante o de detrás del título; o: lo que se va sabiendo. → true si dicen algo de eso */
+  function circunstancia(x, o) {
+    var limpio = sinPuntos(x), k = llana(limpio), m, r, n;
+    function va(de) { return !o.de.length || o.de.some(function (c) { return de.indexOf(c) >= 0; }); }   /* (una película se puede ver «en el ordenador», pero no es su plataforma) */
+    if (/^\p{Ll}/u.test(limpio) || o.delante) if ((m = /^(?:y |i )?(?:con|amb) (?=\S)/.exec(k)) && (n = quienes(limpio.slice(m[0].length), o))) { o.con = n.concat(o.con); return true; }
+    if (!o.cuando && (r = cuando(limpio, o.hoy))) { if (r !== "luego") o.cuando = r; else o.luego = true; o.dia = limpio; return true; }
+    if (ALGUN_DIA.test(k)) return (o.nunca = true);
+    m = /^(?:(?:(?:que )?(?:esta|es|disponible|la tienen|la tenen|la dan|la fan) )?(?:en|a|al|per|por|para)|con|amb) (?=\S)/.exec(k);
+    if (m) {
+      n = "en " + limpio.slice(m[0].length);
+      r = (va("peliculas series") && MR.opcionDe("video", n)) || (va("videojuegos") && (MR.opcionDe("consolas", n) || consola(llana(n))))
+        || (va("libros manga manhwa") && MR.opcionDe(MR.cat("libros").campos.find(function (c) { return c.id === "formato"; }), n));
+      if (!r && (m = /^en (?:els? |l |la |los )?(?:cines?|cinemes|cinema)(?: |$)/.exec(llana(n) + " ")) && (n = n.slice(m[0].length), !n || (/^\p{Lu}[^,;]*$/u.test(n) && !o.delante))) { r = "Cine"; if (n) o.comentarios.unshift(mayuscula(limpio)); }
+      if (r) { o.piezas.push(r); return true; }
+      if (o.de[0] === "comer" && /^(?:en|a) /.test(k) && /^\S+ (?!(?:El|La|Los|Las|Els|Les) )\p{Lu}[^\d,]+$/u.test(limpio) && limpio.split(" ").length < 6) { o.piezas.push(limpio.replace(/^\S+\s/, "")); return true; }
+    }
+    if (COMO.test(k) || (o.atrevido && COMO_YA.test(k))) { o.ya = o.ya || / (?:vez|cop|vegada|nuevo|nou)$/.test(" " + k); o.comentarios.unshift(mayuscula(limpio.replace(/^(?:y|i)\s/i, ""))); return true; }
+    return false;
+  }
+  /* …o cualquier otra cosa que se diga detrás del título: la nota, qué ha parecido, quién lo recomienda, por dónde se va, qué se ha hecho */
+  function entender(x, o) {
+    var limpio = sinPuntos(x), k = llana(limpio), m, r, n;
+    if (!k) return false;
+    if ((m = NOTA.exec(k)) && (m[1] || m[3] || m[4] || /nota|po[ns]|do[yn]|put|dad|mere/.test(k))) {
+      n = numero(m[2], m[3]);
+      if (o.nota !== null || !(n >= 0 && n <= 10)) return false;
+      o.nota = n; o.piezas.push(enDecimos(n)); return true;
+    }
+    if ((m = ESTRELLAS.exec(k)) && o.nota === null && (n = numero(m[1])) <= 5) { o.nota = n * 2; o.piezas.push(enDecimos(o.nota)); return true; }
+    if ((r = PARECE.find(function (y) { return y.detras.test(k); }))) { if (o.veredicto) return false; o.veredicto = r.id; if (/ esta /.test(" " + k)) o.verbo = { estado: "en_curso", de: [] }; return true; }
+    if ((m = RECOMENDADA.exec(k)) && (n = quienes(limpio.slice(limpio.length - (m[1] || m[2]).length), o, true))) { o.recomendado = n.join(", "); return true; }
+    if (circunstancia(x, o)) return true;
+    if (A_MEDIAS.test(k)) return (o.medias = true);
+    if (o.atrevido && ENTERA.test(k)) return true;
+    if ((m = POR_DONDE.exec(k))) { o.piezas.push(avance(m[1])); return true; }
+    if ((m = HORAS.exec(k))) { o.piezas.push(m[1] + " h"); return true; }
+    if ((m = GASTO.exec(k))) { o.gasto = Number(m[1].replace(",", ".")); o.costo = mayuscula(limpio); return true; }
+    if (o.de[0] === "comer" && (m = PEDIMOS.exec(k))) { o.pedido = mayuscula(limpio.slice(m[0].length)); return true; }
+    if (AL_DIA.test(k) && AL_DIA.exec(k)[0].length === k.length) { o.verbo = { estado: "al_dia", de: [] }; return true; }
+    /* «…, vista», «…, ja llegit», «… para ver», «… y no lo he acabado» */
+    if ((r = verbo(limpio, k)) && r.n >= k.length) { o.verbo = o.verbo || r; return true; }
+    if (A_LA_LISTA.test(k)) { o.verbo = o.verbo || { estado: "pendiente", de: [] }; return true; }
+    return false;
+  }
+  /* «Ana», «l'Anna i en Pere», «mis padres» → sus nombres; null si no parecen personas. suelto: basta con un nombre */
+  function quienes(x, o, suelto) {
+    var ya = o.personas(), cualquiera = (o.atrevido && (o.delante || o.dicho)) || (o.minusculas && (suelto || /^(?:comer|viajes)$/.test(o.de[0])));
+    var l = x.split(/\s*,\s*|\s+(?:y|i|e)\s+/).filter(Boolean).map(function (y) {
+      var sin = y.replace(/^(?:l['’]|(?:la|el|en|na)\s)(?=\S)/i, ""), k = llana(y), es = ya.find(function (z) { return llana(z) === k || llana(z) === llana(sin); });
+      if (es) return es;
+      if (DE_CASA.test(k)) return mayuscula(y);
+      return /^\p{Lu}[\p{L}'’-]*(?:\s\p{Lu}[\p{L}'’.-]*){0,2}$/u.test(sin) ? sin : cualquiera && /^\p{L}{2,}$/u.test(sin) ? mayuscula(sin) : "";
+    });
+    return l.length && l.length < 8 && l.every(Boolean) ? l : null;
+  }
+
+  /* atrevido: se entiende todo lo que se pueda, y solo vale si lo que queda es un título conocido. Si no, se va con más cuidado: lo que se
+     quita tiene que ser seguro, y sin verbo tiene que ir separado por una coma («Una noche con Marta» puede ser un título) */
+  function leer(l, sabe, hoy, atrevido) {
+    var k = llana(l), v = null, cosa = "", algo = false, m, i, x;
+    var o = { hoy: hoy, atrevido: atrevido, piezas: [], con: [], de: [], comentarios: [], nota: null, minusculas: l.slice(1) === l.slice(1).toLowerCase(),
+      personas: function () { var p = {}; MR.store.activas().forEach(function (f) { (f.con || []).forEach(function (x) { p[x] = true; }); }); return Object.keys(p); } };
+    function quitar(n) { l = l.slice(n).replace(/^[\s,;:.]+/, ""); k = llana(l); }
+    /* un título, sin lo que se le pone delante al hablar («el Elden Ring», «la de Dune»), salvo que sea suyo («el Padrino») */
+    function suTitulo(x) {
+      x = sinPuntos(x);
+      if ((!v && !algo) || !/^\p{Ll}/u.test(x) || /^(?:comer|viajes)$/.test(o.de[0]) || sabe(x).length) return x;
+      var y = x.slice(ADORNO.exec(llana(x))[0].length);
+      return sabe(y).some(function (c) { return !o.de.length || o.de.indexOf(c) >= 0; }) || (/^\p{Lu}/u.test(y) && (o.de.join() === "videojuegos" || /^\S+ de /.test(x))) ? y : x;
+    }
+    function conocido(x) { return sabe(suTitulo(x)).length > 0; }
+    /* «Dune, Alien y Barbie»: sus títulos, si se ve que son varios; si no, null («El bueno, el feo y el malo») */
+    function sueltos() {
+      var ps = l.split(/(\s*,\s*(?:(?:y|i|e)\s+)?|\s+(?:y|i|e)\s+)/), r = [], sabidos = 0, i, j;
+      for (i = 0; i < ps.length; i = j + 2) {   /* (el más largo que se conozca: «Lilo y Stitch y Dune») */
+        for (j = ps.length - 1; j > i && !conocido(ps.slice(i, j + 1).join(""));) j -= 2;
+        r.push(suTitulo(ps.slice(i, j + 1).join("")));
+        if (sabe(r[r.length - 1]).length) sabidos++;
+      }
+      return r.length > 1 && (sabidos === r.length || (sabidos > 1 && sabidos * 2 >= r.length)
+        || (!atrevido && v && !v.flojo && o.de[0] !== "libros" && r.length > 2 && (o.minusculas || r.every(function (x) { return /^[\p{Lu}\d]/u.test(x); })))) ? r : null;
+    }
+    /* cuándo, dónde o con quién, si va delante («Ayer con Ana vimos…») y otra vez detrás del verbo («Cené ayer en…», pero «He leído 1984») */
+    function delante(tras) {
+      for (var ps = l.split(" "), n = Math.min(7, ps.length - 1); n > 0; n--) {
+        var x = ps.slice(0, n).join(" "), kx = llana(sinPuntos(x)), sitio = /^(?:en|a|al) /.test(kx);
+        if (/^\d+$/.test(kx) || !(CUANDO.test(kx) || LUEGO.test(kx) || ALGUN_DIA.test(kx) || /^(?:con|amb|de) /.test(kx))) continue;
+        if (tras && ((sitio && (/^(?:comer|viajes)$/.test(o.de[0]) || cuando(x, hoy))) || /^del? /.test(kx) || conocido(l))) continue;
+        o.delante = true;
+        if (circunstancia(x, o)) { quitar(x.length + 1); delante(tras); o.delante = false; return true; }
+        o.delante = false;
+      }
+      return false;
+    }
+    if ((m = APUNTA.exec(k))) quitar(m[0].length);
+    var apunta = !!m, antes = !AL_DIA.test(k) && delante(false), titulos = null;
+
+    /* Lo que va delante del título */
+    if ((m = VOY_POR.exec(k))) { v = { estado: "en_curso", de: [] }; o.piezas.push(avance(m[1])); }
+    else if ((m = LLEVO.exec(k))) { v = { estado: "en_curso", de: /^h/.test(m[2]) ? ["videojuegos"] : [] }; o.piezas.push(/^h/.test(m[2]) ? m[1] + " h" : (/^p/.test(m[2]) ? "pág. " : "cap. ") + m[1]); }
+    else if ((m = AL_DIA.exec(k))) v = { estado: "al_dia", de: [] };
+    else if ((m = A_MEDIAS_YA.exec(k))) v = { estado: "en_curso", de: [] };
+    else if ((m = PLATINO.exec(k)) && (m[1] || atrevido)) v = { estado: "terminado", de: ["videojuegos"], que: "platina" };
+    else if ((m = DOY.exec(k)) && numero(m[1], m[2]) <= 10) { v = { estado: "terminado", de: [] }; o.nota = numero(m[1], m[2]); o.piezas.push(enDecimos(o.nota)); }
+    else if ((x = PARECE.find(function (x) { return x.delante.test(k); })) && !/^(?:\S+ ){1,2}(?:encanta|gusta) /.test(k)) {
+      m = x.delante.exec(k); o.veredicto = x.id; v = { estado: / esta /.test(" " + m[0]) ? "en_curso" : "terminado", de: [] };
+    }
+    else if ((m = RECOMIENDAN.exec(k)) && (!m[1] || (x = quienes(l.slice(0, m[1].length), o, true)))) { v = { estado: "pendiente", de: m[2] ? VERBOS[m[2]].de : [] }; if (m[1]) o.recomendado = x.join(", "); }
+    else m = null;
+    if (m) quitar(m[0].length);
+    else if ((v = verbo(l, k))) { quitar(v.n); if (v.en) o.piezas.push(v.en); if (v.rato && !circunstancia(v.rato, o)) o.comentarios.push(mayuscula(v.rato)); }
+    if (!/[\p{L}\p{N}]/u.test(l) || (!v && (o.luego || (!apunta && !ALGO.test(k))))) return null;
+    o.dicho = !!v || apunta;
+    if (v) {
+      o.de = v.de;
+      if (v.que === "platina" && v.estado === "terminado") o.piezas.push("100 %");
+      delante(true);
+      if (!conocido(l) && (m = /^(?:al )?(\d{1,3} ?%) (?=\S)/.exec(k))) { o.piezas.push(m[1]); quitar(m[0].length); }
+      else if (!conocido(l) && (m = HORAS_A.exec(k)) && o.de[0] === "videojuegos") { o.piezas.push(m[1] + " h"); quitar(m[0].length); }
+      else if (!conocido(l) && (m = TROZO.exec(k))) {
+        x = m[1] ? avance(m[1]) : m[2] ? numero(m[2]) + " temporadas" : "";
+        if (x) o.piezas.push(x);
+        if (v.estado === "terminado" && !/^(?:T\d+$|\d+ t)/.test(x)) v.estado = "en_curso";
+        if (v.estado === "en_curso" && x !== "T1") o.nunca = true;   /* (la fecha es la de ese trozo, no la del principio) */
+        quitar(m[0].length);
+      }
+      /* «un documental en Netflix que se llama…», «un japonés que se llama…», «la serie Fargo», «el libro 1984» */
+      if ((m = SE_LLAMA.exec(k))) { cosa = m[1] || ""; x = sinPuntos(l.slice(m[0].indexOf(m[2]), m[0].indexOf(m[2]) + m[2].length)); if (x && !circunstancia(x, o) && MR.opcionDe("cocinas", x)) o.piezas.push(x); quitar(m[0].length); }
+      else if ((m = ES_COSA.exec(k)) && !conocido(l)) { cosa = m[1]; quitar(m[0].length); }
+      if (o.de[0] === "comer" || o.de[0] === "viajes") {
+        /* «un ramen buenísimo en…» es lo que se ha pedido; «una semana en…» o «muy bien en…», un comentario; y el artículo de «en el bar Pepe» sobra */
+        if (!v.lugar && (m = /^(?!(?:el|la|l|en|a|al) )(\S.*?) (?:en|a|al) (?=\S)/.exec(k)) && (/^un/.test(m[1]) || (o.de.length === 1 && /^\p{Ll}/u.test(l)))) {
+          x = mayuscula(l.slice(0, m[1].length));
+          if (o.de[0] === "comer" && !/^(?:muy|molt|bien|be|mal|genial|fatal|super|de) ?/.test(m[1])) o.pedido = x; else o.comentarios.push(x);
+          quitar(m[0].length);
+        }
+        if ((m = /^(?:(?:en|a|al) )?(?:(?:el|la) )?(?:restaurante?) (?=\S)|^(?:en|a|al) (?:(?:el|la) (?=\p{Ll}))?(?=\S)|^(?:el|la) (?=\p{Ll}|(?:Bar|Caf[eé]|Tabern|Tavern|Pizzer))/u.exec(l))) quitar(m[0].length);
+      }
+    } else if ((m = ES_COSA.exec(k)) && atrevido) { cosa = m[1]; quitar(m[0].length); algo = true; }
+    cosa = cosa && COSAS.find(function (x) { return x[1].split("|").indexOf(cosa) >= 0; })[0];
+
+    /* Lo que va detrás, de atrás hacia delante, mientras se entienda */
+    for (var seguir = true; seguir && !conocido(l);) {
+      var ps = l.split(" ");
+      seguir = false;
+      for (i = Math.min(10, ps.length - 1); i > 0 && !seguir; i--) {
+        if (/[\p{L}\p{N}]/u.test(ps[0]) && (v || apunta || atrevido || /[,;.:!?…]$/.test(ps[ps.length - i - 1])) && entender(ps.slice(-i).join(" "), o)) { l = ps.slice(0, -i).join(" ").replace(/[\s,;:]+$|\s+(?:y|i)$/g, ""); seguir = algo = o.dicho = true; }
+      }
+    }
+    if (!v && !algo && !apunta) return null;
+    l = suTitulo(l);
+    /* …y lo que se opina, detrás de un título conocido o que se nota que lo es */
+    for (ps = l.split(" "), i = ps.length - 1; i > 0 && !conocido(l); i--) {
+      var suyo = ps.slice(0, i).join(" "), resto = ps.slice(i).join(" "), corte = /[,;.:]$/.test(suyo), opina = OPINA.test(llana(resto));
+      if (atrevido ? conocido(suyo) && (opina || (corte && !/^\p{Lu}/u.test(resto))) : v && ((corte && opina && o.de[0] === "comer") || /^(?:porque|perque) /.test(llana(resto)))) { l = sinPuntos(suyo); o.comentarios.push(mayuscula(resto.replace(/^(?:y|i|pero|però)\s+/i, ""))); }
+    }
+    if (!conocido(l) && !/^(?:comer|viajes)$/.test(o.de[0])) titulos = sueltos();
+    if (atrevido && !conocido(l) && !titulos) return null;
+    /* («Vi», «Ver», «Terminado», «Hoy»: solo si lo de detrás es un título de eso, o si hay algo más que lo diga) */
+    if (!cosa && ((v && v.flojo && !(algo && v.estado !== "pendiente") && !antes && !sabe(l).some(function (c) { return !v.de.length || v.de.indexOf(c) >= 0; }) && !(v.de[0] === "viajes" && MR.nombrePais(l))) || (!v && antes && !conocido(l)))) return null;
+    /* «Empecé Dark y la he dejado»: vale lo último */
+    if (o.verbo) v = { estado: o.verbo.estado, de: o.verbo.de.length ? o.verbo.de : v ? v.de : [] };
+    else if (!v && o.medias) v = { estado: "en_curso", de: [] };
+    if (v) o.de = v.de;
+    /* de qué es, si lo que se hace vale para dos cosas: «probar» un juego o un restaurante, «ir a» un sitio de comer o de viaje */
+    if (o.de[1] && (o.de[0] === "comer" || o.de[0] === "viajes")) o.de = o.de[1] === "videojuegos" && sabe(l).indexOf("videojuegos") >= 0 ? ["videojuegos"] : o.de[0] === "comer" || ((MR.deComer(l) || /^(?:can|cal|ca l['’]|ca la) ?\S/i.test(l)) && !MR.nombrePais(l)) ? ["comer"] : o.de;
+    /* el autor: «1984 de George Orwell» */
+    if (!conocido(l) && (m = /^(.+) (?:de|del|d['’]) ?(\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*){1,3})$/u.exec(l)) && sabe(m[1]).indexOf("libros") >= 0) { l = m[1]; o.piezas.push(m[2]); }
+    /* (dictado, todo va en minúsculas) */
+    function suNombre(x) { return (x === x.toLowerCase() || x === x.toUpperCase()) && conocido(x) ? MR.sugerencias.seLlama(x) || x : x; }
+    l = suNombre(l);
+    var estado = v ? v.estado : o.recomendado ? "pendiente" : o.veredicto || o.nota !== null || o.cuando || o.ya ? "terminado" : apunta ? "pendiente" : "", piezas = o.piezas.join(" "), enMarcha = estado === "en_curso" || estado === "al_dia";
+    var caben = /T\d|temporadas/.test(piezas) ? ["series"] : /pág\./.test(piezas) ? ["libros", "manga", "manhwa"] : o.de.length ? o.de : enMarcha ? ["series", "libros", "manga", "manhwa", "videojuegos"] : [];
+    if (estado === "pendiente" && o.dia && CON_FECHA.test(llana(o.dia))) o.comentarios.push(mayuscula(o.dia));
+    return { titulos: (titulos || [l]).map(suNombre), piezas: o.piezas, estado: estado, categoria: cosa || "", caben: caben.length ? caben.filter(function (c) { return !enMarcha || c !== "peliculas"; }) : null, cuando: o.nunca ? null : o.cuando || null, sinFecha: !!o.nunca || (enMarcha && o.piezas.length > 0), con: o.con,
+      veredicto: o.nota === null ? o.veredicto || "" : "", recomendado: o.recomendado || "", pedido: o.pedido || "", gasto: o.gasto || 0, costo: o.costo || "", opinion: o.comentarios.join(". ") };
+  }
+  /* texto: una línea. sabe(título): de qué es, si se conoce ([categoría…]). hoy: el día en que se dijo.
+     → null si no es una frase, o { titulos: de lo que habla (casi siempre, uno), piezas: lo que se entiende como en una lista («HBO Max»,
+     «9/10»), y lo que dice ella: estado, categoria (si la nombra), caben (de qué puede ser por lo que se ha hecho), cuando (sinFecha: ese día
+     no se sabe, «el otro día»), con, veredicto, recomendado, pedido, gasto (costo: sus palabras), opinion } */
+  MR.frase = function (texto, sabe, hoy) {
+    var l = String(texto || "").normalize("NFC").replace(/\s+/g, " ").replace(/^[\s¡¿]+|\s+$/g, "");
+    if (l.length > 300 || llana(l).length !== l.length || !/ /.test(l) || sabe(l).length) return null;
+    return leer(l, sabe, hoy || MR.hoy(), true) || leer(l, sabe, hoy || MR.hoy(), false);
+  };
+})();

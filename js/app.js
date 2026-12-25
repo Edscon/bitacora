@@ -276,14 +276,9 @@
       if (leerRuta() === r) { var el = document.getElementById("principal"); if (el) el.scrollTop = 0; return; }
       MR.capas.despues(function () { window.location.hash = r; });
     }
-    /* De qué será algo de lo que solo se sabe el título: lo que se entienda, como en una lista escrita, y si no, de la última categoría que se usó. */
-    function queSera(titulo) {
-      var ultima = MR.local.leer("ultima-categoria", "videojuegos"), x = titulo && MR.leerLista([titulo], ultima, "pendiente", "adivina")[0];
-      return x ? x.ficha.categoria : ultima;
-    }
     /* titulo: lo que se había buscado sin encontrarlo; el formulario se abre con él puesto y con sus sugerencias */
     function anadir(categoria, estado, titulo) {
-      var suya = categoria || (MR.catPorRuta(ruta) || {}).id, f = MR.fichaNueva(suya || queSera(titulo));
+      var suya = categoria || (MR.catPorRuta(ruta) || {}).id, ultima = MR.local.leer("ultima-categoria", "videojuegos"), f = MR.fichaNueva(suya || (titulo ? MR.queSera(titulo, ultima) : ultima));
       if (estado === "pendiente") { f.estado = "pendiente"; f.fin = null; }
       if (titulo) f = MR.conEnlace(f, titulo) || Object.assign(f, { titulo: titulo });
       MR.quitarAvisos();

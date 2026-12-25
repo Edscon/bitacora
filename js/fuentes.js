@@ -1575,6 +1575,9 @@
     if (despues.categoria !== antes.categoria && x.categoria === despues.categoria) {
       x.categoria = antes.categoria; x.estado = antes.estado; x.inicio = antes.inicio; x.fin = antes.fin;
     }
+    ["estado", "inicio", "fin", "nota", "veredicto", "veredictoManual", "con", "recomendado", "opinion", "favorito"].forEach(function (k) {
+      if (!igual(antes[k], despues[k]) && igual(x[k], despues[k])) x[k] = MR.clonar(antes[k]);
+    });
     Object.keys(da).concat(Object.keys(dd)).forEach(function (k) {
       if (igual(da[k], dd[k]) || !igual(x.det[k], dd[k])) return;
       if (vacio(da[k])) delete x.det[k]; else x.det[k] = MR.clonar(da[k]);
@@ -1654,15 +1657,16 @@
       return n;
     },
     /* de qué es ese título, si es uno muy conocido: sus categorías, de donde lo es más a donde menos, y detrás aquellas en las que es
-       el nombre de una saga («Halo»). [] si no se sabe */
-    deQueEs: function (titulo) {
+       el nombre de una saga («Halo»). [] si no se sabe. seguro: solo donde es de los más conocidos («Dune», la película o el libro; no la serie) */
+    deQueEs: function (titulo, seguro) {
       var a = MR.claveTitulo(titulo), l = [];
       if (a) Object.keys(FUENTES).forEach(function (c) {
         var todos = MR.famosas(c), x = elEscrito(todos, a), suya = x || indice(todos, "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) {
           var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
         if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
       });
-      return l.sort(function (u, v) { return u.puesto - v.puesto; }).map(function (y) { return y.c; });
+      l.sort(function (u, v) { return u.puesto - v.puesto; });
+      return l.filter(function (y) { return !seguro || y.puesto <= l[0].puesto * 8 + 60; }).map(function (y) { return y.c; });
     },
     /* cómo se escribe un título muy conocido («ELDEN RING» es «Elden Ring»), o "" si no se sabe */
     seLlama: function (titulo) {

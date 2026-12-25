@@ -195,12 +195,14 @@
       return es.has(clave(w)) || (!justo && r.length >= 4 && texto.indexOf(" " + r) >= 0);
     });
   };
-  /* Las épocas, como se dicen: «verano 2025», «hace dos años», «el mes pasado», «agosto del año pasado», «ayer».
-     Devuelve { tramos: [[desde, hasta]…], resto: las demás palabras }; null si no se habla de ninguna.
+  /* Las épocas, como se dicen: «verano 2025», «hace dos años», «el mes pasado», «agosto del año pasado», «ayer», «el sábado», «12 de marzo»,
+     «del 3 al 7 de marzo». Devuelve { tramos: [[desde, hasta]…], resto: las demás palabras }; null si no se habla de ninguna.
      «suelta»: una estación sin decir de qué año; vale la de cualquiera. */
   var NUMEROS = "un una uno|dos dues|tres|cuatro quatre|cinco cinc|seis sis|siete set|ocho vuit|nueve nou|diez deu".split("|").map(function (x) { return x.split(" "); });
   var TEMPORADAS = [["primavera", "03-01", "06-30"], ["verano estiu", "06-01", "09-30"], ["otono tardor", "09-01", "12-20"], ["invierno hivern", "12-01", "03-31"],
     ["navidad navidades nadal", "12-20", "01-07"]];
+  var DIAS = "domingo diumenge|lunes dilluns|martes dimarts|miercoles dimecres|jueves dijous|viernes divendres|sabado dissabte".split("|").map(function (x) { return x.split(" "); });
+  var PARTE = "(?: (?:por|a) la (?:manana|tarde|noche|tarda|nit)| al mati)?";
   MR.epocaDe = function (busqueda, hoy) {
     hoy = hoy || MR.hoy();
     var s = " " + palabrasDe(busqueda).join(" ") + " ", anio = +hoy.slice(0, 4);
@@ -215,8 +217,21 @@
       var lunes = d - (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7 - 7 * n;
       return [dia(y, m, lunes), dia(y, m, lunes + 6)];
     }
+    var MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (i) { return MR.nombresMes(i).map(MR.normalizar); }), MES = "(" + MESES.join("|").replace(/,/g, "|") + ")";
+    function mesDe(w) { return MESES.findIndex(function (x) { return x.indexOf(w) >= 0; }) + 1; }
+    /* los días que hace del último sábado, contando desde ayer (o desde hoy) */
+    function haceDe(cual, desdeHoy) { var n = (new Date(hoy + "T00:00:00Z").getUTCDay() - cual + 7) % 7; return n || (desdeHoy ? 0 : 7); }
     var UNIDAD = "(anos?|anys?|mes(?:es|os)?|semanas?|setman(?:a|es)|dia|dias|dies)", tramo = null, deAnio = null, m;
-    if ((m = saca(new RegExp(" (?:hace|fa) (\\d{1,2}|\\p{L}+) " + UNIDAD + " ", "u")))
+    if ((m = saca(new RegExp(" (?:del? |des del |el )?(?:(\\d{1,2})(?: (?:de |d )?" + MES + ")? (?:a|al|hasta el|fins al) )?(\\d{1,2}) (?:de |d )?" + MES + "(?: (?:de |del )?(\\d{4}))? ")))) {
+      var mes2 = mesDe(m[4]), mes1 = m[2] ? mesDe(m[2]) : mes2, a = m[5] ? +m[5] : anio;
+      if (!m[5] && dia(a, mes2 - 1, +m[3]) > hoy) a--;
+      tramo = [dia(a - (mes1 > mes2 ? 1 : 0), mes1 - 1, +(m[1] || m[3])), dia(a, mes2 - 1, +m[3])];
+    }
+    else if ((m = saca(/ (?:(?:el|este|aquest) )?(?:finde|fin de semana|cap de setmana)( pasado| passat)? /))) {
+      var sab = haceDe(6, !m[1]);
+      tramo = [atras(sab, "d")[0], atras(sab - 1, "d")[0]];
+    }
+    else if ((m = saca(new RegExp(" (?:hace|fa) (\\d{1,2}|\\p{L}+) " + UNIDAD + " ", "u")))
       || (m = saca(new RegExp(" (?:hace|fa) un (par|parell) (?:de |d )" + UNIDAD + " ")))) {
       var n = /^\d/.test(m[1]) ? +m[1] : /^par/.test(m[1]) ? 2 : NUMEROS.findIndex(function (x) { return x.indexOf(m[1]) >= 0; }) + 1;
       if (!n) return null;
@@ -225,8 +240,12 @@
     else if ((m = saca(new RegExp(" " + UNIDAD + " (?:pasad[oa]|passa(?:t|da)) ")) || saca(new RegExp(" pasad[oa] " + UNIDAD + " ")))) tramo = atras(1, m[1]);
     else if ((m = saca(new RegExp(" (?:est[ea]|aquest|aquesta) " + UNIDAD + " ")))) tramo = atras(0, m[1]);
     else if (saca(/ enguany /)) tramo = atras(0, "a");
-    else if (saca(/ (ayer|ahir) /)) tramo = atras(1, "d");
-    else if (saca(/ (hoy|avui) /)) tramo = atras(0, "d");
+    else if (saca(/ (?:anteayer|antes de ayer|abans d ahir|despus ahir) /)) tramo = atras(2, "d");
+    else if (saca(new RegExp(" (?:(?:ayer|ahir)" + PARTE + "|anoche|anit) "))) tramo = atras(1, "d");
+    else if (saca(/ (?:hoy|avui|(?:esta|aquesta) (?:manana|tarde|noche|tarda|nit)|aquest mati) /)) tramo = atras(0, "d");
+    else if ((m = saca(new RegExp(" (?:(?:el|este|aquest) )?(" + DIAS.map(function (x) { return x.join("|"); }).join("|") + ")(?: pasado| passat)?" + PARTE + " ")))) {
+      tramo = atras(haceDe(DIAS.findIndex(function (x) { return x.indexOf(m[1]) >= 0; })), "d");
+    }
     if (tramo && tramo[0].slice(4) === "-01-01" && tramo[1].slice(4) === "-12-31") deAnio = +tramo[0].slice(0, 4);
 
     /* una estación o un mes, de un año, del pasado o el último que hubo */

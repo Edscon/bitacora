@@ -273,7 +273,11 @@ async function enCastella(navegador, nom, mida) {
   const epoca = (q) => p.evaluate((q) => { const e = MR.epocaDe(q, "2026-12-24"); return e && e.tramos.slice(0, 2).map((t) => t.join("/")).join(" ") + " " + e.resto.join(" "); }, q);
   for (const [q, vol] of [["verano 2025", "2025-06-01/2025-09-30 "], ["l'any passat", "2025-01-01/2025-12-31 "], ["fa dos anys", "2024-01-01/2024-12-31 "], ["hace tres meses", "2026-09-01/2026-09-30 "],
     ["la setmana passada", "2026-12-14/2026-12-20 "], ["ayer", "2026-12-23/2026-12-23 "], ["verano pasado", "2026-06-01/2026-09-30 "], ["viajes de agosto del año pasado", "2025-08-01/2025-08-31 viajes"],
-    ["nadal 2024", "2024-12-20/2025-01-07 "], ["agosto", null], ["hace frío", null], ["one piece", null]])
+    ["nadal 2024", "2024-12-20/2025-01-07 "], ["agosto", null], ["hace frío", null], ["one piece", null],
+    /* (el 24 de desembre de 2026 és dijous) */
+    ["el sábado", "2026-12-19/2026-12-19 "], ["jueves", "2026-12-17/2026-12-17 "], ["dimecres passat a la nit", "2026-12-23/2026-12-23 "], ["anteayer", "2026-12-22/2026-12-22 "], ["abans d'ahir", "2026-12-22/2026-12-22 "],
+    ["anoche", "2026-12-23/2026-12-23 "], ["aquest matí", "2026-12-24/2026-12-24 "], ["el fin de semana", "2026-12-19/2026-12-20 "], ["12 de marzo", "2026-03-12/2026-03-12 "], ["el 30 de desembre", "2025-12-30/2025-12-30 "],
+    ["3 de maig de 2024", "2024-05-03/2024-05-03 "], ["viajes del 3 al 7 de marzo", "2026-03-03/2026-03-07 viajes"], ["del 28 de diciembre al 4 de enero", "2025-12-28/2026-01-04 "], ["sabado noche en paris", "2026-12-19/2026-12-19 noche paris"]])
     ok("de quina època parla «" + q + "»", (await epoca(q)) === vol, await epoca(q));
   ok("una data sense dia o sense mes només compta si hi cap sencera", await p.evaluate(() => { const e = MR.epocaDe("verano 2025"), f = (fin) => MR.esDeEpoca(MR.prepararFicha(Object.assign(MR.fichaNueva("libros"), { titulo: "X", fin, estado: "terminado" })), e); return f("2025-08") && f("2025-06-30") && !f("2025") && !f("2024-08"); }));
   const anys = await p.evaluate(() => MR.store.activas().filter((f) => f.categoria === "viajes" && MR.fechasDe(f).length).map((f) => [f.titulo, MR.fechasDe(f)[0]])[0]);

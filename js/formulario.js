@@ -253,6 +253,20 @@
   }
 
   function conDedo() { return window.matchMedia("(pointer: coarse)").matches; }
+  /* Al salir de un campo, cuando acabe el clic que lo ha causado (si lo hay): si lo de debajo se moviera antes, el clic caería en otro sitio. */
+  function trasElClic(hacer) {
+    var reloj = setInterval(function () { if (!document.querySelector(":active")) ya(); }, 250);
+    function ya() { clearInterval(reloj); document.removeEventListener("click", ya); setTimeout(hacer, 0); }   /* (con lo que haya hecho el clic ya puesto) */
+    document.addEventListener("click", ya);
+  }
+  /* En «x», lo que ha cambiado de «antes» a «ahora» */
+  function conLoTocado(x, antes, ahora) { Object.keys(ahora).forEach(function (k) { if (k !== "det" && JSON.stringify(antes[k]) !== JSON.stringify(ahora[k])) x[k] = ahora[k]; }); }
+  /* El título también entiende una frase entera: se enseña con un ejemplo las primeras veces, hasta que se usa. */
+  var VECES = 8;
+  function unaFrase(cat) {
+    return { videojuegos: t("He acabado Elden Ring en la PS5, un 9"), peliculas: t("Ayer vi Dune en HBO con Ana, un 9"), series: t("Voy por la temporada 2 de The Bear"), libros: t("Estoy leyendo Dune, voy por la página 80"),
+      manga: t("Voy por el capítulo 1100 de One Piece"), manhwa: t("He empezado Solo Leveling"), comer: t("Ayer cenamos en Can Roca con Ana, un 8"), viajes: t("En mayo fuimos a Roma con Ana") }[cat];
+  }
 
   U.Formulario = function (p) {
     var est = useState(function () { return MR.clonar(p.inicial); }), f = est[0], setF = est[1];
@@ -283,6 +297,11 @@
     var midiendo = useRef(null);   /* la portada elegida cuya forma todavía se está mirando */
     var refRelleno = useRef(null);
     refRelleno.current = relleno;
+    /* La frase del título que ya se ha puesto en su sitio: la ficha como estaba (antes) y como quedó (despues), para deshacer. */
+    var eF = useState(null), puesto = eF[0], setPuesto = eF[1];
+    var yaLeidos = useRef([]);   /* los títulos que han salido de esa frase o de una sugerencia; null si se ha pedido dejar lo escrito como está */
+    var elegida = useRef(!!p.sabida);   /* si la categoría se ha elegido, o es la última que se usó */
+    var conEjemplo = useState(function () { return !!p.esNueva && !p.inicial.titulo && !p.compartida && MR.local.leer("frase", 0) < VECES; })[0];
     var subidas = useRef([]);   /* imágenes subidas desde este formulario, para no dejar sueltas las que no se usen */
     var cat = MR.cat(f.categoria);
     var leyenda = MR.store.leyenda();
@@ -331,20 +350,52 @@
 
     /* ---- Sugerencias al escribir el título ---- */
     var textoTitulo = String(f.titulo || "");
-    var hayFuentes = MR.sugerencias.hay(f.categoria) && MR.store.estado.enLinea;
+    /* Una frase en el título («Ayer vi Dune en HBO con Ana, un 9»): mientras se escribe se enseña lo que se entiende, y todo (las sugerencias,
+       si ya la tienes) va con el título y la categoría de verdad. Al salir del campo, al elegir una sugerencia o al guardar, se pone en su sitio. */
+    var leido = useMemo(function () { return p.esNueva && yaLeidos.current && yaLeidos.current.indexOf(textoTitulo) < 0 ? MR.leerTitulo(textoTitulo, f.categoria, elegida.current) : null; }, [textoTitulo, f.categoria, MR.store.estado.version]);
+    var varias = !!leido && leido.titulos.length > 1, refLeido = useRef(null), refCaja = useRef(null);
+    refLeido.current = varias ? null : leido; refCaja.current = caja;
+    var dicho = refLeido.current ? MR.conLeido(f, leido) : f, suCat = MR.cat(dicho.categoria);
+    var buscado = varias ? "" : refLeido.current && MR.sonSitios(dicho.categoria) ? [dicho.titulo, dicho.det.ciudad].filter(Boolean).join(", ") : String(dicho.titulo || "");
+    var hayFuentes = MR.sugerencias.hay(dicho.categoria) && MR.store.estado.enLinea;
     var sugiere = hayFuentes && MR.sugerencias.activas();
-    var claveBusqueda = f.categoria + "|" + textoTitulo;
+    var claveBusqueda = dicho.categoria + "|" + buscado;
+    /* → la ficha, con lo que decía la frase si la había. alSalir: como estaba al salir del título; lo que se haya tocado desde entonces, manda */
+    function ponerLeido(alSalir) {
+      var x = refLeido.current, antes = ultimo.current.f;
+      if (!x || String(antes.titulo || "") !== x.texto) return antes;
+      var despues = MR.conLeido(antes, x);
+      if (alSalir) {
+        conLoTocado(despues, alSalir, antes); conLoTocado(despues.det, alSalir.det || {}, antes.det || {});
+        despues.estado = MR.estadoCompatible(MR.cat(despues.categoria), despues.estado);
+      }
+      yaLeidos.current.push(despues.titulo); refLeido.current = null;
+      ultimo.current = { f: despues, tocado: true };
+      MR.local.guardar("frase", VECES);
+      setTocado(true); setF(despues); setPuesto({ antes: antes, despues: despues, linea: x.linea });
+      return despues;
+    }
+    /* (si está claro qué obra es, también se rellena sola) */
+    function alDejarElTitulo(alSalir) {
+      if (!vivo.current || !refLeido.current) return;
+      var c = refCaja.current, es = MR.completar.segura(ponerLeido(alSalir), c.cargando ? [] : c.lista);
+      if (es) elegirSugerencia(es, false, c.lista); else entero.current = true;
+    }
+    P.useLayoutEffect(function () {
+      if (p.entero) ponerLeido();
+      if (conEjemplo) MR.local.guardar("frase", MR.local.leer("frase", 0) + 1);
+    }, []);
     ultimoTitulo.current = claveBusqueda;
     useEffect(function () { return function () { vivo.current = false; if (dejarCopia.current) dejarCopia.current(); if (dejarGaleria.current) dejarGaleria.current(); }; }, []);
     useEffect(function () {
       var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
-      if (!sugiere || !tecleado.current || elegido || !MR.sugerencias.basta(f.categoria, textoTitulo)) {
+      if (!sugiere || !tecleado.current || elegido || !MR.sugerencias.basta(dicho.categoria, buscado)) {
         setCaja(function (c) { return c.abierto || c.cargando || c.fallo || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
       }
       var dejar = null, veces = 0, otraVez = false, puesta = "";
       function preguntar() {
-        dejar = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
+        dejar = MR.sugerencias.buscar(dicho.categoria, buscado, function (r) {
           if (aMano.current === claveBusqueda) return;   /* (ya se ha buscado con el botón) */
           if (otraVez && r.cargando) return;             /* (al volver a preguntar, la lista que hay se queda hasta que llega la nueva entera) */
           /* Si la fuente principal no ha contestado (o no a todo) y la lista sale sin ella, se le vuelve a preguntar una vez, enseguida:
@@ -366,14 +417,14 @@
       var reloj = setTimeout(preguntar, 420);
       setCaja(function (c) { return c.cargando ? c : Object.assign({}, c, { cargando: true }); });
       return function () { clearTimeout(reloj); if (dejar) dejar(); };
-    }, [textoTitulo, f.categoria, sugiere]);
+    }, [buscado, dicho.categoria, sugiere]);
     /* El botón que pregunta una sola vez a quien no deja preguntar con cada letra (los sitios, si no salen solos). */
-    var preguntarAMano = sugiere && (caja.fallo || caja.nada) && MR.sugerencias.aMano(f.categoria);
+    var preguntarAMano = sugiere && (caja.fallo || caja.nada) && MR.sugerencias.aMano(dicho.categoria);
     function buscarAMano() {
       var clave = claveBusqueda;
       aMano.current = clave;
       setCaja({ abierto: false, lista: [], cargando: true, aMano: "buscando" });
-      preguntarAMano(textoTitulo.trim()).then(function (l) { return { abierto: l.length > 0, lista: l, cargando: false, aMano: l.length ? "" : "nada" }; },
+      preguntarAMano(buscado.trim()).then(function (l) { return { abierto: l.length > 0, lista: l, cargando: false, aMano: l.length ? "" : "nada" }; },
         function () { return { abierto: false, lista: [], cargando: false, fallo: true, aMano: "fallo" }; })
         .then(function (c) { if (vivo.current && aMano.current === clave && ultimoTitulo.current === clave) { setCaja(c); setActivo(-1); } });
     }
@@ -425,8 +476,9 @@
     /* sola: si se ha elegido sola, la lista en la que estaba */
     function elegirSugerencia(s, tocada, sola) {
       /* La ficha pasa a ser esa obra: título, portada y datos de la fuente. Lo que puso otra sugerencia antes se quita. */
-      var antes = ultimo.current.f, r = MR.sugerencias.aplicar(antes, s);
+      var antes = ponerLeido(), r = MR.sugerencias.aplicar(antes, s);
       var mio = ++turno.current;
+      if (yaLeidos.current) yaLeidos.current.push(r.ficha.titulo);
       descartado.current = "";
       setCaja({ abierto: false, lista: [], cargando: false }); setActivo(-1);
       setTocado(true);
@@ -488,7 +540,19 @@
       else descartado.current = x.categoria + "|" + String(x.titulo || "");
       setF(x);
     }
+    /* lo escrito, como estaba, y sin volver a leerlo */
+    function deshacerFrase() {
+      var x = MR.sugerencias.deshacer(relleno ? quitarRelleno() : f, puesto.antes, puesto.despues);
+      yaLeidos.current = null; descartado.current = x.categoria + "|" + String(x.titulo || "");
+      setPuesto(null); setF(x);
+    }
     function teclasTitulo(e) {
+      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !(caja.abierto && activo >= 0) && refLeido.current) {
+        e.preventDefault();
+        alDejarElTitulo();
+        if (conDedo()) refTitulo.current.blur();
+        return;
+      }
       if (!caja.abierto || !caja.lista.length) return;
       if (e.key === "ArrowDown") { e.preventDefault(); setActivo((activo + 1) % caja.lista.length); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setActivo(activo <= 0 ? caja.lista.length - 1 : activo - 1); }
@@ -565,6 +629,7 @@
     function cambiarSub(id, v) { setTocado(true); setF(function (a) { var s = Object.assign({}, a.subnotas); if (v === null) delete s[id]; else s[id] = v; return Object.assign({}, a, { subnotas: s }); }); }
     function ponerCategoria(id) {
       var c = MR.cat(id), antes = null;
+      elegida.current = true;
       setTocado(true);
       setNotaEnlace("");   /* lo leído del enlace era del campo de la otra categoría */
       /* lo que se había rellenado solo era de la otra: se quita, y se busca en esta */
@@ -599,10 +664,10 @@
       setSubiendo(false);
     }
     /* Varias cosas de una vez: se sigue en la hoja de la lista, con la categoría y el estado puestos aquí. Una lista pegada en el título va allí sola. */
-    var conLista = p.esNueva && p.verLista && !p.compartida && !p.recuperado && !p.sugerir;
+    var hayLista = p.esNueva && p.verLista, conLista = hayLista && !p.compartida && !p.recuperado && !p.sugerir;
     function irALista(texto) {
       MR.local.quitar("borrador");
-      p.verLista({ categoria: f.categoria, elegida: !!p.sabida || f.categoria !== p.inicial.categoria, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
+      p.verLista({ categoria: f.categoria, elegida: elegida.current, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
     }
     function alPegar(e) {
       var cd = e.clipboardData, pegado = p.esNueva && cd && e.target === refTitulo.current && !textoTitulo.trim() ? cd.getData("text").trim() : "";
@@ -634,15 +699,17 @@
     }
     async function guardar() {
       if (guardando || subiendo) return;
+      if (varias && leido.frase && hayLista) { irALista(textoTitulo.trim()); return; }   /* («He visto Dune y Alien» no es ningún título) */
       setIntentado(true);
+      alDejarElTitulo();
       entero.current = false;
-      var lista = MR.prepararFicha(f);
+      var lista = MR.prepararFicha(ultimo.current.f);
       var fallo = validar(lista);
       if (fallo) { deValidar.current = true; setError(fallo); if (!lista.titulo && refTitulo.current) refTitulo.current.focus(); return; }
       deValidar.current = false;
       setGuardando(true); setError("");
       /* Antes de intentarlo se apunta en este dispositivo, por si la página se cierra a medias. */
-      MR.local.guardar("borrador", { ficha: f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
+      MR.local.guardar("borrador", { ficha: ultimo.current.f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
       /* Si de la portada elegida todavía se está mirando la forma o se está copiando, se le dan unos segundos;
          si la copia no llega, se guarda con su dirección. */
       function como(ms) { return new Promise(function (ok) { setTimeout(function () { ok(null); }, ms); }); }
@@ -689,12 +756,13 @@
     /* (otra: la categoría de una sugerencia que es de otra) */
     function yaTengo(titulo, det, otra) {
       if (!p.esNueva) return null;
-      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; }), c = otra || f.categoria;
+      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; }), c = otra || dicho.categoria;
       return [titulo].concat(MR.otrosNombres({ categoria: c, titulo: titulo, det: det })).reduce(function (ya, n) { return ya || MR.mismoTitulo(mias, n, c, f.id)[0]; }, null) || null;
     }
-    var repetida = yaTengo(f.titulo, f.det);
+    var repetida = yaTengo(dicho.titulo, dicho.det);
     async function irARepetida(conVez) {
       if (guardando) return;
+      var f = ponerLeido();
       /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */
       if (!conVez && (String(f.opinion || "").trim() || (f.nota !== null && f.nota !== undefined))) {
         var ok = await MR.descartar();
@@ -702,19 +770,24 @@
       }
       MR.local.quitar("borrador");
       subidas.current.forEach(function (id) { MR.store.borrarPortada(id); });
-      p.alIrA(repetida.id, conVez ? { fecha: MR.fechaValida(f.fin) ? f.fin : MR.hoy(), nota: f.nota === undefined ? null : f.nota, comentario: String(f.opinion || "") } : null);
+      p.alIrA(repetida.id, conVez ? { fecha: MR.fechaValida(f.fin) ? f.fin : MR.hoy(), nota: f.nota === undefined ? null : f.nota, comentario: [String(f.opinion || "").trim(), f.con.length ? t("con {personas}", { personas: f.con.join(", ") }) : ""].filter(Boolean).join(" · ") } : null);
     }
 
     /* La que ya tienes está a medias o pendiente: se le pasa el estado nuevo y lo que se haya escrito aquí, y se sigue con ella. */
-    var completa = !!repetida && MR.entendida(repetida) && repetida.estado !== "terminado" && f.estado !== "pendiente" && f.estado !== repetida.estado;
+    var completa = !!repetida && MR.entendida(repetida) && repetida.estado !== "terminado" && dicho.estado !== "pendiente" && dicho.estado !== repetida.estado;
     function completarRepetida() {
       if (guardando) return;
-      var x = MR.juntarFichas([repetida, f]);
+      var f = ponerLeido(), x = MR.juntarFichas([repetida, f]);
       x = MR.prepararFicha(MR.alCambiarEstado(Object.assign(x, { id: repetida.id, creado: repetida.creado, titulo: repetida.titulo, portada: repetida.portada || x.portada }), f.estado));
       MR.local.quitar("borrador");
       subidas.current.forEach(function (id) { if (id !== x.portada) MR.store.borrarPortada(id); });
       p.alCompletar(x);
     }
+
+    /* lo que se entiende de lo que se está escribiendo, con el título delante */
+    var seEntiende = refLeido.current ? html`<div class="sug-hecho" key="frase" data-frase="1"><p><b>${dicho.titulo}</b>${leido.linea}</p></div>`
+      : varias && html`<div class="sug-hecho" key="frase" data-varias=${leido.titulos.length}><p><b>${t("Son {n} cosas", { n: leido.titulos.length })}</b>${leido.titulos.join(" · ")}</p>
+        ${hayLista && html`<button type="button" class="boton secundario pequeno" data-accion="apuntar-varias" onClick=${function () { irALista(textoTitulo.trim()); }}>${t("Apuntarlas a la vez")}</button>`}</div>`;
 
     var sinNota = f.estado === "pendiente";
     /* al darlo por terminado (o dejarlo) solo se pide la nota, cuándo y qué te ha parecido: cuándo empezaste ya se sabe */
@@ -780,12 +853,14 @@
             role="combobox" aria-autocomplete="list" aria-expanded=${caja.abierto} aria-controls="f-sugerencias"
             aria-activedescendant=${caja.abierto && activo >= 0 ? "f-sug-" + activo : undefined}
             onKeyDown=${teclasTitulo}
-            onInput=${function (e) { tecleado.current = true; entero.current = false; descartado.current = ""; cambiar({ titulo: e.target.value }); }} />
+            onBlur=${function () { if (refLeido.current && document.hasFocus()) trasElClic(function () { if (document.activeElement !== refTitulo.current) alDejarElTitulo(f); }); }}
+            onInput=${function (e) { tecleado.current = true; entero.current = false; descartado.current = ""; if (!e.target.value) yaLeidos.current = yaLeidos.current || []; cambiar({ titulo: e.target.value }); }} />
           ${caja.abierto && html`<div class="sug-panel" id="f-sugerencias" data-sugerencias="1">
+            ${seEntiende}
             <div role="listbox" aria-label=${t("Sugerencias")}>
               ${caja.lista.map(function (s, i) {
                 /* (la que es de otra categoría lo dice delante, con su sello: «Videojuego · 2022») */
-                var suya = s.deOtra ? MR.cat(s.categoria) : cat, trozos = s.deOtra ? String(s.linea).split(" · ") : [];
+                var suya = s.deOtra ? MR.cat(s.categoria) : suCat, trozos = s.deOtra ? String(s.linea).split(" · ") : [];
                 return html`<div class="sug" role="option" id=${"f-sug-" + i} key=${s.clave} aria-selected=${i === activo} data-sug=${s.clave}
                   onPointerDown=${function (e) { e.preventDefault(); }} onClick=${function () { elegirSugerencia(s, true); }}>
                   <span class="sug-mini"><${Icono} n=${suya.icono} t=${18} /><${Miniatura} sugerencia=${s} /></span>
@@ -797,16 +872,20 @@
               })}
             </div>
             <div class="sug-pie">
-              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.deDonde(caja.lista, f.categoria, caja.falta) })}${caja.falta && html`<span class="sug-falta" data-falta="1">${t("Puede faltar algo: {fuente} no ha contestado del todo.", { fuente: caja.falta })}</span>`}</span>
+              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.deDonde(caja.lista, dicho.categoria, caja.falta) })}${caja.falta && html`<span class="sug-falta" data-falta="1">${t("Puede faltar algo: {fuente} no ha contestado del todo.", { fuente: caja.falta })}</span>`}</span>
               <button type="button" class="enlace" data-accion="cerrar-sugerencias" onClick=${cerrarCaja}>${t("Cerrar")}</button>
             </div>
           </div>`}
         </div>
+        ${!caja.abierto && seEntiende}
+        ${conEjemplo && !textoTitulo && !faltaTitulo && html`<span class="ayuda" data-ejemplo-frase="1">${t("También entiende una frase: «{frase}».", { frase: unaFrase(f.categoria) })}</span>`}
         ${preguntarAMano && html`<div class="acciones"><button type="button" class="boton secundario pequeno" data-accion="buscar-sitio" onClick=${buscarAMano}><${Icono} n="buscar" t=${15} />${caja.aMano === "fallo" ? t("No ha contestado: volver a buscar") : t("Buscar este sitio en el mapa")}</button></div>`}
         ${caja.aMano === "nada" && html`<span class="ayuda" role="status" data-sin-sitio="1">${t("No sale ningún sitio con ese nombre. Prueba a añadir la ciudad, o márcalo en «Ubicación».")}</span>`}
-        ${caja.fallo && sugiere && !preguntarAMano && html`<span class="ayuda" role="status" data-sin-sugerencias="1">${t("{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.", { fuentes: MR.sugerencias.nombres(f.categoria)[0] })}</span>`}
+        ${caja.fallo && sugiere && !preguntarAMano && html`<span class="ayuda" role="status" data-sin-sugerencias="1">${t("{fuentes} no contesta ahora. Puedes escribirlo tú; en cuanto vuelva, saldrán las sugerencias.", { fuentes: MR.sugerencias.nombres(dicho.categoria)[0] })}</span>`}
         ${sinNombre && !textoTitulo && !faltaTitulo && html`<span class="ayuda" role="status" data-sin-nombre="1">${t("El enlace no dice cómo se llama: escríbelo tú.")}</span>`}
         ${faltaTitulo && html`<span class="error-campo">${t("Escribe un título para poder guardar.")}</span>`}
+        ${puesto && html`<div class="sug-hecho" role="status" data-frase-puesta="1"><${Icono} n="terminado" t=${15} /><p>${t("Puesto en la ficha: {que}.", { que: puesto.linea })}</p>
+          <button type="button" class="enlace" data-accion="deshacer-frase" onClick=${deshacerFrase}>${t("Deshacer")}</button></div>`}
         ${relleno && html`<div class="sug-hecho" role="status" data-relleno="1">
           ${f.portada ? html`<span class="lt-mini"><${U.Portada} ficha=${f} sinRotulo=${true} /></span>` : html`<${Icono} n="terminado" t=${15} />`}
           <p>${relleno.linea && html`<b>${relleno.linea}</b>`}${relleno.campos.length
@@ -822,7 +901,7 @@
               MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}</p>
           <div class="acciones">
             ${repetida.estado === "terminado" && html`<button type="button" class="boton pequeno" data-accion="duplicado-repetir" onClick=${function () { irARepetida(true); }}><${Icono} n="repetir" t=${15} />${t("Añadir una repetición")}</button>`}
-            ${completa && html`<button type="button" class="boton pequeno" data-accion="duplicado-completar" onClick=${completarRepetida}><${Icono} n=${MR.ESTADOS[f.estado].icono} t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(f.categoria, f.estado)) })}</button>`}
+            ${completa && html`<button type="button" class="boton pequeno" data-accion="duplicado-completar" onClick=${completarRepetida}><${Icono} n=${MR.ESTADOS[dicho.estado].icono} t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(dicho.categoria, dicho.estado)) })}</button>`}
             <button type="button" class="boton secundario pequeno" data-accion="duplicado-abrir" onClick=${function () { irARepetida(false); }}>${t("Abrir su ficha")}</button>
           </div>
           <span class="ayuda">${t("¿Es otra cosa? Sigue y se guarda aparte.")}</span>
