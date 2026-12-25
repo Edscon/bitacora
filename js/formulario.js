@@ -337,14 +337,23 @@
         setCaja(function (c) { return c.abierto || c.cargando || c.fallo || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
       }
-      var dejar = null, veces = 0;
+      var dejar = null, veces = 0, otraVez = false, puesta = "";
       function preguntar() {
         dejar = MR.sugerencias.buscar(f.categoria, textoTitulo, function (r) {
           if (aMano.current === claveBusqueda) return;   /* (ya se ha buscado con el botón) */
-          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando, fallo: r.fallo, nada: !r.cargando && !r.fallo && !r.lista.length });
-          setActivo(-1);
+          if (otraVez && r.cargando) return;             /* (al volver a preguntar, la lista que hay se queda hasta que llega la nueva entera) */
+          /* Si la fuente principal no ha contestado (o no a todo) y la lista sale sin ella, se le vuelve a preguntar una vez, enseguida:
+             mientras, sigue «buscando». Si tampoco contesta, o hay que esperar mucho, se dice al pie. */
+          var repetir = !r.cargando && !!r.falta && !otraVez && r.espera <= 8000;
+          setCaja({ abierto: r.lista.length > 0 && descartado.current !== claveBusqueda, lista: r.lista, cargando: r.cargando || repetir, fallo: r.fallo,
+            nada: !r.cargando && !r.fallo && !r.lista.length, falta: r.cargando || repetir ? "" : r.falta || "" });
+          /* (si llega la misma lista, la que se tenía señalada con las flechas sigue señalada) */
+          var esta = r.lista.map(function (s) { return s.clave; }).join("\n");
+          if (esta !== puesta) setActivo(-1);
+          puesta = esta;
           /* (si no contesta nadie, se vuelve a probar solo cuando se pueda, un par de veces) */
           if (r.fallo && veces++ < 2) reloj = setTimeout(preguntar, r.espera);
+          else if (repetir) { otraVez = true; reloj = setTimeout(preguntar, r.espera); }
         });
       }
       var reloj = setTimeout(preguntar, 420);
@@ -755,7 +764,7 @@
               })}
             </div>
             <div class="sug-pie">
-              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.deDonde(caja.lista, f.categoria) })}</span>
+              <span>${t("Fuente: {fuentes}", { fuentes: MR.sugerencias.deDonde(caja.lista, f.categoria, caja.falta) })}${caja.falta && html`<span class="sug-falta" data-falta="1">${t("Puede faltar algo: {fuente} no ha contestado del todo.", { fuente: caja.falta })}</span>`}</span>
               <button type="button" class="enlace" data-accion="cerrar-sugerencias" onClick=${cerrarCaja}>${t("Cerrar")}</button>
             </div>
           </div>`}

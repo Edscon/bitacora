@@ -865,6 +865,7 @@
     "Solo se ponen portadas verticales. La carátula de los videojuegos se pide a Steam, a Wikipedia y a Twitch, por ese orden: Steam recibe el número del juego (que se pregunta a Wikidata) y Twitch, su nombre. Si ninguna sirve, o cuando pulsas «Buscar una portada», el título de esa obra se envía también a {fuentes}. El género de los juegos que traes de Steam se pregunta a Wikidata, solo con el número de cada uno.": "Només es posen portades verticals. La caràtula dels videojocs es demana a Steam, a Wikipedia i a Twitch, per aquest ordre: Steam rep el número del joc (que es pregunta a Wikidata) i Twitch, el seu nom. Si cap no serveix, o quan prems «Cerca una portada», el títol d'aquella obra s'envia també a {fuentes}. El gènere dels jocs que portes de Steam es pregunta a Wikidata, només amb el número de cadascun.",
     "Sugerencias": "Suggeriments",
     "Fuente: {fuentes}": "Font: {fuentes}",
+    "Puede faltar algo: {fuente} no ha contestado del todo.": "Hi pot faltar alguna cosa: {fuente} no ha contestat del tot.",
     "Rellenado con {fuente}: {campos}.": "Omplert amb {fuente}: {campos}.",
     "Título puesto con {fuente}.": "Títol posat amb {fuente}.",
     "La he pasado a {categoria}.": "L'he passada a {categoria}.",

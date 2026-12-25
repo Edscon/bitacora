@@ -1004,6 +1004,52 @@ async function foscICastella(navegador) {
   await D.ctx.close();
 }
 
+/* Quan la font principal no contesta (ni el seu recanvi) i la llista surt sense ella: se li torna a preguntar sola, una vegada, i
+   mentrestant continua «buscant». Si tampoc contesta, es diu al peu. */
+async function coixa(navegador) {
+  console.log("\n== suggeriments · la font principal no contesta");
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  for (const [nom, mida, opcions] of [["mobil", c.MOBIL, {}], ["ordinador-fosc", c.ORDINADOR, { tema: "dark", idioma: "es" }]]) {
+    const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+    const json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
+    const no = (r) => r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" });
+    /* Open Library: per «dune» falla la primera vegada i després contesta; per «cold», no contesta mai. Apple Books, el seu recanvi, tampoc. */
+    let ol = 0;
+    await p.route("https://openlibrary.org/**", (r) => { ol++;
+      if (/cold/i.test(new URL(r.request().url()).searchParams.get("q")) || ol === 1) return no(r);
+      json(r, { docs: [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], first_publish_year: 1965, readinglog_count: 5000 }] }); });
+    await p.route("https://itunes.apple.com/**", no);
+    const novela = (id, titol) => ({ id: id, merged_with: null, titles: [{ language: "en", traits: ["official"], title: titol }], authors: [], cover: {}, popularity: { global: { current: 50 } } });
+    await p.route("https://api.mangabaka.org/**", (r) => json(r, { status: 200, data: [/cold/i.test(new URL(r.request().url()).searchParams.get("q")) ? novela(1, "Cold Sands") : novela(2, "Dune no Hanashi")] }));
+    await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+    await p.evaluate(() => { MR.faltan = new Set(); });
+    await p.click(mida === c.MOBIL ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo");
+    await p.click("[data-cat='libros']");
+    await escriu(p, "dune");
+    await surt(p);
+    const abans = (await llista(p)).map((x) => x.titol).join(" | ") + " / " + (await p.locator(".sug-ancla.cargando").count()) + (await p.locator("[data-falta]").count());
+    ok(nom + ": si la font principal no ha contestat, surt el que hi ha i continua buscant, sense dir res encara", abans === "Dune no Hanashi / 10", abans);
+    await p.waitForFunction(() => document.querySelectorAll("[data-sugerencias] .sug").length === 2 && !document.querySelector(".sug-ancla.cargando"), null, { timeout: 9000 }).catch(() => {});
+    const despres = (await llista(p)).map((x) => x.titol).join(" | ") + " / " + (await p.locator(".sug-ancla.cargando").count()) + (await p.locator("[data-falta]").count()) + " / " + ol;
+    ok(nom + ": al cap de poc se li torna a preguntar sola, i la llista queda sencera", despres === "Dune | Dune no Hanashi / 00 / 2", despres);
+    await escriu(p, "cold s");
+    await surt(p);
+    await p.waitForSelector("[data-falta]", { timeout: 9000 }).catch(() => {});
+    const nota = (await llista(p)).map((x) => x.titol).join(" | ") + " / " + (await p.locator(".sug-ancla.cargando").count()) + " / " + (await p.evaluate(() => Array.from(document.querySelector(".sug-pie > span").childNodes).map((n) => n.textContent).join(" | ")));
+    ok(nom + ": si tampoc contesta la segona vegada, es diu al peu que hi pot faltar alguna cosa (i com a font, només la que ha contestat), i ja no busca més",
+      nota === (opcions.idioma === "es" ? "Cold Sands / 0 / Fuente: MangaBaka | Puede faltar algo: Open Library no ha contestado del todo." : "Cold Sands / 0 / Font: MangaBaka | Hi pot faltar alguna cosa: Open Library no ha contestat del tot."), nota);
+    await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" })); await p.waitForTimeout(200);
+    await c.captura(p, "suggeriments-" + nom + "-font-callada");
+    const peu = await p.evaluate(() => { const e = document.querySelector(".sug-pie"), s = e.querySelector("span").getBoundingClientRect(), b = e.querySelector("button").getBoundingClientRect(), r = e.getBoundingClientRect();
+      return s.top >= r.top && s.bottom <= r.bottom + 0.5 && s.right <= b.left + 0.5; });
+    const falten = await p.evaluate(() => Array.from(MR.faltan));
+    ok(nom + ": l'avís cap al peu sense trepitjar «Tanca», i no queden desbordaments, textos sense traduir ni errors", peu && (await c.desbordaments(p)).length === 0 && falten.length === 0 && D.errors.filter(filtreErrors).length === 0,
+      peu + " " + falten.concat(D.errors.filter(filtreErrors)).slice(0, 3).join(" || "));
+    await D.ctx.close();
+  }
+}
+
 /* L'ordre: primer el que és més probable que s'estigui escrivint. Les fonts, simulades, contesten com les de debò:
    només per paraules senceres i dient com és de coneguda cada obra. */
 async function ordre(navegador) {
@@ -1088,6 +1134,8 @@ async function ordre(navegador) {
   ok("pel títol sencer d'una coneguda es pregunta una vegada, no amb cada lletra", vistes.filter((q) => q === "breaking bad").length === 1 && vistes.includes("breaki"), vistes.join());
   const wi = await cerca("series", "the wir");
   ok("si la font falla just quan se li pregunta pel títol conegut, val el que ha sortit amb el text escrit: la coneguda, davant", wi.join() === "The Wire,The Wirral", wi.join(" | "));
+  const falta = await p.evaluate(() => Promise.all([["series", "the wir"], ["series", "break"]].map(([k, q]) => new Promise((fet) => MR.sugerencias.buscar(k, q, (r) => { if (!r.cargando) fet((r.falta || "") + "/" + (r.espera >= 3000)); })))));
+  ok("i s'avisa que a la llista hi pot faltar alguna cosa, i quan es pot tornar a preguntar; si tot ha contestat, no", falta.join(" | ") === "TVmaze/true | /false", falta.join(" | "));
   const so = [await cercaL("series", "the sopr"), await cercaL("series", "sherl")];
   ok("el que porta el nom d'una coneguda enmig de moltes altres paraules no és ella (surt només el nom); amb poca cosa més, sí", /^The Sopranos \[\] \| ← la (propia|mateixa) web$/.test(so[0]) && so[1] === "BBC Sherlock [2021] | ← TVmaze", so.join(" || "));
   const curt = await p.evaluate(() => [MR.sugerencias.basta("peliculas", "up"), MR.sugerencias.basta("peliculas", "zq"), MR.sugerencias.basta("libros", " It "), MR.sugerencias.basta("comer", "zq"), MR.sugerencias.basta("series", "zqx")].join());
@@ -1201,7 +1249,7 @@ async function ordre(navegador) {
 (async () => {
   const navegador = await c.chromium.launch();
   if (c.part(1)) { await ordre(navegador); await recorregut(navegador, "mobil", c.MOBIL); }
-  if (c.part(2)) { await recorregut(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); }
+  if (c.part(2)) { await recorregut(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); await coixa(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

@@ -1191,7 +1191,8 @@
   /* En cuánto se puede volver a preguntar a alguna de estas fuentes, en ms. */
   function espera(fuentes) { return Math.max(3000, Math.min.apply(null, fuentes.map(function (f) { return pausas[f.nombre] || 0; })) - Date.now() + 200); }
 
-  /* Busca y va avisando: alLlegar({ lista, cargando, fallo, aMedias, espera }). fallo: no ha contestado ninguna fuente; aMedias: alguna no;
+  /* Busca y va avisando: alLlegar({ lista, cargando, fallo, aMedias, falta, espera }). fallo: no ha contestado ninguna fuente; aMedias: alguna no;
+     falta: el nombre de la principal, si no ha contestado (o no a todo) y nadie lo ha hecho por ella: a la lista puede faltarle algo;
      «espera», en cuánto se les puede volver a preguntar. Devuelve una función para dejarlo. */
   function buscar(categoria, texto, alLlegar) {
     var fuentes = FUENTES[categoria] || [];
@@ -1200,7 +1201,7 @@
     if (!fuentes.length || !basta(categoria, limpio)) { alLlegar({ lista: [], cargando: false, fallo: false }); return nada; }
     var clave = categoria + "|" + MR.idioma + "|" + MR.normalizar(limpio);
     if (memoria.has(clave)) { alLlegar({ lista: memoria.get(clave), cargando: false, fallo: false }); return nada; }
-    var control = new AbortController(), vivo = true, faltan = fuentes.length, mudas = [];
+    var control = new AbortController(), vivo = true, faltan = fuentes.length, mudas = [], sinRepuesto = false;
     var partes = fuentes.map(function () { return null; }), conocidos = completar(categoria, limpio), escrito = [];
     if (conocidos[0] && conocidos[0].escrito) { escrito = conocidos; conocidos = []; }
     var reloj = setTimeout(function () { control.abort(); }, fuentes[0].maximo || ESPERA_MAX);
@@ -1212,9 +1213,11 @@
       if (mudas.indexOf(fuentes[0]) >= 0 && !partes[0].length && otra > 0) {
         partes[otra] = ordenar([partes[otra]], limpio, [], escrito.concat(conocidos.slice(0, 3).filter(function (x, i) { return !i || !x.dentro; })), categoria);
       }
-      var lista = mezclar(partes, limpio, categoria), nadie = !lista.length && mudas.indexOf(fuentes[0]) >= 0;
+      var lista = mezclar(partes, limpio, categoria), muda = mudas.indexOf(fuentes[0]) >= 0, nadie = !lista.length && muda;
+      var falta = !nadie && ((muda && (!fuentes[0].repuesto || sinRepuesto)) || !!partes[0].coja) ? fuentes[0].nombre : "";
       if (!mudas.length && !partes.some(function (l) { return l.coja; })) { memoria.set(clave, lista); if (memoria.size > 80) memoria.delete(memoria.keys().next().value); }
-      alLlegar({ lista: nadie ? sinNadie(categoria, limpio) : lista, cargando: false, fallo: nadie, aMedias: mudas.length > 0 && !nadie, espera: mudas.length ? espera(mudas) : 0 });
+      alLlegar({ lista: nadie ? sinNadie(categoria, limpio) : lista, cargando: false, fallo: nadie, aMedias: mudas.length > 0 && !nadie, falta: falta,
+        espera: mudas.length || falta ? espera(mudas.length ? mudas : [fuentes[0]]) : 0 });
     }
     fuentes.forEach(function (f, i) {
       Promise.resolve().then(function () { return preguntar(f, limpio, conocidos.slice(0, f.enteros || 0), control.signal, categoria, f.enteros ? escrito : []); })
@@ -1230,7 +1233,7 @@
           clearTimeout(reloj); control = new AbortController();
           reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
           preguntar(repuesto, limpio, conocidos.slice(0, 1), control.signal, categoria, escrito.concat(conocidos.slice(1, 3).filter(function (x) { return !x.dentro; })))
-            .catch(function () { return []; }).then(function (otra) { if (vivo) { partes[0] = otra; acabar(); } });
+            .catch(function () { sinRepuesto = true; return []; }).then(function (otra) { if (vivo) { partes[0] = otra; acabar(); } });
         });
     });
     return function () { vivo = false; clearTimeout(reloj); control.abort(); };
@@ -1474,9 +1477,9 @@
       detras.forEach(apuntar);
       return n;
     },
-    /* lo que se dice al pie de una lista de sugerencias */
-    deDonde: function (lista, categoria) {
-      if (!lista.length || !lista.every(function (s) { return s.deRepuesto; })) return MR.sugerencias.nombres(categoria).join(", ");
+    /* lo que se dice al pie de una lista de sugerencias (si falta alguna fuente, solo las que han puesto algo) */
+    deDonde: function (lista, categoria, falta) {
+      if (!lista.length || (!falta && !lista.every(function (s) { return s.deRepuesto; }))) return MR.sugerencias.nombres(categoria).join(", ");
       var n = [];
       lista.forEach(function (s) { if (!s.propia && n.indexOf(s.fuente) < 0) n.push(s.fuente); });
       return n.join(", ") || lista[0].fuente;
