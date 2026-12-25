@@ -1280,9 +1280,9 @@ async function ordre(navegador) {
   const noms = await p.evaluate(() => [MR.otrosNombres({ categoria: "series", titulo: "squid game" }).join(), MR.otrosNombres({ categoria: "series", titulo: "El Juego del Calamar" }).join(),
     MR.otrosNombres({ categoria: "videojuegos", titulo: "League of Legends" }).join(), MR.cercania({ categoria: "series", titulo: "Squid Game", det: {} }, "calamar"), MR.cercania({ categoria: "videojuegos", titulo: "Assassin's Creed", det: {} }, "assassins"),
     MR.mismoTitulo([{ id: "a", categoria: "manga", titulo: "SPY×FAMILY" }, { id: "b", categoria: "manga", titulo: "Don't Starve" }], "Spy x Family", "manga").length + MR.mismoTitulo([{ id: "b", categoria: "manga", titulo: "Don't Starve" }], "dont starve", "manga").length,
-    Object.keys(MR.porNombre([Object.assign(MR.fichaNueva("manga"), { titulo: "Ataque a los titanes" })])).sort().join()].join(" / "));
+    ((mias) => ["Ataque a los titanes", "attack on titan", "Shingeki no Kyojin", "SNK", "aot", "Naruto"].map((n) => mias("manga", n).length).join(""))(MR.porNombre([Object.assign(MR.fichaNueva("manga"), { titulo: "Ataque a los titanes" })]))].join(" / "));
   ok("els dos noms d'una obra coneguda valen per trobar-la, per no apuntar-la dues vegades i per portar-la d'una altra web",
-    noms === "El juego del calamar / Squid Game / lol / 1 / 0 / 2 / manga|aot,manga|ataque a los titanes,manga|attack on titan,manga|shingeki no kyojin,manga|snk", noms);
+    noms === "El juego del calamar / Squid Game / lol / 1 / 0 / 2 / 111110", noms);
   const jo = await cerca("videojuegos", "joc prov");
   ok("una expansió va darrere del seu joc i diu que ho és", jo.join() === "Joc Provat 2,Joc Provat,Joc Provat: La gran ombra*", jo.join(" | "));
   const ge = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("videojuegos", "joc prov", (r) => { if (!r.cargando) fet(r.lista.map((s) => (s.det.genero || []).join()).join("|")); })));

@@ -45,8 +45,9 @@
       r.nuevos = r.nuevos.map(function (x) { return Object.assign({}, x, { clave: x.linea }); });   /* (lo que se desmarca es la línea, sea de la categoría que sea) */
       return r;
     }, [cosas, MR.store.estado.version, ocupado]);
-    var nuevas = lista.nuevos.filter(function (x) { return !fuera[x.clave]; }), completar = lista.completan.filter(function (x) { return !fuera[x.clave]; });
-    var cuantas = nuevas.length + completar.length + lista.acaban.length, hay = lista.nuevos.length + lista.completan.length + lista.acaban.length + lista.iguales.length;
+    function elegidas(l) { return l.filter(function (x) { return !fuera[x.clave]; }); }
+    var nuevas = elegidas(lista.nuevos), completar = elegidas(lista.completan), avanzan = elegidas(lista.avanzan);
+    var cuantas = nuevas.length + completar.length + avanzan.length, hay = lista.nuevos.length + lista.completan.length + lista.avanzan.length + lista.iguales.length;
     var cats = MR.CATEGORIAS.map(function (c) { return c.id; }).filter(function (id) { return cosas.some(function (x) { return x.ficha.categoria === id; }); });
     /* lo que ya dice la propia lista («Pelis por ver:») no se pregunta */
     var suya = cosas.length > 0 && cosas.every(function (x) { return x.suya; }), suyo = cosas.length > 0 && cosas.every(function (x) { return x.suyo; }), deEstado = suya && cats.length === 1 ? cats[0] : deLista;
@@ -60,7 +61,7 @@
     async function guardar() {
       setOcupado(true);
       try {
-        var r = await MR.traer.guardarComparada(nuevas.map(function (x) { return x.ficha; }), lista.acaban, completar);
+        var r = await MR.traer.guardarComparada({ nuevas: nuevas.map(function (x) { return x.ficha; }), avanzan: avanzan, completan: completar });
         listo.current = true; MR.local.quitar(CLAVE); MR.local.guardar("ultima-categoria", deLista);
         MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }

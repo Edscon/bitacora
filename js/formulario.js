@@ -298,9 +298,10 @@
     var refRelleno = useRef(null);
     refRelleno.current = relleno;
     /* La frase del título que ya se ha puesto en su sitio: la ficha como estaba (antes) y como quedó (despues), para deshacer. */
-    var eF = useState(null), puesto = eF[0], setPuesto = eF[1];
+    var eF = useState((p.esNueva && p.puesto) || null), puesto = eF[0], setPuesto = eF[1];
+    var llegado = useRef((p.esNueva && p.llegado) || null);   /* la ficha como ha llegado de un enlace o de otra app, si no se ha escrito aquí */
     var yaLeidos = useRef([]);   /* los títulos que han salido de esa frase o de una sugerencia; null si se ha pedido dejar lo escrito como está */
-    var elegida = useRef(!!p.sabida);   /* si la categoría se ha elegido, o es la última que se usó */
+    var elegida = useRef(p.sabida ? "sabida" : "");   /* si la categoría se ha elegido («tocada», con el título ya escrito: es de eso), o es la última que se usó */
     var conEjemplo = useState(function () { return !!p.esNueva && !p.inicial.titulo && !p.compartida && MR.local.leer("frase", 0) < VECES; })[0];
     var subidas = useRef([]);   /* imágenes subidas desde este formulario, para no dejar sueltas las que no se usen */
     var cat = MR.cat(f.categoria);
@@ -321,10 +322,10 @@
     }, []);
     /* Borrador: lo escrito se conserva en este dispositivo hasta que se guarda o se descarta. */
     var ultimo = useRef(null);
-    ultimo.current = { f: f, tocado: tocado };
+    ultimo.current = { f: f, tocado: tocado, puesto: puesto };
     function apuntarBorrador() {
       var u = ultimo.current;
-      if (u.tocado) MR.local.guardar("borrador", { ficha: u.f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
+      if (u.tocado) MR.local.guardar("borrador", { ficha: u.f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, puesto: u.puesto, llegado: llegado.current, cuando: Date.now() });
     }
     useEffect(function () {
       if (!tocado) return;
@@ -352,7 +353,7 @@
     var textoTitulo = String(f.titulo || "");
     /* Una frase en el título («Ayer vi Dune en HBO con Ana, un 9»): mientras se escribe se enseña lo que se entiende, y todo (las sugerencias,
        si ya la tienes) va con el título y la categoría de verdad. Al salir del campo, al elegir una sugerencia o al guardar, se pone en su sitio. */
-    var leido = useMemo(function () { return p.esNueva && yaLeidos.current && yaLeidos.current.indexOf(textoTitulo) < 0 ? MR.leerTitulo(textoTitulo, f.categoria, elegida.current) : null; }, [textoTitulo, f.categoria, MR.store.estado.version]);
+    var leido = useMemo(function () { return p.esNueva && yaLeidos.current && yaLeidos.current.indexOf(textoTitulo) < 0 ? MR.leerTitulo(textoTitulo, f.categoria, elegida.current) : null; }, [textoTitulo, f.categoria, elegida.current, MR.store.estado.version]);
     var varias = !!leido && leido.titulos.length > 1, refLeido = useRef(null), refCaja = useRef(null);
     refLeido.current = varias ? null : leido; refCaja.current = caja;
     var dicho = refLeido.current ? MR.conLeido(f, leido) : f, suCat = MR.cat(dicho.categoria);
@@ -370,9 +371,10 @@
         despues.estado = MR.estadoCompatible(MR.cat(despues.categoria), despues.estado);
       }
       yaLeidos.current.push(despues.titulo); refLeido.current = null;
-      ultimo.current = { f: despues, tocado: true };
+      var y = { antes: antes, despues: despues, linea: x.linea, leido: x };
+      ultimo.current = { f: despues, tocado: true, puesto: y };
       MR.local.guardar("frase", VECES);
-      setTocado(true); setF(despues); setPuesto({ antes: antes, despues: despues, linea: x.linea });
+      setTocado(true); setF(despues); setPuesto(y);
       return despues;
     }
     /* (si está claro qué obra es, también se rellena sola) */
@@ -382,7 +384,7 @@
       if (es) elegirSugerencia(es, false, c.lista); else entero.current = true;
     }
     P.useLayoutEffect(function () {
-      if (p.entero) ponerLeido();
+      if (p.entero && refLeido.current) { ponerLeido(); alAbrir.current = null; }   /* (cerrarla sin tocar nada no pregunta) */
       if (conEjemplo) MR.local.guardar("frase", MR.local.leer("frase", 0) + 1);
     }, []);
     ultimoTitulo.current = claveBusqueda;
@@ -629,7 +631,7 @@
     function cambiarSub(id, v) { setTocado(true); setF(function (a) { var s = Object.assign({}, a.subnotas); if (v === null) delete s[id]; else s[id] = v; return Object.assign({}, a, { subnotas: s }); }); }
     function ponerCategoria(id) {
       var c = MR.cat(id), antes = null;
-      elegida.current = true;
+      elegida.current = textoTitulo.trim() ? "tocada" : "sabida";
       setTocado(true);
       setNotaEnlace("");   /* lo leído del enlace era del campo de la otra categoría */
       /* lo que se había rellenado solo era de la otra: se quita, y se busca en esta */
@@ -667,7 +669,7 @@
     var hayLista = p.esNueva && p.verLista, conLista = hayLista && !p.compartida && !p.recuperado && !p.sugerir;
     function irALista(texto) {
       MR.local.quitar("borrador");
-      p.verLista({ categoria: f.categoria, elegida: elegida.current, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
+      p.verLista({ categoria: f.categoria, elegida: !!elegida.current, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
     }
     function alPegar(e) {
       var cd = e.clipboardData, pegado = p.esNueva && cd && e.target === refTitulo.current && !textoTitulo.trim() ? cd.getData("text").trim() : "";
@@ -675,7 +677,7 @@
       if (conLista && (x || pegado.split(/[\r\n]+/).length > 2) && MR.listaCompartida({ texto: pegado })) { e.preventDefault(); irALista(pegado); return; }
       if (x) {
         e.preventDefault();
-        tecleado.current = entero.current = !x.det.mapa; descartado.current = "";
+        tecleado.current = entero.current = !x.det.mapa; descartado.current = ""; llegado.current = x;
         setTocado(true); setSinNombre(!x.titulo); setF(x);
         return;
       }
@@ -697,9 +699,10 @@
       if (malEnlace) return malEnlace.lectura ? t("El enlace para leerlo tiene que empezar por https://") : t("El enlace del mapa tiene que empezar por https://");
       return "";
     }
-    async function guardar() {
+    async function guardar(aparte) {
       if (guardando || subiendo) return;
       if (varias && leido.frase && hayLista) { irALista(textoTitulo.trim()); return; }   /* («He visto Dune y Alien» no es ningún título) */
+      if (enLaSuya && aparte !== true) { enLaSuya(); return; }
       setIntentado(true);
       alDejarElTitulo();
       entero.current = false;
@@ -709,7 +712,7 @@
       deValidar.current = false;
       setGuardando(true); setError("");
       /* Antes de intentarlo se apunta en este dispositivo, por si la página se cierra a medias. */
-      MR.local.guardar("borrador", { ficha: ultimo.current.f, esNueva: !!p.esNueva, rechazada: !!p.rechazada, cuando: Date.now() });
+      ultimo.current.tocado = true; apuntarBorrador();
       /* Si de la portada elegida todavía se está mirando la forma o se está copiando, se le dan unos segundos;
          si la copia no llega, se guarda con su dirección. */
       function como(ms) { return new Promise(function (ok) { setTimeout(function () { ok(null); }, ms); }); }
@@ -750,42 +753,44 @@
       p.alCerrar();
     }
 
-    /* Título repetido: al apuntar una ficha nueva, si ya hay una con ese título en esa categoría se ofrece abrirla o
-       añadirle una repetición, en vez de duplicarla. Lo ya escrito (fecha, nota, opinión) pasa a la repetición. */
-    /* (también si la tienes con su título en el otro idioma) */
+    /* Título repetido: al apuntar una ficha nueva, si ya hay una de lo mismo se ofrece poner en ella lo que se ha escrito (por dónde vas, que ya
+       la has terminado, la nota), añadirle una repetición o abrirla, en vez de duplicarla. */
     /* (otra: la categoría de una sugerencia que es de otra) */
-    function yaTengo(titulo, det, otra) {
-      if (!p.esNueva) return null;
-      var mias = MR.store.activas().filter(function (x) { return !x.ejemplo; }), c = otra || dicho.categoria;
-      return [titulo].concat(MR.otrosNombres({ categoria: c, titulo: titulo, det: det })).reduce(function (ya, n) { return ya || MR.mismoTitulo(mias, n, c, f.id)[0]; }, null) || null;
-    }
+    function yaTengo(titulo, det, otra) { return p.esNueva ? MR.laTuya({ categoria: otra || dicho.categoria, titulo: titulo, det: det }, f.id) : null; }
     var repetida = yaTengo(dicho.titulo, dicho.det);
-    async function irARepetida(conVez) {
-      if (guardando) return;
-      var f = ponerLeido();
-      /* al abrir la otra sin más, la nota y la opinión escritas aquí se perderían: se pregunta antes */
-      if (!conVez && (String(f.opinion || "").trim() || (f.nota !== null && f.nota !== undefined))) {
-        var ok = await MR.descartar();
-        if (!ok) return;
-      }
-      MR.local.quitar("borrador");
-      subidas.current.forEach(function (id) { MR.store.borrarPortada(id); });
-      p.alIrA(repetida.id, conVez ? { fecha: MR.fechaValida(f.fin) ? f.fin : MR.hoy(), nota: f.nota === undefined ? null : f.nota, comentario: [String(f.opinion || "").trim(), f.con.length ? t("con {personas}", { personas: f.con.join(", ") }) : ""].filter(Boolean).join(" · ") } : null);
+    /* Lo que dice la frase, también cuando ya está puesta en su sitio (lo que se haya tocado desde entonces, manda), o lo que ha llegado de fuera. */
+    function deLaFrase() {
+      if (!refLeido.current && !puesto) return llegado.current && { ficha: llegado.current, frase: null };
+      var x = refLeido.current || puesto.leido, campo = MR.campoProgreso(f.categoria), igual = !!campo && !!puesto && JSON.stringify((f.det || {})[campo.id]) === JSON.stringify(puesto.despues.det[campo.id]);
+      if (!x || x === refLeido.current) return x;
+      return Object.assign({}, x, { frase: Object.assign({}, x.frase, { suma: igual && x.frase ? x.frase.suma : null, supuesto: f.estado === puesto.despues.estado && (!x.frase || x.frase.supuesto) }) });
     }
-
-    /* La que ya tienes está a medias o pendiente: se le pasa el estado nuevo y lo que se haya escrito aquí, y se sigue con ella. */
-    var completa = !!repetida && MR.entendida(repetida) && repetida.estado !== "terminado" && dicho.estado !== "pendiente" && dicho.estado !== repetida.estado;
-    function completarRepetida() {
-      if (guardando) return;
-      var f = ponerLeido(), x = MR.juntarFichas([repetida, f]);
-      x = MR.prepararFicha(MR.alCambiarEstado(Object.assign(x, { id: repetida.id, creado: repetida.creado, titulo: repetida.titulo, portada: repetida.portada || x.portada }), f.estado));
+    /* Lo que se puede hacer en la que ya tienes. Aquí no queda nada, ni las portadas subidas que no sean la suya. */
+    function dejarlo(x) {
       MR.local.quitar("borrador");
-      subidas.current.forEach(function (id) { if (id !== x.portada) MR.store.borrarPortada(id); });
-      p.alCompletar(x);
+      subidas.current.forEach(function (id) { if (!x || id !== x.portada) MR.store.borrarPortada(id); });
     }
+    var enElla = { alGuardar: function (x) { dejarlo(x); p.alCerrar(); }, completar: function (x) { dejarlo(x); p.alCompletar(x); }, repetir: function (id, vez) { dejarlo(); p.alIrA(id, vez); }, abrir: abrirRepetida };
+    async function abrirRepetida(id) {
+      if (guardando) return;
+      var x = ponerLeido(), y = MR.store.ficha(id) || {}, opinion = String(x.opinion || "").trim(), suya = (llegado.current || {}).opinion || "";
+      /* la nota y la opinión escritas aquí, si no son las que ya tiene, se perderían: se pregunta antes */
+      if (((opinion && opinion !== suya && String(y.opinion || "").indexOf(opinion) < 0) || (x.nota !== null && x.nota !== undefined && x.nota !== y.nota)) && !(await MR.descartar())) return;
+      dejarlo(); p.alIrA(id, null);
+    }
+    var suFrase = repetida ? deLaFrase() : null, cambios = repetida ? MR.cambiosCon(repetida, MR.prepararFicha(dicho), suFrase) : [];
+    /* «Guardar», con una frase o un enlace de algo que ya tienes («He visto dos capítulos de The Bear»), hace lo del primer botón: si no, quedaría
+       dos veces. (Un viaje, sí: se puede ir dos veces al mismo sitio.) */
+    var enLaSuya = !suFrase || dicho.categoria === "viajes" ? null : cambios.length ? function () {
+      setGuardando(true);
+      MR.ponerCambio(repetida, cambios[0], enElla).catch(function (e) { console.warn(e); setGuardando(false); MR.avisarFallo(e); });
+    } : MR.esOtraVez(repetida, dicho, suFrase) ? function () { enElla.repetir(repetida.id, MR.vezCon(dicho)); } : !suFrase.frase || dicho.estado === repetida.estado || (dicho.estado !== "pendiente" && MR.enMarcha(repetida.estado)) ? function () { abrirRepetida(repetida.id); } : null;
+    /* (con una frase, encima de las sugerencias, que si no la taparían; y sin salir del título al pulsar: si no, la frase se pondría en su sitio mientras se guarda) */
+    var arriba = !!repetida && !!refLeido.current && caja.abierto, yaEsta = repetida && html`<${U.YaLaTienes} key=${repetida.id} ficha=${repetida} dicho=${dicho} cambios=${cambios} ...${enElla}
+      aparte=${enLaSuya && function () { guardar(true); }} alPulsar=${function (e) { e.preventDefault(); }} />`;
 
     /* lo que se entiende de lo que se está escribiendo, con el título delante */
-    var seEntiende = refLeido.current ? html`<div class="sug-hecho" key="frase" data-frase="1"><p><b>${dicho.titulo}</b>${leido.linea}</p></div>`
+    var seEntiende = refLeido.current ? !repetida && html`<div class="sug-hecho" key="frase" data-frase="1"><p><b>${dicho.titulo}</b>${leido.linea}</p></div>`
       : varias && html`<div class="sug-hecho" key="frase" data-varias=${leido.titulos.length}><p><b>${t("Son {n} cosas", { n: leido.titulos.length })}</b>${leido.titulos.join(" · ")}</p>
         ${hayLista && html`<button type="button" class="boton secundario pequeno" data-accion="apuntar-varias" onClick=${function () { irALista(textoTitulo.trim()); }}>${t("Apuntarlas a la vez")}</button>`}</div>`;
 
@@ -839,7 +844,7 @@
       onClick=${function () { cambiar({ favorito: !f.favorito }); }}><${Icono} n="estrella" /></button>`;
     return html`<${U.Hoja} titulo=${p.esNueva ? t("Nueva ficha") : verQue ? t("Editar ficha") : f.titulo} alCerrar=${cerrar} pie=${pie} acciones=${favorito} id="formulario-cuerpo" alPegar=${alPegar}
       alTeclear=${function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.repeat && !e.isComposing) { e.preventDefault(); guardar(); } }}>
-      ${p.compartida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo y guarda.")}</p></div>`}
+      ${p.compartida && !puesto && !repetida && html`<div class="banda" data-compartida="1"><p>${t("Esto es lo que has compartido. Revísalo y guarda.")}</p></div>`}
       ${p.recuperado && (p.rechazada
         ? html`<div class="banda aviso" data-rechazada="1"><p>${t("Esto lo apuntaste sin conexión y, al subirlo, la base de datos no lo ha aceptado. Está tal como lo dejaste: vuelve a guardarlo.")}</p></div>`
         : html`<div class="banda"><p>${t("He recuperado lo que estabas escribiendo y no llegó a guardarse.")}</p></div>`)}
@@ -854,9 +859,9 @@
             aria-activedescendant=${caja.abierto && activo >= 0 ? "f-sug-" + activo : undefined}
             onKeyDown=${teclasTitulo}
             onBlur=${function () { if (refLeido.current && document.hasFocus()) trasElClic(function () { if (document.activeElement !== refTitulo.current) alDejarElTitulo(f); }); }}
-            onInput=${function (e) { tecleado.current = true; entero.current = false; descartado.current = ""; if (!e.target.value) yaLeidos.current = yaLeidos.current || []; cambiar({ titulo: e.target.value }); }} />
+            onInput=${function (e) { tecleado.current = true; entero.current = false; descartado.current = ""; if (!e.target.value) { yaLeidos.current = yaLeidos.current || []; if (elegida.current) elegida.current = "sabida"; } cambiar({ titulo: e.target.value }); }} />
           ${caja.abierto && html`<div class="sug-panel" id="f-sugerencias" data-sugerencias="1">
-            ${seEntiende}
+            ${seEntiende}${arriba && yaEsta}
             <div role="listbox" aria-label=${t("Sugerencias")}>
               ${caja.lista.map(function (s, i) {
                 /* (la que es de otra categoría lo dice delante, con su sello: «Videojuego · 2022») */
@@ -895,17 +900,7 @@
             ? " " + t("No he encontrado una portada vertical: puedes poner una tuya en «Más detalles».") : ""}</p>
           <button type="button" class="enlace" data-accion="deshacer-sugerencia" onClick=${deshacerSugerencia}>${t("Deshacer")}</button>
         </div>`}
-        ${repetida && html`<div class="banda duplicado" role="status" data-duplicado=${repetida.id}>
-          <p>${t("Ya tienes «{titulo}» ({detalle}).", { titulo: repetida.titulo,
-            detalle: [MR.minus(MR.nombreEstado(repetida.categoria, repetida.estado)), MR.ultimaFecha(repetida) ? MR.fmtFecha(MR.ultimaFecha(repetida)) : "",
-              MR.notaDe(repetida) !== null ? t("nota {n}", { n: MR.fmtNota(MR.notaDe(repetida)) }) : ""].filter(Boolean).join(", ") })}</p>
-          <div class="acciones">
-            ${repetida.estado === "terminado" && html`<button type="button" class="boton pequeno" data-accion="duplicado-repetir" onClick=${function () { irARepetida(true); }}><${Icono} n="repetir" t=${15} />${t("Añadir una repetición")}</button>`}
-            ${completa && html`<button type="button" class="boton pequeno" data-accion="duplicado-completar" onClick=${completarRepetida}><${Icono} n=${MR.ESTADOS[dicho.estado].icono} t=${15} />${t("Marcar como {estado}", { estado: MR.minus(MR.nombreEstado(dicho.categoria, dicho.estado)) })}</button>`}
-            <button type="button" class="boton secundario pequeno" data-accion="duplicado-abrir" onClick=${function () { irARepetida(false); }}>${t("Abrir su ficha")}</button>
-          </div>
-          <span class="ayuda">${t("¿Es otra cosa? Sigue y se guarda aparte.")}</span>
-        </div>`}
+        ${!arriba && yaEsta}
       </div>
 
       <${U.ElegirCategoria} valor=${f.categoria} plegada=${!p.esNueva} elegir=${ponerCategoria} />   <!-- (al corregir una ficha, la categoría casi nunca cambia) -->

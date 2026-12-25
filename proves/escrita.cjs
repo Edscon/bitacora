@@ -192,8 +192,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   await quieta(); await anar("ajustes"); await p.click("[data-panel='steam'] [data-accion='lista']"); await p.waitForSelector("#l-texto");
   await p.fill("#l-texto", "Matrix 9/10\nDune\nAlien 12/05/2024 8/10\nRoma (Netflix)\nCoco\nLibros:\nEmma\n1984 - George Orwell\nComer:\nCan Provat, Barcelona");
   ok("sense dir-ho, se sap que són pel·lícules, i es pot canviar", (await triada()) === "c2,pendiente" && (await p.locator("#lista-cuerpo [data-accion='cambiar-categoria']").count()) === 1, await triada());
-  ok("cada cosa, a la seva categoria i al seu estat", (await grups()) === "peliculas-terminado:Matrix|peliculas-pendiente:Roma+Coco|libros-pendiente:1984|comer-pendiente:Can Provat", await grups());
-  ok("el que era pendent i ja està fet, a part; el que ja hi és, dit pel nom", (await p.textContent("[data-archivo='acaban']")).includes("Alien") && (await p.textContent("[data-iguales]")).includes("Dune, Emma"), await p.textContent("[data-iguales]"));
+  ok("cada cosa, a la seva categoria i al seu estat", (await grups()) === "avanzan:Alien|peliculas-terminado:Matrix|peliculas-pendiente:Roma+Coco|libros-pendiente:1984|comer-pendiente:Can Provat", await grups());
+  ok("el que era pendent i ja està fet, a part; el que ja hi és, dit pel nom", (await p.textContent("[data-grupo-traer='avanzan']")).includes("Alien") && (await p.textContent("[data-iguales]")).includes("Dune, Emma"), await p.textContent("[data-iguales]"));
   ok("sota de cada títol, el que s'ha entès", (await p.textContent("[data-de='1984'] .fila-sub")) === "George Orwell" && (await p.textContent("[data-de='Can Provat'] .fila-sub")) === "Barcelona" && (await p.textContent("[data-de='Matrix'] .fila-sub")) === "★ 9");
   await mirar("llista");
   await p.click("[data-de='Coco'] .elegir-marca");
@@ -286,9 +286,9 @@ async function repartida(navegador, nom, mida, opcions) {
   await obre("inicio");
   ok("l'exemple ensenya que es pot barrejar tot", /Elden Ring[^]*The Bear[^]*One Piece/.test(await p.getAttribute("#l-texto", "placeholder")), await p.getAttribute("#l-texto", "placeholder"));
   await p.fill("#l-texto", BARREJA + " 8/10\nUna cosa rara");
-  const REPARTIDA = "terminado: Breaking Bad=series | en_curso: One Piece=manga, The Bear=series, Berserk=manga | pendiente: Elden Ring=videojuegos, Dune=peliculas, Hollow Knight=videojuegos, Origen=peliculas, Una cosa rara=videojuegos";
+  const REPARTIDA = "avanzan: Els pilars del nord | terminado: Breaking Bad=series | en_curso: One Piece=manga, The Bear=series, Berserk=manga | pendiente: Elden Ring=videojuegos, Dune=peliculas, Hollow Knight=videojuegos, Origen=peliculas, Una cosa rara=videojuegos";
   ok("cada cosa surt amb la seva categoria, per estats i en l'ordre de la llista", (await surt()) === REPARTIDA, await surt());
-  ok("i el que ja tenies apuntat, on el tens", (await p.textContent("[data-archivo='acaban']")).includes("Els pilars del nord"));
+  ok("i el que ja tenies apuntat, on el tens", (await p.textContent("[data-grupo-traer='avanzan']")).includes("Els pilars del nord"));
   ok("la categoria de dalt és la de la resta", (await triada()) === "c1" && /resta|demás/.test(await p.textContent("#lista-cuerpo fieldset legend")), await triada());
   await mirar("barrejada");
   /* d'una en una */

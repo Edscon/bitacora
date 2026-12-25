@@ -200,7 +200,7 @@
     var e4 = useState({}), fuera = e4[0], setFuera = e4[1];
     var e6 = useState(true), aqui = e6[0], setAqui = e6[1];   /* títulos en castellano, los que se conocen */
     var e7 = useState(false), estuve = e7[0], setEstuve = e7[1];   /* de Google Maps: los que no tienen nota ni reseña, ya visitados */
-    function claves(l) { return l.nuevos.concat(l.completan).map(function (x) { return x.clave; }); }
+    function claves(l) { return l.nuevos.concat(l.completan, l.avanzan).map(function (x) { return x.clave; }); }
     async function elegido(ev) {
       var a = Array.from(ev.target.files || []);
       ev.target.value = "";
@@ -217,13 +217,14 @@
       } catch (e) { console.warn(e); setError((e && e.mensaje) || t("No se ha podido leer el archivo.")); }
       setOcupado(false);
     }
-    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], completar = lista ? lista.completan.filter(function (x) { return !fuera[x.clave]; }) : [];
-    var cuantas = elegidas.length + completar.length + (lista ? lista.acaban.length : 0);
+    function puestas(cuales) { return lista ? lista[cuales].filter(function (x) { return !fuera[x.clave]; }) : []; }
+    var elegidas = puestas("nuevos"), completar = puestas("completan"), avanzan = puestas("avanzan");
+    var cuantas = elegidas.length + completar.length + avanzan.length;
     async function guardar() {
       setOcupado(true);
       var nuevas = elegidas.map(function (x) { return estuve && deMapas ? Object.assign({}, x.ficha, { estado: "terminado" }) : aqui && x.aqui ? Object.assign({}, x.ficha, { titulo: x.aqui }) : x.ficha; });
       try {
-        var r = await MR.traer.guardarComparada(nuevas, lista.acaban, completar);
+        var r = await MR.traer.guardarComparada({ nuevas: nuevas, avanzan: avanzan, completan: completar });
         MR.traer.recordar(web.recuerdo, claves(lista), fuera);
         MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
@@ -253,7 +254,7 @@
           <button type="button" class="enlace" data-accion="titulos-aqui" onClick=${function () { setAqui(!aqui); }}>${aqui ? t("Dejarlos en inglés") : t("Ponerlos en castellano")}</button></p>`}
         ${deMapas && lista.nuevos.some(function (x) { return x.ficha.estado === "pendiente"; }) && html`<p class="ayuda" data-estuve=${estuve ? "si" : "no"}>${estuve ? t("Se guardan todos como «Visitado».") : t("Los que no has puntuado se guardan como «Quiero ir».")}${" "}
           <button type="button" class="enlace" data-accion="ya-estuve" onClick=${function () { setEstuve(!estuve); }}>${estuve ? t("Dejarlos en «Quiero ir»") : t("Ya he estado en todos")}</button></p>`}
-        ${!cuantas && !lista.nuevos.length && !lista.completan.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
+        ${!cuantas && !lista.nuevos.length && !lista.completan.length && !lista.avanzan.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
         </${U.Comparada}>
       </div>`}
     </${U.Hoja}>`;

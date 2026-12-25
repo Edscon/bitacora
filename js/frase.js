@@ -22,6 +22,7 @@
     ["videojuegos", "acaba", "", "pasado passat", "", "pase pasamos"],   /* («me lo he pasado») */
     ["videojuegos", "platina", "platinar", "platinado platinat", "platinando platinant", "platine platinamos"],
     ["", "empieza", "empezar comenzar comencar iniciar", "empezado empezada comenzado comenzada comencat comencada iniciado iniciat", "empezando comenzando comencant", "empece empezamos comence comenzamos empiezo comienzo comenco comencem"],
+    ["", "empieza", "retomar reprendre", "retomado retomada repres represa", "retomando reprenent", "retome retomamos retomo reprenc"],
     ["", "deja", "dejar deixar abandonar", "dejado dejada abandonado abandonada deixat deixada abandonat", "dejando deixant", "deje dejamos abandone abandonamos"],
     ["", "compra", "comprar pillar conseguir aconseguir", "comprado comprada comprat pillado conseguido aconseguit", "", "compre compramos pille consegui"]
   ].forEach(function (x) {
@@ -42,7 +43,7 @@
   var CIFRA = "(?:\\d{1,4}(?:[.,]\\d{1,2})?|cero|zero|uno?|una|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)", MEDIO = "(?: y medio| i mig| con cinco| coma cinco| amb cinc| coma cinc)?";
   var PONGO = "(?:(?:he|hemos|hem) )?(?:puesto|dado|posat|donat|pongo|doy|poso|dono|puse|di)", Y = "(?:(?:y|i|pero|que) )*";
   var NOTA = new RegExp("^" + Y + "(?:(?:(?:le|li|lo|la|l) )?(?:" + PONGO + "|merece|mereix) |(?:se merece|es mereix|(?:mi|la meva|de)? ?nota(?: es| de)?) )?(un )?(" + CIFRA + ")(" + MEDIO + ")( ?\\/ ?10| (?:sobre|de) (?:10|diez|deu)| de nota)?$");
-  var DOY = new RegExp("^(?:le|li) " + PONGO + " (?:un )?(" + CIFRA + ")(" + MEDIO + ") (?:a|al) (?=\\S)"), ESTRELLAS = new RegExp("^" + Y + "(?:(?:le|li) )?(?:" + PONGO + " )?(" + CIFRA + ") (?:estrellas|estrelles|estrella)$");
+  var DOY = new RegExp("^(?:(?:le|li) " + PONGO + "|ponle|dale|posa li|dona li) (?:un )?(" + CIFRA + ")(" + MEDIO + ") (?:a|al) (?=\\S)"), A_ESO = new RegExp("^(?:a la|als?|a) (?=\\S.* (?:le|li) " + PONGO + " (?:un )?" + CIFRA + MEDIO + "(?: de nota)?$)"), ESTRELLAS = new RegExp("^" + Y + "(?:(?:le|li) )?(?:" + PONGO + " )?(" + CIFRA + ") (?:estrellas|estrelles|estrella)$");
   /* Lo que ha parecido, dicho sin nota: detrás del título o delante */
   var PARECE = [
     ["no", "no (?:me|nos|m|ens|em) (?:ha |han |va )?(?:gustado|gusto|gustaron|agradat|agradar)(?: (?:nada|gens|mucho|gaire|molt))?|(?:me|nos|m|ens) (?:ha |va )?(?:decepcionado|decepciono|decepcionat|decepcionar)"],
@@ -62,12 +63,18 @@
   var POR_DONDE = new RegExp("^" + Y + "(?:" + VOY + ")?(?:(?:por|per|pel|en|al?|hasta|fins) )?(" + AVANCE + ")$"), VOY_POR = new RegExp("^" + VOY + "(?:por|per|pel|en|al?) (" + AVANCE + ") (?:de |d |del )(?=\\S)");
   var DIA = "(?:al dia|al corriente|al corrent)", AL_DIA = new RegExp("^(?:(?:voy|vamos|vaig|anem|estoy|estic|estamos|estem|ya|ja) )*" + DIA + "(?: (?:con|de|en|amb) (?=\\S)|$)");
   var HORAS = /^(?:(?:y|i|ya|ja|en|con|amb|solo|nomes|tras|llevo|llevamos|porto|portem|despues de|despres de|unas|unes) )*(\d{1,4}(?:[.,]\d)?) (?:h|horas|hores)(?: (?:jugadas|jugades|de juego|de joc))?$/;
-  /* Lo que se ha hecho a trozos: «el capítulo 5 de», «dos capítulos de», «las tres temporadas de», «40 horas a» */
-  var TROZO = new RegExp("^(?:(?:hasta|fins) )?(?:(" + AVANCE + ")|(?:las|les) (" + CIFRA + ") (?:primeras |primeres )?temporad[ae]s|(?:solo |nomes )?(?:unos|unas|uns|unes|un par de|un parell de|varios|varias|diversos|algunos|algunas|alguns|algunes|el primer|" + CIFRA + ")(?: cuantos| cuantas| quants| quantes)? (?:capitulos?|capitols?|episodios?|episodis?|tomos?|toms?|volums?|volumenes|paginas?|pagin(?:a|es)))(?: mas| mes)? (?:de|d|del) (?=\\S)");
+  /* Lo que se ha hecho a trozos: «el capítulo 5 de», «las tres temporadas de», «dos capítulos más de», «otra hora a» */
+  var CUANTOS = "(?:(?:solo|nomes) )?(?:(?:unos|unas|uns|unes|varios|varias|diversos|algunos|algunas|alguns|algunes)(?: cuantos| cuantas| quants| quantes)?|(un par de|un parell de|otr[oa]|una? altr[ea]|el siguiente|el seguent|el primer|(?:(?:mas de|mes de|otr[oa]s|un[eo]?s|unas|un[ae]s altres) )?" + CIFRA + "))";
+  var DE_TROZO = "(capitulos?|capitols?|episodios?|episodis?|tomos?|toms?|volums?|volumen|volumenes|paginas?|pagines|horas?|hores|h)(?: (mas|mes))?";
+  var TROZO = new RegExp("^(?:(?:hasta|fins) )?(?:(" + AVANCE + ")|(?:(las|les) )?(" + CIFRA + ") (?:primeras |primeres )?temporad(?:as?|es)|" + CUANTOS + " " + DE_TROZO + ") (?:de|d|del) (?=\\S)");
+  var HORAS_A = new RegExp("^" + CUANTOS + " (h|horas?|hores)(?: (mas|mes))? (?:a la|al?|con|amb|en|de) (?=\\S)"), TROZOS_MAS = new RegExp("^" + Y + CUANTOS + " " + DE_TROZO + "$"), EL_ULTIMO = /^(?:el ultimo|l ultim) (?:capitulo|capitol|episodio|episodi) (?:de|d|del) (?=\S)/;
+  /* «He vuelto a Elden Ring» es seguir con él; a uno de estos, que también son títulos, se va */
+  var VUELVO = new RegExp("^(?:(?:y|i|ya|ja|por fin|per fi) )*(?:(" + QUIERO + ") (?:volver|tornar)|(?:he|hemos|hem) (?:vuelto|tornat)|vuelvo|volvemos|volvi|volvimos|torno|tornem) (?:al?|con|amb) (?=\\S)");
+  var LUGAR = /^(?:atlanta|berlin|chernobil|chernobyl|colombo|dallas|detroit|fargo|fez|las vegas|orlando|ozark|phoenix|rom[ae]|terra alta|versailles|versalles|victoria|yellowstone)$/;
   /* «Tengo a medias el…», «Me he sacado el platino de…» */
   var A_MEDIAS_YA = /^(?:(?:ya|ja) )?(?:tengo|tenemos|tinc|tenim) (?:a medias|a mitges|a la mitad|a la meitat|empezad[oa]|comencat|comencada) (?=\S)/;
   var PLATINO = /^((?:(?:me|nos|m|ens) )?(?:he|hemos|hem) (?:sacado|conseguido|tret|aconseguit) |(?:(?:ya|ja) )?(?:tengo|tenemos|tinc|tenim) )?(?:el |un )?plati(?:no)? (?:de|d|del|en|a|al) (?=\S)/;
-  var HORAS_A = /^(?:(?:unas|unes|mas de|mes de) )?(\d{1,4}) (h|horas|hores) (?:a la|al?|con|amb|en|de) (?=\S)/, LLEVO = /^(?:(?:ya|ja) )?(?:llevo|llevamos|porto|portem) (?:(?:ya|ja) )?(\d{1,4}) (h|horas|hores|capitulos|capitols|episodios|episodis|paginas|pagines)(?: (?:vistos|leidos|leidas|jugadas|vistes|llegits|llegides|jugades))? (?:(?:jugando|jugant) )?(?:a la|al?|con|en|amb|de|del) (?=\S)/;
+  var LLEVO = /^(?:(?:ya|ja) )?(?:llevo|llevamos|porto|portem) (?:(?:ya|ja) )?(\d{1,4}) (h|horas|hores|capitulos|capitols|episodios|episodis|paginas|pagines)(?: (?:vistos|leidos|leidas|jugadas|vistes|llegits|llegides|jugades))? (?:(?:jugando|jugant) )?(?:a la|al?|con|en|amb|de|del) (?=\S)/;
 
   /* Con quién: un nombre, alguien de casa o alguien que ya sale en tus fichas */
   var DE_CASA = /^(?:(?:mis?|els meus|les meves|el meu|la meva|els|les|los|las|unos|unas|uns|unes|la|el) )?(?:padres?|madre|pares?|mare|herman[oa]s?|german[as]?|germans|germanes|hij[oa]s?|fill[as]?|fills|filles|prim[oa]s?|cosins?|cosin[ae]s?|abuel[oa]s?|avis?|avia|ti[oa]s?|oncles?|tieta|sobrin[oa]s?|nebots?|amig[oa]s?|amics?|amigues|companer[oa]s?|companys?|familia|pareja|parella|novi[oa]|nuvia|xicota?|marido|marit|mujer|dona|chic[oa]s?|nin[oa]s|nens)$/;
@@ -83,7 +90,7 @@
   var OPINA = /^(?:(?:y|i|pero) )?(?:muy|mucho|un poco|un pel|una mica|bastante|bastant|demasiado|massa|molt|forca|que|me|nos|m|ens|em|no|es|era|esta|son|tiene|te|genial|brutal|obra maestra|buen\S*|bon[as]?|gran|increible|increib\S*|divertid[oa]|diverti\S*|lent[oa]?|larg[oa]|llarg[oa]?|aburrid[oa]|avorrid[oa]|precios[oa]|bonit[oa]|rar[oa]|flipante|recomendable|recomanable|caro|cara|barato|barata|pero|perque|porque|aunque|encara)(?: |$|,)/;
   var GASTO = /^(?:(?:por|per|a|(?:nos |me |ens |em )?(?:gastamos|gaste|costo|salio por|salio|va costar|va sortir per|pagamos|pague|vam pagar|vaig pagar)) )?(?:(?:unos|uns|solo|nomes) )?(\d{1,5}(?:[.,]\d{1,2})?) ?(?:euros?|€)(?: (?:por|per) (?:persona|cabeza|barba|cap))?$/, PEDIMOS = /^(?:pedimos|pedi|(?:hemos|he) pedido|(?:vam|vaig) demanar|(?:hem|he) demanat) (?=\S)/;
   /* sin verbo, si no hay ninguna de estas no es una frase (se mira antes que nada: una lista puede tener mil líneas) */
-  var ALGO = /(?:^| )(?:un|nota|sobre|de (?:10|diez|deu)|estrell\S+|con|amb|me|nos|m|ens|em|ni|recom\S+|hoy|avui|ayer|ahir|anteayer|anoche|anit|hace|fa|el|este|esta|aquest|aquesta|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|en|para|per|pendiente|pendent|voy|vaig|llevo|porto|al dia|vez|vegada|cop|lo|la|l|vist[oa]?|\S+(?:[aei]d[oa]|[aei]t))(?= |[,.;:]|$)/;
+  var ALGO = /(?:^| )(?:un|nota|sobre|de (?:10|diez|deu)|estrell\S+|con|amb|me|nos|m|ens|em|ni|recom\S+|hoy|avui|ayer|ahir|anteayer|anoche|anit|hace|fa|el|este|esta|aquest|aquesta|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|en|para|per|pendiente|pendent|voy|vaig|llevo|porto|al dia|vez|vegada|cop|lo|la|l|vist[oa]?|mas|mes|(?:cap[ií]t\S+|episodi\S*|tomo?s?|pagin\S+|h|horas?|hores) (?:del?|d|al?)|\S+(?:[aei]d[oa]|[aei]t))(?= |[,.;:]|$)/;
 
   /* «en la Play», «a la Nintendo», sin decir cuál: la que más sale en tus fichas y, si no hay ninguna, la más corriente */
   function consola(k) {
@@ -93,7 +100,7 @@
     });
     return r;
   }
-  function numero(w, medio) { return (/^\d/.test(w) ? Number(w.replace(",", ".")) : /^[cz]ero$/.test(w) ? 0 : w === "dues" ? 2 : Number(MR.conCifras(["", w])[1])) + (medio ? 0.5 : 0); }
+  function numero(w, medio) { return (/^\d/.test(w) ? Number(w.replace(",", ".")) : /^[cz]ero$/.test(w) ? 0 : /^una?$/.test(w) ? 1 : w === "dues" ? 2 : Number(MR.conCifras(["", w])[1])) + (medio ? 0.5 : 0); }
   function enDecimos(n) { return String(n).replace(".", ",") + "/10"; }
   /* La época que dicen unas palabras → [desde, hasta], como se guardan las fechas (el día, o el mes o el año si no se sabe más); "luego" si
      aún no ha llegado; null si no dicen ninguna */
@@ -121,6 +128,14 @@
     return (/^p/.test(u[1]) ? "pág. " : /^(?:to|vo)/.test(u[1]) ? "tomo " : "cap. ") + numero(u[2]) + (de ? "/" + de[1] : "");
   }
 
+  /* Lo que se ha avanzado («dos capítulos más», «otra hora»), que se suma a lo que ya hubiera → como se escribe en una lista, para lo que empieza
+     ahora: «cap. 2». "" si no dice cuánto («unos capítulos»); «el primero» no se suma */
+  function trozos(cuantos, de, mas, o) {
+    var n = !cuantos ? 0 : /^un (?:par|parell)/.test(cuantos) ? 2 : /^(?:otr[oa]|una? altr[ea]|el \S+)$/.test(cuantos) ? 1 : numero(cuantos.split(" ").pop()), u = /^p/.test(de) ? "pagina" : /^[tv]/.test(de) ? "tomo" : /^h/.test(de) ? "hora" : "capitulo";
+    if (n && cuantos !== "el primer") o.suma = { n: n, u: u, mas: !!mas || /otr|altr/.test(cuantos) };
+    return !n ? "" : u === "hora" ? n + " h" : { pagina: "pág. ", tomo: "tomo ", capitulo: "cap. " }[u] + n;
+  }
+
   /* Qué se ha hecho, si las palabras empiezan por ahí. → { n: cuántas letras ocupa, estado, de, que, flojo }, o null.
      flojo: así, sin nada más, también puede empezar un título («Ver», «Terminado», «Vi», «Viaje»; no «vimos» ni «viajé») */
   function verbo(l, k) {
@@ -132,7 +147,7 @@
       i += w.length + 1;
       return y;
     }
-    function dice(estado, flojo) { r = { estado: estado || ESTADO[v.que], de: v.de, que: v.que, flojo: !!flojo }; }
+    function dice(estado, flojo) { r = { estado: estado || ESTADO[v.que], de: v.de, que: v.que, flojo: !!flojo, pasado: v.forma === "pas" }; }
     var no = sigue("(?:(?:encara|todavia|aun) )?no");
     if ((x = sigue(QUIERO + "|por|per|para|a"))) {
       if ((v = es("inf"))) dice("pendiente", /^(?:por|per|para|a) $/.test(x[0]));
@@ -190,7 +205,7 @@
         || (va("libros manga manhwa") && MR.opcionDe(MR.cat("libros").campos.find(function (c) { return c.id === "formato"; }), n));
       if (!r && (m = /^en (?:els? |l |la |los )?(?:cines?|cinemes|cinema)(?: |$)/.exec(llana(n) + " ")) && (n = n.slice(m[0].length), !n || (/^\p{Lu}[^,;]*$/u.test(n) && !o.delante))) { r = "Cine"; if (n) o.comentarios.unshift(mayuscula(limpio)); }
       if (r) { o.piezas.push(r); return true; }
-      if (o.de[0] === "comer" && /^(?:en|a) /.test(k) && /^\S+ (?!(?:El|La|Los|Las|Els|Les) )\p{Lu}[^\d,]+$/u.test(limpio) && limpio.split(" ").length < 6) { o.piezas.push(limpio.replace(/^\S+\s/, "")); return true; }
+      if ((o.de[0] === "comer" || (o.de[1] === "comer" && o.deSitio(o.antes))) && /^(?:en|a) (?!.* (?:con|amb) )/.test(k) && /^\S+ (?!(?:El|La|Los|Las|Els|Les) )\p{Lu}[^\d,]+$/u.test(limpio) && limpio.split(" ").length < 6) { o.piezas.push(limpio.replace(/^\S+\s/, "")); return true; }
     }
     if (COMO.test(k) || (o.atrevido && COMO_YA.test(k))) { o.ya = o.ya || / (?:vez|cop|vegada|nuevo|nou)$/.test(" " + k); o.comentarios.unshift(mayuscula(limpio.replace(/^(?:y|i)\s/i, ""))); return true; }
     return false;
@@ -211,7 +226,8 @@
     if (A_MEDIAS.test(k)) return (o.medias = true);
     if (o.atrevido && ENTERA.test(k)) return true;
     if ((m = POR_DONDE.exec(k))) { o.piezas.push(avance(m[1])); return true; }
-    if ((m = HORAS.exec(k))) { o.piezas.push(m[1] + " h"); return true; }
+    if ((m = TROZOS_MAS.exec(k)) && (m[3] || /otr|altr/.test(m[1])) && !o.suma) { o.piezas.push(trozos(m[1], m[2], true, o)); return true; }
+    if ((m = HORAS.exec(k))) { o.piezas.push(m[1] + " h"); if (!/llev|port/.test(k)) o.suma = o.suma || { n: numero(m[1]), u: "hora" }; return true; }
     if ((m = GASTO.exec(k))) { o.gasto = Number(m[1].replace(",", ".")); o.costo = mayuscula(limpio); return true; }
     if (o.de[0] === "comer" && (m = PEDIMOS.exec(k))) { o.pedido = mayuscula(limpio.slice(m[0].length)); return true; }
     if (AL_DIA.test(k) && AL_DIA.exec(k)[0].length === k.length) { o.verbo = { estado: "al_dia", de: [] }; return true; }
@@ -237,7 +253,9 @@
   function leer(l, sabe, hoy, atrevido) {
     var k = llana(l), v = null, cosa = "", algo = false, m, i, x;
     var o = { hoy: hoy, atrevido: atrevido, piezas: [], con: [], de: [], comentarios: [], nota: null, minusculas: l.slice(1) === l.slice(1).toLowerCase(),
-      personas: function () { var p = {}; MR.store.activas().forEach(function (f) { (f.con || []).forEach(function (x) { p[x] = true; }); }); return Object.keys(p); } };
+      personas: function () { var p = {}; MR.store.activas().forEach(function (f) { (f.con || []).forEach(function (x) { p[x] = true; }); }); return Object.keys(p); },
+      /* ¿es de comer, por el nombre o porque ya lo tienes? */
+      antes: "", deSitio: function (x) { return (MR.deComer(x) || /^(?:can|cal|ca l['’]|ca la) ?\S/i.test(x) || /^[Cc]asa \p{Lu}/u.test(x) || sabe(x).indexOf("comer") >= 0) && !MR.nombrePais(x); } };
     function quitar(n) { l = l.slice(n).replace(/^[\s,;:.]+/, ""); k = llana(l); }
     /* un título, sin lo que se le pone delante al hablar («el Elden Ring», «la de Dune»), salvo que sea suyo («el Padrino») */
     function suTitulo(x) {
@@ -274,11 +292,14 @@
     var apunta = !!m, antes = !AL_DIA.test(k) && delante(false), titulos = null;
 
     /* Lo que va delante del título */
-    if ((m = VOY_POR.exec(k))) { v = { estado: "en_curso", de: [] }; o.piezas.push(avance(m[1])); }
+    if ((m = VOY_POR.exec(k)) || (atrevido && (m = TROZO.exec(k)) && m[1])) { v = { estado: "en_curso", de: [] }; o.piezas.push(avance(m[1])); }
+    else if (atrevido && ((m = TROZO.exec(k)) || (m = HORAS_A.exec(k))) && (x = m[4] ? trozos(m[4], m[5], m[6], o) : m[3] ? "" : trozos(m[1], m[2], m[3], o))) { v = { estado: "en_curso", de: m[4] ? [] : ["videojuegos"] }; o.piezas.push(x); }   /* «Dos capítulos de The Bear», «3 horas a Hades» */
     else if ((m = LLEVO.exec(k))) { v = { estado: "en_curso", de: /^h/.test(m[2]) ? ["videojuegos"] : [] }; o.piezas.push(/^h/.test(m[2]) ? m[1] + " h" : (/^p/.test(m[2]) ? "pág. " : "cap. ") + m[1]); }
     else if ((m = AL_DIA.exec(k))) v = { estado: "al_dia", de: [] };
     else if ((m = A_MEDIAS_YA.exec(k))) v = { estado: "en_curso", de: [] };
     else if ((m = PLATINO.exec(k)) && (m[1] || atrevido)) v = { estado: "terminado", de: ["videojuegos"], que: "platina" };
+    else if ((m = A_ESO.exec(k))) v = { estado: "terminado", de: [] };
+    else if (atrevido && (m = VUELVO.exec(k)) && !VERBOS[/^\S*/.exec(k.slice(m[0].length))[0]]) { v = { estado: m[1] ? "pendiente" : "en_curso", de: [], vuelve: true }; o.nunca = true; }
     else if ((m = DOY.exec(k)) && numero(m[1], m[2]) <= 10) { v = { estado: "terminado", de: [] }; o.nota = numero(m[1], m[2]); o.piezas.push(enDecimos(o.nota)); }
     else if ((x = PARECE.find(function (x) { return x.delante.test(k); })) && !/^(?:\S+ ){1,2}(?:encanta|gusta) /.test(k)) {
       m = x.delante.exec(k); o.veredicto = x.id; v = { estado: / esta /.test(" " + m[0]) ? "en_curso" : "terminado", de: [] };
@@ -286,7 +307,7 @@
     else if ((m = RECOMIENDAN.exec(k)) && (!m[1] || (x = quienes(l.slice(0, m[1].length), o, true)))) { v = { estado: "pendiente", de: m[2] ? VERBOS[m[2]].de : [] }; if (m[1]) o.recomendado = x.join(", "); }
     else m = null;
     if (m) quitar(m[0].length);
-    else if ((v = verbo(l, k))) { quitar(v.n); if (v.en) o.piezas.push(v.en); if (v.rato && !circunstancia(v.rato, o)) o.comentarios.push(mayuscula(v.rato)); }
+    else if ((v = verbo(l, k))) { if (/(?:^| )(?:retom|repre)/.test(k.slice(0, v.n))) o.nunca = true; quitar(v.n); if (v.en) o.piezas.push(v.en); if (v.rato && !circunstancia(v.rato, o)) o.comentarios.push(mayuscula(v.rato)); }
     if (!/[\p{L}\p{N}]/u.test(l) || (!v && (o.luego || (!apunta && !ALGO.test(k))))) return null;
     o.dicho = !!v || apunta;
     if (v) {
@@ -294,12 +315,13 @@
       if (v.que === "platina" && v.estado === "terminado") o.piezas.push("100 %");
       delante(true);
       if (!conocido(l) && (m = /^(?:al )?(\d{1,3} ?%) (?=\S)/.exec(k))) { o.piezas.push(m[1]); quitar(m[0].length); }
-      else if (!conocido(l) && (m = HORAS_A.exec(k)) && o.de[0] === "videojuegos") { o.piezas.push(m[1] + " h"); quitar(m[0].length); }
+      else if (!conocido(l) && (m = HORAS_A.exec(k)) && o.de[0] === "videojuegos") { o.piezas.push(trozos(m[1], m[2], m[3], o)); quitar(m[0].length); }
+      else if (!conocido(l) && (m = EL_ULTIMO.exec(k))) { if (v.que === "hecho") v.estado = "al_dia"; o.nunca = v.estado === "al_dia"; quitar(m[0].length); }
       else if (!conocido(l) && (m = TROZO.exec(k))) {
-        x = m[1] ? avance(m[1]) : m[2] ? numero(m[2]) + " temporadas" : "";
+        x = m[1] ? avance(m[1]) : m[3] ? numero(m[3]) + " temporadas" : trozos(m[4], m[5], m[6], o);
         if (x) o.piezas.push(x);
-        if (v.estado === "terminado" && !/^(?:T\d+$|\d+ t)/.test(x)) v.estado = "en_curso";
-        if (v.estado === "en_curso" && x !== "T1") o.nunca = true;   /* (la fecha es la de ese trozo, no la del principio) */
+        if (v.estado === "terminado" && !(/^T\d+$/.test(x) || (m[3] && (m[2] || v.que !== "hecho")))) v.estado = "en_curso";
+        if (v.estado === "en_curso" && (o.suma || !/^(?:T1|cap\. 1|tomo 1)$/.test(x))) o.nunca = true;   /* (la fecha es la de ese trozo, no la del principio) */
         quitar(m[0].length);
       }
       /* «un documental en Netflix que se llama…», «un japonés que se llama…», «la serie Fargo», «el libro 1984» */
@@ -322,10 +344,14 @@
       var ps = l.split(" ");
       seguir = false;
       for (i = Math.min(10, ps.length - 1); i > 0 && !seguir; i--) {
-        if (/[\p{L}\p{N}]/u.test(ps[0]) && (v || apunta || atrevido || /[,;.:!?…]$/.test(ps[ps.length - i - 1])) && entender(ps.slice(-i).join(" "), o)) { l = ps.slice(0, -i).join(" ").replace(/[\s,;:]+$|\s+(?:y|i)$/g, ""); seguir = algo = o.dicho = true; }
+        if (/[\p{L}\p{N}]/u.test(ps[0]) && (v || apunta || atrevido || /[,;.:!?…]$/.test(ps[ps.length - i - 1])) && (o.antes = ps.slice(0, -i).join(" "), entender(ps.slice(-i).join(" "), o))) { l = ps.slice(0, -i).join(" ").replace(/[\s,;:]+$|\s+(?:y|i)$/g, ""); seguir = algo = o.dicho = true; }
       }
     }
     if (!v && !algo && !apunta) return null;
+    /* «He jugado 3 horas a Elden Ring» no es haberlo acabado (y ese día es el de la partida); «Jugué 120 horas a Skyrim», sí */
+    if (o.suma && !v) v = { estado: "en_curso", de: [] };
+    else if (o.suma && o.suma.u === "hora" && v.que === "hecho" && v.estado === "terminado" && o.nota === null && !o.veredicto && (!v.pasado || o.cuando || o.suma.mas)) { v.estado = "en_curso"; o.nunca = true; }
+    if (o.suma) { if (v.estado !== "en_curso") o.suma = null; else if (o.cuando) o.suma.mas = true; }
     l = suTitulo(l);
     /* …y lo que se opina, detrás de un título conocido o que se nota que lo es */
     for (ps = l.split(" "), i = ps.length - 1; i > 0 && !conocido(l); i--) {
@@ -334,6 +360,7 @@
     }
     if (!conocido(l) && !/^(?:comer|viajes)$/.test(o.de[0])) titulos = sueltos();
     if (atrevido && !conocido(l) && !titulos) return null;
+    if (v && v.vuelve && (titulos || LUGAR.test(llana(l)) || MR.nombrePais(l) || !sabe(l).some(function (c) { return !MR.sonSitios(c) && c !== "peliculas"; }))) return null;
     /* («Vi», «Ver», «Terminado», «Hoy»: solo si lo de detrás es un título de eso, o si hay algo más que lo diga) */
     if (!cosa && ((v && v.flojo && !(algo && v.estado !== "pendiente") && !antes && !sabe(l).some(function (c) { return !v.de.length || v.de.indexOf(c) >= 0; }) && !(v.de[0] === "viajes" && MR.nombrePais(l))) || (!v && antes && !conocido(l)))) return null;
     /* «Empecé Dark y la he dejado»: vale lo último */
@@ -341,7 +368,7 @@
     else if (!v && o.medias) v = { estado: "en_curso", de: [] };
     if (v) o.de = v.de;
     /* de qué es, si lo que se hace vale para dos cosas: «probar» un juego o un restaurante, «ir a» un sitio de comer o de viaje */
-    if (o.de[1] && (o.de[0] === "comer" || o.de[0] === "viajes")) o.de = o.de[1] === "videojuegos" && sabe(l).indexOf("videojuegos") >= 0 ? ["videojuegos"] : o.de[0] === "comer" || ((MR.deComer(l) || /^(?:can|cal|ca l['’]|ca la) ?\S/i.test(l)) && !MR.nombrePais(l)) ? ["comer"] : o.de;
+    if (o.de[1] && (o.de[0] === "comer" || o.de[0] === "viajes")) o.de = o.de[1] === "videojuegos" && sabe(l).indexOf("videojuegos") >= 0 ? ["videojuegos"] : o.de[0] === "comer" || o.deSitio(l) ? ["comer"] : o.de;
     /* el autor: «1984 de George Orwell» */
     if (!conocido(l) && (m = /^(.+) (?:de|del|d['’]) ?(\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*){1,3})$/u.exec(l)) && sabe(m[1]).indexOf("libros") >= 0) { l = m[1]; o.piezas.push(m[2]); }
     /* (dictado, todo va en minúsculas) */
@@ -350,13 +377,16 @@
     var estado = v ? v.estado : o.recomendado ? "pendiente" : o.veredicto || o.nota !== null || o.cuando || o.ya ? "terminado" : apunta ? "pendiente" : "", piezas = o.piezas.join(" "), enMarcha = estado === "en_curso" || estado === "al_dia";
     var caben = /T\d|temporadas/.test(piezas) ? ["series"] : /pág\./.test(piezas) ? ["libros", "manga", "manhwa"] : o.de.length ? o.de : enMarcha ? ["series", "libros", "manga", "manhwa", "videojuegos"] : [];
     if (estado === "pendiente" && o.dia && CON_FECHA.test(llana(o.dia))) o.comentarios.push(mayuscula(o.dia));
-    return { titulos: (titulos || [l]).map(suNombre), piezas: o.piezas, estado: estado, categoria: cosa || "", caben: caben.length ? caben.filter(function (c) { return !enMarcha || c !== "peliculas"; }) : null, cuando: o.nunca ? null : o.cuando || null, sinFecha: !!o.nunca || (enMarcha && o.piezas.length > 0), con: o.con,
-      veredicto: o.nota === null ? o.veredicto || "" : "", recomendado: o.recomendado || "", pedido: o.pedido || "", gasto: o.gasto || 0, costo: o.costo || "", opinion: o.comentarios.join(". ") };
+    return { titulos: (titulos || [l]).map(suNombre), piezas: o.piezas, estado: estado, categoria: cosa || "", caben: caben.length ? caben.filter(function (c) { return !enMarcha || c !== "peliculas"; }) : null, cuando: o.nunca ? null : o.cuando || null, sinFecha: !!o.nunca || (enMarcha && !o.cuando && o.piezas.length > 0), con: o.con,
+      supuesto: estado === "terminado" && !(v && v.que) && !o.verbo && !o.cuando && !o.ya,
+      veredicto: o.nota === null ? o.veredicto || "" : "", recomendado: o.recomendado || "", pedido: o.pedido || "", gasto: o.gasto || 0, costo: o.costo || "", suma: o.suma || null, opinion: o.comentarios.join(". ") };
   }
   /* texto: una línea. sabe(título): de qué es, si se conoce ([categoría…]). hoy: el día en que se dijo.
      → null si no es una frase, o { titulos: de lo que habla (casi siempre, uno), piezas: lo que se entiende como en una lista («HBO Max»,
      «9/10»), y lo que dice ella: estado, categoria (si la nombra), caben (de qué puede ser por lo que se ha hecho), cuando (sinFecha: ese día
-     no se sabe, «el otro día»), con, veredicto, recomendado, pedido, gasto (costo: sus palabras), opinion } */
+     no se sabe, «el otro día»), con, veredicto, recomendado, pedido, gasto (costo: sus palabras), opinion, supuesto: solo ha dicho qué le parece,
+     no que lo haya terminado («Dune, un 9»), suma: lo avanzado, si se dice así («dos capítulos más», { n, u: como en MR.UNIDADES, mas: si es
+     seguro que es de más }) } */
   MR.frase = function (texto, sabe, hoy) {
     var l = String(texto || "").normalize("NFC").replace(/\s+/g, " ").replace(/^[\s¡¿]+|\s+$/g, "");
     if (l.length > 300 || llana(l).length !== l.length || !/ /.test(l) || sabe(l).length) return null;

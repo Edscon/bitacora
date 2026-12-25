@@ -60,20 +60,25 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("i arriben amb tot el que en sap AniList: qui l'ha fet, els gèneres, els totals…", Object.keys(espera1).every((k) => d1[k] === espera1[k]), JSON.stringify(d1));
   await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(400);
 
-  /* repetir-ho: el nom ja hi és, puja el capítol i el que no es va voler surt sense marcar */
-  repetida.progress = 1105;
+  /* repetir-ho: el nom ja hi és, el que tens es posa al dia i el que no es va voler surt sense marcar */
+  const novela = MANGA[1][1], serie = ANIME[0][1], abans = [novela, serie].map((x) => Object.assign({}, x));
+  repetida.progress = 1105; Object.assign(novela, { status: "COMPLETED", score: 80, completedAt: d(2022, 3) }); Object.assign(serie, { status: "COMPLETED", progress: 12, score: 90 });
   try {
     await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-panel='steam'] [data-accion='anilist']"); await p.waitForSelector("#anilist-usuario");
     ok("recorda el nom en aquest aparell", (await p.inputValue("#anilist-usuario")) === "Lectora");
-    await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-anilist='suben']");
-  } finally { repetida.progress = 1100; }
-  ok("en repetir-ho, el capítol al dia i res duplicat", (await p.textContent("[data-anilist='suben'] .lista")).includes("1100 → 1105") && (await p.locator("[data-de]").count()) === 1 && (await p.getAttribute("[data-de='Romaji 4'] .elegir-marca", "aria-pressed")) === "false");
+    await p.click("[data-accion='anilist-traer']"); await p.waitForSelector("[data-grupo-traer='avanzan']");
+  } finally { repetida.progress = 1100; Object.assign(novela, abans[0]); Object.assign(serie, abans[1]); }
+  const avanca = await p.evaluate(() => [...document.querySelectorAll("[data-de]")].map((x) => x.dataset.de + ": " + x.querySelector(".fila-sub").textContent).join(" | "));
+  ok("en repetir-ho, el que tens es posa al dia (una temporada acabada no acaba la sèrie) i res es duplica", /^Pirates provats: Cap\. 1100 → Cap\. 1105 \| Novel·la provada: (Pendent → Acabat · ★ 8 · març 2022|Pendiente → Terminado · ★ 8 · mar 2022) \| Romaji 4: /.test(avanca) && (await p.locator("[data-de]").count()) === 3 && (await p.getAttribute("[data-de='Romaji 4'] .elegir-marca", "aria-pressed")) === "false", avanca);
+  await mirar("al-dia");
+  const boto = () => p.textContent("[data-accion='anilist-guardar']"), b0 = await boto(); await p.click("[data-de='Pirates provats'] .elegir-marca");
+  ok("i el que no vulguis es pot deixar com està", /2/.test(b0) && /1/.test(await boto()), b0 + " → " + await boto()); await p.click("[data-de='Pirates provats'] .elegir-marca");
   await p.click("[data-accion='anilist-guardar']"); await p.waitForSelector("[data-anilist]", { state: "detached" });
-  const cap = () => p.evaluate(() => { const x = MR.store.activas().find((y) => y.titulo === "Pirates provats"); return x.det.voy.n + "/" + x.nota + "/" + MR.store.activas().length; });
-  ok("només canvia el capítol", (await cap()) === "1105/8.5/5", await cap());
+  const com = () => p.evaluate(() => ["Pirates provats", "Novel·la provada", "Sèrie provada"].map((t) => { const x = MR.store.activas().find((y) => y.titulo === t); return [x.estado, x.det.voy ? x.det.voy.n : "", x.nota, x.fin].join("/"); }).join(" ") + " " + MR.store.activas().length);
+  ok("canvia el que ha canviat, i prou", (await com()) === "en_curso/1105/8.5/ terminado//8/2022-03 en_curso/7// 5", await com());
   await p.waitForFunction(() => MR.store.estado.guardando === 0);
   await p.locator("[data-aviso-accion]").last().click(); await p.waitForFunction(() => MR.store.activas().some((y) => y.det.voy && y.det.voy.n === 1100));
-  ok("i es pot desfer", (await cap()) === "1100/8.5/5", await cap());
+  ok("i es pot desfer", (await com()) === "en_curso/1100/8.5/ pendiente/// en_curso/7// 5", await com());
   /* una fitxa que ja tenies a mitges: només se n'omple el que falta */
   await p.waitForFunction(() => MR.store.estado.guardando === 0);
   await p.evaluate(() => { const x = MR.clonar(MR.store.activas().find((y) => y.titulo === "La torre provada")); x.titulo = "la torre provada"; x.det = { autor: "Qui jo dic" }; x.portada = null; delete x.sug; return MR.store.guardar(x); });

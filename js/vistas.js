@@ -409,6 +409,23 @@
     r.mas = o.parecidas || r.parecidas ? 0 : o.halladas.filter(function (f) { return !aqui.has(f); }).length;
     return r;
   }
+  /* «Voy por el capítulo 8 de The Bear», de algo que ya tienes: si con eso no sale nada, se busca por su título, y encima sale lo que se puede hacer.
+     p: lo que recibe la vista; categoria: la de la lista. → { buscar(unas): lo que da buscarDesde, banda } */
+  function usarBusqueda(p, categoria, q) {
+    var d = useMemo(function () {
+      var x = q ? MR.leerTitulo(p.busqueda, categoria || MR.local.leer("ultima-categoria", "videojuegos")) : null;
+      if (!x || x.titulos.length > 1) return null;
+      var n = MR.prepararFicha(MR.conLeido(MR.fichaNueva(x.ficha.categoria), x)), f = MR.laTuya(n);
+      return f && { ficha: f, dicho: n, cambios: MR.cambiosCon(f, n, x), otraVez: MR.esOtraVez(f, n, x) };
+    }, [p.fichas, p.busqueda, categoria]);
+    return {
+      buscar: function (unas) {
+        var b = buscarDesde(unas, p.fichas, q);
+        return d && (b.parecidas || !b.halladas.length) ? buscarDesde(unas, p.fichas, MR.normalizar(d.ficha.titulo).trim()) : b;
+      },
+      banda: d && (d.cambios.length > 0 || d.otraVez) && html`<${U.YaLaTienes} key=${d.ficha.id} ficha=${d.ficha} dicho=${d.dicho} cambios=${d.cambios} alGuardar=${function (f) { p.buscar(f.titulo); }} completar=${p.completar} repetir=${p.repetir} />`
+    };
+  }
   /* Delante, las que se llaman así: por eso se busca. */
   function porEncaje(lista, b) {
     var grupos = [[], [], [], [], []];
@@ -525,6 +542,7 @@
       };
     }, [base]);
 
+    var dicho = usarBusqueda(p, p.categoria, q);
     var activos = ["estado", "notaMin", "anio", "etiqueta", "persona"].filter(function (k) { return filtros[k] !== ""; }).length + (filtros.favoritos ? 1 : 0) + puestosPropios.length;
     var encontradas = useMemo(function () {
       var filtradas = base.filter(function (f) {
@@ -542,7 +560,7 @@
       function conPropios(l, menos) { return campos.reduce(function (r, c) { return c === menos ? r : conValor(r, c, propios[c.id]); }, l); }
       function valores(l) { var r = {}; campos.forEach(function (c) { r[c.id] = valoresDe(conPropios(l, c), c, propios[c.id]); }); return r; }
       if (!q) return { lista: ordenar(conPropios(filtradas), orden), valores: valores(filtradas) };
-      var b = buscarDesde(filtradas, todas, q), aqui = b.fuera ? [] : conPropios(b.halladas), fuera = b.halladas.length > 0 && !aqui.length;
+      var b = dicho.buscar(filtradas), aqui = b.fuera ? [] : conPropios(b.halladas), fuera = b.halladas.length > 0 && !aqui.length;
       var salida = ordenar(fuera ? b.halladas : aqui, orden);
       return { lista: orden === "encaje" ? porEncaje(salida, b) : salida, parecidas: b.parecidas, fuera: fuera,
         mas: fuera ? 0 : (b.mas || 0) + b.halladas.length - aqui.length, valores: valores(b.fuera ? [] : b.halladas) };
@@ -641,6 +659,7 @@
           ${puestos.map(function (x) { return html`<button type="button" class="opcion" key=${x[0]} data-quitar-filtro=${x[0]} aria-label=${t("Quitar {cosa}", { cosa: x[1] })} onClick=${function () { setFiltros(x[2]); }}>${x[1]}<${Icono} n="cerrar" t=${14} /></button>`; })}
           ${puestos.length > 1 && html`<button type="button" class="enlace" data-accion="quitar-filtro" onClick=${function () { setFiltros(FILTROS_VACIOS); }}>${t("Quitar los filtros")}</button>`}</div>`}
 
+        ${dicho.banda}
         ${avisoBusqueda(encontradas, p.busqueda, anadirla("enlace"))}
 
         ${lista.length === 0 && (q ? nadaCon(p.busqueda, anadirla("boton"), p.buscar) : base.length === 0
@@ -1191,7 +1210,7 @@
     var faceta = valores.some(function (v) { return MR.mismoTexto(v.valor, valor); }) ? valor : "";
     var deEsta = useMemo(function () { return conValor(deCategoria, campo, faceta); }, [deCategoria, faceta]);
     var q = MR.normalizar(p.busqueda).trim();
-    var b = useMemo(function () { return q ? buscarDesde(deEsta, p.fichas, q) : { halladas: deEsta }; }, [deEsta, p.fichas, q]);
+    var dicho = usarBusqueda(p, filtro, q), b = useMemo(function () { return q ? dicho.buscar(deEsta) : { halladas: deEsta }; }, [deEsta, p.fichas, q]);
     var salen = q ? porEncaje(b.halladas, b) : deEsta, lista = b.fuera ? [] : salen;
     var tope = usarTope(salen.length, [filtro, faceta, q]);
     function azar() {
@@ -1232,6 +1251,7 @@
             <span class="lt-mini"><${U.Portada} ficha=${laElegida} sinRotulo=${true} /></span>
             <span class="fila-cuerpo" role="status"><span class="fila-sub">${t("Te ha tocado esto.")}</span><span class="fila-titulo">${laElegida.titulo}</span></span><${Icono} n="derecha" t=${18} /></button>`}
 
+          ${dicho.banda}
           ${avisoBusqueda(b, p.busqueda, anadirla("enlace"))}
           ${q && !salen.length && nadaCon(p.busqueda, anadirla("boton"), p.buscar)}
 

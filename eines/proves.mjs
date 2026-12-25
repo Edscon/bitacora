@@ -6,15 +6,16 @@
    es poden trepitjar (ni tocar els que tinguis engegats). El servidor de la web, que només llegeix, és per a tots:
    si ja n'hi ha un d'engegat, es fa servir. En acabar s'atura tot. Surt amb error si alguna prova falla. */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, copyFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, copyFileSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir, cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const eines = dirname(fileURLToPath(import.meta.url));
 const arrel = join(eines, "..");
-/* De la més llarga a la més curta: així els carrils acaben gairebé alhora. */
-const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "resum", "llocs", "compartir", "viatges", "steam", "portades", "escrita", "frase", "anilist", "arxius", "repetides", "copia", "etiquetes", "llistes", "diverses", "contrast", "pwa", "dispositiu", "sessio"];
+/* De la més llarga a la més curta: així els carrils acaben gairebé alhora. Un fitxer de proves/ que no hi sigui també s'executa, al final. */
+const SUITES = ["suggeriments", "mapa", "general", "fase2", "dades", "fulls", "lectura", "imprevistos", "temps", "resum", "llocs", "compartir", "viatges", "steam", "portades", "escrita", "frase", "aldia", "anilist", "arxius", "repetides", "copia", "etiquetes", "llistes", "diverses", "contrast", "pwa", "dispositiu", "sessio"];
+SUITES.push(...readdirSync(join(arrel, "proves")).filter((f) => f.endsWith(".cjs") && f !== "comu.cjs").map((f) => f.slice(0, -4)).filter((s) => !SUITES.includes(s)));
 /* Les més llargues van en dues parts (mòbil i ordinador), que es poden fer alhora: a la prova, «c.part(1)» i «c.part(2)». */
 const EN_PARTS = ["suggeriments", "mapa", "general", "fase2", "fulls"];
 const WEB = process.env.BITACOLA_WEB || "http://127.0.0.1:8765/";

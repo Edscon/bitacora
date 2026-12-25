@@ -138,7 +138,8 @@ async function lectura(navegador) {
   for (const [nom, entra, surt] of casos) { const r = await llegir(entra); const ord = (x) => JSON.stringify(x, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v); ok(nom, ord(r) === ord(surt), ord(r)); }
 
   const surt = await p.evaluate((l) => l.map(([titulo, texto, ultima]) => {
-    const f = MR.fichaCompartida({ titulo, texto }, ultima), d = f && f.det;
+    /* (una frase arriba sencera al títol, i el formulari la posa al seu lloc en obrir-se) */
+    const f0 = MR.fichaCompartida({ titulo, texto }, ultima), y = f0 && MR.leerTitulo(f0.titulo, f0.categoria, true), f = y ? MR.conLeido(f0, y) : f0, d = f && f.det;
     return f ? [f.categoria, f.titulo, ...Object.keys(d).sort().map((k) => k + "=" + (typeof d[k] === "object" ? JSON.stringify(d[k]) : d[k])), f.estado === "pendiente" ? "" : "[" + f.estado + "]",
       f.nota === null ? "" : "nota=" + f.nota, f.opinion ? "opinion=" + f.opinion : ""].filter((x, i) => x || i === 1).join(" ") : "res";
   }), PAGINES);

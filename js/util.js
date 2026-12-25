@@ -150,8 +150,8 @@
     return ps.filter(function (w, i) { return !i || i >= fin || !Y[w]; }).map(function (w, i) { return i && CONTRA[w] ? "vs" : w; });
   };
   /* Con todo eso, la clave de una obra o de un sitio: dos títulos con la misma son lo mismo escrito de otra manera («Hades 2» y
-     «Hades II», «Spiderman» y «Spider-Man», «Pau i Treva» y «Pau & Treva»). Sirve para avisar de que ya lo tienes y para encontrar las
-     fichas repetidas, que es donde decides tú; al traer cosas de fuera no se usa: «Mega Man X» y «Mega Man 10» son dos juegos. */
+     «Hades II», «Spiderman» y «Spider-Man», «Pau i Treva» y «Pau & Treva»). Sirve para encontrar lo que ya tienes, escrito o traído de
+     fuera, y las fichas repetidas. Alguna vez junta dos que no lo son («Mega Man X» y «Mega Man 10»): la que se llama justo así va delante. */
   MR.claveObra = function (titulo) {
     var ps = MR.claveTitulo(titulo).split(" ");
     return MR.conCifras(ps.filter(function (w, i) { return !i || i === ps.length - 1 || !Y[w]; })).join("");
@@ -665,14 +665,20 @@
     x.veces = MR.vecesDe(x).filter(function (v) { return v.id !== id; });
     return MR.prepararFicha(x);
   };
-  /* Las fichas por su título: categoría|clave → [fichas]. También por los otros nombres que se les conocen («Ataque a los titanes» es
-     «Attack on Titan»), detrás de las que se llaman así. */
+  /* Para buscar muchas veces entre las fichas por su título: → (categoría, título) → [fichas]. Vale también con los otros nombres que se les
+     conocen («Ataque a los titanes» es «Attack on Titan») y escrito de otra manera (MR.claveObra: «Hades 2» es «Hades II»); delante, las que se
+     llaman justo así: si tienes «Mega Man X» y «Mega Man 10», cada una es la suya. */
   MR.porNombre = function (fichas) {
-    var por = {}, mias = fichas.filter(function (f) { return !f.ejemplo && MR.entendida(f); });
-    function apuntar(f, n) { var k = f.categoria + "|" + MR.claveTitulo(n); (por[k] = por[k] || []).push(f); }
-    mias.forEach(function (f) { apuntar(f, f.titulo); });
-    mias.forEach(function (f) { MR.otrosNombres(f).forEach(function (n) { apuntar(f, n); }); });
-    return por;
+    var por = {};
+    fichas.forEach(function (f) {
+      if (f.ejemplo || !MR.entendida(f)) return;
+      [f.titulo].concat(MR.otrosNombres(f)).forEach(function (n, i) { var k = f.categoria + "|" + MR.claveObra(n); (por[k] = por[k] || []).push({ ficha: f, k: MR.claveTitulo(n), otro: i > 0 }); });
+    });
+    return function (categoria, titulo) {
+      var k = MR.claveTitulo(titulo);
+      function lejos(x) { return (x.k === k ? 0 : 2) + (x.otro ? 1 : 0); }
+      return (por[categoria + "|" + MR.claveObra(titulo)] || []).slice().sort(function (a, b) { return lejos(a) - lejos(b); }).map(function (x) { return x.ficha; });
+    };
   };
   /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). Ni las mayúsculas ni
      los signos cuentan: «Elden Ring: Nightreign» es «ELDEN RING Nightreign». Ni cómo se escriba (MR.claveObra): «Hades 2» es «Hades II». */

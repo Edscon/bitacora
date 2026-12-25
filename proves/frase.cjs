@@ -67,7 +67,15 @@ const FRASES = [
   ["videojuegos", "M'està agradant molt Arcane", "series en_curso Arcane | veredicto=gusto"],
   ["videojuegos", "Estoy enganchado a Arcane", "series en_curso Arcane"],
   ["series", "He visto el capítulo 5 de The Bear", "series en_curso The Bear | voy=5capitulo"],
-  ["series", "Ayer vi dos capítulos de The Bear", "series en_curso The Bear"],
+  ["series", "Ayer vi dos capítulos de The Bear", "series en_curso The Bear | voy=2capitulo"],
+  /* …i el que s'hi suma */
+  ["videojuegos", "He vist dos capítols de The Bear", "series en_curso The Bear | voy=2capitulo"],
+  ["videojuegos", "He visto otro capítulo de The Bear", "series en_curso The Bear | voy=1capitulo"],
+  ["videojuegos", "Hoy he leído 30 páginas de 1984", "libros en_curso 1984 | voy=30pagina"],
+  ["peliculas", "He jugado 3 horas a Elden Ring", "videojuegos en_curso Elden Ring | horas=3"],
+  ["peliculas", "He jugat dues hores a l'Elden Ring", "videojuegos en_curso Elden Ring | horas=2"],
+  ["videojuegos", "He leído cinco capítulos más de One Piece", "manga en_curso One Piece | voy=5capitulo"],
+  ["series", "He visto dos temporadas de Dark", "series en_curso Dark | temporadas=2"],
   ["manga", "Voy por el tomo 5 de Hoja de otoño", "manga en_curso Hoja de otoño | voy=5tomo"],
   ["manga", "He leído hasta el capítulo 40 de Hoja de otoño", "manga en_curso Hoja de otoño | voy=40capitulo"],
   ["videojuegos", "Acabo de començar a llegir Dune", "libros en_curso Dune"],
@@ -83,6 +91,9 @@ const FRASES = [
   ["videojuegos", "He de veure Severance", "series pendiente Severance"],
   ["videojuegos", "Dark, me l'ha recomanat la Marta", "series pendiente Dark | recomendado=Marta"],
   ["videojuegos", "Vull provar Can Roca a Girona", "comer pendiente Can Roca | ciudad=Girona"],
+  ["videojuegos", "Quiero ir a Casa Lucio en Madrid", "comer pendiente Casa Lucio | ciudad=Madrid"],
+  ["videojuegos", "Vam sopar a Can Roca a Girona amb la Marta", "comer terminado Can Roca | con=Marta ciudad=Girona"],
+  ["videojuegos", "Fuimos a Disneyland en París", "viajes terminado Disneyland en París"],
   ["videojuegos", "Apunta Dune para ver", "peliculas pendiente Dune"],
   ["videojuegos", "No he visto Titanic", "peliculas pendiente Titanic"],
   ["videojuegos", "Mi hermana me ha recomendado Fleabag", "series pendiente Fleabag | recomendado=Mi hermana"],
@@ -121,6 +132,12 @@ const FRASES = [
   ["comer", "Vam tornar a anar a Can Roca", "comer terminado Can Roca"],
   ["comer", "Volvimos a Goiko", "comer terminado Goiko"],
   ["viajes", "Hemos vuelto a Lisboa", "viajes terminado Lisboa"],
+  ["videojuegos", "He vuelto a Roma", "viajes terminado Roma"],
+  /* tornar a un joc no és cap viatge */
+  ["peliculas", "He vuelto a Elden Ring", "videojuegos en_curso Elden Ring"],
+  ["peliculas", "He tornat a l'Elden Ring", "videojuegos en_curso Elden Ring"],
+  ["peliculas", "Quiero volver a Elden Ring", "videojuegos pendiente Elden Ring"],
+  ["videojuegos", "He retomado Naruto", "manga en_curso Naruto"],
   /* com es parla: amb l'article al davant, «la de…», el platí, «la Play» i prou */
   ["videojuegos", "M’he passat l’Elden Ring a la Play 5, un 9", "videojuegos terminado Elden Ring | nota=9 plataforma=PS5"],
   ["peliculas", "Me he pasado el Elden Ring", "videojuegos terminado Elden Ring"],
@@ -132,6 +149,8 @@ const FRASES = [
   ["peliculas", "Tinc el platí de l'Elden Ring", "videojuegos terminado Elden Ring | completo=true"],
   ["videojuegos", "He visto la de Dune", "peliculas terminado Dune"],
   ["videojuegos", "He vist la de Barbie, un 7", "peliculas terminado Barbie | nota=7"],
+  ["videojuegos", "A Barbie le doy un 7", "peliculas terminado Barbie | nota=7"],
+  ["videojuegos", "A Barbie li poso un 7", "peliculas terminado Barbie | nota=7"],
   ["videojuegos", "He visto el Joker", "peliculas terminado Joker"],
   ["videojuegos", "Me he visto la serie de The Bear entera", "series terminado The Bear"],
   ["videojuegos", "Me he leído el de Dune", "libros terminado Dune"],
@@ -201,7 +220,7 @@ const FORMULARI = [
   ["manga", "One Piece 1100", "One Piece: Manga · En curs · Capítol 1100"],
   ["peliculas", "Dark en Netflix", "Dark: Sèrie · Netflix"],
   ["peliculas", "Dune, Alien, Barbie", "Dune + Alien + Barbie: Pel·lícula"],
-  ...["Dune", "Dune: Parte Dos", "Blade Runner 2049", "Babel (1)", "Misión: Imposible - Fallout", "Birdman (La inesperada virtud)", "Hereditary, 7", "Una noche en el cine", "Rocky 2", "22/11/63"].map((x) => ["peliculas", x, ""]),
+  ...["Dune", "Dune: Parte Dos", "Blade Runner 2049", "Babel (1)", "Misión: Imposible - Fallout", "Birdman (La inesperada virtud)", "Hereditary, 7", "Una noche en el cine", "Rocky 2", "22/11/63", "50/50 Heroes"].map((x) => ["peliculas", x, ""]),
   ...["Sonic Prime", "The 100", "Area 88: Act I", "Una cosa rara en Netflix"].map((x) => ["series", x, ""]),
   ...["Emma, Jane Austen", "El león, la bruja y el armario", "Harry Potter - La piedra filosofal", "El imperio final (Mistborn, 1)", "Orgullo y prejuicio: edición ilustrada"].map((x) => ["libros", x, ""]),
   ...["Mob Psycho 100", "Eyeshield 21"].map((x) => ["manga", x, ""]), ...["Metroid Prime", "Kill Switch", "FIFA 23", "Persona 5 Royal"].map((x) => ["videojuegos", x, ""]),
@@ -307,9 +326,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.click(".hoja [data-estado='en_curso']"); await p.waitForSelector("[data-frase-puesta]");
   ok("si tot seguit es toca un estat, val el que s'ha tocat i la resta es posa igualment", (await posat()).startsWith("Hollow Knight · videojuegos · en_curso"), await posat());
   await fora();
-  await nova(); await p.fill("#f-titulo", diu("Dune, un 9", "Dune, un 9")); await p.waitForSelector("[data-frase]");
-  await triada("libros"); await p.waitForSelector("[data-frase-puesta]");
-  ok("…i si es toca una categoria, també", (await posat()) === "Dune · libros · terminado · 9", await posat());
+  await nova(); await p.fill("#f-titulo", "1984, un 9"); await p.waitForSelector("[data-frase]");
+  await triada("peliculas"); await p.waitForSelector("[data-frase-puesta]");
+  ok("…i si es toca una categoria, també, encara que ja fos la que hi havia posada", (await posat()) === "1984 · peliculas · terminado · 9", await posat());
   await fora();
 
   /* desar sense haver sortit del camp */
@@ -359,7 +378,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("…amb la data i la plataforma", f && f.fi === ahir && f.det.plataforma === "PC", JSON.stringify(f));
 
   /* el que es comparteix des d'una altra aplicació, o es dicta a una nota */
-  await p.goto(amb({ texto: diu("Ahir vam sopar a Can Prova amb la Marta, un 7", "Ayer cenamos en Can Prova con Marta, un 7") })); await llest(); await p.waitForSelector("[data-compartida]");
+  await p.goto(amb({ texto: diu("Ahir vam sopar a Can Prova amb la Marta, un 7", "Ayer cenamos en Can Prova con Marta, un 7") })); await llest(); await p.waitForSelector("[data-frase-puesta]");
   ok("una frase compartida obre la fitxa ja feta", (await posat()) === "Can Prova · comer · terminado · 7", await posat());
   await desa(); f = await una("Can Prova");
   ok("…amb qui i quan", f && f.fi === ahir && f.amb === "Marta", JSON.stringify(f));

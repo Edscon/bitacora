@@ -50,24 +50,18 @@
       var obra = { clave: "al:" + m.id, fuente: "AniList", titulo: titulo, det: MR.sugerencias.datosDeAnilist(m, c) };
       f.det = Object.assign({}, obra.det);
       if (visto && e.progress > 0 && c !== "peliculas") f.det.voy = { n: e.progress, u: "capitulo" };
-      l.push({ clave: obra.clave, tocada: e.updatedAt || 0, obra: obra, ficha: MR.prepararFicha(f) });
+      l.push({ clave: obra.clave, tocada: e.updatedAt || 0, obra: obra, parte: c === "series", ficha: MR.prepararFicha(f) });   /* (allí cada temporada va aparte) */
     });
     return l;
   }
   /* Lo que AniList sabe y la ficha no tiene: la portada, el autor, los géneros… */
   function llena(f, x) { return MR.sugerencias.rellenar(f, x.obra, x.ficha.portada ? { portada: x.ficha.portada } : null); }
-  /* Qué es nuevo y qué ya está. De lo que ya está cambia el capítulo de lo que se está leyendo, solo hacia delante, y se
-     rellena lo que falte. */
+  /* Lo de siempre (MR.traer.comparar) y, además, en qué fichas tuyas se puede rellenar lo que falta: llenan */
   function comparar(cosas, fichas) {
-    var por = MR.porNombre(fichas), r = { nuevos: [], suben: [], llenan: [], iguales: 0 };
-    cosas.forEach(function (x) {
-      var f = (por[x.ficha.categoria + "|" + MR.claveTitulo(x.ficha.titulo)] || [])[0], voy = x.ficha.det.voy, antes = f && f.det && f.det.voy;
-      if (!f) { r.nuevos.push(x); return; }
-      var sube = voy && f.estado === "en_curso" && f.categoria !== "series" && (!antes || (antes.u === "capitulo" && antes.n < voy.n)), campos = llena(f, x).campos;
-      if (sube) r.suben.push({ ficha: f, antes: antes ? antes.n : 0, n: voy.n });
-      if (campos.length) r.llenan.push({ ficha: f, con: x, campos: campos });
-      if (!sube && !campos.length) r.iguales++;
-    });
+    var r = MR.traer.comparar(cosas, fichas), cambian = new Set(r.avanzan.map(function (x) { return x.ficha; }));
+    r.llenan = r.tuyas.map(function (x) { return { ficha: x.ficha, campos: llena(x.ficha, x.con).campos, llenar: function (f) { return llena(f, x.con).ficha; } }; }).filter(function (x) { return x.campos.length; });
+    r.llenan.forEach(function (x) { cambian.add(x.ficha); });
+    r.iguales = r.tuyas.filter(function (x) { return !cambian.has(x.ficha); }).map(function (x) { return x.ficha.titulo; });
     return r;
   }
 
@@ -78,7 +72,7 @@
     var e3 = useState(false), ocupado = e3[0], setOcupado = e3[1];
     var e4 = useState(null), lista = e4[0], setLista = e4[1];
     var e5 = useState({}), fuera = e5[0], setFuera = e5[1];
-    function claves(l) { return l.nuevos.map(function (x) { return x.clave; }); }
+    function claves(l) { return l.nuevos.concat(l.avanzan).map(function (x) { return x.clave; }); }
     function traer(ev) {
       ev.preventDefault();
       /* (vale también la dirección del perfil) */
@@ -93,21 +87,15 @@
         setFuera(MR.traer.fuera(DESCARTADOS, claves(c))); setLista(c); setOcupado(false);
       }).catch(function (e) { console.warn(e); setOcupado(false); setError((e && e.mensaje) || t("No se ha podido completar. Vuelve a intentarlo.")); });
     }
-    var elegidas = lista ? lista.nuevos.filter(function (x) { return !fuera[x.clave]; }) : [], llenan = lista && !fuera[LLENAR] ? lista.llenan : [];
-    var cuantas = elegidas.length + (lista ? lista.suben.length + llenan.filter(function (x) { return !lista.suben.some(function (y) { return y.ficha === x.ficha; }); }).length : 0);
+    function puestas(cuales) { return lista ? lista[cuales].filter(function (x) { return !fuera[x.clave]; }) : []; }
+    var elegidas = puestas("nuevos"), avanzan = puestas("avanzan"), llenan = lista && !fuera[LLENAR] ? lista.llenan : [];
+    var cuantas = elegidas.length + new Set(avanzan.concat(llenan).map(function (x) { return x.ficha; })).size;
     async function guardar() {
       setOcupado(true);
-      var nuevas = elegidas.map(function (x) { return x.ficha; }), antes = [], cambiadas = [];
-      function cambiar(f, como) { var i = antes.indexOf(f); if (i < 0) { i = antes.length; antes.push(f); cambiadas.push(MR.clonar(f)); } cambiadas[i] = como(cambiadas[i]); }
-      lista.suben.forEach(function (x) { cambiar(x.ficha, function (f) { f.det = Object.assign({}, f.det, { voy: { n: x.n, u: "capitulo" } }); return f; }); });
-      llenan.forEach(function (x) { cambiar(x.ficha, function (f) { return llena(f, x.con).ficha; }); });
       try {
-        var deshacer = await MR.traer.guardar(nuevas, cambiadas, antes);
+        var r = await MR.traer.guardarComparada({ nuevas: elegidas.map(function (x) { return x.ficha; }), avanzan: avanzan, completan: [], llenan: llenan });
         MR.traer.recordar(DESCARTADOS, claves(lista), fuera);
-        p.alCerrar();
-        MR.avisar([nuevas.length ? MR.plural(nuevas.length, "ficha añadida", "fichas añadidas") : "", lista.suben.length ? MR.plural(lista.suben.length, "capítulo al día", "capítulos al día") : "",
-          llenan.length ? MR.plural(llenan.length, "completada", "completadas") : ""].filter(Boolean).join(" · "),
-          { accion: { texto: t("Deshacer"), hacer: deshacer } });
+        MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
     function fila(x) {
@@ -128,12 +116,8 @@
         <div class="acciones"><button type="submit" class="boton" data-accion="anilist-traer" disabled=${ocupado || !usuario.trim()}><${Icono} n="descargar" t=${17} />${ocupado ? t("Buscando…") : t("Ver mi lista")}</button></div>
       </form>`}
       ${lista && html`<div class="traer-pasos" data-anilist="lista">
-        ${lista.suben.length > 0 && html`<section data-anilist="suben"><h3>${t("Ya los tienes: se pone el capítulo al día")}</h3>
-          <div class="lista">${lista.suben.map(function (x) {
-            return html`<div class="fila" key=${x.ficha.id}><span class="fila-cuerpo"><span class="fila-titulo">${x.ficha.titulo}</span></span><b class="num">${x.antes ? MR.fmtNumero(x.antes) + " → " : ""}${MR.fmtNumero(x.n)}</b></div>`; })}</div></section>`}
-        <${U.ListaElegir} grupos=${grupos} fuera=${fuera} poner=${setFuera} />
-        ${!cuantas && !lista.nuevos.length && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
-        ${lista.iguales > 0 && html`<p class="ayuda">${t("Ya apuntados y sin cambios: {n}.", { n: lista.iguales })}</p>`}
+        <${U.Comparada} lista=${lista} grupos=${grupos} fuera=${fuera} poner=${setFuera} />
+        ${![lista.nuevos, lista.avanzan, lista.llenan].some(function (l) { return l.length; }) && html`<div class="vacio"><h3>${t("Ya está todo al día")}</h3></div>`}
       </div>`}
     </${U.Hoja}>`;
   };

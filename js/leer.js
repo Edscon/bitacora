@@ -416,7 +416,7 @@
     if (e === "pendiente" && !porHacer) e = f.nota !== null || f.fin ? "terminado" : avanza ? "en_curso" : e;
     f.estado = MR.estadoCompatible(cat, e);
     if (dice.fecha && !f.fin && f.estado === "terminado") f.fin = dice.fecha;
-    if (temporadas && f.estado === "terminado") f.det.temporadas = temporadas; else if (dichas) f.opinion = dichas;
+    if (temporadas && (f.estado === "terminado" || (dice.frase && f.estado === "en_curso"))) f.det.temporadas = temporadas; else if (dichas) f.opinion = dichas;
     /* lo que ese estado no guarda no se pierde: una fecha en lo que está en curso es la de inicio; en lo pendiente, va escrito */
     if (f.estado === "en_curso" || f.estado === "al_dia") { f.inicio = f.fin; f.fin = null; }
     if (dicho.veredicto && f.estado !== "pendiente") f = MR.conVeredicto(f, dicho.veredicto);
@@ -488,6 +488,7 @@
       .concat(f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : "", pr && pr.n !== null ? MR.textoProgreso(pr) : "", d.temporadas ? MR.plural(d.temporadas, "temporada", "temporadas") : "", d.completo ? t("Completado al 100 %") : "", f.favorito ? t("Favorito") : "", f.con.length ? t("con {personas}", { personas: f.con.join(", ") }) : "", f.recomendado ? t("Recomendado por {quien}", { quien: f.recomendado }) : "",
         d.mapa || d.enlace || /^https?:/.test(f.opinion) ? t("con enlace") : f.opinion).filter(Boolean).join(" · ");
   }
+  MR.loEntendido = entendido;
   /* De qué puede ser una línea por su título: sus categorías, de donde más lo es a donde menos. f: como se ha leído. El título puede llevar aún
      detrás lo que ahí no se entiende («Hollow Knight (Switch)», «One Piece 1100»): se mira si empieza por uno conocido y, si se lee como de
      esa categoría, si se queda en él, o en él con un número o un subtítulo («Far Cry 6»). */
@@ -525,8 +526,8 @@
     function sabe(titulo) {
       var son = MR.sugerencias.deQueEs(titulo);
       if (son.length) return son;
-      if (!mias) { mias = {}; MR.store.activas().forEach(function (f) { var k = MR.claveTitulo(f.titulo); if (!f.ejemplo && MR.entendida(f)) mias[k] = (mias[k] || []).concat(f.categoria); }); }
-      return mias[MR.claveTitulo(titulo)] || son;
+      if (!mias) { mias = {}; MR.store.activas().forEach(function (f) { var k = MR.claveObra(f.titulo); if (!f.ejemplo && MR.entendida(f)) mias[k] = (mias[k] || []).concat(f.categoria); }); }
+      return mias[MR.claveObra(titulo)] || son;
     }
     function leer() { var suelto = numerosSueltos(trozos); fichas = trozos.map(function (x) { return deLinea(x.l, x.dice, suelto[x.dice.categoria]); }); }
     if (puestas) trozos.forEach(function (x) { x.puesta = !!puestas[x.linea]; if (x.puesta) x.dice = Object.assign({}, x.dice, { categoria: puestas[x.linea], suya: true }); });
@@ -584,9 +585,13 @@
     if (MAPAS.test(url)) l = [l, lineas.slice(1).find(function (x) { return CALLE.test(x); })].filter(Boolean).join(" | ");
     else if (MR.leerEnlaceLectura(url)) l = "";   /* (lo dice mejor la dirección) */
     else if (url) l = lineas.find(function (x) { return leerPagina(x, url).l; }) || "";
-    if (!url) categoria = MR.queSera(l, categoria);
+    if (!url) {
+      categoria = MR.queSera(l, categoria);
+      /* (una frase se queda en el título: el formulario la pone en su sitio, lo dice y se puede deshacer) */
+      var y = MR.leerTitulo(l, categoria, true);
+      if (y && y.titulos.length < 2) return Object.assign(MR.alCambiarEstado(MR.fichaNueva(y.ficha.categoria), "pendiente"), { titulo: l });
+    }
     var x = MR.leerLista([(l + " " + url).trim()], categoria, "pendiente", "adivina")[0], f = x && x.ficha;
-    if (x && x.frase) return MR.conLeido(MR.alCambiarEstado(MR.fichaNueva(f.categoria), "pendiente"), MR.leerTitulo(l, categoria, true));   /* (como si se escribiera en el formulario) */
     if (!f || !url) return f || null;
     if (!l && !f.det.enlace && !nombreEn(url)) f.titulo = "";
     if (f.categoria !== "comer" && !MR.leerEnlaceLectura(url)) {   /* (la nota y la fecha que diga una página no son las tuyas) */
@@ -604,19 +609,20 @@
     return !pueden.length || pueden.indexOf(c) >= 0 ? c : pueden[0];
   };
   /* Lo que dice el título del formulario, si es algo más que un título: una frase («Ayer vi Dune en HBO, un 9») o una línea de lista («The Bear
-     T2 E5»); esta, con un título conocido y sin lo que puede ser un subtítulo («Dune: House Atreides», «Babel (1)», «Physical: 100»).
-     elegida: esa categoría la has elegido tú.
+     T2 E5»); esta, con un título conocido delante («50/50 Heroes» no es la página 50 de «Heroes») y sin lo que puede ser un subtítulo («Dune:
+     House Atreides», «Babel (1)», «Physical: 100»).
+     elegida: esa categoría la has elegido tú; y si es "tocada", para ese título: es de eso, aunque sea más conocido de otra cosa.
      → null, o { texto, titulos (más de uno si habla de varias cosas), ficha, frase, linea: lo entendido, para enseñarlo } */
   MR.leerTitulo = function (texto, categoria, elegida) {
     if (!/\s/.test(String(texto || "").trim()) || ENLACE.test(texto)) return null;
     if (!elegida) categoria = MR.queSera(texto, categoria);
     function conocido(y) { return MR.sugerencias.deQueEs(y.ficha.titulo).length > 0; }
-    var r = MR.leerLista([texto], categoria, "pendiente", "adivina"), x = r[0];
+    var r = MR.leerLista([texto], categoria, "pendiente", "adivina", elegida === "tocada" ? { [texto.trim()]: categoria } : null), x = r[0];
     if (!x) return null;
     if (!x.frase) {
       var varias = /,.*,/.test(texto) ? MR.leerLista(texto, categoria, "pendiente", "adivina") : [];
       if (varias.length > 1 && varias.every(conocido)) r = varias;
-      else if (!conocido(x) || /: ?\d+$/.test(texto) || x.ficha.opinion || x.ficha.det.autor || MR.sonSitios(x.ficha.categoria) || (x.ficha.nota !== null && !/\/ ?10|[★⭐]/.test(texto)) || MR.claveTitulo(x.ficha.titulo) === MR.claveTitulo(texto)) return null;
+      else if (!conocido(x) || MR.claveTitulo(texto).indexOf(MR.claveTitulo(x.ficha.titulo)) !== 0 || /: ?\d+$/.test(texto) || x.ficha.opinion || x.ficha.det.autor || MR.sonSitios(x.ficha.categoria) || (x.ficha.nota !== null && !/\/ ?10|[★⭐]/.test(texto)) || MR.claveTitulo(x.ficha.titulo) === MR.claveTitulo(texto)) return null;
     }
     var f = x.ficha, estado = x.frase ? x.frase.estado : f.estado === "pendiente" ? "" : f.estado;
     return { texto: texto, titulos: r.map(function (y) { return y.ficha.titulo; }), ficha: f, frase: x.frase, estado: estado,

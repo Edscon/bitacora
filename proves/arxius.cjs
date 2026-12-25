@@ -73,8 +73,8 @@ async function recorregut(navegador, nom, mida, opcions) {
   await posar(fitxer("foto.csv", "hola,adeu\n1,2\n")); await p.waitForSelector("[data-archivo] [role='alert']");
   ok("si no és el fitxer, ho diu i es pot tornar a triar", await p.locator("[data-accion='archivo-elegir']:not([disabled])").count() === 1);
   await posar(fitxer("goodreads_library_export.csv", "\uFEFF" + GR.replace(/\n/g, "\r\n"))); await p.waitForSelector("[data-archivo='lista']");
-  ok("cada llibre surt al seu estat, sense la saga al títol", (await files()) === "abandonado:Llibre deixat|terminado:El far, provat|en_curso:Llibre a mitges|pendiente:Llibre pendent", await files());
-  ok("el que ja era pendent surt a part", (await p.textContent("[data-archivo='acaban']")).includes("Ja el volia"));
+  ok("cada llibre surt al seu estat, sense la saga al títol", (await files()) === "avanzan:Ja el volia|abandonado:Llibre deixat|terminado:El far, provat|en_curso:Llibre a mitges|pendiente:Llibre pendent", await files());
+  ok("el que ja era pendent surt a part", (await p.textContent("[data-grupo-traer='avanzan']")).includes("Ja el volia"));
   await mirar("llibres");
   await p.click("[data-de='Llibre deixat'] .elegir-marca");
   await desa(); await mirar("fet");
@@ -85,7 +85,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("el pendent passa a acabat amb la data i la nota, i la teva opinió no es toca", f.e === "terminado" && f.fi === "2024-02-03" && f.n === 8 && f.o === "Me'l van recomanar", JSON.stringify(f));
   ok("el que no es marca no es desa, i el pendent no porta nota", !(await una("Llibre deixat")) && (await una("Llibre pendent")).n === null && !(await una("Llibre a mitges")).fi);
   await p.click("[data-panel='steam'] [data-accion='goodreads']"); await posar(fitxer("goodreads_library_export.csv", GR)); await p.waitForSelector("[data-archivo='lista']");
-  ok("repetir-ho no duplica res, i el que es va deixar surt sense marcar", (await files()) === "abandonado:Llibre deixat" && (await p.getAttribute("[data-de='Llibre deixat'] .elegir-marca", "aria-pressed")) === "false" && (await p.locator("[data-archivo='acaban']").count()) === 0, await files());
+  ok("repetir-ho no duplica res, i el que es va deixar surt sense marcar", (await files()) === "abandonado:Llibre deixat" && (await p.getAttribute("[data-de='Llibre deixat'] .elegir-marca", "aria-pressed")) === "false" && (await p.locator("[data-grupo-traer='avanzan']").count()) === 0, await files());
   await p.keyboard.press("Escape"); await p.waitForSelector("[data-archivo]", { state: "detached" }); await p.waitForTimeout(300);
 
   /* Letterboxd: el .zip sencer */
@@ -148,13 +148,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(() => MR.store.guardarVarias([["El viaje de Chihiro", "pendiente"], ["The Shining", "terminado"]].map((x) => Object.assign(MR.fichaNueva("peliculas"), { titulo: x[0], estado: x[1] }))));
   const cap = "Date,Name,Year,Letterboxd URI\n", vistes = cap + "2024-01-05,Spirited Away,2001,u\n2024-01-04,The Shining,1980,u\n2024-01-03,Jaws,1975,u\n2024-01-02,Jaws,2012,u\n2024-01-01,Inception,2010,u\n2023-12-31,Schindler's List,1993,u\n";
   await p.click("[data-panel='steam'] [data-accion='letterboxd']"); await posar(fitxer("watched.csv", vistes)); await p.waitForSelector("[data-archivo='lista']");
-  ok("els coneguts surten en castellà, si l'any també hi casa", (await files()) === "terminado:Tiburón+Jaws+Origen+La lista de Schindler", await files());
+  ok("els coneguts surten en castellà, si l'any també hi casa", (await files()) === "avanzan:El viaje de Chihiro|terminado:Tiburón+Jaws+Origen+La lista de Schindler", await files());
   /* (el que no vols portar es recorda en aquell aparell amb aquesta clau: no pot canviar, o tornaria a sortir) */
   ok("la clau amb què es recorda cada fila és la de sempre", (await p.getAttribute("[data-de='La lista de Schindler']", "data-clave")) === "lb:schindler s list|1993" && (await p.getAttribute("[data-de='Tiburón']", "data-clave")) === "lb:jaws|1975", await p.getAttribute("[data-de='La lista de Schindler']", "data-clave"));
-  ok("«Spirited Away» és «El viaje de Chihiro», que ja era pendent", (await p.textContent("[data-archivo='acaban']")).includes("El viaje de Chihiro"));
+  ok("«Spirited Away» és «El viaje de Chihiro», que ja era pendent", (await p.textContent("[data-grupo-traer='avanzan']")).includes("El viaje de Chihiro"));
   ok("i sota hi ha el títol d'allà", /Jaws/.test(await p.textContent("[data-de='Tiburón'] .fila-sub")));
   await mirar("titols");
-  await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "terminado:Jaws+Jaws+Inception+Schindler's List", await files());
+  await p.click("[data-accion='titulos-aqui']"); ok("es poden deixar en anglès", (await files()) === "avanzan:El viaje de Chihiro|terminado:Jaws+Jaws+Inception+Schindler's List", await files());
   await p.click("[data-accion='titulos-aqui']"); await desa();
   ok("i es desen amb el nom triat", (await una("Origen")) && (await una("Tiburón")) && (await una("El viaje de Chihiro")).e === "terminado" && !(await una("Inception")));
   ok("els llibres casen per l'autor", await p.evaluate(() => MR.tituloAqui("libros", "The Hobbit", "J.R.R. Tolkien") === "El hobbit" && MR.tituloAqui("libros", "The Hobbit", "Un altre") === "" && MR.tituloAqui("libros", "One Hundred Years of Solitude", "Gabriel García Márquez") === "Cien años de soledad"));
