@@ -1044,28 +1044,33 @@
      que empieza así («calam»: «dentro»). → [{ n, k, pide, corto, obra, dentro }], con el nombre por el que hay que preguntar: TVmaze no
      sabe que ese es «Squid Game» («k2» es el título sin la «s» de «Assassin's»: quien escribe «assassin cre» busca ese).
      Si ya está escrito entero no hay nada que completar: solo ese, si se pregunta por otro nombre o si tiene más de uno. Entonces
-     («escrito») no hace falta preguntar otra vez: basta con mirar si lo que contesten es esa obra, se llame allí como se llame. */
+     («escrito») no hace falta preguntar otra vez: basta con mirar si lo que contesten es esa obra, se llame allí como se llame.
+     (Menos si está escrito a su manera, «boys abyss» por «Boy's Abyss»: hay fuentes que sin el apóstrofo no lo encuentran.) */
   function completar(categoria, texto) {
-    var a = MR.claveTitulo(texto), una = [], otra = [], vistos = {};
+    var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
     if (a.length < MIN) return [];
     var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0];
     if (ya) {
-      var escrito = MR.claveTitulo(ya.pide) === a;
+      var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
       return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
     }
     todos.forEach(function (x) {
       /* (una abreviatura, solo con su primera palabra entera: «gta» es «GTA V», pero «bot» no es «botw») */
       var suya = x.k.split(" ")[0], esta = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
       var dentro = !esta && !x.corto && (x.k.indexOf(" " + a) > 0 || (!!x.k2 && x.k2.indexOf(" " + a) > 0));
-      if (vistos[x.pide] || (!esta && !dentro)) return;
-      vistos[x.pide] = true; (esta ? una : otra).push({ n: x.n, k: x.k, pide: x.pide, corto: x.corto, obra: x.obra, dentro: dentro });
+      /* (de cada obra, uno solo de sus nombres: el primero que empieza así o, si ninguno, el primero que lo lleva dentro) */
+      var antes = puestas.get(x.obra);
+      if ((!esta && !dentro) || (antes && (!antes.dentro || !esta))) return;
+      if (antes) otra.splice(otra.indexOf(antes), 1);
+      var suyo = { n: x.n, k: x.k, pide: x.pide, corto: x.corto, obra: x.obra, dentro: dentro };
+      puestas.set(x.obra, suyo); (esta ? una : otra).push(suyo);
     });
     return una.concat(otra);
   }
-  /* Un título conocido que ya lleva la web: solo el nombre, sin datos ni portada. */
+  /* Un título conocido que ya lleva la web: solo el nombre, sin datos ni portada. (Por una abreviatura, «gta», va con su nombre entero.) */
   function soloNombre(x) {
     var n = x.corto ? x.pide : x.n;
-    return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, propia: true, titulo: n, linea: "", fama: 0, mini: "", portada: "", det: {}, completar: null };
+    return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, propia: true, titulo: n, linea: "", fama: 0, otroNombre: x.corto ? 2 : 0, mini: "", portada: "", det: {}, completar: null };
   }
   /* Si no contesta nadie, al menos esos (menos el que ya está escrito entero: no hay nada que proponer). */
   function sinNadie(categoria, texto) {
@@ -1081,40 +1086,50 @@
     }
     return p;
   }
-  /* Pregunta a una fuente por lo escrito y, a la vez, por los títulos conocidos que pueden ser. Los que empiezan como lo escrito van
-     delante, en su orden; los demás, donde les toque por lo conocidos que son. Si la fuente no tiene alguno, va solo su nombre.
-     sinPreguntar: más títulos conocidos, por los que no se pregunta: valen si salen con lo escrito y, si no, solo con su nombre. */
+  /* Pone delante de lo que ha contestado una fuente los títulos conocidos que pueden ser lo escrito. r: lo que ha contestado por lo
+     escrito y por cada uno de «conocidos» (una lista, o { fallo }). Los que empiezan como lo escrito van delante, en su orden; los demás,
+     donde les toque por lo conocidos que son. Si la fuente no tiene alguno, va solo su nombre.
+     sinPreguntar: más títulos conocidos, por los que no se ha preguntado: valen si salen con lo escrito y, si no, solo con su nombre. */
+  function ordenar(r, texto, conocidos, sinPreguntar, categoria) {
+    var todos = conocidos.concat(sinPreguntar || []), lista = [], vistas = {}, fama = 1, suyo = r[0].fallo ? [] : r[0];
+    /* cuánto se parece a ese título conocido lo que ha contestado la fuente: es esa obra si se llama como cualquiera de sus nombres.
+       (Si lleva ese nombre sin empezar por él, solo con poco más: «Tom Clancy's Rainbow Six Siege» sí, «Lessons Inspired by Mistborn: The Final Empire» no.) */
+    function nota(x, y) {
+      var k = MR.claveTitulo(y.titulo), n = parecido(x.pide, y.titulo);
+      if (x.obra.some(function (o) { return !o.corto && o.k === k; })) return 0;
+      return Math.min(n === 2 && palabras(y.titulo).length > palabras(x.pide).length + 2 ? 3 : n, y.otroNombre || 3);
+    }
+    r.forEach(function (l) { if (!l.fallo) l.forEach(function (s) { fama = Math.max(fama, s.fama || 0); }); });
+    todos.forEach(function (x, i) {
+      /* (si por ese título no ha contestado, se mira como los demás: en lo que ha salido con lo escrito) */
+      var propia = i < conocidos.length && !r[i + 1].fallo, l = propia ? r[i + 1] : suyo;
+      /* de lo que ha contestado, la obra que se llama así (o, si no hay ninguna, la que lleva ese nombre en el suyo); si hay varias, la más probable */
+      var s = l.map(function (y) { return { y: y, n: nota(x, y) }; }).filter(function (c) { return c.n < (propia ? 3 : 1); })
+        .sort(function (a, b) { return a.n - b.n || peso(x.pide, b.y, categoria) - peso(x.pide, a.y, categoria); }).map(function (c) { return c.y; })[0];
+      var suya = s ? Object.assign({}, s) : soloNombre(x), k = s ? MR.claveTitulo(s.titulo) : "";
+      if (vistas[suya.clave] || (!s && !parecido(texto, suya.titulo))) return;
+      vistas[suya.clave] = true;
+      /* allí se llama de otra manera: si es otro de sus nombres, se enseña con el que se está escribiendo y el de allí debajo; si no
+         («lol», o «The Witcher 3: Wild Hunt»), con el suyo */
+      if (s && k !== x.k) {
+        if (!x.corto && x.obra.some(function (o) { return !o.corto && o.k === k; })) { suya.titulo = x.n; suya.linea = unir([s.titulo, s.linea]); suya.otroNombre = 0; }
+        else suya.otroNombre = 2;
+      }
+      if (!x.dentro) suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)];
+      lista.push(suya);
+    });
+    lista = lista.concat(suyo.filter(function (s) { return !vistas[s.clave]; }));
+    lista.coja = r.some(function (l) { return !!l.fallo; });   /* (algo no ha contestado: no es para recordarla) */
+    return lista;
+  }
+  /* Pregunta a una fuente por lo escrito y, a la vez, por los títulos conocidos que pueden ser. */
   function preguntar(fuente, texto, conocidos, senal, categoria, sinPreguntar) {
-    var piden = conocidos.map(function (x) { return x.pide; }), todos = conocidos.concat(sinPreguntar || []);
-    if (!todos.length) return fuente.buscar(texto, senal);
-    /* cuánto se parece a ese título conocido lo que ha contestado la fuente: es esa obra si se llama como cualquiera de sus nombres */
-    function nota(x, y) { var k = MR.claveTitulo(y.titulo); return x.obra.some(function (o) { return !o.corto && o.k === k; }) ? 0 : notaDe(x.pide, y); }
+    var piden = conocidos.map(function (x) { return x.pide; });
+    if (!piden.length && !(sinPreguntar || []).length) return fuente.buscar(texto, senal);
     return (fuente.varias ? fuente.varias([texto].concat(piden), senal) : Promise.all([fuente.buscar(texto, senal)].concat(piden.map(function (q) { return entera(fuente, q); }))
       .map(function (p) { return p.catch(function (e) { return { fallo: e }; }); }))).then(function (r) {
       if (r.every(function (x) { return x.fallo; })) throw r[0].fallo;
-      var lista = [], vistas = {}, fama = 1, suyo = r[0].fallo ? [] : r[0];
-      r.forEach(function (l) { if (!l.fallo) l.forEach(function (s) { fama = Math.max(fama, s.fama || 0); }); });
-      todos.forEach(function (x, i) {
-        var l = i < conocidos.length ? r[i + 1] : suyo;
-        if (l.fallo) return;
-        /* de lo que ha contestado, la obra que se llama así (o, si no hay ninguna, la que lleva ese nombre en el suyo); si hay varias, la más probable */
-        var s = l.map(function (y) { return { y: y, n: nota(x, y) }; }).filter(function (c) { return c.n < (i < conocidos.length ? 3 : 1); })
-          .sort(function (a, b) { return a.n - b.n || peso(x.pide, b.y, categoria) - peso(x.pide, a.y, categoria); }).map(function (c) { return c.y; })[0];
-        var suya = s ? Object.assign({}, s) : soloNombre(x), k = s ? MR.claveTitulo(s.titulo) : "";
-        if (vistas[suya.clave] || (!s && !parecido(texto, suya.titulo))) return;
-        vistas[suya.clave] = true;
-        /* allí se llama de otra manera: si es otro de sus nombres, se enseña con el que se está escribiendo y el de allí debajo; si no
-           («lol», o «The Witcher 3: Wild Hunt»), con el suyo */
-        if (s && k !== x.k) {
-          if (!x.corto && x.obra.some(function (o) { return !o.corto && o.k === k; })) { suya.titulo = x.n; suya.linea = unir([s.titulo, s.linea]); suya.otroNombre = 0; }
-          else suya.otroNombre = 2;
-        }
-        if (!x.dentro) suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)];
-        lista.push(suya);
-      });
-      lista = lista.concat(suyo.filter(function (s) { return !vistas[s.clave]; }));
-      lista.coja = !!r[0].fallo;   /* (de lo escrito no ha contestado: no es para recordarla) */
-      return lista;
+      return ordenar(r, texto, conocidos, sinPreguntar, categoria);
     });
   }
 
@@ -1136,6 +1151,12 @@
     var reloj = setTimeout(function () { control.abort(); }, fuentes[0].maximo || ESPERA_MAX);
     function acabar() {
       clearTimeout(reloj);
+      /* Sin la fuente principal (ni su repuesto), los títulos conocidos que pueden ser van delante igualmente: con lo que sepa de
+         ellos la primera que haya contestado o, si nada, con solo su nombre. */
+      var otra = partes.findIndex(function (l, i) { return i > 0 && l.length > 0; });
+      if (mudas.indexOf(fuentes[0]) >= 0 && !partes[0].length && otra > 0) {
+        partes[otra] = ordenar([partes[otra]], limpio, [], escrito.concat(conocidos.slice(0, 3).filter(function (x, i) { return !i || !x.dentro; })), categoria);
+      }
       var lista = mezclar(partes, limpio, categoria), nadie = !lista.length && mudas.indexOf(fuentes[0]) >= 0;
       if (!mudas.length && !partes.some(function (l) { return l.coja; })) { memoria.set(clave, lista); if (memoria.size > 80) memoria.delete(memoria.keys().next().value); }
       alLlegar({ lista: nadie ? sinNadie(categoria, limpio) : lista, cargando: false, fallo: nadie, aMedias: mudas.length > 0 && !nadie, espera: mudas.length ? espera(mudas) : 0 });

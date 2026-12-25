@@ -240,7 +240,9 @@ async function enCastella(navegador, nom, mida) {
   ok("quan alguna cosa coincideix, no s'hi barreja el que s'assembla", (await troba("elden")) === "Elden Ring" && (await p.locator("[data-parecidas]").count()) === 0);
   for (const q of ["eldne", "elen", "eldden", "elten", "eldne ring"]) ok("amb una lletra malament, «" + q + "» troba el que s'hi assembla i ho diu", (await troba(q)) === "Elden Ring" && (await p.textContent("[data-parecidas]")).includes("«" + q + "»"), await troba(q));
   ok("i si no s'assembla a res, no s'inventa res", (await troba("zzzz")) === "" && (await troba("eld ngr")) === "" && (await p.locator("[data-parecidas]").count()) === 0);
-  ok("amb una paraula de més, troba la fitxa per les altres i ho diu", (await troba("zelda botw")) === await p.evaluate(() => MR.store.activas().find((f) => /Zelda/.test(f.titulo)).titulo) && (await p.locator("[data-parecidas]").count()) === 1, await troba("zelda botw"));
+  const zelda = await p.evaluate(() => MR.store.activas().find((f) => /Zelda/.test(f.titulo)).titulo);
+  ok("amb una paraula de més, troba la fitxa per les altres i ho diu", (await troba("zelda remake")) === zelda && (await p.locator("[data-parecidas]").count()) === 1, await troba("zelda remake"));
+  ok("i per com s'abreuja un joc conegut («zelda botw»), la troba sense dubtar", (await troba("zelda botw")) === zelda && (await p.locator("[data-parecidas]").count()) === 0 && (await troba("botw")) === zelda, await troba("botw"));
   ok("i surten les que coincideixen en més paraules", (await troba("elden ring xyzz")) === "Elden Ring", await troba("elden ring xyzz"));
   /* com ho diria algú: l'estat, el mes, qui ho recomana, si és preferida i les paraules petites */
   for (const [q, cond] of [["juegos favoritos", "f.categoria === 'videojuegos' && f.favorito"], ["aquel japonés de Madrid", "f.categoria === 'comer' && f.det.ciudad === 'Madrid'"], ["bar valencia", "f.categoria === 'comer' && f.det.ciudad === 'Valencia'"],

@@ -16,7 +16,7 @@ JoJo's Bizarre Adventure|Goodnight Punpun=Oyasumi Punpun=Buenas noches, Punpun|2
 Tokyo Revengers|Frieren: Beyond Journey's End=Sousou no Frieren|Kingdom|Made in Abyss|Mob Psycho 100|Gintama|Nana|Oshi no Ko|Dandadan|Sakamoto Days|Kaiju No. 8|Blue Period
 Blue Exorcist=Ao no Exorcist|Blue Box=Ao no Hako|Fire Force|Fire Punch|Fruits Basket|Horimiya|Komi Can't Communicate=Komi-san no puede comunicarse|Inuyasha|Ranma 1/2
 Detective Conan=Detectiu Conan=Case Closed|Sailor Moon|Cardcaptor Sakura=Sakura, cazadora de cartas=Sakura, la caçadora de cartes|Neon Genesis Evangelion|Ghost in the Shell|Hellsing|Trigun
-Claymore|Soul Eater|D.Gray-man|Assassination Classroom|Food Wars|Parasyte|Pluto|Dorohedoro|Golden Kamuy|Gantz|Uzumaki|Tomie|A Silent Voice=Koe no Katachi|Your Lie in April
+Claymore|Soul Eater|D.Gray-man|Assassination Classroom|Food Wars|Parasyte|Pluto|Dorohedoro|Golden Kamuy|Gantz|Uzumaki|Tomie|A Silent Voice=Una voz silenciosa=Koe no Katachi|Your Lie in April
 The Seven Deadly Sins=Los siete pecados capitales=Nanatsu no Taizai|The Apothecary Diaries=Los diarios de la boticaria|The Summer Hikaru Died=El verano en que Hikaru murió
 Delicious in Dungeon=Tragones y mazmorras|Witch Hat Atelier=Atelier of Witch Hat|That Time I Got Reincarnated as a Slime|Re:Zero|Sword Art Online|Overlord|Mushoku Tensei|Boruto
 Saint Seiya=Los Caballeros del Zodiaco|Rurouni Kenshin|City Hunter|Doraemon|Captain Tsubasa=Oliver y Benji|Shaman King|Yu Yu Hakusho|Yu-Gi-Oh!|Astro Boy
@@ -68,10 +68,10 @@ Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game|Navillera|Boyfriends.|Let's
     series: `Breaking Bad|Game of Thrones=Juego de tronos=Joc de trons~got|The Boys|The Bear|The Office|The Last of Us|The Walking Dead|The Big Bang Theory~tbbt|The Sopranos=Los Soprano|The Wire|The Crown
 The Mandalorian|The Witcher|The White Lotus|The Simpsons=Los Simpson|The Good Place|The Good Doctor|The Handmaid's Tale=El cuento de la criada=El conte de la serventa
 The Queen's Gambit=Gambito de dama|The Umbrella Academy|The Pitt|The Penguin=El pingüino|The Studio|The Vampire Diaries=Crónicas vampíricas|One Piece|Stranger Things|Friends|Better Call Saul
-House of the Dragon=La casa del dragón~hotd|House of Cards|House|How I Met Your Mother=Cómo conocí a vuestra madre~himym|Peaky Blinders|Black Mirror|Severance=Separación|Succession|Chernobyl|Dark
-Lost=Perdidos|Sherlock|True Detective|Fargo|Mad Men|Narcos|Vikings=Vikingos|Dexter|Prison Break|Suits|Squid Game=El juego del calamar|Arcane|Andor|Wednesday=Miércoles|Bridgerton=Los Bridgerton
-La casa de papel=Money Heist|La que se avecina~lqsa|Aquí no hay quien viva~anhqv|Cuéntame cómo pasó|El Ministerio del Tiempo|Élite|Merlí|Ted Lasso|Brooklyn Nine-Nine~b99|Modern Family
-Grey's Anatomy=Anatomía de Grey|Rick and Morty=Rick y Morty|South Park|Family Guy=Padre de familia|Futurama|Avatar: The Last Airbender=Avatar: La leyenda de Aang~atla
+La casa de papel=Money Heist|House of the Dragon=La casa del dragón~hotd|House of Cards|House|How I Met Your Mother=Cómo conocí a vuestra madre~himym|Peaky Blinders|Black Mirror
+Severance=Separación|Succession|Chernobyl|Dark|Lost=Perdidos|Sherlock|True Detective|Fargo|Mad Men|Narcos|Vikings=Vikingos|Dexter|Prison Break|Suits|Squid Game=El juego del calamar|Arcane|Andor
+Wednesday=Miércoles|Bridgerton=Los Bridgerton|La que se avecina~lqsa|Aquí no hay quien viva~anhqv|Cuéntame cómo pasó|El Ministerio del Tiempo|Élite|Merlí|Ted Lasso|Brooklyn Nine-Nine~b99
+Modern Family|Grey's Anatomy=Anatomía de Grey|Rick and Morty=Rick y Morty|South Park|Family Guy=Padre de familia|Futurama|Avatar: The Last Airbender=Avatar: La leyenda de Aang~atla
 Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk|Death Note|Naruto|Demon Slayer=Guardianes de la noche=Kimetsu no Yaiba=Guardians de la nit|Jujutsu Kaisen~jjk
 Fullmetal Alchemist: Brotherhood~fmab|Cowboy Bebop|Neon Genesis Evangelion|Hunter x Hunter~hxh|Dragon Ball=Bola de Drac|Dragon Ball Z=Bola de Drac Z|Chainsaw Man|Frieren|Spy x Family|Fallout
 Shogun|Westworld|Mindhunter|Ozark|Homeland|Fleabag|Euphoria|Sex Education|Normal People|Band of Brothers=Hermanos de sangre|Rome=Roma|Outlander|Yellowstone|Yellowjackets|Slow Horses|Silo
@@ -154,7 +154,7 @@ Six Feet Under=A dos metros bajo tierra|The Shield|The Killing|Forbrydelsen|Wall
 Unsere Mütter, unsere Väter=Hijos del Tercer Reich|Vikings: Valhalla=Vikingos: Valhalla|Marco Polo|The Great|The Serpent Queen|Wolf Hall|Poldark|Pride and Prejudice=Orgullo y prejuicio
 Anne with an E|Heartland|The Americas|Physical: 100=Fuerza bruta: 100`,
     peliculas: `El Padrino|El señor de los anillos|El caballero oscuro|El viaje de Chihiro|El club de la lucha|El rey león|El silencio de los corderos|El laberinto del fauno|El show de Truman|El gran Lebowski
-El resplandor|El castillo ambulante|El hoyo|Interstellar|Inception|Origen|Dune|Oppenheimer|Barbie|Pulp Fiction|Matrix|The Matrix|The Godfather|The Dark Knight|The Lord of the Rings
+El resplandor|El castillo ambulante|El hoyo|Interstellar|Inception|Origen|Dune|Oppenheimer|Barbie|Pulp Fiction|The Matrix=Matrix|The Godfather|The Dark Knight|The Lord of the Rings
 The Shawshank Redemption|The Truman Show|The Shining|The Substance|The Batman|Star Wars|Star Trek|Harry Potter|Titanic|Avatar|Avengers: Endgame|Vengadores: Endgame|Spider-Man|Spirited Away
 Parasite|Parásitos|Gladiator|Joker|Fight Club|Forrest Gump|Goodfellas|Uno de los nuestros|Whiplash|La La Land|La lista de Schindler|La vida es bella|La princesa Mononoke|La sociedad de la nieve
 La sustancia|La naranja mecánica|La milla verde|La cosa|Los juegos del hambre|Los intocables|Malditos bastardos|Django desencadenado|Kill Bill|Reservoir Dogs|Seven|Se7en|Shutter Island|Memento
@@ -265,73 +265,74 @@ Juego de tronos|Orgullo y prejuicio|Crimen y castigo|Matar a un ruiseñor|It|Car
 Pensar rápido, pensar despacio|Atomic Habits|Mistborn|The Way of Kings|The Name of the Wind|The Lord of the Rings|The Hobbit|The Hunger Games|The Great Gatsby|The Martian|The Housemaid
 The Silent Patient|Project Hail Mary|Percy Jackson|Alas de sangre|Fourth Wing|Una corte de rosas y espinas|A Court of Thorns and Roses|Tokio blues|Kafka en la orilla|Patria|Reina roja
 La reina roja|Nada|Invisible|Mirall trencat|La plaça del Diamant|Canto jo i la muntanya balla|Solitud|Terra baixa|Tirant lo Blanc|Lord of the Mysteries|Reverend Insanity|Shadow Slave
-Ready Player One|American Gods|Good Omens|Neverwhere|Coraline|Eragon|Crepúsculo|Divergente|Bajo la misma estrella|Romeo y Julieta|Hamlet|La Odisea|La Ilíada|Meditaciones|El arte de la guerra
-El hombre en busca de sentido|Loba negra|Rey blanco|Todo arde|Todo vuelve|Todo muere|Mentira|El paciente|Cicatriz|La chica de nieve|El juego del alma|El día que se perdió la cordura
-El día que se perdió el amor|El cuco de cristal|La grieta del silencio|Todo lo que sucedió con Miranda Huff|El guardián invisible|Legado en los huesos|Ofrenda a la tormenta|Todo esto te daré
-Esperando al diluvio|El silencio de la ciudad blanca|Los ritos del agua|Los señores del tiempo|La novia gitana|La red púrpura|La nena|Las madres|El clan|La bestia|El Infierno
-El tiempo entre costuras|La templanza|Sira|Palmeras en la nieve|El prisionero del cielo|El juego del ángel|El laberinto de los espíritus|Marina|El príncipe de la niebla|Los herederos de la tierra
-La mano de Fátima|El médico|Un mundo sin fin|Una columna de fuego|Las tinieblas y el alba|La armadura de la luz|La caída de los gigantes|El invierno del mundo|El umbral de la eternidad
-La isla de la mujer dormida|El capitán Alatriste|La tabla de Flandes|El club Dumas|La reina del sur|Línea de fuego|El pintor de batallas|Soldados de Salamina|Anatomía de un instante|Terra Alta
-El hereje|El camino|Los santos inocentes|Cinco horas con Mario|La colmena|La familia de Pascual Duarte|La Regenta|Fortunata y Jacinta|Luces de bohemia|La casa de Bernarda Alba|Bodas de sangre
-Romancero gitano|Campos de Castilla|Niebla|San Manuel Bueno, mártir|El árbol de la ciencia|La vida es sueño|Fuenteovejuna|La Celestina|Lazarillo de Tormes|Rimas y leyendas|Platero y yo
-El amor en los tiempos del cólera|El coronel no tiene quien le escriba|Del amor y otros demonios|La hojarasca|Rayuela|Ficciones|El Aleph|Pedro Páramo|La ciudad y los perros|La fiesta del Chivo
-Conversación en La Catedral|Como agua para chocolate|Los detectives salvajes|2666|El túnel|Sobre héroes y tumbas|La tregua|Las venas abiertas de América Latina|Paula|Eva Luna|Largo pétalo de mar
-Violeta|La ciudad de las bestias|Santa Evita|Distancia de rescate|Nuestra parte de noche|Las cosas que perdimos en el fuego|La mala costumbre|Panza de burro|Lectura fácil|Los asquerosos|Ordesa
-Feria|La buena letra|Crematorio|En la orilla|El dolor de los demás|Las malas|Simón|La península de las casas vacías|Maite|El barón rampante|Si una noche de invierno un viajero
-Las ciudades invisibles|El nombre de la rosa|El péndulo de Foucault|La amiga estupenda|Un mal nombre|Los días del abandono|Seda|Novecento|Océano mar|Suave es la noche|El gran Gatsby
-El guardián entre el centeno|En el camino|Trampa 22|Lolita|Pálido fuego|La campana de cristal|Beloved|El color púrpura|Las uvas de la ira|Al este del Edén|El ruido y la furia|Mientras agonizo
-El viejo y el mar|Fiesta|París era una fiesta|Moby Dick|Bartleby, el escribiente|La letra escarlata|Las aventuras de Tom Sawyer|Las aventuras de Huckleberry Finn|La llamada de lo salvaje
-Colmillo Blanco|Walden|Jane Eyre|Emma|Persuasión|Oliver Twist|David Copperfield|Cuento de Navidad|Historia de dos ciudades|Middlemarch|El corazón de las tinieblas|Otra vuelta de tuerca
-La señora Dalloway|Al faro|Orlando|Una habitación propia|Ulises|Dublineses|Retrato del artista adolescente|Esperando a Godot|Macbeth|Otelo|El rey Lear|El sueño de una noche de verano|La tempestad
-La Divina Comedia|El príncipe|Decamerón|Fausto|Las penas del joven Werther|Así habló Zaratustra|El lobo estepario|Siddhartha|Demian|La montaña mágica|Muerte en Venecia|El tambor de hojalata
-El perfume|Momo|La historia interminable|Sin novedad en el frente|Carta de una desconocida|Novela de ajedrez|El mundo de ayer|El hombre sin atributos|En busca del tiempo perdido|Madame Bovary
-Rojo y negro|El extranjero|La peste|La náusea|El segundo sexo|Nana|Germinal|Nuestra Señora de París|Los tres mosqueteros|Cyrano de Bergerac|Viaje al centro de la Tierra
-La vuelta al mundo en ochenta días|El Horla|Bella del Señor|Los hermanos Karamázov|El idiota|El jugador|Noches blancas|Memorias del subsuelo|La muerte de Iván Ilich|El maestro y Margarita
-Doctor Zhivago|Archipiélago Gulag|Un día en la vida de Iván Denísovich|La insoportable levedad del ser|La broma|El proceso|El castillo|Harry Potter|El color de la magia|Mort|Guardias, ¡guardias!
-Canción de hielo y fuego|Elantris|Trenza del mar Esmeralda|Yumi y el pintor de pesadillas|El hombre iluminado|Escuadrón|Skyward|Steelheart|Los jardines de la Luna|Las crónicas de Narnia
-La materia oscura|Luces del norte|Memorias de Idhún|La emperatriz de los Etéreos|Todas las hadas del reino|El libro de los portales|Donde los árboles cantan|Finis Mundi
-La puerta de los tres cerrojos|Trono de cristal|Una corte de niebla y furia|Una corte de alas y ruina|Una corte de llamas plateadas|Casa de tierra y sangre|Alas de hierro|Alas de ónix
-De sangre y cenizas|El príncipe cruel|El rey malvado|La reina de nada|Seis de cuervos|Sombra y hueso|El puente de los asesinos|Powerless|Un cuento perfecto|La vida invisible de Addie LaRue
-Una magia más oscura|Una obsesión perversa|Babel|La guerra de la amapola|El priorato del naranjo|Circe|La canción de Aquiles|El club del crimen de los jueves|El jueves siguiente
-Asesinato en el Orient Express|Muerte en el Nilo|Diez negritos|Y no quedó ninguno|El asesinato de Roger Ackroyd|Estudio en escarlata|El perro de los Baskerville|El signo de los cuatro
-El sueño eterno|El largo adiós|El halcón maltés|A sangre fría|El talento de Mr. Ripley|Extraños en un tren|El silencio de los corderos|El dragón rojo|Perdida|La chica del tren|Heridas abiertas
-La chica que soñaba con una cerilla y un bidón de gasolina|La reina en el palacio de las corrientes de aire|El muñeco de nieve|La verdad sobre el caso Harry Quebert|El enigma de la habitación 622
-Un animal salvaje|El caso Alaska Sanders|El libro de los Baltimore|El secreto de la asistenta|La asistenta te vigila|El profesor|La profesora|Nunca mientas|Ángeles y demonios|Inferno|Origen
-El símbolo perdido|El último secreto|El resplandor|Cementerio de animales|Doctor Sueño|El visitante|La milla verde|22/11/63|Apocalipsis|Mientras escribo|El Instituto|Holly|Billy Summers
-El misterio de Salem's Lot|La zona muerta|Cujo|En las montañas de la locura|La llamada de Cthulhu|El horror de Dunwich|Soy leyenda|La máquina del tiempo|La guerra de los mundos|El hombre invisible
-La isla del doctor Moreau|Yo, robot|Los propios dioses|El fin de la eternidad|Crónicas marcianas|El hombre ilustrado|2001: Una odisea espacial|Cita con Rama|Solaris|Ubik|El hombre en el castillo
-¿Sueñan los androides con ovejas eléctricas?|Snow Crash|Contacto|Cosmos|El bosque oscuro|El fin de la muerte|Artemis|Hijos del tiempo|La mano izquierda de la oscuridad|Los desposeídos|Kindred
-La parábola del sembrador|Proyecto Silverview|El mesías de Dune|Hijos de Dune|La naranja mecánica|El señor de las moscas|El club de la lucha|American Psycho|Trainspotting|Alta fidelidad
-Matadero cinco|La broma infinita|Libertad|Las correcciones|Meridiano de sangre|No es país para viejos|Todos los hermosos caballos|Tan poca vida|El secreto|El jilguero|Stoner|Klara y el Sol
-Nunca me abandones|Los restos del día|1Q84|Crónica del pájaro que da cuerda al mundo|La ciudad y sus muros inciertos|El fin del mundo y un despiadado país de las maravillas
-Al sur de la frontera, al oeste del sol|After Dark|De qué hablo cuando hablo de correr|Indigno de ser humano|Kokoro|Soy un gato|El rumor del oleaje|Confesiones de una máscara|País de nieve
-La dependienta|La vegetariana|Actos humanos|Imposible decir adiós|Pachinko|Antes de que se enfríe el café|La biblioteca de la medianoche|La vida contada por un sapiens a un neandertal
-El hombre que amaba a los perros|Gente normal|Conversaciones entre amigos|Intermezzo|Dónde estás, mundo bello|Los siete maridos de Evelyn Hugo|Todos quieren a Daisy Jones|Lecciones de química
-La chica salvaje|La delicadeza|La elegancia del erizo|Una educación|El castillo de cristal|Cometas en el cielo|Mil soles espléndidos|El niño con el pijama de rayas|El diario de Ana Frank
-La lista de Schindler|El tatuador de Auschwitz|Si esto es un hombre|El lector|Maus|Persépolis|Romper el círculo|Verity|Volver a empezar|Confesiones|La hipótesis del amor|Rompiendo el hielo
-A dos metros de ti|Tres metros sobre el cielo|After|A través de mi ventana|Culpa mía|Culpa tuya|Culpa nuestra|Heartstopper|Boulevard|Nosotros en la luna|Todo lo que nunca fuimos|Valeria
-Cincuenta sombras de Grey|Twisted Love|Rojo, blanco y sangre azul|Aristóteles y Dante descubren los secretos del universo|Con amor, Simon|Al final mueren los dos|Las ventajas de ser un marginado
-La lección de August|Matilda|Charlie y la fábrica de chocolate|Las brujas|El grúfalo|Donde viven los monstruos|La isla del tesoro|Peter Pan|Pinocho|Alicia en el país de las maravillas
-El libro de la selva|El jardín secreto|Ana de las Tejas Verdes|Mujercitas|Heidi|Manolito Gafotas|Diario de Greg|Los futbolísimos|Las aventuras del capitán Calzoncillos|El poder del ahora
-Los cuatro acuerdos|El monje que vendió su Ferrari|Padre rico, padre pobre|Cómo ganar amigos e influir sobre las personas|Los siete hábitos de la gente altamente efectiva
-El sutil arte de que (casi todo) te importe una mierda|El club de las 5 de la mañana|Piense y hágase rico|La psicología del dinero|Las 48 leyes del poder|Cómo hacer que te pasen cosas buenas
-Encuentra tu persona vitamina|Inteligencia emocional|El cuerpo lleva la cuenta|Mindset|Ikigai|Invicto|Homo Deus|21 lecciones para el siglo XXI|Nexus|Breve historia del tiempo|El gen egoísta
-El origen de las especies|El mundo y sus demonios|Armas, gérmenes y acero|Una breve historia de casi todo|Factfulness|La doctrina del shock|El capital|Manifiesto comunista|El contrato social
-Vigilar y castigar|La sociedad del cansancio|El mito de Sísifo|Más allá del bien y del mal|El Anticristo|Apología de Sócrates|La República|Ética a Nicómaco|Cartas a Lucilio
-De la brevedad de la vida|SPQR|Yo, Julia|Y Julia retó a los dioses|Africanus|Roma soy yo|Maldita Roma|Los tres mundos|Yo, Claudio|Memorias de Adriano|Sinuhé el egipcio|Mecanoscrit del segon origen
-Aloma|La mort i la primavera|Quanta, quanta guerra…|El quadern gris|Incerta glòria|Bearn o la sala de les nines|Camí de sirga|Pedra de tartera|Jo confesso|Les veus del Pamano|Consumits pel foc
-La pell freda|Pandora al Congo|Victus|Permagel|Boulder|Mamut|Et vaig donar ulls i vas mirar les tenebres|El perquè de tot plegat|Vuitanta-sis contes|Cròniques de la veritat oculta
-La pregària a Santa Clara|Els sots feréstecs|Josafat|Laura a la ciutat dels sants|Vida privada|La bogeria|L'auca del senyor Esteve|Mar i cel|L'Atlàntida|Canigó|Llibre d'Evast e Blanquerna
-Curial e Güelfa|Lo somni|Mort de dama|El mar|El carrer de les Camèlies|La salvatge|Olor de colònia|Els jugadors de whist|La casa de foc|Crim de sang|El cafè de la Marina|Nocilla Dream
-El petit príncep|El vigilant en el camp de sègol|Joc de trons|El nom del vent|Els pilars de la terra|El conte de la serventa|Els jocs de la fam|Harry Potter i la pedra filosofal
-El senyor dels anells|L'ombra del vent|L'amiga genial|Pilar Prim|La filla del mar|Maria Rosa`
+Ready Player One|American Gods|Good Omens|Neverwhere|Coraline|Eragon|Crepúsculo|Divergente|Bajo la misma estrella|Romeo y Julieta|Hamlet|La Odisea=Odisea|La Ilíada|Meditaciones
+El arte de la guerra|El hombre en busca de sentido|Loba negra|Rey blanco|Todo arde|Todo vuelve|Todo muere|Mentira|El paciente|Cicatriz|La chica de nieve|El juego del alma
+El día que se perdió la cordura|El día que se perdió el amor|El cuco de cristal|La grieta del silencio|Todo lo que sucedió con Miranda Huff|El guardián invisible|Legado en los huesos
+Ofrenda a la tormenta|Todo esto te daré|Esperando al diluvio|El silencio de la ciudad blanca|Los ritos del agua|Los señores del tiempo|La novia gitana|La red púrpura|La nena|Las madres|El clan
+La bestia|El Infierno|El tiempo entre costuras|La templanza|Sira|Palmeras en la nieve|El prisionero del cielo|El juego del ángel|El laberinto de los espíritus|Marina|El príncipe de la niebla
+Los herederos de la tierra|La mano de Fátima|El médico|Un mundo sin fin|Una columna de fuego|Las tinieblas y el alba|La armadura de la luz|La caída de los gigantes|El invierno del mundo
+El umbral de la eternidad|La isla de la mujer dormida|El capitán Alatriste|La tabla de Flandes|El club Dumas|La reina del sur|Línea de fuego|El pintor de batallas|Soldados de Salamina
+Anatomía de un instante|Terra Alta|El hereje|El camino|Los santos inocentes|Cinco horas con Mario|La colmena|La familia de Pascual Duarte|La Regenta|Fortunata y Jacinta|Luces de bohemia
+La casa de Bernarda Alba|Bodas de sangre|Romancero gitano|Campos de Castilla|Niebla|San Manuel Bueno, mártir|El árbol de la ciencia|La vida es sueño|Fuenteovejuna|La Celestina|Lazarillo de Tormes
+Rimas y leyendas|Platero y yo|El amor en los tiempos del cólera|El coronel no tiene quien le escriba|Del amor y otros demonios|La hojarasca|Rayuela|Ficciones|El Aleph|Pedro Páramo
+La ciudad y los perros|La fiesta del Chivo|Conversación en La Catedral|Como agua para chocolate|Los detectives salvajes|2666|El túnel|Sobre héroes y tumbas|La tregua
+Las venas abiertas de América Latina|Paula|Eva Luna|Largo pétalo de mar|Violeta|La ciudad de las bestias|Santa Evita|Distancia de rescate|Nuestra parte de noche|Las cosas que perdimos en el fuego
+La mala costumbre|Panza de burro|Lectura fácil|Los asquerosos|Ordesa|Feria|La buena letra|Crematorio|En la orilla|El dolor de los demás|Las malas|Simón|La península de las casas vacías|Maite
+El barón rampante|Si una noche de invierno un viajero|Las ciudades invisibles|El nombre de la rosa|El péndulo de Foucault|La amiga estupenda|Un mal nombre|Los días del abandono|Seda|Novecento
+Océano mar|Suave es la noche|El gran Gatsby|El guardián entre el centeno|En el camino|Trampa 22|Lolita|Pálido fuego|La campana de cristal|Beloved|El color púrpura|Las uvas de la ira
+Al este del Edén|El ruido y la furia|Mientras agonizo|El viejo y el mar|Fiesta|París era una fiesta|Moby Dick|Bartleby, el escribiente|La letra escarlata|Las aventuras de Tom Sawyer
+Las aventuras de Huckleberry Finn|La llamada de lo salvaje|Colmillo Blanco|Walden|Jane Eyre|Emma|Persuasión|Oliver Twist|David Copperfield|Cuento de Navidad|Historia de dos ciudades|Middlemarch
+El corazón de las tinieblas|Otra vuelta de tuerca|La señora Dalloway|Al faro|Orlando|Una habitación propia|Ulises|Dublineses|Retrato del artista adolescente|Esperando a Godot|Macbeth|Otelo
+El rey Lear|El sueño de una noche de verano|La tempestad|La Divina Comedia|El príncipe|Decamerón|Fausto|Las penas del joven Werther|Así habló Zaratustra|El lobo estepario|Siddhartha|Demian
+La montaña mágica|Muerte en Venecia|El tambor de hojalata|El perfume|Momo|La historia interminable|Sin novedad en el frente|Carta de una desconocida|Novela de ajedrez|El mundo de ayer
+El hombre sin atributos|En busca del tiempo perdido|Madame Bovary|Rojo y negro|El extranjero|La peste|La náusea|El segundo sexo|Nana|Germinal|Nuestra Señora de París|Los tres mosqueteros
+Cyrano de Bergerac|Viaje al centro de la Tierra|La vuelta al mundo en ochenta días|El Horla|Bella del Señor|Los hermanos Karamázov|El idiota|El jugador|Noches blancas|Memorias del subsuelo
+La muerte de Iván Ilich|El maestro y Margarita|Doctor Zhivago|Archipiélago Gulag|Un día en la vida de Iván Denísovich|La insoportable levedad del ser|La broma|El proceso|El castillo|Harry Potter
+El color de la magia|Mort|Guardias, ¡guardias!|Canción de hielo y fuego|Elantris|Trenza del mar Esmeralda|Yumi y el pintor de pesadillas|El hombre iluminado|Escuadrón|Skyward|Steelheart
+Los jardines de la Luna|Las crónicas de Narnia|La materia oscura|Luces del norte|Memorias de Idhún|La emperatriz de los Etéreos|Todas las hadas del reino|El libro de los portales
+Donde los árboles cantan|Finis Mundi|La puerta de los tres cerrojos|Trono de cristal|Una corte de niebla y furia|Una corte de alas y ruina|Una corte de llamas plateadas|Casa de tierra y sangre
+Alas de hierro|Alas de ónix|De sangre y cenizas|El príncipe cruel|El rey malvado|La reina de nada|Seis de cuervos|Sombra y hueso|El puente de los asesinos|Powerless|Un cuento perfecto
+La vida invisible de Addie LaRue|Una magia más oscura|Una obsesión perversa|Babel|Yellowface=Amarilla|La guerra de la amapola|El priorato del naranjo|Circe|La canción de Aquiles
+El club del crimen de los jueves|El jueves siguiente|Asesinato en el Orient Express|Muerte en el Nilo|Diez negritos|Y no quedó ninguno|El asesinato de Roger Ackroyd|Estudio en escarlata
+El perro de los Baskerville|El signo de los cuatro|El sueño eterno|El largo adiós|El halcón maltés|A sangre fría|El talento de Mr. Ripley|Extraños en un tren|El silencio de los corderos
+El dragón rojo|Perdida|La chica del tren|Heridas abiertas|La chica que soñaba con una cerilla y un bidón de gasolina|La reina en el palacio de las corrientes de aire|El muñeco de nieve
+La verdad sobre el caso Harry Quebert|El enigma de la habitación 622|Un animal salvaje|El caso Alaska Sanders|El libro de los Baltimore|El secreto de la asistenta|La asistenta te vigila
+El profesor|La profesora|Nunca mientas|Ángeles y demonios|Inferno|Origen|El símbolo perdido|El último secreto|El resplandor|Cementerio de animales|Doctor Sueño|El visitante|La milla verde|22/11/63
+Apocalipsis|Mientras escribo|El Instituto|Holly|Billy Summers|El misterio de Salem's Lot|La zona muerta|Cujo|En las montañas de la locura|La llamada de Cthulhu|El horror de Dunwich|Soy leyenda
+La máquina del tiempo|La guerra de los mundos|El hombre invisible|La isla del doctor Moreau|Yo, robot|Los propios dioses|El fin de la eternidad|Crónicas marcianas|El hombre ilustrado
+2001: Una odisea espacial|Cita con Rama|Solaris|Ubik|El hombre en el castillo|¿Sueñan los androides con ovejas eléctricas?|Snow Crash|Contacto|Cosmos|El bosque oscuro|El fin de la muerte|Artemis
+Hijos del tiempo|La mano izquierda de la oscuridad|Los desposeídos|Kindred|La parábola del sembrador|Proyecto Silverview|El mesías de Dune|Hijos de Dune|La naranja mecánica|El señor de las moscas
+El club de la lucha|American Psycho|Trainspotting|Alta fidelidad|Matadero cinco|La broma infinita|Libertad|Las correcciones|Meridiano de sangre|No es país para viejos|Todos los hermosos caballos
+Tan poca vida|El secreto|El jilguero|Stoner|Klara y el Sol|Nunca me abandones|Los restos del día|1Q84|Crónica del pájaro que da cuerda al mundo|La ciudad y sus muros inciertos
+El fin del mundo y un despiadado país de las maravillas|Al sur de la frontera, al oeste del sol|After Dark|De qué hablo cuando hablo de correr|Indigno de ser humano|Kokoro|Soy un gato
+El rumor del oleaje|Confesiones de una máscara|País de nieve|La dependienta|La vegetariana|Actos humanos|Imposible decir adiós|Pachinko|Antes de que se enfríe el café
+La biblioteca de la medianoche|La vida contada por un sapiens a un neandertal|El hombre que amaba a los perros|Gente normal|Conversaciones entre amigos|Intermezzo|Dónde estás, mundo bello
+Los siete maridos de Evelyn Hugo|Todos quieren a Daisy Jones|Lecciones de química|La chica salvaje|La delicadeza|La elegancia del erizo|Una educación|El castillo de cristal|Cometas en el cielo
+Mil soles espléndidos|El niño con el pijama de rayas|El diario de Ana Frank|La lista de Schindler|El tatuador de Auschwitz|Si esto es un hombre|El lector|Maus|Persépolis|Romper el círculo|Verity
+Volver a empezar|Confesiones|La hipótesis del amor|Rompiendo el hielo|A dos metros de ti|Tres metros sobre el cielo|After|A través de mi ventana|Culpa mía|Culpa tuya|Culpa nuestra|Heartstopper
+Boulevard|Nosotros en la luna|Todo lo que nunca fuimos|Valeria|Cincuenta sombras de Grey|Twisted Love|Rojo, blanco y sangre azul|Aristóteles y Dante descubren los secretos del universo
+Con amor, Simon|Al final mueren los dos|Las ventajas de ser un marginado|La lección de August|Matilda|Charlie y la fábrica de chocolate|Las brujas|El grúfalo|Donde viven los monstruos
+La isla del tesoro|Peter Pan|Pinocho|Alicia en el país de las maravillas|El libro de la selva|El jardín secreto|Ana de las Tejas Verdes|Mujercitas|Heidi|Manolito Gafotas|Diario de Greg
+Los futbolísimos|Las aventuras del capitán Calzoncillos|El poder del ahora|Los cuatro acuerdos|El monje que vendió su Ferrari|Padre rico, padre pobre|Cómo ganar amigos e influir sobre las personas
+Los siete hábitos de la gente altamente efectiva|El sutil arte de que (casi todo) te importe una mierda|El club de las 5 de la mañana|Piense y hágase rico|La psicología del dinero
+Las 48 leyes del poder|Cómo hacer que te pasen cosas buenas|Encuentra tu persona vitamina|Inteligencia emocional|El cuerpo lleva la cuenta|Mindset|Ikigai|Invicto|Homo Deus
+21 lecciones para el siglo XXI|Nexus|Breve historia del tiempo|El gen egoísta|El origen de las especies|El mundo y sus demonios|Armas, gérmenes y acero|Una breve historia de casi todo|Factfulness
+La doctrina del shock|El capital|Manifiesto comunista|El contrato social|Vigilar y castigar|La sociedad del cansancio|El mito de Sísifo|Más allá del bien y del mal|El Anticristo
+Apología de Sócrates|La República|Ética a Nicómaco|Cartas a Lucilio|De la brevedad de la vida|SPQR|Yo, Julia|Y Julia retó a los dioses|Africanus|Roma soy yo|Maldita Roma|Los tres mundos
+Yo, Claudio|Memorias de Adriano|Sinuhé el egipcio|Mecanoscrit del segon origen|Aloma|La mort i la primavera|Quanta, quanta guerra…|El quadern gris|Incerta glòria|Bearn o la sala de les nines
+Camí de sirga|Pedra de tartera|Jo confesso|Les veus del Pamano|Consumits pel foc|La pell freda|Pandora al Congo|Victus|Permagel|Boulder|Mamut|Et vaig donar ulls i vas mirar les tenebres
+El perquè de tot plegat|Vuitanta-sis contes|Cròniques de la veritat oculta|La pregària a Santa Clara|Els sots feréstecs|Josafat|Laura a la ciutat dels sants|Vida privada|La bogeria
+L'auca del senyor Esteve|Mar i cel|L'Atlàntida|Canigó|Llibre d'Evast e Blanquerna|Curial e Güelfa|Lo somni|Mort de dama|El mar|El carrer de les Camèlies|La salvatge|Olor de colònia
+Els jugadors de whist|La casa de foc|Crim de sang|El cafè de la Marina|Nocilla Dream|El petit príncep|El vigilant en el camp de sègol|Joc de trons|El nom del vent|Els pilars de la terra
+El conte de la serventa|Els jocs de la fam|Harry Potter i la pedra filosofal|El senyor dels anells|L'ombra del vent|L'amiga genial|Pilar Prim|La filla del mar|Maria Rosa`
   };
 
-  /* → [{ n: nombre, k: su clave, k2: la clave sin la «s» de «Assassin's» (si la tiene), pide: por cuál se pregunta, corto: es una abreviatura, obra: [todos sus nombres] }] */
+  /* → [{ n: nombre, k: su clave, k2: la clave sin la «s» de «Assassin's» (si la tiene), pide: por cuál se pregunta, corto: es una abreviatura, obra: [todos sus nombres] }],
+     de la obra más conocida a la menos, con los nombres de cada una seguidos */
   var hechas = {}, obras = {};   /* obras: categoría|clave → los nombres de esa */
   MR.famosas = function (categoria) {
     if (hechas[categoria]) return hechas[categoria];
-    var l = hechas[categoria] = [];
+    var l = hechas[categoria] = [], puesto = 0;
     function apuntar(nombres, cortos, pide) {
       /* (si alguno de sus nombres ya estaba, es la misma obra: se juntan, y los demás se le añaden) */
       var todos = nombres.concat(cortos), obra = null;
@@ -339,9 +340,10 @@ El senyor dels anells|L'ombra del vent|L'amiga genial|Pilar Prim|La filla del ma
         var o = obras[categoria + "|" + MR.claveTitulo(n)];
         if (!o || o === obra) return;
         if (!obra) { obra = o; return; }
+        obra.puesto = Math.min(obra.puesto, o.puesto);
         o.forEach(function (x) { x.obra = obra; obra.push(x); obras[categoria + "|" + x.k] = obra; });
       });
-      obra = obra || [];
+      if (!obra) { obra = []; obra.puesto = puesto++; }
       todos.forEach(function (n, i) {
         var k = MR.claveTitulo(n), k2 = MR.claveTitulo(MR.sinPosesivo(n)), x = { n: n, k: k, k2: k2 !== k ? k2 : "", pide: pide || n, corto: i >= nombres.length, obra: obra };
         if (obras[categoria + "|" + k]) return;
@@ -355,6 +357,8 @@ El senyor dels anells|L'ombra del vent|L'amiga genial|Pilar Prim|La filla del ma
     });
     /* detrás, las de titulos.js: Wikipedia y Open Library saben los dos nombres, así que se pregunta por el que se escriba */
     MR.parejas(categoria).forEach(function (dos) { apuntar(dos, []); });
+    /* (un nombre que se ha sabido después, «Brave New World», va con su obra: tan arriba como ella) */
+    l.sort(function (a, b) { return a.obra.puesto - b.obra.puesto; });
     return l;
   };
   /* Los demás nombres de una obra conocida: «Squid Game» → «El juego del calamar», y al revés. */

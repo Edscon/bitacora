@@ -386,7 +386,7 @@
     if (buenas.length) r = buenas;
     /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
     var parecidas = r.length ? [] : epoca ? casi : fichas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });
-    /* Y si tampoco, puede que sobre una palabra («zelda botw»): las fichas en que salen más de las largas. */
+    /* Y si tampoco, puede que sobre una palabra («zelda remake»): las fichas en que salen más de las largas. */
     if (!r.length && !epoca && !parecidas.length && palabras.length > 1) {
       var largas = palabras.filter(function (w) { return w.length >= 4; });
       var salen = fichas.map(function (f) { return largas.filter(function (w) { return MR.seParece(f, w); }).length; }), mas = Math.max.apply(null, [0].concat(salen));
