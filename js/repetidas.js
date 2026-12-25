@@ -104,6 +104,13 @@
     [f.titulo].concat(MR.otrosNombres(f)).forEach(function (n) { MR.mismoTitulo(mias, n, f.categoria, salvo).forEach(function (x) { if (l.indexOf(x) < 0 && MR.coinciden(x, f) >= 0) l.push(x); }); });
     return l.sort(function (a, b) { return igual(b) - igual(a) || MR.coinciden(b, f) - MR.coinciden(a, f) || MR.enMarcha(b.estado) - MR.enMarcha(a.estado); })[0] || null;
   };
+  /* ¿Tienes alguna que se llame de una de esas maneras? Para preguntarlo de muchas seguidas, a cada letra que se escribe: los títulos de una saga */
+  var claves = null, deCuales = null;
+  MR.yaTienes = function (categoria, nombres) {
+    var mias = MR.store.activas();
+    if (deCuales !== mias) { deCuales = mias; claves = new Set(mias.filter(function (x) { return !x.ejemplo; }).map(function (x) { return x.categoria + "|" + MR.claveObra(x.titulo); })); }
+    return nombres.some(function (n) { return claves.has(categoria + "|" + MR.claveObra(n)); });
+  };
   /* Por dónde vas ahora en f, según n, que es de lo mismo: { n, t, u }, o null si no cambia. o: lo de MR.alDia */
   function avance(f, n, o) {
     var a = MR.progreso(f), b = MR.progreso(n), s = o.suma, q = o.quedan, x;
@@ -115,7 +122,7 @@
     if (b.n === null) return null;
     if (o.sinUnidad && a.u === "tomo" && b.n <= 120) b.u = a.u;   /* («voy por el 29», si lo cuentas por tomos) */
     var vistas = a.campo.temporada && a.t === null ? Math.floor(Number(f.det && f.det.temporadas)) || 0 : 0;   /* (las temporadas que ya has visto, si no se sabe por dónde vas) */
-    if (s && a.n !== null) {
+    if (s && a.n !== null && (b.t === null || b.t === a.t)) {   /* («3 capítulos de la tercera», si vas por la segunda, no se suman) */
       if (s.u !== a.u && !(o.sinUnidad && a.u === "tomo")) return null;
       x = { n: a.n + s.n, t: a.t, u: a.u };
       /* «He jugado 40 horas», si llevas 30, no son 40 más: eso es lo que llevas. Y nunca más de las que tiene */

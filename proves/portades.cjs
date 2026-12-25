@@ -11,6 +11,9 @@ const TV = { "far clar": [show(1, "Far Clar", 2020)], "dues vegades": [show(2, "
 /* dues pel·lícules que es diuen igual, d'anys diferents: cada una amb la seva direcció i les seves categories */
 const PELIS = [["Duna provada", 2021, "Dina Nova"], ["Duna provada", 1984, "David Vell"]].map(([title, any, qui], i) => ({ pageid: 50 + i, title: title + " (" + any + " film)", index: i + 1, description: any + " film by " + qui, pageprops: { wikibase_item: "Q90" + any },
   thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/thumb/a/a1/" + any + ".jpg/500px-" + any + ".jpg", width: 500, height: 740 }, categories: [{ title: "Category:" + any + " science fiction films" }] }));
+/* dues parts d'una saga (js/sagas.js): la Viquipèdia en castellà en té les dades i l'anglesa, els cartells */
+const PARTS = [1, 2].map((n) => ({ pageid: 80 + n, index: n, title: "Kill Bill: Volumen " + n, description: "película de " + (2002 + n) + " dirigida por Quentin Tarantino", pageprops: { wikibase_item: "Q80" + n }, langlinks: [{ lang: "en", title: "Kill Bill: Volume " + n }] }));
+const CARTELLS = [1, 2].map((n) => ({ pageid: 90 + n, title: "Kill Bill: Volume " + n, thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/thumb/a/a1/part" + n + ".jpg/500px-part" + n + ".jpg", width: 500, height: 740 } }));
 const LLIBRE = { key: "/works/OL1W", title: "Llibre provat", author_name: ["Anna Autora"], first_publish_year: 2003, cover_i: 77, number_of_pages_median: 320, readinglog_count: 9, subject: ["Fantasy fiction"] };
 
 async function recorregut(navegador, nom, mida, opcions) {
@@ -30,8 +33,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.route(/^https:\/\/(upload\.wikimedia|covers\.openlibrary)\.org\//, (r) => r.fulfill({ status: 200, contentType: "image/jpeg", headers: CORS, body: foto }));
   await p.route("https://en.wikipedia.org/w/api.php**", (r) => {
     const q = new URL(r.request().url()).searchParams, titols = (q.get("titles") || "").split("|");
-    r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: JSON.stringify({ query: { pages: PELIS.filter((x) => q.get("generator") ? /duna/i.test(q.get("gsrsearch")) : titols.includes(x.title)) } }) });
+    r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: JSON.stringify({ query: { pages: PELIS.concat(CARTELLS).filter((x) => q.get("generator") ? PELIS.includes(x) && /duna/i.test(q.get("gsrsearch")) : titols.includes(x.title)) } }) });
   });
+  await p.route("https://es.wikipedia.org/w/api.php**", (r) => /kill bill/i.test(new URL(r.request().url()).searchParams.get("gsrsearch") || "") ? r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: JSON.stringify({ query: { pages: PARTS } }) }) : r.fallback());
   const quieta = () => p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0);
   const acabada = async () => { await p.waitForFunction(() => !document.querySelector("[data-buscando]") && document.querySelector("[data-aviso-accion]"), null, { timeout: 20000 }); await p.waitForTimeout(150); };
   const avis = () => p.locator(".aviso").last().textContent();
@@ -144,6 +148,13 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "El juego del calamar" && f.portada), null, { timeout: 15000 }).catch(() => {});
   const calamar = await p.evaluate(() => { const f = MR.store.activas().find((x) => /calamar/i.test(x.titulo)); return [f.titulo, /tvmaze\.com\/12g?\.jpg$/.test(f.portada || ""), f.det.emision].join(":"); });
   ok("una sèrie apuntada amb el nom d'aquí rep la portada de la que allà es diu d'una altra manera, i conserva el nom", calamar === "El juego del calamar:true:finalizada", calamar);
+  await acabada(); await nets();
+
+  /* una segona part apuntada com es diu (js/sagas.js): la portada és la seva, i no la de la primera */
+  await p.evaluate(async () => { const l = await MR.store.guardarVarias([MR.prepararFicha(Object.assign(MR.fichaNueva("peliculas"), { titulo: "Kill Bill 2", estado: "terminado", fin: "2022-01-01" }))]); MR.completar.buscar(l.map((x) => x.id)); });
+  await p.waitForFunction(() => MR.store.activas().some((f) => f.titulo === "Kill Bill 2" && f.portada), null, { timeout: 15000 }).catch(() => {});
+  const segona = await p.evaluate(() => { const f = MR.store.activas().find((x) => /^Kill Bill/.test(x.titulo)); return [f.titulo, f.det.estreno, f.det.director, (/part\d/.exec(f.portada) || [])[0]].join(":"); });
+  ok("una segona part apuntada com es diu («Kill Bill 2») rep la portada i les dades de «Kill Bill: Volumen 2», i conserva el nom", segona === "Kill Bill 2:2004:Quentin Tarantino:part2", segona);
   await acabada(); await nets();
 
   /* un títol de dues lletres, si és el d'una sèrie coneguda («24»), també es busca; dues lletres qualssevol, no */

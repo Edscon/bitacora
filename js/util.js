@@ -149,12 +149,16 @@
     var fin = escrito ? ps.length - 1 : ps.length;
     return ps.filter(function (w, i) { return !i || i >= fin || !Y[w]; }).map(function (w, i) { return i && CONTRA[w] ? "vs" : w; });
   };
+  /* · El número de una segunda parte, a secas o con «parte», «volumen» o «capítulo»: «El padrino 2» es «El padrino. Parte II», y «Kill Bill 2»,
+     «Kill Bill: Volumen 2». (ps: las palabras, con el número ya en cifras) */
+  var ES_PARTE = /^(?:part|parte|vol|volum|volume|volumen|capitol|capitulo|chapter)$/;
+  MR.sinParte = function (ps) { return ps.filter(function (w, i) { return !i || !ES_PARTE.test(w) || !/^\d+$/.test(ps[i + 1] || ""); }); };
   /* Con todo eso, la clave de una obra o de un sitio: dos títulos con la misma son lo mismo escrito de otra manera («Hades 2» y
      «Hades II», «Spiderman» y «Spider-Man», «Pau i Treva» y «Pau & Treva»). Sirve para encontrar lo que ya tienes, escrito o traído de
      fuera, y las fichas repetidas. Alguna vez junta dos que no lo son («Mega Man X» y «Mega Man 10»): la que se llama justo así va delante. */
   MR.claveObra = function (titulo) {
     var ps = MR.claveTitulo(titulo).split(" ");
-    return MR.conCifras(ps.filter(function (w, i) { return !i || i === ps.length - 1 || !Y[w]; })).join("");
+    return MR.sinParte(MR.conCifras(ps.filter(function (w, i) { return !i || i === ps.length - 1 || !Y[w]; }))).join("");
   };
   /* (las palabras de un título, todas juntas, y dónde empieza cada una; y lo escrito, a, desde la palabra i) */
   function pegadas(ps) { var n = 0; return { ps: ps, todo: ps.join(""), cortes: ps.map(function (w) { var o = n; n += w.length; return o; }) }; }

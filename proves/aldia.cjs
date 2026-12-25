@@ -21,6 +21,8 @@ const CANVIS = [
     "He vist un altre de The Bear": "Temporada 2, capítol 6 | en_curso voy=2x6", "He visto dos más de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "Vaig pel 2x07 de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "He empezado la tercera de The Bear": "Temporada 3, capítol 1 | en_curso voy=3x1", "He acabat la segona de The Bear": "Al dia · 2 temporades | al_dia temporadas=2 // Acabada ? | terminado fi=2026-12-25 voy=2x5 temporadas=2",
     "Em queden dos de The Bear": "«Em queden dos capítols» | en_curso voy=2x5 opinio=Em queden dos capítols", "He deixat The Bear al 6": "Abandonada · Temporada 2, capítol 6 ? | abandonado fi=2026-12-25 voy=2x6 // Temporada 2, capítol 6 | en_curso voy=2x6",
     "Quiero ver el 6 de The Bear": "", "Encara no he vist el 6 de The Bear": "", "Me voy a ver el capítulo 6 de The Bear": "",
+    /* …el capítol i la temporada, dits per separat; els d'una altra temporada no se sumen als d'aquesta */
+    "Vaig pel 7 de la segona de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "Voy por el capítulo 5 de la tercera de The Bear": "Temporada 3, capítol 5 | en_curso voy=3x5", "He visto 3 capítulos de la tercera de The Bear": "Temporada 3, capítol 3 | en_curso voy=3x3",
     /* l'estat i la nota: si només es diu què sembla, pot ser que encara no s'hagi acabat */
     "He acabado The Bear, un 9": "Acabada · ★ 9 | terminado fi=2026-12-25 nota=9 voy=2x5 temporadas=2", "He acabat The Bear": "Acabada ? | terminado fi=2026-12-25 voy=2x5 temporadas=2",
     "The Bear, un 8": "Acabada · ★ 8 | terminado fi=2026-12-25 nota=8 voy=2x5 temporadas=2 // ★ 8 | en_curso nota=8 voy=2x5", "He deixat The Bear": "Abandonada ? | abandonado fi=2026-12-25 voy=2x5",
@@ -60,6 +62,12 @@ const CANVIS = [
   /* vista: la nota que faltava o una altra; tornar-la a veure és una repetició, i no canvia res d'aquella vegada */
   ["peliculas", { titulo: "Barbie", estado: "terminado", fin: "2025-03-02" }, { "A Barbie li poso un 7": "★ 7 | terminado fi=2025-03-02 nota=7", "Barbie, me ha encantado": "«M'ha encantat» | terminado fi=2025-03-02 veredicte=encanto", "He tornat a veure Barbie": "", "Avui he vist Barbie, un 7": "" }],
   ["peliculas", { titulo: "Dune", estado: "terminado", fin: "2025-02-02", nota: 9 }, { "Dune, un 8": "★ 9 → ★ 8 | terminado fi=2025-02-02 nota=8", "Ayer vi Dune en HBO": "", "Dune, un 9": "" }],
+  /* una segona part, dita com es diu (js/sagas.js) */
+  ["peliculas", { titulo: "Dune: Parte Dos", estado: "terminado", fin: "2024-03-02", nota: 9 }, { "Dune 2, un 8": "★ 9 → ★ 8 | terminado fi=2024-03-02 nota=8", "A la segona de Dune li poso un 8": "★ 9 → ★ 8 | terminado fi=2024-03-02 nota=8", "Ayer vi la segunda de Dune": "" }],
+  ["peliculas", { titulo: "Avatar: El sentido del agua", estado: "pendiente" }, { "He visto la segunda de Avatar, un 7": "Vista · ★ 7 | terminado fi=2026-12-25 nota=7", "Me falta por ver la segunda de Avatar": "" }],
+  ["libros", { titulo: "Harry Potter y el prisionero de Azkaban", estado: "en_curso", det: { voy: { n: 80, u: "pagina" }, paginas: 326 } }, {
+    "Voy por la página 120 del tercero de Harry Potter": "Pàgina 120 | en_curso voy=120", "He acabado Harry Potter 3, un 9": "Acabat · ★ 9 | terminado fi=2026-12-25 nota=9 voy=80"
+  }],
   ["peliculas", { titulo: "Parásitos", estado: "pendiente" }, {
     "Ahir vaig veure Parásitos amb l'Anna, un 9": "Vista · ★ 9 · amb Anna | terminado fi=2026-12-24 nota=9 con=Anna", "Quiero ver Parásitos en Filmin, me la recomendó Ana": "Recomanat per Ana · Filmin | pendiente donde=Filmin de=Ana"
   }],
@@ -90,17 +98,19 @@ async function lectura(navegador) {
   const quina = await p.evaluate(() => {
     const de = MR.store.activas, f = (id, categoria, titulo, estado, det) => MR.prepararFicha(Object.assign(MR.fichaNueva(categoria), { id, titulo, estado, inicio: null, fin: null, det: det || {} }));
     const mias = [f("dune21", "peliculas", "Dune", "terminado", { estreno: 2021 }), f("hades", "videojuegos", "Hades II", "pendiente"), f("bear1", "series", "The Bear", "terminado"), f("bear2", "series", "The Bear", "en_curso"),
-      f("goiko", "comer", "Goiko", "terminado", { punto: { lat: 41.4, lng: 2.17 } }), f("taverna", "comer", "La Taverna", "terminado", { ciudad: "Girona" }), f("titans", "manga", "Attack on Titan", "en_curso"), f("mm10", "videojuegos", "Mega Man 10", "en_curso"), f("mmx", "videojuegos", "Mega Man X", "terminado")];
+      f("goiko", "comer", "Goiko", "terminado", { punto: { lat: 41.4, lng: 2.17 } }), f("taverna", "comer", "La Taverna", "terminado", { ciudad: "Girona" }), f("titans", "manga", "Attack on Titan", "en_curso"), f("mm10", "videojuegos", "Mega Man 10", "en_curso"), f("mmx", "videojuegos", "Mega Man X", "terminado"),
+      f("dune2", "peliculas", "Dune: Parte Dos", "terminado"), f("kill2", "peliculas", "Kill Bill 2", "pendiente")];
     MR.store.activas = () => mias;
     const q = (categoria, titulo, det) => (MR.laTuya({ categoria, titulo, det: det || {} }) || { id: "cap" }).id;
     const r = [q("peliculas", "Dune"), q("peliculas", "Dune", { estreno: 1984 }), q("peliculas", "Dune", { estreno: 2020 }), q("videojuegos", "Hades 2"), q("videojuegos", "Hades"), q("series", "The Bear"), q("libros", "Dune"),
-      q("comer", "Goiko", { punto: { lat: 41.4005, lng: 2.1705 } }), q("comer", "Goiko", { punto: { lat: 40.42, lng: -3.7 } }), q("comer", "La taverna", { ciudad: "Barcelona" }), q("manga", "Ataque a los titanes"), q("videojuegos", "Mega Man X"), q("videojuegos", "Mega man 10")].join(" ");
+      q("comer", "Goiko", { punto: { lat: 41.4005, lng: 2.1705 } }), q("comer", "Goiko", { punto: { lat: 40.42, lng: -3.7 } }), q("comer", "La taverna", { ciudad: "Barcelona" }), q("manga", "Ataque a los titanes"), q("videojuegos", "Mega Man X"), q("videojuegos", "Mega man 10"),
+      q("peliculas", "Dune 2"), q("peliculas", "Dune parte 2"), q("peliculas", "Kill Bill: Volumen 2"), q("peliculas", "Dune 3")].join(" ");
     MR.store.activas = de;
     /* …i en portar-ne unes quantes: cada una amb la que es diu justament així; de les noves, només és la mateixa la que s'escriu igual */
     const x = (titulo) => ({ clave: titulo, ficha: f("n", "videojuegos", titulo, "terminado") }), tinc = MR.traer.comparar(["Mega Man X", "MEGA MAN 10", "Hades 2", "Rocky V"].map(x), mias), noves = MR.traer.comparar(["Rocky V", "Rocky 5", "Rocky V"].map(x), mias);
     return r + " / " + tinc.tuyas.map((y) => y.ficha.id).join(" ") + " + " + tinc.nuevos.map((y) => y.clave).join() + " / " + noves.nuevos.map((y) => y.clave).join() + " = " + noves.iguales.join();
   });
-  ok("és la mateixa, encara que s'escrigui d'una altra manera; no la d'un altre any o lloc", quina === "dune21 cap dune21 hades cap bear2 cap goiko cap cap titans mmx mm10 / mmx mm10 hades + Rocky V / Rocky V,Rocky 5 = Rocky V", quina);
+  ok("és la mateixa, encara que s'escrigui d'una altra manera («Dune 2» és «Dune: Parte Dos»); no la d'un altre any o lloc", quina === "dune21 cap dune21 hades cap bear2 cap goiko cap cap titans mmx mm10 dune2 dune2 kill2 cap / mmx mm10 hades + Rocky V / Rocky V,Rocky 5 = Rocky V", quina);
   ok("cap error", D.errors.length === 0, D.errors.join(" | "));
   await D.ctx.close();
 }

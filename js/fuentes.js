@@ -1119,10 +1119,11 @@
 
   /* Los títulos muy conocidos (js/famosas.js) que pueden ser lo que se está escribiendo, de más a menos probable: los que empiezan así
      («naru» → «Naruto»; por otro de sus nombres, «el juego del cal» → «El juego del calamar») y, detrás, los que llevan una palabra
-     que empieza así («calam»: «dentro»). → [{ n, k, pide, corto, obra, dentro }], con el nombre por el que hay que preguntar: TVmaze no
+     que empieza así («calam»: «dentro»). → [{ n, k, pide, corto, obra, dentro, otra }], con el nombre por el que hay que preguntar: TVmaze no
      sabe que ese es «Squid Game» («k2» es el título sin la «s» de «Assassin's»: quien escribe «assassin cre» busca ese).
      Si ya está escrito entero no hay nada que completar: solo ese, si se pregunta por otro nombre o si tiene más de uno. Entonces
      («escrito») no hace falta preguntar otra vez: basta con mirar si lo que contesten es esa obra, se llame allí como se llame.
+     («otra»: las demás de la saga que se ha escrito; por ellas solo se pregunta donde se puede hacer de una vez.)
      (Menos si está escrito a su manera, «boys abyss» por «Boy's Abyss»: hay fuentes que sin el apóstrofo no lo encuentran.) */
   /* (con el número en cifras: «final fantasy 7» es «Final Fantasy VII», y «8 apellidos», «Ocho apellidos vascos») */
   function cifras(x) { return x.kc || (x.kc = conCifras(x.k.split(" ")).join(" ")); }
@@ -1130,7 +1131,7 @@
   function sinLaY(x) { return x.ky || (x.ky = sinY(x.k.split(" ")).join(" ")); }
   /* (y el nombre de la saga: «Fallout 4», «Uncharted 2: El reino de los ladrones»; SAGAS, los que así no se ven: «Mario Kart Wii») */
   var SAGAS = { videojuegos: ["Pokémon", "Zelda", "Super Mario", "Mario Kart", "Donkey Kong", "Kirby", "Sonic", "Metroid", "Crash", "NBA 2K", "Lego"] };
-  function saga(x) { var s = x.n.replace(/\s*:.*$/, "").replace(/\s+(?:\d{1,2}|[IVX]+)$/, ""); return x.corto || s === x.n ? "" : MR.claveTitulo(s); }
+  function saga(x) { var s = x.n.replace(/\s*:.*$/, "").replace(/\s+(?:\d{1,2}|[IVX]+)$/, ""); return (x.corto && !x.saga) || s === x.n ? "" : MR.claveTitulo(s); }
   /* Los títulos conocidos por alguna de sus claves («de»: cómo se saca cada una, de la que más vale a la que menos): Map clave → el
      primero que la lleva. Se hace una vez y queda en la propia lista, que al leer una nota pegada se pregunta por cada línea. */
   function indice(todos, nombre, de) {
@@ -1141,13 +1142,14 @@
     }
     return por;
   }
-  /* El título conocido que es justo lo escrito (a: su clave), también con el número de la otra manera, «los cien», o sin la «y».
-     (maneras: esas tres, si se va a mirar en más de una lista) */
-  function maneras(a) { var ps = a.split(" "); return [a, conCifras(ps).join(" "), sinY(ps, true).join(" ")]; }
+  /* El título conocido que es justo lo escrito (a: su clave), también con el número de la otra manera, «los cien», sin la «y», o sin decir que
+     es la «parte» 2. (maneras: esas cuatro, si se va a mirar en más de una lista) */
+  function sinParte(k) { return MR.sinParte(k.split(" ")).join(" "); }
+  function maneras(a) { var ps = a.split(" "), n = conCifras(ps).join(" "); return [a, n, sinY(ps, true).join(" "), sinParte(n)]; }
   function elEscrito(todos, a, suyas) {
-    var por = indice(todos, "porNombre", [function (x) { return x.k; }, function (x) { return x.k2; }, function (x) { return !x.corto && cifras(x); }, function (x) { return !x.corto && sinLaY(x); }]);
+    var por = indice(todos, "porNombre", [function (x) { return x.k; }, function (x) { return x.k2; }, function (x) { return !x.corto && cifras(x); }, function (x) { return !x.corto && sinLaY(x); }, function (x) { return !x.corto && sinParte(cifras(x)); }]);
     var m = suyas || maneras(a);
-    return por.get(a) || por.get(m[1]) || por.get(m[2]);
+    return por.get(a) || por.get(m[1]) || por.get(m[2]) || por.get(m[3]);
   }
   /* Lo que se pregunta muchas veces seguidas (al leer una lista, cada trozo de cada línea), ya contestado: clave → respuesta */
   var MUCHAS = 30000;
@@ -1161,29 +1163,76 @@
       return r;
     };
   }
+  function deSaga(c, a) {
+    return indice(MR.famosas(c), "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) { var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
+  }
   /* de qué es un título: [{ c: categoría, puesto }], de donde lo es más a donde menos */
+  var SOLO_DICHO = 1e5;
   var susCategorias = yaDicho(function (titulo) {
-    var a = MR.claveTitulo(titulo), l = [], m = a && maneras(a);
+    var a = MR.claveTitulo(titulo), l = [], m = a && maneras(a), sin = a && (/^(.+) \d{1,2}$/.exec(m[3]) || [])[1];
     if (a) Object.keys(FUENTES).forEach(function (c) {
-      var todos = MR.famosas(c), x = elEscrito(todos, a, m), suya = x || indice(todos, "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) {
-        var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
-      if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
+      var todos = MR.famosas(c), x = elEscrito(todos, a, m), suya = x || deSaga(c, a);
+      /* «Dune 2» no es el título de ninguna, sino cómo se dice: detrás de las que se llaman así de verdad, por lo conocida que es «Dune» y, de un
+         libro, que se dice menos, detrás de las demás */
+      if (x && x.corto && x.saga && !empieza(a, MR.claveTitulo(x.pide))) l.push({ c: c, puesto: SOLO_DICHO * (c === "libros" ? 2 : 1) + (elEscrito(todos, sin) || x).obra.puesto });
+      else if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
+    });
+    /* (y si solo es un libro, puede ser también lo que se llama como la saga: «Juego de tronos 2» es más bien la temporada) */
+    if (l.length && l.every(function (y) { return y.puesto >= SOLO_DICHO * 2; })) Object.keys(FUENTES).forEach(function (c) {
+      var x = c !== "libros" && elEscrito(MR.famosas(c), sin);
+      if (x) l.push({ c: c, puesto: SOLO_DICHO * 2 + x.obra.puesto });
     });
     return l.sort(function (u, v) { return u.puesto - v.puesto; });
+  });
+  /* La saga que se llama así (js/sagas.js), con artículo o sin él */
+  function laSaga(categoria, k) {
+    var todos = MR.famosas(categoria), por = todos.sagas;
+    if (!por) { por = todos.sagas = new Map(); MR.sagas(categoria).forEach(function (z) { z.nombres.forEach(function (w) { var kw = MR.claveTitulo(w); por.set(kw, z); if (!por.has(kw.replace(ARTICULO, ""))) por.set(kw.replace(ARTICULO, ""), z); }); }); }
+    return por.get(k) || por.get(k.replace(ARTICULO, ""));
+  }
+  /* Los títulos de la saga que se llama así («harry potter»), para elegir: los que aún no tienes, por orden (los juegos y las que van por su
+     número, del más conocido al que menos: quien escribe «gta» no busca el primero), y detrás los que ya tienes. (medias: a medio escribir) */
+  function losSuyos(categoria, a, medias) {
+    var s = laSaga(categoria, a), todos = MR.famosas(categoria);
+    if (!s && medias) s = todos.sagas.get(Array.from(todos.sagas.keys()).filter(function (k) { return empieza(a, k); })[0]);
+    return !s ? [] : s.titulos.map(function (t, i) {
+      var x = t[0] && elEscrito(todos, MR.claveTitulo(t[0]));
+      return x && { x: x, orden: s.numero || categoria === "videojuegos" ? x.obra.puesto : i, tienes: MR.yaTienes(categoria, x.obra.map(function (o) { return o.n; })) ? 1 : 0 };
+    }).filter(Boolean).sort(function (u, v) { return u.tienes - v.tienes || u.orden - v.orden; }).map(function (u) { return u.x; });
+  }
+  /* ¿El título conocido «ya» lo es de verdad, o solo es el nombre de la saga? Lo es si es uno de los suyos («dune», «gta»), o si se sabe cómo
+     se llama en otro idioma: «El señor de los anillos», el libro entero. «Harry Potter», no. */
+  function esTitulo(ya, las) {
+    return !!ya && (!las.length || ya.corto || las.some(function (x) { return x.obra === ya.obra; }) || ya.obra.filter(function (o) { return !o.corto; }).length > 1);
+  }
+  function comoOtra(x) { return { n: x.n, k: x.k, pide: x.pide, corto: false, obra: x.obra, otra: true }; }
+  /* «la segunda de Dune»: el título que hace el número n (0: la última) de una saga, o de un título conocido con el número detrás; "" si no se
+     sabe. porNumero: es «el episodio 5», que solo se dice de las que van por su número. (x: categoría|clave del nombre|n|porNumero) */
+  var enSuSitio = yaDicho(function (x) {
+    var ps = x.split("|"), c = ps[0], k = ps[1], n = +ps[2], todos = MR.famosas(c), s = laSaga(c, k), y;
+    if (!!ps[3] !== !!(s && s.numero)) return "";
+    if (!n) return s && s.todos ? s.titulos[s.titulos.length - 1][0] : "";
+    if (s && (s.titulos[n - 1] || [])[0]) return s.titulos[n - 1][0];
+    if (!elEscrito(todos, k) && !deSaga(c, k)) return "";
+    y = elEscrito(todos, k + " " + n) || todos.find(function (z) { return !z.corto && (cifras(z) + " ").indexOf(k + " " + n + " ") === 0; }) || (n === 1 && enSuSitio(c + "|" + k + "|2|") && elEscrito(todos, k));   /* (hay «primera» si hay segunda: «El primero de Nosotros» es otro título) */
+    return y ? y.corto ? y.pide : y.n : "";
   });
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
     if (!a) return [];
     /* (a medias, el número con letras de la última palabra no cuenta: «the set» puede ser «The Settlers») */
     var ac = conCifras(a.split(" "), true).join(" "), ay = sinY(a.split(" "), true).join(" ");
-    var todos = MR.famosas(categoria), ya = elEscrito(todos, a);
-    if (ya) {
-      var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
-      return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
+    /* (si es el nombre de una saga, sus títulos: «dune» y, detrás, «Dune: Parte Dos»; «harry potter» no es ninguno, y salen los suyos) */
+    var todos = MR.famosas(categoria), ya = elEscrito(todos, a), las = losSuyos(categoria, a);
+    if (ya || las.length) {
+      var es = esTitulo(ya, las), escrito = es && MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
+      return (!es || (escrito && !las.length && !ya.obra.some(function (o) { return o !== ya && !o.corto; })) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }])
+        .concat(las.filter(function (x) { return !es || x.obra !== ya.obra; }).map(comoOtra));
     }
     if (a.length < MIN) return [];
     var sola = a.indexOf(" ") < 0;   /* (una sola palabra: puede ser un título escrito todo junto, «onepiece») */
     todos.forEach(function (x) {
+      if (x.corto && x.saga) return;   /* («dune 2», solo entero) */
       /* (una abreviatura, solo con su primera palabra entera: «gta» es «GTA V», pero «bot» no es «botw») */
       var suya = x.k.split(" ")[0], tal = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
       /* (o empieza así de otra manera: con la cifra, sin la «y» o todo junto) */
@@ -1198,7 +1247,13 @@
       else { if (antes) otra.splice(otra.indexOf(antes), 1); (esta ? una : otra).push(suyo); }
       puestas.set(x.obra, suyo);
     });
-    return una.length || otra.length ? una.concat(otra) : erratas(todos, a);
+    /* (y en vez del que solo es el nombre de una saga, sus títulos: «canción de hi»; y si ninguno empieza así, los de la saga que sí: «nacidos de la br».
+       A medio escribir, tres: que quepa lo demás que empieza así) */
+    function losTres(k, medias) { return losSuyos(categoria, k, medias).slice(0, 3).map(comoOtra); }
+    una = !una.length ? losTres(a, true) : una.reduce(function (l, x) { return l.concat(esTitulo(x, losSuyos(categoria, x.k)) ? x : losTres(x.k)); }, []);
+    var todas = una.concat(otra), obras = new Set();
+    todas = todas.filter(function (x) { return !obras.has(x.obra) && obras.add(x.obra); });
+    return todas.length ? todas : erratas(todos, a);
   }
   /* ¿Es «a» el principio de «k» con una letra de más, de menos o dos giradas (→ 1), o con una cambiada (→ 2, que pasa menos)? Si no, 0.
      («one peice», «naruot», «atack on titan».) La primera letra ha de ser la buena, y una cifra no es una errata: «persona 4» no es
@@ -1251,10 +1306,11 @@
     Object.keys(FUENTES).forEach(function (c) {
       var todos = MR.famosas(c);
       if (c === categoria || !todos.length || (COMICS.indexOf(c) >= 0 && COMICS.indexOf(categoria) >= 0)) return;
-      var ya = elEscrito(todos, a), x = ya || (a.length >= OTRA_MIN && !empieza && completar(c, texto).filter(function (y) { return !y.dentro && !y.corto; })[0]);
-      if (x) l.push({ categoria: c, x: x, entero: !!ya });
+      var suyo = elEscrito(todos, a), las = losSuyos(c, a), ya = esTitulo(suyo, las) ? suyo : las[0];   /* («harry potter», apuntando un juego: la primera que te falta) */
+      var x = ya || (a.length >= OTRA_MIN && !empieza && completar(c, texto).filter(function (y) { return !y.dentro && !y.corto; })[0]);
+      if (x) l.push({ categoria: c, x: x, entero: !!ya, puesto: Math.min(x.obra.puesto, (suyo || x).obra.puesto) });
     });
-    return l.sort(function (u, v) { return (v.entero ? 1 : 0) - (u.entero ? 1 : 0) || u.x.obra.puesto - v.x.obra.puesto; }).slice(0, empieza ? 1 : 2);
+    return l.sort(function (u, v) { return (v.entero ? 1 : 0) - (u.entero ? 1 : 0) || u.puesto - v.puesto; }).slice(0, empieza ? 1 : 2);
   }
   /* Esa obra, como sugerencia de la otra categoría: dice lo que es («Videojuego · 2022») y, al elegirla, la ficha pasa a serlo. */
   function deOtra(s, h) {
@@ -1266,7 +1322,7 @@
      detrás de todo, para que no se mueva nada bajo el dedo. */
   function conOtras(lista, otras, texto, tarde) {
     var ps = otras.filter(function (p) { return !lista.some(function (s) { return s.clave === p.clave; }); });
-    var empieza = lista.some(function (s) { return !s.errata && notaDe(texto, s) < 2; });
+    var empieza = lista.some(function (s) { return !s.errata && (s.deSaga || notaDe(texto, s) < 2); });
     if (empieza) ps = ps.filter(function (p) { return p.entero; }).slice(0, 1);
     if (!ps.length) return lista;
     return tarde ? lista.concat(ps) : empieza ? lista.slice(0, TOPE - 1).concat(ps) : ps.concat(lista).slice(0, TOPE);
@@ -1279,13 +1335,15 @@
   /* Un título conocido que ya lleva la web: solo el nombre, sin datos ni portada. (Por una abreviatura, «gta», va con su nombre entero.) */
   function soloNombre(x) {
     var n = x.corto ? x.pide : x.n;
-    return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, propia: true, titulo: n, linea: "", fama: 0, otroNombre: x.corto ? 2 : 0, mini: "", portada: "", det: {}, completar: null };
+    return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, propia: true, titulo: n, linea: "", fama: 0, otroNombre: x.corto || x.otra ? 2 : 0, deSaga: !!x.otra, mini: "", portada: "", det: {}, completar: null };
   }
-  /* Si no contesta nadie, al menos esos (menos el que ya está escrito entero: no hay nada que proponer; con «final fantasy 7» sí,
-     que se escribe «Final Fantasy VII»). */
+  /* El que ya está escrito entero no se propone, si solo se sabe el nombre: no hay nada que poner. Menos con los demás de su saga detrás: «Dune»,
+     «Dune: Parte Dos»… (Con «final fantasy 7» sí, que se escribe «Final Fantasy VII».) */
+  function yaEscrito(texto, s, conocidos) { return MR.claveTitulo(texto) === MR.claveTitulo(s.titulo) && !conocidos.some(function (x) { return x.otra; }); }
+  /* Si no contesta nadie, al menos esos */
   function sinNadie(categoria, texto) {
-    var k = MR.claveTitulo(texto);
-    return completar(categoria, texto).map(soloNombre).filter(function (s) { return MR.claveTitulo(s.titulo) !== k; }).slice(0, TOPE);
+    var l = completar(categoria, texto);
+    return l.map(soloNombre).filter(function (s) { return !yaEscrito(texto, s, l); }).slice(0, TOPE);
   }
   /* Por varios títulos enteros: uno a uno o, si la fuente sabe («juntos»), todos en una sola petición. → una promesa por título */
   function enteros(fuente, piden) {
@@ -1329,7 +1387,7 @@
       var s = l.map(function (y) { return { y: y, n: nota(x, y) }; }).filter(function (c) { return c.n < (propia ? 3 : 1); })
         .sort(function (a, b) { return a.n - b.n || peso(x.pide, b.y, categoria) - peso(x.pide, a.y, categoria); }).map(function (c) { return c.y; })[0];
       var suya = s ? Object.assign({}, s) : soloNombre(x), k = s ? MR.claveTitulo(s.titulo) : "";
-      if (vistas[suya.clave] || (!s && MR.claveTitulo(texto) === MR.claveTitulo(suya.titulo))) return;   /* (solo el nombre, y ya está escrito así) */
+      if (vistas[suya.clave] || (!s && yaEscrito(texto, suya, todos))) return;
       vistas[suya.clave] = true;
       /* allí se llama de otra manera: si es otro de sus nombres, se enseña con el que se está escribiendo y el de allí debajo; si no
          («lol», o «The Witcher 3: Wild Hunt»), con el suyo */
@@ -1338,6 +1396,7 @@
         if (otro) { suya.titulo = x.n; if (MR.claveTitulo(otro) !== x.k) suya.linea = unir([otro, s.linea]); suya.otroNombre = 0; }
         else suya.otroNombre = 2;
       }
+      if (x.otra) { suya.deSaga = true; suya.otroNombre = suya.otroNombre || 2; }   /* (es de la saga que se ha escrito, se llame como se llame: «En busca del arca perdida») */
       if (x.errata) suya.errata = x.errata;   /* (no se llama como lo escrito, pero casi: se queda en la lista) */
       if (!x.dentro) { suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)]; suya.conocida = true; }
       lista.push(suya);
@@ -1369,9 +1428,13 @@
     var limpio = String(texto || "").replace(/\s+/g, " ").replace(/^ /, "");
     function nada() {}
     if (!fuentes.length || !basta(categoria, limpio)) { alLlegar({ lista: [], cargando: false, fallo: false }); return nada; }
-    var clave = categoria + "|" + MR.idioma + "|" + MR.normalizar(limpio);
     var conocidos = completar(categoria, limpio), escrito = [];
+    var clave = [categoria, MR.idioma, MR.normalizar(limpio)].concat(conocidos.filter(function (x) { return x.otra; }).map(function (x) { return x.k; })).join("|");   /* (al guardar una de la saga, cambia el orden) */
     if (conocidos[0] && conocidos[0].escrito) { escrito = conocidos; conocidos = []; }
+    /* por cuáles se pregunta a esa fuente (de la saga, solo por el primero, si no lleva lo escrito) y, si no, los que solo se mira si salen: las otras de
+       la saga y, sin la fuente principal, los tres primeros (n) */
+    function pedidos(f) { return conocidos.slice(0, f.enteros || 0).filter(function (x, i) { return !x.otra || f.juntos || (!i && !empieza(MR.claveTitulo(limpio), x.k)); }); }
+    function mirados(sin, n) { return escrito.concat(conocidos.filter(function (x, i) { return sin.indexOf(x) < 0 && (x.otra || (i < n && (!i || !x.dentro))); })); }
     /* (lo de las otras categorías se recuerda aparte, memoriaOtras: lo de esta vale igual cuando se pregunta solo por ella) */
     var hay = sinOtras ? [] : enOtras(categoria, limpio, conocidos);
     if (memoria.has(clave) && (!hay.length || memoriaOtras.has(clave))) {
@@ -1401,7 +1464,7 @@
          ellos la primera que haya contestado o, si nada, con solo su nombre. */
       var otra = partes.findIndex(function (l, i) { return i > 0 && l.length > 0; });
       if (mudas.indexOf(fuentes[0]) >= 0 && !partes[0].length && otra > 0) {
-        partes[otra] = ordenar([partes[otra]], limpio, [], escrito.concat(conocidos.slice(0, 3).filter(function (x, i) { return !i || !x.dentro; })), categoria);
+        partes[otra] = ordenar([partes[otra]], limpio, [], mirados([], 3), categoria);
       }
       var lista = mezclar(partes, limpio, categoria), muda = mudas.indexOf(fuentes[0]) >= 0, nadie = !lista.length && muda;
       var falta = !nadie && ((muda && (!fuentes[0].repuesto || sinRepuesto)) || !!partes[0].coja) ? fuentes[0].nombre : "";
@@ -1417,7 +1480,7 @@
       else gracia = setTimeout(function () { tarde = true; ultimo(); }, OTRA_ESPERA);
     }
     fuentes.forEach(function (f, i) {
-      Promise.resolve().then(function () { return preguntar(f, limpio, conocidos.slice(0, f.enteros || 0), control.signal, categoria, f.enteros ? escrito : []); })
+      Promise.resolve().then(function () { var l = pedidos(f); return preguntar(f, limpio, l, control.signal, categoria, f.enteros ? mirados(l, 0) : []); })
         .then(function (lista) { partes[i] = lista || []; }, function () { partes[i] = []; mudas.push(f); })
         .then(function () {
           faltan--;
@@ -1429,7 +1492,8 @@
              (por el primero se le pregunta; de otros dos, solo se mira si salen). */
           clearTimeout(reloj); control = new AbortController();
           reloj = setTimeout(function () { control.abort(); }, ESPERA_MAX);
-          preguntar(repuesto, limpio, conocidos.slice(0, 1), control.signal, categoria, escrito.concat(conocidos.slice(1, 3).filter(function (x) { return !x.dentro; })))
+          var l = conocidos.slice(0, 1);
+          preguntar(repuesto, limpio, l, control.signal, categoria, mirados(l, 3))
             .catch(function () { sinRepuesto = true; return []; }).then(function (otra) { if (vivo) { partes[0] = otra; acabar(); } });
         });
     });
@@ -1691,6 +1755,18 @@
     seLlama: function (titulo) {
       var a = MR.claveTitulo(titulo), x = a && Object.keys(FUENTES).map(function (c) { return elEscrito(MR.famosas(c), a); }).find(function (y) { return y && !y.corto; });
       return x ? x.n : "";
+    },
+    /* el título de verdad de una segunda parte dicha por su número («Dune 2», «Dune parte 2»: «Dune: Parte Dos»), o "" si ya es ese o no se sabe */
+    conSuTitulo: function (categoria, titulo) {
+      var a = MR.claveTitulo(titulo), x = a && /\d/.test(maneras(a)[1]) && elEscrito(MR.famosas(categoria), a);
+      return !x || (x.corto ? !x.saga : x.k === a) ? "" : x.corto ? x.pide : x.n;
+    },
+    /* …y la que se dice por su sitio («la segunda de Dune»: "peliculas", "Dune", 2; 0, la última) */
+    deLaSaga: function (categoria, nombre, n, porNumero) { return MR.famosas(categoria).length ? enSuSitio(categoria + "|" + MR.claveTitulo(nombre) + "|" + n + "|" + (porNumero ? 1 : "")) : ""; },
+    /* …y varias, de la primera a la n («las tres de Matrix»; 0, todas): [títulos], o [] si falta alguna */
+    lasDe: function (categoria, nombre, n) {
+      for (var l = [], ultima = n ? "" : MR.sugerencias.deLaSaga(categoria, nombre, 0), i = 1, x; (n ? i <= n : ultima && l[l.length - 1] !== ultima) && i < 30; i++) { if (!(x = MR.sugerencias.deLaSaga(categoria, nombre, i))) return []; l.push(x); }
+      return l;
     },
     /* lo que se dice al pie de una lista de sugerencias (si falta alguna fuente, solo las que han puesto algo) */
     deDonde: function (lista, categoria, falta) {

@@ -37,7 +37,7 @@ const PAGINES = [
   ["Crazy, Stupid, Love. (2011) - IMDb", "https://www.imdb.com/title/tt1570728/", "series", "peliculas Crazy, Stupid, Love estreno=2011"],
   ["Mad Max (1979) - IMDb", "https://www.imdb.com/title/tt0079501/", "series", "peliculas Mad Max estreno=1979"],
   ["", "https://letterboxd.com/film/perfect-days-2023/", "series", "peliculas Perfect Days estreno=2023"],
-  ["", "https://letterboxd.com/film/wonder-woman-1984/", "series", "peliculas Wonder Woman estreno=1984"],
+  ["", "https://letterboxd.com/film/wonder-woman-1984/", "series", "peliculas Wonder Woman 1984"],
   /* on es miren */
   ["Watch The Last of Us | Official Website for the HBO Series | HBO.com", "https://www.hbo.com/the-last-of-us", "libros", "series The Last of Us plataforma=HBO Max"],
   ["Cuéntame cómo pasó - Todos los capítulos | RTVE Play", "https://www.rtve.es/play/videos/cuentame-como-paso/", "series", "series Cuéntame cómo pasó"],

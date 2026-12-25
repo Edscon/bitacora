@@ -520,6 +520,7 @@
     "Al día": "Al dia",
     "Terminado": "Acabat",
     "Terminada": "Acabada",
+    "A medias": "A mitges",
     "Abandonado": "Abandonat",
     "Abandonada": "Abandonada",
     "Vista": "Vista",

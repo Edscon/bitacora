@@ -344,13 +344,13 @@ Els jocs de la fam=Los juegos del hambre|Harry Potter i la pedra filosofal=Harry
 L'amiga genial=La amiga estupenda|Pilar Prim|La filla del mar|Maria Rosa`
   };
 
-  /* → [{ n: nombre, k: su clave, k2: la clave sin la «s» de «Assassin's» (si la tiene), pide: por cuál se pregunta, corto: es una abreviatura, obra: [todos sus nombres] }],
-     de la obra más conocida a la menos, con los nombres de cada una seguidos */
+  /* → [{ n: nombre, k: su clave, k2: la clave sin la «s» de «Assassin's» (si la tiene), pide: por cuál se pregunta, corto: es una abreviatura,
+     saga: se llama así por su saga («Dune 2», «Star Wars: Episodio V»), obra: [todos sus nombres] }], de la obra más conocida a la menos, con los nombres de cada una seguidos */
   var hechas = {}, obras = {};   /* obras: categoría|clave → los nombres de esa */
   MR.famosas = function (categoria) {
     if (hechas[categoria]) return hechas[categoria];
     var l = hechas[categoria] = [], puesto = 0;
-    function apuntar(nombres, cortos, pide) {
+    function apuntar(nombres, cortos, pide, saga) {
       /* (si alguno de sus nombres ya estaba, es la misma obra: se juntan, y los demás se le añaden) */
       var todos = nombres.concat(cortos), obra = null;
       todos.forEach(function (n) {
@@ -362,7 +362,7 @@ L'amiga genial=La amiga estupenda|Pilar Prim|La filla del mar|Maria Rosa`
       });
       if (!obra) { obra = []; obra.puesto = puesto++; }
       todos.forEach(function (n, i) {
-        var k = MR.claveTitulo(n), k2 = MR.claveTitulo(MR.sinPosesivo(n)), x = { n: n, k: k, k2: k2 !== k ? k2 : "", pide: pide || n, corto: i >= nombres.length, obra: obra };
+        var k = MR.claveTitulo(n), k2 = MR.claveTitulo(MR.sinPosesivo(n)), x = { n: n, k: k, k2: k2 !== k ? k2 : "", pide: pide || n, corto: i >= nombres.length, saga: !!saga && i > 0, obra: obra };
         if (obras[categoria + "|" + k]) return;
         obras[categoria + "|" + k] = obra;
         obra.push(x); l.push(x);
@@ -374,6 +374,12 @@ L'amiga genial=La amiga estupenda|Pilar Prim|La filla del mar|Maria Rosa`
     });
     /* detrás, las de titulos.js: Wikipedia y Open Library saben los dos nombres, así que se pregunta por el que se escriba */
     MR.parejas(categoria).forEach(function (dos) { apuntar(dos, []); });
+    /* y las de sagas.js: «Dune 2» es como se abrevia «Dune: Parte Dos» (y «Toy Story 2» no abrevia nada) */
+    MR.sagas(categoria).forEach(function (s) {
+      s.titulos.forEach(function (t, i) {
+        if (t[0]) apuntar(t, s.nombres.map(function (n) { return n + " " + (i + 1); }).filter(function (n) { return MR.claveObra(n) !== MR.claveObra(t[0]); }), t[0], true);
+      });
+    });
     /* (un nombre que se ha sabido después, «Brave New World», va con su obra: tan arriba como ella) */
     l.sort(function (a, b) { return a.obra.puesto - b.obra.puesto; });
     return l;
@@ -386,10 +392,12 @@ L'amiga genial=La amiga estupenda|Pilar Prim|La filla del mar|Maria Rosa`
     var x = (obras[categoria + "|" + k] || []).filter(function (y) { return y.k === k && !y.corto; })[0];
     return x ? x.n : "";
   };
-  /* Los demás nombres de una obra conocida: «Squid Game» → «El juego del calamar», y al revés. */
-  MR.nombresDe = function (categoria, titulo) {
+  /* Los demás nombres de una obra conocida: «Squid Game» → «El juego del calamar», y al revés. deSaga: solo los que tiene por su número
+     («Dune: Parte Dos» → «Dune 2»), o todos si ese es uno de ellos. */
+  MR.nombresDe = function (categoria, titulo, deSaga) {
     var k = MR.claveTitulo(titulo);
     MR.famosas(categoria);
-    return (obras[categoria + "|" + k] || []).filter(function (x) { return x.k !== k; }).map(function (x) { return x.n; });
+    var l = obras[categoria + "|" + k] || [], todos = !deSaga || l.some(function (x) { return x.k === k && x.saga; });
+    return l.filter(function (x) { return x.k !== k && (todos || x.saga); }).map(function (x) { return x.n; });
   };
 })();

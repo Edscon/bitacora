@@ -29,9 +29,11 @@
   function ordenar(f, lista) {
     /* («Restaurante Casa Lucio» y «Casa Lucio» son el mismo) */
     function clave(titulo) { var k = MR.claveTitulo(titulo); return esSitio(f) ? k.replace(/^restaurante? (?=.)/, "") : k; }
-    var k = clave(f.titulo), cola = lista.map(function (s, i) { return { s: s, i: i, igual: clave(s.titulo) === k, casa: MR.coinciden(f, s) }; })
+    /* (igual: 2, se llama así; 1, es la que se dice así: «Kill Bill 2» es «Kill Bill: Volumen 2») */
+    var k = clave(f.titulo), suyo = clave(MR.sugerencias.conSuTitulo(f.categoria, f.titulo)) || k;
+    var cola = lista.map(function (s, i) { var c = clave(s.titulo); return { s: s, i: i, igual: c === k ? 2 : c === suyo ? 1 : 0, casa: MR.coinciden(f, s) }; })
       .sort(function (a, b) { return b.igual - a.igual || b.casa - a.casa || a.i - b.i; });
-    var iguales = cola.filter(function (x) { return x.igual; });
+    var iguales = cola.filter(function (x) { return x.igual && x.igual === cola[0].igual && !x.s.propia; });   /* (de la que solo se sabe el nombre, no hay nada que poner) */
     return { cola: cola, iguales: iguales, mejores: iguales.filter(function (x) { return x.casa === iguales[0].casa; }) };
   }
 

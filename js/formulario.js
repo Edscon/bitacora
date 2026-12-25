@@ -390,7 +390,7 @@
     ultimoTitulo.current = claveBusqueda;
     useEffect(function () { return function () { vivo.current = false; if (dejarCopia.current) dejarCopia.current(); if (dejarGaleria.current) dejarGaleria.current(); }; }, []);
     useEffect(function () {
-      var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
+      var elegido = refRelleno.current && !refRelleno.current.soloNombre && refRelleno.current.despues.titulo === textoTitulo;
       if (!sugiere || !tecleado.current || elegido || !MR.sugerencias.basta(dicho.categoria, buscado)) {
         setCaja(function (c) { return c.abierto || c.cargando || c.fallo || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
@@ -482,11 +482,15 @@
       var mio = ++turno.current;
       if (yaLeidos.current) yaLeidos.current.push(r.ficha.titulo);
       descartado.current = "";
+      /* (de esta solo se sabía el nombre: se pregunta por él, ya entero, y si está claro cuál es se rellena sola; «Deshacer» lo deshace todo de una vez) */
+      var previa = refRelleno.current;
+      if (!(sola && previa && previa.soloNombre && previa.despues.titulo === antes.titulo)) previa = null;
+      if (s.propia) { descartado.current = r.ficha.categoria + "|" + r.ficha.titulo; tecleado.current = entero.current = true; }
       setCaja({ abierto: false, lista: [], cargando: false }); setActivo(-1);
       setTocado(true);
       setF(r.ficha);
       ultimo.current = { f: r.ficha, tocado: true };
-      var rel0 = { turno: mio, sola: sola, antes: antes, despues: r.ficha, fuente: s.fuente, linea: s.linea || "", campos: r.campos, categoria: r.categoria, sinPortada: r.portada === "falta" };
+      var rel0 = { turno: mio, sola: previa ? null : sola, soloNombre: !!s.propia, antes: previa ? previa.antes : antes, despues: r.ficha, fuente: s.fuente, linea: s.linea || "", campos: r.campos, categoria: r.categoria || (previa && previa.categoria), sinPortada: r.portada === "falta" };
       refRelleno.current = rel0;
       setRelleno(rel0);
       /* La copia de la portada de una sugerencia anterior ya no hace falta. */

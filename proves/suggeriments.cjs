@@ -246,6 +246,8 @@ const llista = (p) => p.evaluate(() => Array.from(document.querySelectorAll("[da
   const i = el.querySelector("img");
   return { titol: el.querySelector("b").textContent, linia: (el.querySelector(".sug-texto span") || {}).textContent || "", img: i && i.style.display !== "none" ? i.src : "" };
 }));
+/* (el que es pregunta a la Wikipedia, sense accents ni signes ni la plantilla) */
+const MRnet = (x) => x.replace(/hastemplate:.*$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const escriu = async (p, text) => { await p.click("#f-titulo"); await p.fill("#f-titulo", ""); await p.type("#f-titulo", text, { delay: 25 }); };
 const surt = (p) => p.waitForSelector("[data-sugerencias] .sug", { timeout: 8000 });
 /* La llista, amb les miniatures ja carregades (o fallades): és com la veu qui tria. */
@@ -1040,25 +1042,25 @@ async function coixa(navegador) {
     const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
     const json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
     const no = (r) => r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" });
-    /* Open Library: per «dune» falla la primera vegada i després contesta; per «cold», no contesta mai. Apple Books, el seu recanvi, tampoc. */
+    /* Open Library: per «solaris» falla la primera vegada i després contesta; per «cold», no contesta mai. Apple Books, el seu recanvi, tampoc. */
     let ol = 0;
     await p.route("https://openlibrary.org/**", (r) => { ol++;
       if (/cold/i.test(new URL(r.request().url()).searchParams.get("q")) || ol === 1) return no(r);
-      json(r, { docs: [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], first_publish_year: 1965, readinglog_count: 5000 }] }); });
+      json(r, { docs: [{ key: "/works/D1", title: "Solaris", author_name: ["Stanislaw Lem"], first_publish_year: 1961, readinglog_count: 5000 }] }); });
     await p.route("https://itunes.apple.com/**", no);
     const novela = (id, titol) => ({ id: id, merged_with: null, titles: [{ language: "en", traits: ["official"], title: titol }], authors: [], cover: {}, popularity: { global: { current: 50 } } });
-    await p.route("https://api.mangabaka.org/**", (r) => json(r, { status: 200, data: [/cold/i.test(new URL(r.request().url()).searchParams.get("q")) ? novela(1, "Cold Sands") : novela(2, "Dune no Hanashi")] }));
+    await p.route("https://api.mangabaka.org/**", (r) => json(r, { status: 200, data: [/cold/i.test(new URL(r.request().url()).searchParams.get("q")) ? novela(1, "Cold Sands") : novela(2, "Solaris no Hanashi")] }));
     await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
     await p.evaluate(() => { MR.faltan = new Set(); });
     await p.click(mida === c.MOBIL ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo");
     await p.click("[data-cat='libros']");
-    await escriu(p, "dune");
+    await escriu(p, "solaris");
     await surt(p);
     const abans = (await llista(p)).map((x) => x.titol).join(" | ") + " / " + (await p.locator(".sug-ancla.cargando").count()) + (await p.locator("[data-falta]").count());
-    ok(nom + ": si la font principal no ha contestat, surt el que hi ha i continua buscant, sense dir res encara", abans === "Dune no Hanashi / 10", abans);
+    ok(nom + ": si la font principal no ha contestat, surt el que hi ha i continua buscant, sense dir res encara", abans === "Solaris no Hanashi / 10", abans);
     await p.waitForFunction(() => document.querySelectorAll("[data-sugerencias] .sug").length === 2 && !document.querySelector(".sug-ancla.cargando"), null, { timeout: 9000 }).catch(() => {});
     const despres = (await llista(p)).map((x) => x.titol).join(" | ") + " / " + (await p.locator(".sug-ancla.cargando").count()) + (await p.locator("[data-falta]").count()) + " / " + ol;
-    ok(nom + ": al cap de poc se li torna a preguntar sola, i la llista queda sencera", despres === "Dune | Dune no Hanashi / 00 / 2", despres);
+    ok(nom + ": al cap de poc se li torna a preguntar sola, i la llista queda sencera", despres === "Solaris | Solaris no Hanashi / 00 / 2", despres);
     await escriu(p, "cold s");
     await surt(p);
     await p.waitForSelector("[data-falta]", { timeout: 9000 }).catch(() => {});
@@ -1073,6 +1075,55 @@ async function coixa(navegador) {
     ok(nom + ": l'avís cap al peu sense trepitjar «Tanca», i no queden desbordaments, textos sense traduir ni errors", peu && (await c.desbordaments(p)).length === 0 && falten.length === 0 && D.errors.filter(filtreErrors).length === 0,
       peu + " " + falten.concat(D.errors.filter(filtreErrors)).slice(0, 3).join(" || "));
     await D.ctx.close();
+  }
+}
+
+/* Les sagues, a la fitxa: s'escriu com se'n diu («harry potter», «dune 2») i se'n tria una. La que la font no ha donat surt només amb el nom, i en
+   triar-la es demana pel seu nom i s'omple sola. */
+async function sagues(navegador) {
+  console.log("\n== suggeriments · les sagues");
+  await c.netejar();
+  await c.nouUsuari("anna@example.com", CLAU);
+  const PEL = [["Harry Potter y la piedra filosofal", 2001, "Chris Columbus"], ["Harry Potter y la cámara secreta", 2002, "Chris Columbus"], ["Harry Potter y el prisionero de Azkaban", 2004, "Alfonso Cuarón"], ["Harry Potter y el cáliz de fuego", 2005, "Mike Newell"],
+    ["Dune", 2021, "Denis Villeneuve"], ["Dune: Parte dos", 2024, "Denis Villeneuve"]];
+  for (const [nom, mida, opcions] of [["mobil", c.MOBIL, {}], ["ordinador-fosc", c.ORDINADOR, { tema: "dark", idioma: "es" }]]) {
+    const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina, mobil = mida === c.MOBIL, es = opcions.idioma === "es";
+    await p.route((u) => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), (r) => r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "{}" }));
+    /* (la Wikipedia: com a molt tres resultats, i l'última paraula pot ser a mitges) */
+    await p.route("https://es.wikipedia.org/**", (r) => { const q = MRnet(new URL(r.request().url()).searchParams.get("gsrsearch") || ""), ps = q.split(" ").filter(Boolean);
+      const l = ps.length ? PEL.map((x, i) => [x, i]).filter(([x]) => { const t = MRnet(x[0]).split(" "); return ps.every((w) => t.some((v) => v.startsWith(w))); }).slice(0, 3) : [];
+      r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ query: { pages: l.map(([x, i], n) => ({ pageid: 100 + i, index: n + 1, title: x[0], description: "película de " + x[1] + " dirigida por " + x[2] })) } }) }); });
+    await p.route(/https:\/\/(ca|en)\.wikipedia\.org\//, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{}" }));
+    await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU);
+    await p.evaluate(() => { MR.faltan = new Set(); });
+    const obre = async (cat) => { await p.click(mobil ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo"); await p.click("[data-cat='" + cat + "']"); };
+    const quieta = async () => { await surt(p); await p.waitForFunction(() => !document.querySelector(".sug-ancla.cargando"), null, { timeout: 9000 }).catch(() => {}); return (await llista(p)).map((x) => x.titol + (/ · /.test(x.linia) ? " " + x.linia.replace(/^\D*(\d{4}).*$/, "$1") : "")); };
+    await obre("peliculas"); await escriu(p, "harry potter");
+    const l1 = await quieta();
+    ok(nom + ": «harry potter»: els títols de la saga per ordre, amb les dades dels que la font ha donat", l1.join(" | ") === "Harry Potter y la piedra filosofal 2001 | Harry Potter y la cámara secreta 2002 | Harry Potter y el prisionero de Azkaban 2004 | Harry Potter y el cáliz de fuego | Harry Potter y la Orden del Fénix", l1.join(" | "));
+    await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" })); await p.waitForTimeout(200);
+    await c.captura(p, "suggeriments-" + nom + "-saga");
+    await p.click("[data-sug='propia:Harry Potter y el cáliz de fuego']");
+    await p.waitForFunction(() => /Wikipedia/.test((document.querySelector("[data-relleno]") || {}).textContent || ""), null, { timeout: 9000 }).catch(() => {});
+    const posat = await p.evaluate(() => ({ titol: document.querySelector("#f-titulo").value, relleno: (document.querySelector("[data-relleno] p") || {}).textContent, oberta: document.querySelectorAll("[data-sugerencias] .sug").length }));
+    ok(nom + ": en triar la que només tenia el nom, es demana per ell i la fitxa s'omple sola, sense tornar a triar", posat.titol === "Harry Potter y el cáliz de fuego" && /^2005 · Mike Newell/.test(posat.relleno || "") && posat.oberta === 0, JSON.stringify(posat));
+    await p.click("[data-accion='deshacer-sugerencia']");
+    const desfet = await p.evaluate(() => document.querySelector("#f-titulo").value);
+    ok(nom + ": i «Desfés» torna al que s'havia escrit", desfet === "harry potter", desfet);
+    await escriu(p, "harry potter"); await quieta(); await p.click("[data-sug='propia:Harry Potter y el cáliz de fuego']");
+    await p.waitForFunction(() => /2005/.test((document.querySelector("[data-relleno]") || {}).textContent || ""), null, { timeout: 9000 }).catch(() => {});
+    await p.click("[data-guardar]"); await p.waitForSelector("#f-titulo", { state: "detached" });
+    await obre("peliculas"); await escriu(p, "harry potter");
+    const l3 = await quieta();
+    ok(nom + ": la que ja tens deixa el lloc a la següent", l3.length === 5 && !l3.some((x) => /cáliz/.test(x)) && /misterio del príncipe/.test(l3[4]), l3.join(" | "));
+    await escriu(p, "dune 2");
+    const l4 = await quieta();
+    ok(nom + ": «dune 2»: «Dune: Parte dos», la primera", /^Dune: Parte dos 2024/i.test(l4[0]), l4.join(" | "));
+    await c.captura(p, "suggeriments-" + nom + "-segona-part");
+    const falten = await p.evaluate(() => Array.from(MR.faltan));
+    ok(nom + ": sense desbordaments, textos sense traduir ni errors", (await c.desbordaments(p)).length === 0 && falten.length === 0 && D.errors.filter(filtreErrors).length === 0, falten.concat(D.errors.filter(filtreErrors)).slice(0, 3).join(" || "));
+    await D.ctx.close();
+    await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
   }
 }
 
@@ -1121,7 +1172,7 @@ async function ordre(navegador) {
     setTimeout(json, q === "severance" ? 1600 : 0, r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17", network: x[4] ? { name: x[4], country: { code: x[5] } } : null } }; }));
   });
   await p.route("https://en.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || "";
-    json(r, { query: { pages: /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
+    json(r, { query: { pages: /^(gta|grand theft|the last of us|nacidos)/i.test(q) ? [] : /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
       : /^League of Legends/i.test(q) ? [{ pageid: 10, index: 1, title: "League of Legends: Wild Rift", description: "2020 video game" }, { pageid: 9, index: 2, title: "League of Legends", description: "2009 video game" }]
       /* (amb xifres: la Wikipedia hi posa primer la continuació, i el joc conegut es demana amb el seu nom, que porta xifres romanes) */
       : /^final fantasy 7/i.test(q) ? [{ pageid: 31, index: 1, title: "Final Fantasy VII Remake", description: "2020 video game" }, { pageid: 30, index: 2, title: "Final Fantasy VII", description: "1997 video game" }, { pageid: 32, index: 3, title: "Final Fantasy", description: "1987 video game" }]
@@ -1136,7 +1187,7 @@ async function ordre(navegador) {
     json(r, { query: { pages: /^orig.*película/i.test(q) ? [{ pageid: 50, index: 1, title: "Inception", description: "película de 2010 dirigida por Christopher Nolan" },
       { pageid: 51, index: 2, title: "Origen secreto", description: "película de 2020" }, { pageid: 52, index: 3, title: "El origen del mal", description: "película de 2022" }] : [] } }); });
   /* (amb un document antic de títol inacabable, que porta la paraula a dins) */
-  const BAN = "Solemne proclamacion y cabalgata real que el dia cinco de octubre hizo la muy noble y leal ciudad levantando pendones por el rey sobre la dune del puerto y sus arenas";
+  const BAN = "Solemne proclamacion y cabalgata real que el dia cinco de octubre hizo la muy noble y leal ciudad levantando pendones por el rey sobre los solaris del puerto y sus arenas";
   /* (i un llibre conegut que Open Library té amb el títol de fora i, de l'edició d'aquí, un de cridaner amb la col·lecció) */
   const REIS = [{ key: "/works/W1", title: "The Way of Kings", author_name: ["Brandon Sanderson"], first_publish_year: 2010, readinglog_count: 1236, editions: { docs: [{ title: "CAMINO DE LOS REYES (EL ARCHIVO DE LAS TORMENTAS 1)", language: ["spa"] }] } },
     { key: "/works/W2", title: "El camino de los Reyes Magos", author_name: ["Stefania Lepera"], first_publish_year: 2020 }];
@@ -1151,10 +1202,10 @@ async function ordre(navegador) {
     { key: "/works/T3", title: "El Señor de los Anillos 2003", author_name: ["Un altre"], first_publish_year: 2003, readinglog_count: 1 }];
   const olq = [];
   await p.route("https://openlibrary.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q"); olq.push(q);
-    json(r, { docs: /\) OR title:/.test(q) ? TRES : /\(it\)/i.test(q) ? IT : /camino/i.test(q) ? REIS : /pedro/i.test(q) ? PARAMO : /sic/i.test(q) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(q) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 },
+    json(r, { docs: /\) OR title:/.test(q) ? TRES : /\(it\)/i.test(q) ? IT : /camino/i.test(q) ? REIS : /pedro/i.test(q) ? PARAMO : /sic/i.test(q) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /solaris/i.test(q) ? [{ key: "/works/D1", title: "Solaris", author_name: ["Stanislaw Lem"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Solaris", readinglog_count: 3 },
       /* (i tres registres més del mateix títol: un altre del mateix autor, un sense autor i un d'una altra autora, que és un altre llibre) */
-      { key: "/works/D4", title: "Dune", author_name: ["Herbert, Frank"], first_publish_year: 1984, readinglog_count: 40 }, { key: "/works/D5", title: "Dune", first_publish_year: 2009, readinglog_count: 2 },
-      { key: "/works/D6", title: "Dune", author_name: ["Una Altra Autora"], first_publish_year: 2001, readinglog_count: 1 }] : [] }); });
+      { key: "/works/D4", title: "Solaris", author_name: ["Lem, Stanislaw"], first_publish_year: 1984, readinglog_count: 40 }, { key: "/works/D5", title: "Solaris", first_publish_year: 2009, readinglog_count: 2 },
+      { key: "/works/D6", title: "Solaris", author_name: ["Una Altra Autora"], first_publish_year: 2001, readinglog_count: 1 }] : [] }); });
   /* (a MangaBaka, per «it»: una novel·la que només hi comença, la més coneguda, i una altra que el porta sencer) */
   const novela = (id, titol, lloc) => ({ id: id, merged_with: null, titles: [{ language: "en", traits: ["official"], title: titol }], authors: [], cover: {}, popularity: { global: { current: lloc } } });
   await p.route("https://api.mangabaka.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q");
@@ -1261,9 +1312,28 @@ async function ordre(navegador) {
   wes.length = 0;
   const og2 = await cercaL("peliculas", "origen");
   ok("i amb el títol ja sencer («origen»), igual, sense preguntar-ho dues vegades", og2 === og && wes.join() === "origen*", og2 + " / " + wes.join());
-  const du = await cercaL("libros", "dune");
-  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit (un altre registre del mateix autor, o sense autor); el d'una altra autora, sí",
-    du === "Dune [Frank Herbert] | Dune [Una Altra Autora · 2001] | ← Open Library, MangaBaka", du);
+  const du = await cercaL("libros", "solaris");
+  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «solaris») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit (un altre registre del mateix autor, o sense autor); el d'una altra autora, sí",
+    du === "Solaris [Stanislaw Lem] | Solaris [Una Altra Autora · 2001] | ← Open Library, MangaBaka", du);
+  /* les sagues (js/sagas.js) */
+  olq.length = 0; wes.length = 0;
+  const sag = [await cercaL("libros", "canción de hielo y fuego"), await cercaL("libros", "canción de hi"), await cercaL("libros", "nacidos de la br")];
+  ok("pel nom d'una saga, els seus títols, per ordre, i no el nom sol, que no és cap llibre; a mig escriure («canción de hi», «nacidos de la br»), només els tres primers",
+    sag.join(" || ") === ["Juego de tronos [] | Choque de reyes [] | Tormenta de espadas [] | Festín de cuervos [] | Danza de dragones []", "Juego de tronos [] | Choque de reyes [] | Tormenta de espadas []", "El imperio final [] | El pozo de la ascensión [] | El héroe de las eras []"].map((x) => x + " | ← la mateixa web").join(" || "), sag.join(" || "));
+  ok("i a Open Library se li demanen els tres primers en una sola petició, a més del que s'ha escrit (i no es repeteix)", olq.length === 5 && olq[1] === "title:(Juego de tronos) OR title:(Choque de reyes) OR title:(Tormenta de espadas)", JSON.stringify(olq));
+  const sag2 = [await cerca("peliculas", "indiana jones"), await cerca("peliculas", "star wars"), await cerca("peliculas", "avatar"), await cerca("videojuegos", "gta"), await cerca("libros", "el señor de los anillos")];
+  ok("una pel·lícula que no porta el nom de la saga hi surt igual («En busca del arca perdida»); la que sí que se'n diu va primer («Avatar», el llibre sencer d'«El señor de los anillos»), i els jocs, del més conegut al que menys", sag2.map((x) => x.slice(0, 3).join()).join(" | ")
+    === "En busca del arca perdida,Indiana Jones y el templo maldito,Indiana Jones y la última cruzada | Star Wars,El Imperio contraataca,El retorno del Jedi | Avatar,Avatar: El sentido del agua,Avatar: Fuego y ceniza | Grand Theft Auto V,Grand Theft Auto VI,Grand Theft Auto IV | El señor de los anillos,La comunidad del anillo,Las dos torres", sag2.map((x) => x.join()).join(" | "));
+  ok("a la Wikipedia només es pregunta de més per la primera, i si no porta el que s'ha escrit", wes.join() === "indiana jones*,En busca del arca perdida*,star wars*,avatar*", wes.join());
+  const seg = [await cerca("peliculas", "dune 2"), await cerca("peliculas", "kill bill 2"), await cerca("peliculas", "star wars 5"), await cerca("libros", "harry potter 3"), await cerca("videojuegos", "the last of us 2")];
+  ok("una segona part, pel número: surt amb el seu títol", seg.map((x) => x[0]).join(" | ") === "Dune: Parte Dos | Kill Bill: Volumen 2 | El Imperio contraataca | Harry Potter y el prisionero de Azkaban | The Last of Us Part II", seg.map((x) => x.join()).join(" | "));
+  const alt = [await cercaL("videojuegos", "nacidos de la bruma"), await cercaL("libros", "outlander")];
+  ok("i d'una altra categoria, la primera de la saga dient què és; el que aquí es diu així va davant del d'una altra («outlander» són uns llibres i una sèrie)",
+    alt[0].startsWith("El imperio final [Llibre] | ←") && /^Forastera \[\] \| .* \| Outlander \[Sèrie\] \| ←/.test(alt[1]), alt.join(" || "));
+  await p.evaluate(() => { MR.deDebo = MR.store.activas; const l = ["En busca del arca perdida", "Indiana Jones and the Temple of Doom"].map((t) => MR.prepararFicha(Object.assign(MR.fichaNueva("peliculas"), { titulo: t }))); MR.store.activas = () => l; });
+  const mies = await cerca("peliculas", "indiana jones");
+  await p.evaluate(() => { MR.store.activas = MR.deDebo; });
+  ok("les que ja tens, encara que siguin amb el nom de fora, van al final: la primera és la que et toca", mies.join(" | ") === "Indiana Jones y la última cruzada | Indiana Jones y el reino de la calavera de cristal | Indiana Jones y el dial del destino | En busca del arca perdida | Indiana Jones y el templo maldito", mies.join(" | "));
   const re = await cercaL("libros", "el camino de los");
   ok("un llibre conegut que la font té amb el títol de fora i una edició cridanera: surt el primer, amb el nom que s'escriu, i no un que només hi comença", re.startsWith("El camino de los reyes [The Way of Kings · Brandon Sanderson · 2010] | El camino de los Reyes Magos [Stefania Lepera · 2020] | ←"), re);
   olq.length = 0;
@@ -1343,7 +1413,7 @@ async function ordre(navegador) {
   const sols = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("peliculas", "el viaj", (r) => { if (!r.cargando) fet(r.fallo + "/" + r.lista.map((s) => s.titulo + s.mini).join() + "/" + MR.sugerencias.deDonde(r.lista, "peliculas")); })));
   ok("si no contesta ningú, surten els títols coneguts que ja porta la web, i ho diu", sols === "true/El viaje de Chihiro/la propia web" || sols === "true/El viaje de Chihiro/la mateixa web", sols);
   const unNom = await p.evaluate(() => Promise.all(["matri", "interes"].map((q) => new Promise((fet) => MR.sugerencias.buscar("peliculas", q, (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo).join("|")); })))));
-  ok("i de cada obra, un sol dels seus noms: «The Matrix» i no també «Matrix»", unNom[0].split("|").filter((x) => /matrix/i.test(x)).join() === "The Matrix" && /^(La zona de interés|The Zone of Interest)$/.test(unNom[1]), unNom.join(" / "));
+  ok("i de cada obra, un sol dels seus noms: «The Matrix» i no també «Matrix»", unNom[0].split("|").filter((x) => /^(the )?matrix$/i.test(x)).join() === "The Matrix" && /^(La zona de interés|The Zone of Interest)$/.test(unNom[1]), unNom.join(" / "));
   const rep = await p.evaluate(() => ["manga", "manhwa", "series", "peliculas", "videojuegos", "libros"].map((k) => { const l = MR.famosas(k), claus = l.map((x) => x.k), vistes = new Set();
     /* (els noms de cada obra, seguits: un nom que s'ha sabut després no queda al final de la llista) */
     const seguits = l.every((x, i) => (i && l[i - 1].obra === x.obra) || (!vistes.has(x.obra) && !!vistes.add(x.obra)));
@@ -1357,7 +1427,7 @@ async function ordre(navegador) {
 (async () => {
   const navegador = await c.chromium.launch();
   if (c.part(1)) { await ordre(navegador); await recorregut(navegador, "mobil", c.MOBIL); }
-  if (c.part(2)) { await recorregut(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); await coixa(navegador); }
+  if (c.part(2)) { await recorregut(navegador, "ordinador", c.ORDINADOR); await foscICastella(navegador); await coixa(navegador); await sagues(navegador); }
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

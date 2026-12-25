@@ -404,7 +404,7 @@
     if (cat.id === "viajes" && (m = /\s((?:19|20)\d\d)$/.exec(l))) ponerAnio(m[1]);
     if (dice.en && !f.det.donde && !f.det.plataforma) opciones(dice.en);
     /* 3. el título: sin comillas ni punto final, y con mayúscula */
-    if (!/[\p{L}\p{N}]/u.test(l)) l = limpiar(entera);
+    if (!/[\p{L}\p{N}]/u.test(l) || /^(?:el|la|els|les|los|las)$/i.test(l)) l = limpiar(entera);   /* («El episodio 3») */
     l = l.replace(/^["“«‘'](.+)["”»’']$/, "$1").replace(/([^.\s]{3})\.$/, "$1");
     if (/^\p{Ll}[\p{Ll}\d'’-]*(?:[\s:,!?]|$)/u.test(l)) l = l.charAt(0).toUpperCase() + l.slice(1);
     if (!/[\p{L}\p{N}]/u.test(l) || /^etc(?:[èé]tera)?[.…]*$/i.test(l)) return null;
@@ -559,6 +559,7 @@
     var r = trozos.map(function (x, i) {
       var f = fichas[i], sobra = f && x.dice.frase ? f.titulo.split(" | ") : [];
       if (sobra.length > 1) { f.titulo = sobra.shift(); f.opinion = [f.opinion].concat(sobra.map(function (y) { return y.charAt(0).toUpperCase() + y.slice(1); })).filter(Boolean).join(". "); }   /* (de una frase, lo que ahí no se entiende es un comentario) */
+      if (f && x.dice.frase) f.titulo = MR.sugerencias.conSuTitulo(f.categoria, f.titulo) || f.titulo;   /* («Dune 2» es «Dune: Parte Dos» si es la película, y «El mesías de Dune» si es el libro) */
       return f && { linea: x.linea, suya: !!x.dice.suya || f.categoria !== x.dice.categoria, suyo: !!x.dice.suyo || MARCADA.test(x.l), movida: !!x.movida, puesta: !!x.puesta,
         clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f), son: x.son || [], frase: x.dice.frase || null };
     }).filter(Boolean);

@@ -799,12 +799,14 @@ Yumi and the Nightmare Painter|Sanderson|Yumi y el pintor de pesadillas`;
     var l = { peliculas: P, libros: B }[categoria];
     return l ? l.split("\n").map(function (x) { var a = x.split("|"); return [a[2], a[0]]; }) : [];
   };
-  /* Los otros nombres que se le conocen a una ficha, en los dos sentidos. Si no tiene año o autor, basta con el título. */
+  /* Los otros nombres que se le conocen a una ficha, en los dos sentidos. Si no tiene año o autor, basta con el título. (Y los de sagas.js:
+     «Dune: Parte Dos» es «Dune 2».) */
   MR.otrosNombres = function (f) {
     if (f.categoria !== "peliculas" && f.categoria !== "libros") return MR.nombresDe(f.categoria, f.titulo);
     if (!por) preparar();
     var d = f.det || {}, de = f.categoria === "peliculas" ? d.estreno : d.autor, k = f.categoria + "|" + MR.claveTitulo(f.titulo);
-    return (por[k] || []).concat(alli[k] || []).filter(function (y) { return !de || casa(f.categoria, y.de, de); }).map(function (y) { return y.es || y.en; });
+    return (por[k] || []).concat(alli[k] || []).filter(function (y) { return !de || casa(f.categoria, y.de, de); }).map(function (y) { return y.es || y.en; })
+      .concat(MR.nombresDe(f.categoria, f.titulo, true));
   };
   /* El título en castellano, o "" si no se conoce o es el mismo. de: el año (películas) o el autor (libros), que tiene que casar. */
   MR.tituloAqui = function (categoria, titulo, de) {
