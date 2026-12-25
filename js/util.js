@@ -439,6 +439,12 @@
     if (MR.UNIDADES[u].tope) total = MR.UNIDADES[u].tope;
     return { campo: campo, n: v ? v.n : null, u: u, t: v && v.t !== undefined ? v.t : null, total: total, unidad: MR.UNIDADES[u], llano: false };
   };
+  /* Cuántos capítulos, páginas o tomos tiene (u: la unidad), o 0 si no se sabe. En los mangas lo dice el texto: «42 tomos», «700 capítulos» */
+  MR.totalDe = function (f, u) {
+    var campo = MR.campoProgreso(f.categoria), de = campo && campo.totales && campo.totales[u], x = String((f.det || {})[de || "total"] || "");
+    var m = (de ? /^\s*(\d+)/ : u === "tomo" ? /(\d+)\s*(?:tom|vol)/i : /(\d+)\s*(?:cap|ch)/i).exec(x);
+    return m ? Number(m[1]) : 0;
+  };
   /* «Capítulo 245 de 1200», «Capítulo 245», «Temporada 2, capítulo 5» o, en corto, «Cap. 245» y «T2 · Cap. 5».
      Vacío si todavía no hay número. */
   MR.textoProgreso = function (pr, corto) {

@@ -106,11 +106,17 @@
   };
   /* Por dónde vas ahora en f, según n, que es de lo mismo: { n, t, u }, o null si no cambia. o: lo de MR.alDia */
   function avance(f, n, o) {
-    var a = MR.progreso(f), b = MR.progreso(n), s = o.suma, x;
-    if (!a || !b || b.n === null) return null;
+    var a = MR.progreso(f), b = MR.progreso(n), s = o.suma, q = o.quedan, x;
+    if (!a || !b) return null;
+    if (q) {   /* («me quedan 50 páginas»: se sabe por dónde vas si se sabe cuántas tiene) */
+      x = MR.totalDe(f, q.u);
+      return x > q.n && !(a.u === q.u && a.n >= x - q.n) ? { n: x - q.n, t: null, u: q.u } : null;
+    }
+    if (b.n === null) return null;
+    if (o.sinUnidad && a.u === "tomo" && b.n <= 120) b.u = a.u;   /* («voy por el 29», si lo cuentas por tomos) */
     var vistas = a.campo.temporada && a.t === null ? Math.floor(Number(f.det && f.det.temporadas)) || 0 : 0;   /* (las temporadas que ya has visto, si no se sabe por dónde vas) */
     if (s && a.n !== null) {
-      if (s.u !== a.u) return null;
+      if (s.u !== a.u && !(o.sinUnidad && a.u === "tomo")) return null;
       x = { n: a.n + s.n, t: a.t, u: a.u };
       /* «He jugado 40 horas», si llevas 30, no son 40 más: eso es lo que llevas. Y nunca más de las que tiene */
       if (!s.mas && s.n > a.n && (s.u === "hora" || (a.total && x.n > a.total))) x.n = s.n;
@@ -130,13 +136,14 @@
      → { ficha (lista para guardar), estado, avance, temporadas, nota (tenia: la que quita), veredicto, con, recomendado, favorito, opinion (los que
      cambian), donde (los datos de DONDE que no tenía), preguntar (falta la nota: mejor en el formulario) }, o null si no cambia nada. Otra vez que
      la terminas no es un cambio: es una repetición.
-     o: { suma y supuesto (los de MR.frase), dice (los datos que dice la frase o el enlace), sinDia: la fecha de n es la que sale sola, adelante: es
+     o: { suma, quedan, sinUnidad y supuesto (los de MR.frase), dice (los datos que dice la frase o el enlace), sinDia: la fecha de n es la que sale sola, adelante: es
      de una lista, solo se pone lo que falta y lo que va por delante, parte: es solo una temporada } */
   var DONDE = ["punto", "mapa", "direccion", "ciudad", "enlace", "plataforma", "donde"];
   MR.alDia = function (f, n, o) {
     o = o || {};
     if (!MR.entendida(f)) return null;
     var e = n.estado, ya = f.estado === "terminado", campo = MR.campoProgreso(f.categoria), pr = MR.progreso(f) || {}, va = e !== "pendiente" && avance(f, n, o), r = {}, x, y;
+    if (va && o.quedan) n = Object.assign({}, n, { opinion: n.opinion.replace(o.quedan.dicho, "").replace(/^[\s.]+/, "") });   /* (lo que queda ya lo dice por dónde vas) */
     var soloParte = o.parte && MR.enMarcha(f.estado);   /* (de una serie que sigues, una temporada acabada solo puede decir por dónde vas) */
     var antes = Number(f.det && f.det.temporadas) || 0, vistas = Number(n.det.temporadas) || 0;
     /* (acabada, pero ha salido otra temporada o sigue el manga: no es verla otra vez) */
@@ -156,7 +163,7 @@
       if (otros.length) r.con = otros;
       if (n.recomendado && !f.recomendado) r.recomendado = n.recomendado;
       if (n.favorito && !f.favorito) r.favorito = true;
-      if (opinion && String(f.opinion || "").indexOf(opinion) < 0) r.opinion = opinion;
+      if (opinion && !(e === "pendiente" && MR.enMarcha(f.estado)) && String(f.opinion || "").indexOf(opinion) < 0) r.opinion = opinion;
     }
     var dice = o.dice || {}, nuevos = DONDE.filter(function (k) { return !vacio(dice[k]) && !vacio(n.det[k]) && vacio((f.det || {})[k]); });
     if (nuevos.length) r.donde = nuevos;
@@ -183,13 +190,13 @@
   /* …con lo que se acaba de escribir de ella: n es la ficha entendida, y x, lo de MR.leerTitulo (null si se ha rellenado a mano). → lo que más
      pega y, si puede ser otra cosa, también: solo has dicho qué te parece y estás en ello («The Bear, un 8»), o has acabado una temporada */
   MR.cambiosCon = function (f, n, x) {
-    var fr = (x && x.frase) || {}, hoy = MR.hoy(), o = { suma: fr.suma, supuesto: x ? !x.frase || fr.supuesto : false, dice: x && x.ficha.det, sinDia: !fr.cuando && (!n.inicio || n.inicio === hoy) && (!n.fin || n.fin === hoy) };
+    var fr = (x && x.frase) || {}, hoy = MR.hoy(), o = { suma: fr.suma, quedan: fr.quedan, sinUnidad: fr.sinUnidad, supuesto: x ? !x.frase || fr.supuesto : false, dice: x && x.ficha.det, sinDia: !fr.cuando && (!n.inicio || n.inicio === hoy) && (!n.fin || n.fin === hoy) };
     function como(estado) { return MR.alDia(f, Object.assign({}, n, { estado: estado, inicio: null, fin: null }), o); }
     var l = [MR.alDia(f, n, o)];
     if (n.estado === "terminado" && f.estado !== "terminado") {
       if ((fr.piezas || []).some(function (z) { return /^T\d+$/.test(z); })) { l.unshift(como("al_dia")); if (!l[0] && f.estado === "al_dia") return []; }   /* (esa ya constaba) */
       else if (o.supuesto && MR.enMarcha(f.estado)) l.push(como(f.estado));
-    }
+    } else if (n.estado === "abandonado" && MR.enMarcha(f.estado) && l[0] && l[0].avance) l.push(como(f.estado));   /* («Lo dejé en el 6»: puede que solo hasta ahora) */
     return l.filter(Boolean);
   };
   /* …de una cosa de una lista (x: { ficha, frase, parte }), o null: con una frase, lo mismo y, si dice un día que no consta, también otra vez;
@@ -207,7 +214,7 @@
   function detras(r, como) {
     como = como || function (x) { return x; };
     var l = r.donde || [], pagina = /^https?:\/\/\S+$/.test(r.opinion || "");
-    return [r.con ? t("con {personas}", { personas: r.con.join(", ") }) : "", r.recomendado ? como(t("Recomendado por {quien}", { quien: r.recomendado })) : "", r.favorito ? como(t("Favorito")) : "", r.opinion && !pagina ? como(t("Comentario")) : "",
+    return [r.con ? t("con {personas}", { personas: r.con.join(", ") }) : "", r.recomendado ? como(t("Recomendado por {quien}", { quien: r.recomendado })) : "", r.favorito ? como(t("Favorito")) : "", r.opinion && !pagina ? (r.opinion.length < 40 ? "«" + r.opinion + "»" : como(t("Comentario"))) : "",
       l.some(function (k) { return DONDE.indexOf(k) < 4; }) ? como(t("Ubicación")) : "", pagina || l.indexOf("enlace") >= 0 ? como(t("Enlace")) : ""]
       .concat(MR.cat(r.ficha.categoria).campos.filter(function (c) { return c.tipo === "eleccion" && l.indexOf(c.id) >= 0; }).map(function (c) { return MR.textoCampo(c, r.ficha.det[c.id]); })).filter(Boolean);
   }

@@ -186,7 +186,7 @@ Los Minions|Canta|Mascotas|Trolls|Hotel Transilvania|Wallace y Gromit: La maldic
 Mirai, mi hermana pequeña|Porco Rosso|Dragon Ball Super: Broly|One Piece Film: Red|Jujutsu Kaisen 0|Chainsaw Man: La película. El arco de Reze|The First Slam Dunk|Look Back|It|It: Capítulo 2
 Annabelle|Insidious|Sinister|Saw|Scream|Halloween|Posesión infernal|Paranormal Activity|Smile|Barbarian|Longlegs|Weapons|Pearl|Nosferatu|Train to Busan|Zombieland|Terrifier|M3GAN
 Five Nights at Freddy's|Babadook|It Follows|Cube|Hellraiser|Poltergeist|Suspiria|Amadeus|Braveheart|Alejandro Magno|Lawrence de Arabia|Ben-Hur|Espartaco|Cleopatra|Doctor Zhivago|Gandhi
-Philadelphia|American Beauty|American History X|American Psycho|American Pie|American Gangster|Apolo 13|1917|Platoon|Múnich|Lincoln|Argo|Spotlight|Moneyball|Steve Jobs|Moonlight|Nomadland|CODA
+Philadelphia|Nacido el 4 de julio|American Beauty|American History X|American Psycho|American Pie|American Gangster|Apolo 13|1917|Platoon|Múnich|Lincoln|Argo|Spotlight|Moneyball|Steve Jobs|Moonlight|Nomadland|CODA
 Green Book|Belfast|Jojo Rabbit|Drive My Car|Perfect Days|Monstruo|Burning|Decision to Leave|Memories of Murder|The Host|Okja|Mickey 17|Lady Bird|Barbarella|Call Me by Your Name|Carol
 Brokeback Mountain|Close|Hamnet|Marty Supreme|Bugonia|Emilia Pérez|The Brutalist|A Real Pain|El agente secreto|Fast & Furious|Fast X|Transformers|Jurassic World|Crepúsculo|Divergente
 Torrente, el brazo tonto de la ley|Torrente presidente|Ace Ventura|Zoolander|Borat|Ted|Scary Movie|Gremlins|Karate Kid|Independence Day|Armageddon|Twister|Twisters|2012|Con Air|Kick-Ass

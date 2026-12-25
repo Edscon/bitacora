@@ -264,8 +264,8 @@
   /* El título también entiende una frase entera: se enseña con un ejemplo las primeras veces, hasta que se usa. */
   var VECES = 8;
   function unaFrase(cat) {
-    return { videojuegos: t("He acabado Elden Ring en la PS5, un 9"), peliculas: t("Ayer vi Dune en HBO con Ana, un 9"), series: t("Voy por la temporada 2 de The Bear"), libros: t("Estoy leyendo Dune, voy por la página 80"),
-      manga: t("Voy por el capítulo 1100 de One Piece"), manhwa: t("He empezado Solo Leveling"), comer: t("Ayer cenamos en Can Roca con Ana, un 8"), viajes: t("En mayo fuimos a Roma con Ana") }[cat];
+    return { videojuegos: t("He acabado Elden Ring en la PS5, un 9"), peliculas: t("Ayer vi Dune en HBO con Ana, un 9"), series: t("Voy por el 6 de The Bear"), libros: t("Voy por la 80 de Dune"),
+      manga: t("Voy por el 1100 de One Piece"), manhwa: t("He empezado Solo Leveling"), comer: t("Ayer cenamos en Can Roca con Ana, un 8"), viajes: t("En mayo fuimos a Roma con Ana") }[cat];
   }
 
   U.Formulario = function (p) {

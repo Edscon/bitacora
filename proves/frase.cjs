@@ -79,6 +79,28 @@ const FRASES = [
   ["manga", "Voy por el tomo 5 de Hoja de otoño", "manga en_curso Hoja de otoño | voy=5tomo"],
   ["manga", "He leído hasta el capítulo 40 de Hoja de otoño", "manga en_curso Hoja de otoño | voy=40capitulo"],
   ["videojuegos", "Acabo de començar a llegir Dune", "libros en_curso Dune"],
+  /* …sense dir de què és el número: un capítol si és una sèrie o un manga, una pàgina si és un llibre, i «la tercera» és la temporada */
+  ["videojuegos", "Voy por el 6 de Severance", "series en_curso Severance | voy=6capitulo"],
+  ["videojuegos", "Severance, vaig pel 6", "series en_curso Severance | voy=6capitulo"],
+  ["videojuegos", "Voy por el 200 de Vinland Saga", "manga en_curso Vinland Saga | voy=200capitulo"],
+  ["videojuegos", "Vaig per la 200 de El nombre del viento", "libros en_curso El nombre del viento | voy=200pagina"],
+  ["videojuegos", "Leyendo Dune, voy por la 120 de 700", "libros en_curso Dune | voy=120pagina"],
+  ["videojuegos", "Voy por la segunda de Severance", "series en_curso Severance | voy=2x1capitulo"],
+  ["videojuegos", "Voy por la 3 de Juego de Tronos", "series en_curso Juego de Tronos | voy=3x1capitulo"],
+  ["videojuegos", "Voy por la 300 de Juego de Tronos", "libros en_curso Juego de Tronos | voy=300pagina"],
+  ["videojuegos", "Vaig per la 2a temporada de The Bear", "series en_curso The Bear | voy=2x1capitulo"],
+  ["videojuegos", "Voy por la T2 de The Bear", "series en_curso The Bear | voy=2x1capitulo"],
+  ["videojuegos", "Ahir vaig veure el 2x06 de The Bear amb l'Anna", "series en_curso The Bear | con=Anna voy=2x6capitulo"],
+  ["videojuegos", "He visto dos de Severance", "series en_curso Severance | voy=2capitulo"],
+  ["videojuegos", "He visto Severance hasta el 4", "series en_curso Severance | voy=4capitulo"],
+  ["videojuegos", "He visto dos capis de The Bear", "series en_curso The Bear | voy=2capitulo"],
+  ["videojuegos", "Llevo 40 a Elden Ring", "videojuegos en_curso Elden Ring | horas=40"],
+  ["videojuegos", "Em queden dos de Severance", "series en_curso Severance | opinion=Em queden dos capítols"],
+  ["videojuegos", "Voy por el 6 de Cosa Rara", "series en_curso Cosa Rara | voy=6capitulo"],
+  ["videojuegos", "He visto la segunda de Fargo", "series terminado Fargo | temporadas=2"],
+  ["videojuegos", "He visto la segunda de Dune", "peliculas terminado La segunda de Dune"],
+  ["videojuegos", "He leído el 3 de Harry Potter", "libros terminado El 3 de Harry Potter"],
+  ["videojuegos", "Me he puesto al día con One Piece", "manga al_dia One Piece"],
   /* el que es vol fer i el que es deixa */
   ["videojuegos", "Quiero ver Parásitos", "peliculas pendiente Parásitos"],
   ["videojuegos", "Tengo que ver Severance en Apple TV", "series pendiente Severance | plataforma=Apple TV+"],
@@ -108,6 +130,11 @@ const FRASES = [
   ["videojuegos", "No he acabado Ulises", "libros abandonado Ulises"],
   ["videojuegos", "Abandoné Westworld en la temporada 3", "series abandonado Westworld | voy=3x1capitulo"],
   ["libros", "He dejado La ciudad sin mapas porque me aburría", "libros abandonado La ciudad sin mapas | opinion=Porque me aburría"],
+  ["videojuegos", "Ho he deixat al 6 de Dark", "series abandonado Dark | voy=6capitulo"],
+  ["videojuegos", "Quiero ver la tercera temporada de Dark", "series pendiente Dark | opinion=La tercera temporada"],
+  ["videojuegos", "Encara no he vist la segona de Severance", "series pendiente Severance | opinion=La segona"],
+  ["videojuegos", "Me he comprado el tomo 1 de Berserk", "manga pendiente Berserk | opinion=El tomo 1"],
+  ["videojuegos", "Me voy a ver Dune", "peliculas pendiente Dune"],
   ["libros", "He deixat La ciutat sense mapes perquè m'avorria", "libros abandonado La ciutat sense mapes | opinion=Perquè m'avorria"],
   /* menjar fora i viatjar */
   ["videojuegos", "Cené ayer en Casa Lucio con Ana, un 8", "comer terminado Casa Lucio | nota=8 fin=2026-12-24 con=Ana"],
@@ -138,6 +165,12 @@ const FRASES = [
   ["peliculas", "He tornat a l'Elden Ring", "videojuegos en_curso Elden Ring"],
   ["peliculas", "Quiero volver a Elden Ring", "videojuegos pendiente Elden Ring"],
   ["videojuegos", "He retomado Naruto", "manga en_curso Naruto"],
+  /* la nota al davant, i de qui és el llibre */
+  ["videojuegos", "Un 9 para Elden Ring", "videojuegos terminado Elden Ring | nota=9"],
+  ["videojuegos", "Un 8 i mig a Dune", "peliculas terminado Dune | nota=8.5"],
+  ["videojuegos", "He leído 1984 de Orwell, un 9", "libros terminado 1984 | nota=9 autor=Orwell"],
+  ["videojuegos", "He visto Uno de los nuestros en Netflix, un 9", "peliculas terminado Uno de los nuestros | nota=9 donde=Netflix"],
+  ["videojuegos", "He visto Nacido el 4 de julio", "peliculas terminado Nacido el 4 de julio"],
   /* com es parla: amb l'article al davant, «la de…», el platí, «la Play» i prou */
   ["videojuegos", "M’he passat l’Elden Ring a la Play 5, un 9", "videojuegos terminado Elden Ring | nota=9 plataforma=PS5"],
   ["peliculas", "Me he pasado el Elden Ring", "videojuegos terminado Elden Ring"],
@@ -205,8 +238,8 @@ const FRASES = [
 ];
 /* Títols de debò (o gairebé) que comencen com una frase, i frases que no diuen res que es pugui apuntar: es queden com s'han escrit */
 const TITOLS = {
-  peliculas: ["Quiero ser como Beckham", "Hoy empieza todo", "Ayer no termina nunca", "Jugar con fuego", "Voy a pasármelo bien", "He Got Game", "Vivir", "Ver, oír y callar", "Come, reza, ama", "Vi", "Bailando con lobos", "Hable con ella", "Vacaciones en Roma", "Me gustas cuando callas", "La noche del sábado", "Dos hombres y medio", "Un 32 de agosto en la tierra", "Me casé con un boludo", "Acabo de conocer a un hombre", "Barcelona, nit d'estiu", "Un domingo cualquiera", "Con Ana", "Vi al diablo", "La de Bringas", "Entera y sola", "El tinc a mitges", "El puente de los espías", "Los puentes de Madison", "En casa", "Volver", "Volver a empezar", "Volver al futuro", "Regreso al futuro", "La segunda vez"],
-  libros: ["Leer Lolita en Teherán", "Comer, rezar, amar", "Voy", "El año que vivimos peligrosamente", "Un mundo feliz", "Vaig ser el primer", "Estic aquí", "Me llamo Rojo", "Jugar a ser Dios", "Quiero que me quieras", "Dejar de fumar es fácil si sabes cómo", "Para leer al Pato Donald", "Hacía tiempo que quería leer La ciudad sin mapas", "Mi madre me ha dejado La ciudad sin mapas", "Ficciones con ciencia", "Platino", "Porque sí", "Volver a casa", "Volver a los diecisiete", "Tornar a casa"],
+  peliculas: ["Quiero ser como Beckham", "Hoy empieza todo", "Ayer no termina nunca", "Jugar con fuego", "Voy a pasármelo bien", "He Got Game", "Vivir", "Ver, oír y callar", "Come, reza, ama", "Vi", "Bailando con lobos", "Hable con ella", "Vacaciones en Roma", "Me gustas cuando callas", "La noche del sábado", "Dos hombres y medio", "Un 32 de agosto en la tierra", "Me casé con un boludo", "Acabo de conocer a un hombre", "Barcelona, nit d'estiu", "Un domingo cualquiera", "Con Ana", "Vi al diablo", "La de Bringas", "Entera y sola", "El tinc a mitges", "El puente de los espías", "Los puentes de Madison", "En casa", "Volver", "Volver a empezar", "Volver al futuro", "Regreso al futuro", "La segunda vez", "Uno de los nuestros", "Otra ronda", "El último de los mohicanos", "Uno más de la familia", "Jugando con fuego", "Viendo a Kali", "Mirando al cielo", "Un 10 para todos"],
+  libros: ["Leer Lolita en Teherán", "Comer, rezar, amar", "Voy", "El año que vivimos peligrosamente", "Un mundo feliz", "Vaig ser el primer", "Estic aquí", "Me llamo Rojo", "Jugar a ser Dios", "Quiero que me quieras", "Dejar de fumar es fácil si sabes cómo", "Para leer al Pato Donald", "Hacía tiempo que quería leer La ciudad sin mapas", "Mi madre me ha dejado La ciudad sin mapas", "Ficciones con ciencia", "Platino", "Porque sí", "Volver a casa", "Volver a los diecisiete", "Tornar a casa", "Otra vuelta de tuerca", "Leyendo entre líneas"],
   series: ["Estoy vivo", "No me gusta conducir", "Terminado", "Solos en casa"],
   manga: ["Quiero comerme tu páncreas"],
   videojuegos: ["Relectura de Dune", "Quedamos el viernes para ver Dune", "El Shaddai: Ascension of the Metatron"],
@@ -251,7 +284,7 @@ async function lectura(navegador) {
   const triades = await p.evaluate(() => ["series", "libros"].map((c) => [false, true].map((y) => MR.leerTitulo("Dune, un 9", c, y).ficha.categoria).join("/")).join(" "));
   ok("…i si s'ha triat, mana", triades === "peliculas/series libros/libros", triades);
   /* L'exemple que ensenya cada categoria s'entén, en els dos idiomes, i és d'aquella categoria */
-  const exemples = await p.evaluate(() => ["es", "ca"].flatMap((i) => ["He acabado Elden Ring en la PS5, un 9", "Ayer vi Dune en HBO con Ana, un 9", "Voy por la temporada 2 de The Bear", "Estoy leyendo Dune, voy por la página 80", "Voy por el capítulo 1100 de One Piece", "He empezado Solo Leveling", "Ayer cenamos en Can Roca con Ana, un 8", "En mayo fuimos a Roma con Ana"]
+  const exemples = await p.evaluate(() => ["es", "ca"].flatMap((i) => ["He acabado Elden Ring en la PS5, un 9", "Ayer vi Dune en HBO con Ana, un 9", "Voy por el 6 de The Bear", "Voy por la 80 de Dune", "Voy por el 1100 de One Piece", "He empezado Solo Leveling", "Ayer cenamos en Can Roca con Ana, un 8", "En mayo fuimos a Roma con Ana"]
     .map((x, n) => { const y = i === "ca" ? MR.CA[x] : x, cat = MR.CATEGORIAS[n].id, r = y && MR.leerTitulo(y, "videojuegos" === cat ? "comer" : "videojuegos"); return y && r && r.frase && r.ficha.categoria === cat ? "" : i + ": " + y + " → " + (r ? r.linea : "res"); })).filter(Boolean));
   ok("l'exemple de cada categoria s'entén, en castellà i en català", exemples.length === 0, exemples.join(" | "));
   const temps = await p.evaluate(() => { const l = []; for (let i = 0; i < 500; i++) l.push("Ayer vi La película número " + i + " en Netflix con Ana, un " + (i % 10)); const a = performance.now(); const r = MR.leerLista(l.join("\n"), "videojuegos", "pendiente", "adivina"); return [r.filter((x) => x.ficha.nota !== null && x.ficha.con[0] === "Ana").length, Math.round(performance.now() - a)]; });

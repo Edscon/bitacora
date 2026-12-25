@@ -16,6 +16,11 @@ const CANVIS = [
     "He vist dos capítols de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "He visto otro capítulo de The Bear": "Temporada 2, capítol 6 | en_curso voy=2x6",
     "The Bear T2 E7": "Temporada 2, capítol 7 | en_curso voy=2x7", "Voy por la temporada 3 de The Bear": "Temporada 3, capítol 1 | en_curso voy=3x1",
     "Vaig per la temporada 2 de The Bear": "", "Voy por el capítulo 5 de The Bear": "", "Quiero ver The Bear": "", "Estic veient The Bear": "",
+    /* …sense dir de què és el número, com es diu parlant */
+    "Vaig pel 6 de The Bear": "Temporada 2, capítol 6 | en_curso voy=2x6", "The Bear, voy por el 6": "Temporada 2, capítol 6 | en_curso voy=2x6", "M'he quedat al 6 de The Bear": "Temporada 2, capítol 6 | en_curso voy=2x6", "He visto The Bear hasta el 6": "Temporada 2, capítol 6 | en_curso voy=2x6",
+    "He vist un altre de The Bear": "Temporada 2, capítol 6 | en_curso voy=2x6", "He visto dos más de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "Vaig pel 2x07 de The Bear": "Temporada 2, capítol 7 | en_curso voy=2x7", "He empezado la tercera de The Bear": "Temporada 3, capítol 1 | en_curso voy=3x1", "He acabat la segona de The Bear": "Al dia · 2 temporades | al_dia temporadas=2 // Acabada ? | terminado fi=2026-12-25 voy=2x5 temporadas=2",
+    "Em queden dos de The Bear": "«Em queden dos capítols» | en_curso voy=2x5 opinio=Em queden dos capítols", "He deixat The Bear al 6": "Abandonada · Temporada 2, capítol 6 ? | abandonado fi=2026-12-25 voy=2x6 // Temporada 2, capítol 6 | en_curso voy=2x6",
+    "Quiero ver el 6 de The Bear": "", "Encara no he vist el 6 de The Bear": "", "Me voy a ver el capítulo 6 de The Bear": "",
     /* l'estat i la nota: si només es diu què sembla, pot ser que encara no s'hagi acabat */
     "He acabado The Bear, un 9": "Acabada · ★ 9 | terminado fi=2026-12-25 nota=9 voy=2x5 temporadas=2", "He acabat The Bear": "Acabada ? | terminado fi=2026-12-25 voy=2x5 temporadas=2",
     "The Bear, un 8": "Acabada · ★ 8 | terminado fi=2026-12-25 nota=8 voy=2x5 temporadas=2 // ★ 8 | en_curso nota=8 voy=2x5", "He deixat The Bear": "Abandonada ? | abandonado fi=2026-12-25 voy=2x5",
@@ -36,8 +41,14 @@ const CANVIS = [
     "Ahir vaig veure el primer capítol de Dark": "En curs · Capítol 1 | en_curso inici=2026-12-24 voy=1", "He visto dos temporadas de Dark": "En curs · 2 temporades | en_curso temporadas=2", "Ayer empecé Dark, voy por el capítulo 2": "En curs · Capítol 2 | en_curso inici=2026-12-24 voy=2"
   }],
   ["libros", { titulo: "1984", estado: "en_curso", det: { voy: { n: 80, u: "pagina" }, paginas: 326 } }, {
-    "Voy por la página 120 de 1984": "Pàgina 120 | en_curso voy=120", "Avui he llegit 30 pàgines de 1984": "Pàgina 110 | en_curso voy=110", "Vaig per la meitat de 1984": "Pàgina 163 | en_curso voy=163", "1984 página 100": "Pàgina 100 | en_curso voy=100"
+    "Voy por la página 120 de 1984": "Pàgina 120 | en_curso voy=120", "Avui he llegit 30 pàgines de 1984": "Pàgina 110 | en_curso voy=110", "Vaig per la meitat de 1984": "Pàgina 163 | en_curso voy=163", "1984 página 100": "Pàgina 100 | en_curso voy=100",
+    "Vaig per la 120 de 1984": "Pàgina 120 | en_curso voy=120", "1984, voy por la 120 de 326": "Pàgina 120 | en_curso voy=120", "Llevo la mitad de 1984": "Pàgina 163 | en_curso voy=163", "Em queden 50 pàgines de 1984": "Pàgina 276 | en_curso voy=276", "Estoy a 50 páginas de acabar 1984": "Pàgina 276 | en_curso voy=276", "1984, me quedan 300 páginas": "«Me quedan 300 páginas» | en_curso voy=80 opinio=Me quedan 300 páginas"
   }],
+  /* si el que es té es compta per toms, «el 29» és un tom; comprar-lo no és llegir-lo */
+  ["manga", { titulo: "Berserk", estado: "en_curso", det: { voy: { n: 28, u: "tomo" } } }, {
+    "Vaig pel 29 de Berserk": "Tom 29 | en_curso voy=29", "He leído otro de Berserk": "Tom 29 | en_curso voy=29", "Voy por el 380 de Berserk": "Capítol 380 | en_curso voy=380", "Me he comprado el 29 de Berserk": "", "M'he comprat el tom 29 de Berserk": ""
+  }],
+  ["manhwa", { titulo: "Solo Leveling", estado: "en_curso", det: { voy: { n: 90, u: "capitulo" }, total: "179 capítulos" } }, { "Me quedan 79 de Solo Leveling": "Capítol 100 | en_curso voy=100", "Només em queda un capítol de Solo Leveling": "Capítol 178 | en_curso voy=178" }],
   /* les hores se sumen, si no en diu més de les que en portes: aleshores són les que portes */
   ["videojuegos", { titulo: "Elden Ring", estado: "en_curso", det: { horas: 30 } }, {
     "He jugat 3 hores a l'Elden Ring": "33 h | en_curso horas=33", "Elden Ring, 3 horas más": "33 h | en_curso horas=33", "He jugado 40 horas a Elden Ring": "40 h | en_curso horas=40", "Llevo 35 horas a Elden Ring": "35 h | en_curso horas=35",
@@ -128,7 +139,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   const N = await quantes();
 
   /* al formulari: abans i tot de sortir del títol, què tinc i, en un toc, el que hi canvia */
-  await nova(diu("Vaig pel capítol 8 de The Bear", "Voy por el capítulo 8 de The Bear"));
+  await nova(diu("Vaig pel 8 de The Bear", "Voy por el 8 de The Bear"));
   let b = await banda();
   ok("en escriure-ho es veu què en tinc i què s'hi posaria", b === diu("Ja tens «The Bear» (en curs, temporada 2, capítol 5). [Posa-hi temporada 2, capítol 8] [Obre la seva fitxa]", "Ya tienes «The Bear» (en curso, temporada 2, capítulo 5). [Poner temporada 2, capítulo 8] [Abrir su ficha]"), b);
   ok("…sense repetir a sota què se n'entén", (await p.locator("[data-frase]").count()) === 0);
@@ -203,7 +214,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* el cercador: a la llista i als pendents */
   const cerca = mida.width < 900 ? "#buscar-lista" : "#buscar-global";
   await p.evaluate(() => { location.hash = "fichas"; }); await p.waitForTimeout(300);
-  await p.fill(cerca, diu("Vaig pel capítol 1105 de One Piece", "Voy por el capítulo 1105 de One Piece")); b = await banda();
+  await p.fill(cerca, diu("vaig pel 1105 de one piece", "voy por el 1105 de one piece")); b = await banda();
   ok("en cercar-ho, el mateix, sense obrir cap formulari", b === diu("Ja tens «One Piece» (en curs, capítol 1100). [Posa-hi capítol 1105]", "Ya tienes «One Piece» (en curso, capítulo 1100). [Poner capítulo 1105]"), b);
   ok("…i a sota surt la seva fitxa", (await p.locator(".principal .tarjeta").count()) === 1);
   await mirar("cerca");
@@ -222,7 +233,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   /* unes quantes de cop, enganxades o dictades: el que ja tinc es posa al dia, i unes quantes línies del mateix en fan una */
   const M = await quantes();
   await p.evaluate(() => { location.hash = "ajustes"; }); await p.click("[data-panel='steam'] [data-accion='lista']"); await p.waitForSelector("#l-texto");
-  await p.fill("#l-texto", [diu("He vist un capítol més de The Bear", "He visto un capítulo más de The Bear"), diu("Elden Ring 40 h", "Elden Ring 40 h"), diu("He començat Hades 2", "He empezado Hades 2"), diu("Avui he vist Dune, un 10", "Hoy he visto Dune, un 10"), diu("Vaig començar Severance el 3 de maig", "Empecé Severance el 3 de mayo"),
+  await p.fill("#l-texto", [diu("He vist un altre de The Bear", "He visto otro de The Bear"), diu("Elden Ring 40 h", "Elden Ring 40 h"), diu("He començat Hades 2", "He empezado Hades 2"), diu("Avui he vist Dune, un 10", "Hoy he visto Dune, un 10"), diu("Vaig començar Severance el 3 de maig", "Empecé Severance el 3 de mayo"),
     diu("He acabat Severance, un 9", "He acabado Severance, un 9"), "One Piece 1105"].join("\n"));
   await p.waitForSelector("[data-grupo-traer='avanzan']");
   const files = () => p.evaluate(() => [...document.querySelectorAll("[data-grupo-traer]")].map((g) => g.querySelector("h3").textContent.trim() + ": " + [...g.querySelectorAll("[data-de]")].map((x) => x.dataset.de + " [" + x.querySelector(".fila-sub").textContent.trim() + "]").join(" ")).join(" | "));
