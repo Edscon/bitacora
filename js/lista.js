@@ -44,10 +44,11 @@
   var PERSONA = /^(?!(?:El|La|Los|Las|Els|Les|Un|Una|The)\s)\p{Lu}[\p{L}'’.-]*(?:\s+(?:\p{Lu}[\p{L}'’.-]*|de|del|la|van|von|der|di|da|i|y|e)){0,5}$/u;
   var DE_UNA_SAGA = /saga|trilog|serie|edici|libro|llibre|parte\b|part\b/i;
 
-  /* Las palabras que encabezan una lista: de qué es («Pelis:») y en qué estado está («Por leer»). Una línea hecha solo de ellas no es un título. */
+  /* Las palabras que encabezan una lista: de qué es («Pelis:») y en qué estado está («Por leer»). Una línea hecha solo de ellas no es un título.
+     (Lo que se hace con cada cosa también dice de qué es: lo que está «por leer» no es una película.) */
   var PALABRAS = {};
-  [["categoria", "videojuegos", "juegos videojuegos jocs videojocs games"], ["categoria", "peliculas", "pelis peliculas pel licules films movies cine cinema"],
-    ["categoria", "series", "series"], ["categoria", "libros", "libros llibres books lecturas lectures"], ["categoria", "manga", "manga mangas mangues"],
+  [["categoria", "videojuegos", "juegos videojuegos jocs videojocs games"], ["categoria", "peliculas", "pelis peliculas pel licules licula films movies cine cinema"],
+    ["categoria", "series", "series animes"], ["categoria", "libros", "libros llibres books novelas novel lecturas lectures"], ["categoria", "manga", "manga mangas mangues"],
     ["categoria", "manhwa", "manhwa manhwas webtoon webtoons"], ["categoria", "comer", "restaurantes restaurants bares bars menjar comer"], ["categoria", "viajes", "viajes viatges"],
     ["estado", "pendiente", "pendiente pendientes pendent pendents ver veure leer llegir jugar ir anar visitar quiero vull queremos volem wishlist watchlist"],
     ["estado", "en_curso", "viendo mirando veient mirant leyendo llegint jugando jugant curso curs medias mitges"], ["estado", "al_dia", "dia"],
@@ -55,16 +56,31 @@
     ["estado", "abandonado", "abandonado abandonados abandonadas abandonat abandonats abandonades dejado dejados dejadas deixat deixats deixades"],
     ["", "", "lista llista de del mis meus meves el els la les los las lo que ya ja he hemos hem para per por a al en i y tengo tinc"]
   ].forEach(function (x) { x[2].split(" ").forEach(function (w) { PALABRAS[w] = x; }); });
-  /* «Pelis por ver», «Leídos 2024:» → { categoria, estado, fecha, recomendado }; {} si es otra cabecera (acaba en dos puntos); null si no lo es */
+  var ACCIONES = [[/^(?:ver$|veure|vei|vie|vist|mira|watch)/, ["peliculas", "series"]], [/^(?:lei|ley|leer|llegi)/, ["libros", "manga", "manhwa"]], [/^juga/, ["videojuegos"]]];
+  /* «Pelis por ver», «Leídos 2024:» → { categoria, estado, caben (de qué puede ser), fecha, recomendado }; {} si es otra cabecera (acaba en
+     dos puntos); null si no lo es */
   function cabecera(l) {
     var dos = /:$/.test(l), limpia = l.replace(EMOJI, "").replace(/^[#\s]+|[:\s]+$/g, ""), k = MR.claveTitulo(limpia), dia = k.match(/(?:^| )((?:19|20)\d\d)(?: |$)/), r = {};
     var palabras = k.replace(/(?:^| )(?:19|20)\d\d(?= |$)/, " ").split(" ").filter(Boolean);
     var suyas = palabras.map(function (w) { return PALABRAS[w]; });
-    if (palabras.length && suyas.every(Boolean) && suyas.some(function (x) { return x[0]; })) suyas.forEach(function (x) { if (x[0]) r[x[0]] = x[1]; });
+    if (palabras.length && suyas.every(Boolean) && suyas.some(function (x) { return x[0]; })) {
+      suyas.forEach(function (x) { if (x[0]) r[x[0]] = x[1]; });
+      ACCIONES.forEach(function (x) { if (palabras.some(function (w) { return x[0].test(w); })) r.caben = x[1]; });
+    }
     else if (!dos) return null;
     if (dia && (dos || r.estado)) r.fecha = dia[1];
     if (dos && RECOMIENDA.test(limpia)) r.recomendado = RECOMIENDA.exec(limpia)[1].trim();
     return r;
+  }
+  /* «Dune (libro)», «Fallout (la serie)»: de qué es, dicho en la propia línea. → { l: sin eso, linea: tal como estaba, dice } */
+  function trozo(linea, dice) {
+    var suya = "", l = linea.replace(/\s*[(\[]([^()\[\]]{3,24})[)\]]/g, function (todo, x) {
+      var ps = MR.claveTitulo(x).split(" ").map(function (w) { return PALABRAS[w + "s"] || PALABRAS[w]; }), de = ps.find(function (y) { return y && y[0]; });
+      if (!de || de[0] !== "categoria" || !ps.every(Boolean)) return todo;
+      suya = de[1];
+      return /^bar$/i.test(x.trim()) ? todo : "";   /* (además es un tipo de cocina) */
+    });
+    return { l: l, linea: linea, dice: suya ? Object.assign({}, dice, { categoria: suya, suya: true }) : dice };
   }
 
   function numero(x) { return Number(String(x).replace(",", ".")); }
@@ -117,7 +133,7 @@
       if (!x || hacer(x) === false) return;
       l = limpiar(l.slice(0, x.index) + " " + l.slice(x.index + x[0].length));
     }
-    function conocido(x) { var k = MR.claveTitulo(x); return MR.famosas(cat.id).some(function (y) { return y.k === k; }); }   /* «Mob Psycho 100» se llama así */
+    function conocido(x) { return MR.sugerencias.deQueEs(x).indexOf(cat.id) >= 0; }   /* «Mob Psycho 100» se llama así */
     function ponerNota(n) { if (f.nota !== null || !(n >= 0 && n <= 10)) return false; f.nota = Math.round(n * 2) / 2; return true; }
     function ponerFecha(d) { if (!d || f.fin) return false; f.fin = d; return true; }
     /* un año suelto: el de estreno, el del viaje o la visita, o (en lo que no lleva ninguno) solo sirve para distinguir la obra */
@@ -206,12 +222,14 @@
     return MR.prepararFicha(f);
   }
 
-  /* El texto, en trozos: cada cosa con lo que dice de ella su cabecera. Una sola línea con varias cosas («Dune, Alien, Matrix y Origen») se parte. */
-  function trocear(texto, categoria, estado) {
+  /* El texto, en trozos: cada cosa con lo que dice de ella su cabecera. Una sola línea con varias cosas («Dune, Alien, Matrix y Origen») se
+     parte. (sabe: de qué es un título, si se conoce) */
+  function trocear(texto, categoria, estado, sabe) {
     var lineas = String(texto || "").split(/[\r\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, TOPE);
     var r = [], dice = { categoria: categoria, estado: estado };
-    function apuntar(c) {   /* una categoría nueva empieza de cero; un estado sigue en la que estaba */
-      if (c.categoria || c.estado || c.fecha) dice = { categoria: c.categoria || dice.categoria, suya: !!c.categoria || dice.suya,
+    function apuntar(c) {   /* una categoría nueva empieza de cero; un estado sigue en la que estaba (y «Leídos», detrás de «Pelis», ya no dice que lo sean) */
+      if (c.categoria || c.estado || c.fecha) dice = { categoria: c.categoria || dice.categoria, suya: !!c.categoria || (!!dice.suya && (!c.caben || c.caben.indexOf(dice.categoria) >= 0)),
+        caben: c.categoria ? null : c.caben || dice.caben,
         estado: c.estado || (c.categoria ? estado : dice.estado), suyo: !!c.estado || (!c.categoria && dice.suyo) };
       else dice = Object.assign({}, dice);
       dice.fecha = c.fecha || ""; dice.recomendado = c.recomendado || "";
@@ -226,11 +244,11 @@
       if (c || lineas.length === 1) {
         var seguida = l.replace(/[,;\s]+etc[.…]*$|\s*(?:\.{3}|…)$/i, ""), acaba = seguida !== l;   /* (si acaba en «etc.», es una lista aunque sea corta) */
         partes = [[/\s*[•▪►➤]\s*/, 2], [/\s*;\s*/, 2], [/\s*,\s*/, /libros|comer|viajes/.test(dice.categoria) ? 4 : c || acaba ? 2 : 3]].map(function (x) {
-          var y = seguida.split(x[0]).filter(Boolean);
-          return y.length < x[1] || (y.length < 3 && !y.every(function (z) { return /\p{L}/u.test(z); })) ? null : y.length < 3 && !c && !acaba ? y : y.concat(y.pop().split(/\s+(?:y|i|e)\s+(.+)/).filter(Boolean));
+          var y = seguida.split(x[0]).filter(Boolean), varios = !!sabe && y.filter(function (z) { return sabe(z).length; }).length > 1;   /* («Dune, Drácula» son dos libros) */
+          return y.length < (varios ? 2 : x[1]) || (y.length < 3 && !varios && !y.every(function (z) { return /\p{L}/u.test(z); })) ? null : y.length < 3 && !c && !acaba ? y : y.concat(y.pop().split(/\s+(?:y|i|e)\s+(.+)/).filter(Boolean));
         }).find(Boolean);
       }
-      (partes || [l]).forEach(function (x) { r.push({ l: x, dice: dice }); });
+      (partes || [l]).forEach(function (x) { r.push(trozo(x, dice)); });
     });
     return r;
   }
@@ -267,13 +285,69 @@
       .concat(f.inicio ? t("Desde {fecha}", { fecha: MR.fmtFecha(f.inicio) }) : "", pr && pr.n !== null ? MR.textoProgreso(pr) : "", d.temporadas ? MR.plural(d.temporadas, "temporada", "temporadas") : "", d.completo ? t("Completado al 100 %") : "", f.favorito ? t("Favorito") : "", f.recomendado ? t("Recomendado por {quien}", { quien: f.recomendado }) : "",
         d.mapa || d.enlace || /^https?:/.test(f.opinion) ? t("con enlace") : f.opinion).filter(Boolean).join(" · ");
   }
-  /* → [{ clave, ficha, sub, suya, suyo }], en el orden de la lista. suya, suyo: la categoría y el estado los dice la propia lista, no lo que se ha elegido */
-  MR.leerLista = function (texto, categoria, estado) {
-    var trozos = trocear(texto, categoria, estado), suelto = numerosSueltos(trozos);
-    return trozos.map(function (x) {
-      var f = deLinea(x.l, x.dice, suelto[x.dice.categoria]);
-      return f && { suya: !!x.dice.suya || f.categoria !== x.dice.categoria, suyo: !!x.dice.suyo || MARCADA.test(x.l), clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f) };
+  /* De qué puede ser una línea por su título: sus categorías, de donde más lo es a donde menos. f: como se ha leído. El título puede llevar aún
+     detrás lo que ahí no se entiende («Hollow Knight (Switch)», «One Piece 1100»): se mira si empieza por uno conocido y, si se lee como de
+     esa categoría, si se queda en él, o en él con un número o un subtítulo («Far Cry 6»). */
+  function deQueEs(x, f, sabe) {
+    var ps = MR.claveTitulo(f.titulo).split(" ").slice(0, 14), son = [];
+    for (var n = ps.length; n && !son.length; n--) son = sabe(ps.slice(0, n).join(" "));
+    return son.filter(function (c) {
+      var g = c === f.categoria ? f : deLinea(x.l, Object.assign({}, x.dice, { categoria: c }), "");
+      return !!g && [/$/, /\s+(?:\d{1,4}(?:[.,]\d)?|[IVX]+)$/, /\s*:.*$/].some(function (sin) { return sabe(g.titulo.replace(sin, "")).indexOf(c) >= 0; });
+    });
+  }
+  /* En una lista que es casi toda de una categoría, lo que solo se conoce de otra puede ser también de esa: el libro de una película, la
+     película de un libro, el anime de un manga */
+  var TAMBIEN = { libros: ["peliculas", "series"], peliculas: ["libros"], series: ["libros", "manga", "manhwa"] };
+  var SIN_FAMA = /^(?:comer|viajes)$/;   /* un sitio no se conoce por el nombre: un restaurante se puede llamar «Origen» */
+  /* → [{ linea, clave, ficha, sub, suya, suyo, movida, puesta }], en el orden de la lista. suya, suyo: la categoría y el estado los dice la
+     propia lista, no lo que se ha elegido. puestas: { línea: categoría }, las que se han elegido una a una (puesta).
+     como: de qué son las cosas de las que la lista no lo dice.
+       "todo" (o nada): de «categoria».
+       "resto": lo que se sabe de qué es, de eso (movida); lo demás, de «categoria».
+       "adivina": igual, pero lo demás, de lo que sean más de las que se saben, si hay para decirlo: dos, o una de cada tres.
+     Con ella van «categoria», la que ha quedado para lo demás, y «otras», cuántas son o serían de otra. */
+  MR.leerLista = function (texto, categoria, estado, como, puestas) {
+    var mias = null, trozos = trocear(texto, categoria, estado, como && sabe), fichas, cambia = false, otras = 0, todas = {}, primeras = {};
+    /* de qué es un título: de lo que es el conocido o, si no lo es, de lo que lo tienes tú apuntado */
+    function sabe(titulo) {
+      var son = MR.sugerencias.deQueEs(titulo);
+      if (son.length) return son;
+      if (!mias) { mias = {}; MR.store.activas().forEach(function (f) { var k = MR.claveTitulo(f.titulo); if (!f.ejemplo && MR.entendida(f)) mias[k] = (mias[k] || []).concat(f.categoria); }); }
+      return mias[MR.claveTitulo(titulo)] || son;
+    }
+    function leer() { var suelto = numerosSueltos(trozos); fichas = trozos.map(function (x) { return deLinea(x.l, x.dice, suelto[x.dice.categoria]); }); }
+    if (puestas) trozos.forEach(function (x) { x.puesta = !!puestas[x.linea]; if (x.puesta) x.dice = Object.assign({}, x.dice, { categoria: puestas[x.linea], suya: true }); });
+    leer();
+    var libres = !como ? [] : trozos.map(function (x, i) {
+      if (x.dice.suya || !fichas[i] || fichas[i].categoria !== x.dice.categoria) return null;   /* (lo dice su cabecera, ella misma o su enlace) */
+      var caben = x.dice.caben, son = deQueEs(x, fichas[i], sabe).filter(function (c) { return !caben || caben.indexOf(c) >= 0; });
+      return { x: x, son: son.length ? son : caben || [], conocida: son.length > 0 };
     }).filter(Boolean);
+    var sabidas = libres.filter(function (y) { return y.son.length; });
+    sabidas.forEach(function (y) { primeras[y.son[0]] = (primeras[y.son[0]] || 0) + 1; y.son.forEach(function (c) { todas[c] = (todas[c] || 0) + 1; }); });
+    function casiTodas(c) { return todas[c] >= sabidas.length * 0.75; }
+    function mas(de) { return Object.keys(de).reduce(function (a, c) { return de[c] > (de[a] || 0) ? c : a; }, categoria); }
+    /* (con sitios o viajes, al menos la mitad; y si las que se saben son de varias, lo demás sí serán sitios) */
+    var sitios = SIN_FAMA.test(categoria), bastan = sabidas.length >= (sitios ? libres.length / 2 : Math.min(2, libres.length / 3));
+    if (como === "adivina" && bastan && !casiTodas(categoria)) categoria = casiTodas(mas(todas)) ? mas(todas) : sitios ? categoria : mas(primeras);
+    var deUna = casiTodas(categoria), reparte = como === "resto" || (como === "adivina" && (bastan || !sitios));
+    libres.forEach(function (y) {
+      /* (lo que puede ser de varias, «One Piece», de donde más lo es, menos en una lista que es casi toda de otra de ellas) */
+      var caben = y.x.dice.caben, queda = y.son.indexOf(categoria) >= 0 ? deUna || !y.conocida : deUna && !caben && (TAMBIEN[categoria] || []).indexOf(y.son[0]) >= 0;
+      var otra = y.son.length > 0 && y.son[0] !== categoria && !queda, c = otra && reparte ? y.son[0] : categoria;
+      if (otra) otras++;
+      if (c !== y.x.dice.categoria) { y.x.dice = Object.assign({}, y.x.dice, { categoria: c }); cambia = true; }
+      y.x.movida = c !== categoria;
+    });
+    if (cambia) leer();
+    var r = trozos.map(function (x, i) {
+      var f = fichas[i];
+      return f && { linea: x.linea, suya: !!x.dice.suya || f.categoria !== x.dice.categoria, suyo: !!x.dice.suyo || MARCADA.test(x.l), movida: !!x.movida, puesta: !!x.puesta,
+        clave: [f.categoria, MR.claveTitulo(f.titulo), f.det.estreno || f.det.ciudad || (f.categoria === "viajes" && MR.anioDe(f.fin)) || ""].join("|"), ficha: f, sub: entendido(f) };
+    }).filter(Boolean);
+    r.categoria = categoria; r.otras = otras;
+    return r;
   };
   /* Lo que otra app comparte, si es una lista y no una página o un sitio: dos líneas o más y ningún enlace (o varios) */
   MR.listaCompartida = function (o) {
@@ -290,33 +364,45 @@
     series: "The Bear T2 E5\nDark 9/10\nSeverance", libros: "1984 - George Orwell\nEl hobbit 8/10\nDune cap. 12", manga: "One Piece cap. 1100\nMonster 10/10\nVagabond",
     manhwa: "Solo Leveling cap. 179\nTower of God 9/10\nLookism", comer: "Can Paixano, Barcelona\nCasa Montaña, Valencia 8/10", viajes: "Roma, Italia\nLisboa 2019\nJapón"
   };
-  /* p: categoria, estado, texto (lo que ya viene escrito), alCerrar, verMapa() */
+  var DE_TODO = "Elden Ring 9,5/10\nThe Bear T2 E5\nOne Piece cap. 1100\nDune (libro)";   /* si no se ha elegido ninguna */
+  /* p: categoria, estado, texto (lo que ya viene escrito), elegida (false: la categoría es solo la que había puesta), alCerrar, verMapa() */
   U.HojaLista = function (p) {
     var inicial = useRef(null);
     if (!inicial.current) {
       var x = !p.texto && MR.local.leer(CLAVE, null), previa = x && typeof x.texto === "string" && x.texto.trim() ? x : null, id = (previa || p).categoria || MR.local.leer("ultima-categoria", "");
       var laCat = MR.CATEGORIAS.some(function (c) { return c.id === id; }) ? MR.cat(id) : MR.CATEGORIAS[0];
-      inicial.current = { texto: previa ? previa.texto : p.texto || "", categoria: laCat.id, estado: MR.estadoCompatible(laCat, (previa || p).estado || "pendiente"), sabida: !!(previa || p.categoria) };
+      inicial.current = { texto: previa ? previa.texto : p.texto || "", categoria: laCat.id, estado: MR.estadoCompatible(laCat, (previa || p).estado || "pendiente"), sabida: !!(previa || p.categoria),
+        como: previa ? previa.como || "todo" : p.categoria && p.elegida !== false ? "todo" : "adivina", puestas: (previa && previa.puestas) || {} };
     }
     var e1 = useState(inicial.current.texto), texto = e1[0], setTexto = e1[1];
     var e2 = useState(inicial.current.categoria), cat = e2[0], setCat = e2[1];
     var e3 = useState(inicial.current.estado), estado = e3[0], setEstado = e3[1];
     var e4 = useState({}), fuera = e4[0], setFuera = e4[1];
     var e5 = useState(false), ocupado = e5[0], setOcupado = e5[1];
+    var e6 = useState(inicial.current.como), como = e6[0], setComo = e6[1];   /* cómo se sabe de qué es cada cosa: lo dice MR.leerLista */
+    var e7 = useState(inicial.current.puestas), puestas = e7[0], setPuestas = e7[1];
     var area = useRef(null), listo = useRef(false), ultima = useRef(null);
     useEffect(function () { if (area.current && !texto) area.current.focus(); }, []);
     P.useLayoutEffect(function () {   /* (antes de pintar: si se cierra enseguida, lo último escrito también queda) */
       if (listo.current) return;
-      if (texto.trim()) MR.local.guardar(CLAVE, { texto: texto, categoria: cat, estado: estado }); else MR.local.quitar(CLAVE);
-    }, [texto, cat, estado]);
-    var cosas = useMemo(function () { return MR.leerLista(texto, cat, estado); }, [texto, cat, estado]);
+      if (texto.trim()) MR.local.guardar(CLAVE, { texto: texto, categoria: cat, estado: estado, como: como, puestas: puestas }); else MR.local.quitar(CLAVE);
+    }, [texto, cat, estado, como, puestas]);
+    var cosas = useMemo(function () { return MR.leerLista(texto, cat, estado, como, puestas); }, [texto, cat, estado, como, puestas]);
+    /* deLista: la categoría de lo que no se sabe de qué es; reparte: hay cosas puestas en otra (y entonces se puede cambiar una a una);
+       quedan: hay alguna que no se sabe */
+    var deLista = cosas.categoria, reparte = cosas.some(function (x) { return x.movida || x.puesta; }), quedan = cosas.some(function (x) { return x.puesta || (!x.movida && !x.suya); });
     /* (mientras se guarda, la de antes: si no, por un momento todas salen como ya apuntadas) */
-    var lista = useMemo(function () { return ocupado ? ultima.current : (ultima.current = MR.traer.comparar(cosas, MR.store.activas())); }, [cosas, MR.store.estado.version, ocupado]);
+    var lista = useMemo(function () {
+      if (ocupado) return ultima.current;
+      var r = ultima.current = MR.traer.comparar(cosas, MR.store.activas());
+      r.nuevos = r.nuevos.map(function (x) { return Object.assign({}, x, { clave: x.linea }); });   /* (lo que se desmarca es la línea, sea de la categoría que sea) */
+      return r;
+    }, [cosas, MR.store.estado.version, ocupado]);
     var nuevas = lista.nuevos.filter(function (x) { return !fuera[x.clave]; }), completar = lista.completan.filter(function (x) { return !fuera[x.clave]; });
     var cuantas = nuevas.length + completar.length + lista.acaban.length, hay = lista.nuevos.length + lista.completan.length + lista.acaban.length + lista.iguales.length;
     var cats = MR.CATEGORIAS.map(function (c) { return c.id; }).filter(function (id) { return cosas.some(function (x) { return x.ficha.categoria === id; }); });
     /* lo que ya dice la propia lista («Pelis por ver:») no se pregunta */
-    var suya = cosas.length > 0 && cosas.every(function (x) { return x.suya; }), suyo = cosas.length > 0 && cosas.every(function (x) { return x.suyo; }), deEstado = suya && cats.length === 1 ? cats[0] : cat;
+    var suya = cosas.length > 0 && cosas.every(function (x) { return x.suya; }), suyo = cosas.length > 0 && cosas.every(function (x) { return x.suyo; }), deEstado = suya && cats.length === 1 ? cats[0] : deLista;
     function cerrar() {
       if (ocupado) return;
       if (texto.trim()) MR.avisar(t("Lo que has escrito se queda aquí: al volver a abrir la lista, sigue ahí."));
@@ -328,10 +414,24 @@
       setOcupado(true);
       try {
         var r = await MR.traer.guardarComparada(nuevas.map(function (x) { return x.ficha; }), lista.acaban, completar);
-        listo.current = true; MR.local.quitar(CLAVE); MR.local.guardar("ultima-categoria", cat);
+        listo.current = true; MR.local.quitar(CLAVE); MR.local.guardar("ultima-categoria", deLista);
         MR.traer.seguir(r, p);
       } catch (e) { console.warn(e); setOcupado(false); MR.avisarFallo(e); }
     }
+    /* (si hay cosas repartidas, se elige la de las demás; si no, o si son sitios o viajes, la de todo) */
+    function elegirCat(id) { setCat(id); setComo(reparte && !SIN_FAMA.test(id) ? "resto" : "todo"); setEstado(MR.estadoCompatible(MR.cat(id), estado)); }
+    function repartir(si) { setCat(deLista); setComo(si ? "resto" : "todo"); setPuestas({}); }
+    /* repartidas, cada una dice su categoría y ahí mismo se cambia: van por estados, para que al cambiarla no se vaya a otro sitio */
+    function conCategoria(x) {
+      return Object.assign(MR.traer.fila(x), { lado: function (si) {
+        return html`<span class="campo"><select data-categoria-de=${x.ficha.titulo} aria-label=${t("Categoría de {titulo}", { titulo: x.ficha.titulo })} disabled=${!si} value=${x.ficha.categoria}
+          onChange=${function (e) { var y = Object.assign({}, puestas); y[x.linea] = e.target.value; setPuestas(y); }}>
+          ${MR.CATEGORIAS.map(function (c) { return html`<option key=${c.id} value=${c.id}>${t(c.singular)}</option>`; })}</select></span>`;
+      } });
+    }
+    var grupos = reparte && Object.keys(MR.ESTADOS).reverse().map(function (k) {
+      return { id: k, titulo: t(MR.ESTADOS[k].nombre), cosas: lista.nuevos.filter(function (x) { return x.ficha.estado === k; }).map(conCategoria) };
+    });
     return html`<${U.Hoja} titulo=${t("Una lista escrita")} alCerrar=${cerrar} id="lista-cuerpo" pie=${hay > 0 && html`
       <button type="button" class="boton" data-accion="lista-guardar" disabled=${ocupado || !cuantas} onClick=${guardar}>${ocupado ? t("Guardando…") : t("Guardar {n}", { n: cuantas })}</button>`}>
       <div class="traer-pasos" data-lista-escrita="1">
@@ -339,12 +439,15 @@
           <div class="campo-cab"><label for="l-texto">${t("Una cosa por línea")}</label>
             ${texto ? html`<button type="button" class="enlace" key="borrar" data-accion="lista-borrar" onClick=${function () { setTexto(""); area.current.focus(); }}>${t("Borrar")}</button>`
               : html`<${U.BotonPegar} key="pegar" clase="enlace" accion="lista-pegar" poner=${pegar} noDeja=${function () { area.current.focus(); }} />`}</div>
-          <textarea id="l-texto" class="lista-texto" ref=${area} value=${texto} placeholder=${EJEMPLOS[cat]} spellcheck="false" onInput=${function (e) { setTexto(e.target.value); }}></textarea>
+          <textarea id="l-texto" class="lista-texto" ref=${area} value=${texto} placeholder=${como === "adivina" && !SIN_FAMA.test(cat) ? DE_TODO : EJEMPLOS[cat]} spellcheck="false" onInput=${function (e) { setTexto(e.target.value); }}></textarea>
           <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, por dónde vas, el autor o la ciudad.")}</span>
         </div>
-        ${!suya && html`<${U.ElegirCategoria} valor=${cat} plegada=${inicial.current.sabida} plegar=${true} elegir=${function (id) { setCat(id); setEstado(MR.estadoCompatible(MR.cat(id), estado)); }} />`}
+        ${(reparte || cosas.otras > 0) && html`<p class="ayuda" data-reparte=${reparte ? "1" : "0"}>${reparte && t("Cada cosa va a su categoría.") + " "}
+          <button type="button" class="enlace" data-accion=${reparte ? "lista-todo" : "lista-repartir"} onClick=${function () { repartir(!reparte); }}>${reparte ? t("Todo en {categoria}", { categoria: t(MR.cat(deLista).nombre) }) : t("Poner cada cosa en su categoría")}</button></p>`}
+        ${!suya && (quedan || !cosas.length) && html`<${U.ElegirCategoria} key=${deLista !== cat ? "sola" : ""} valor=${deLista} titulo=${(reparte || cosas.some(function (x) { return x.suya; })) && t("Categoría de los demás")}
+          plegada=${inicial.current.sabida || deLista !== cat || como !== "adivina"} plegar=${true} elegir=${elegirCat} />`}
         ${!suyo && html`<${U.ElegirEstado} categoria=${deEstado} valor=${MR.estadoCompatible(MR.cat(deEstado), estado)} elegir=${setEstado} />`}
-        ${hay > 0 && html`<${U.Comparada} lista=${lista} cats=${cats} conCategoria=${suya} fuera=${fuera} poner=${setFuera} />`}
+        ${hay > 0 && html`<${U.Comparada} lista=${lista} cats=${cats} conCategoria=${suya} grupos=${grupos} fuera=${fuera} poner=${setFuera} />`}
       </div>
     </${U.Hoja}>`;
   };

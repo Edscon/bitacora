@@ -122,11 +122,11 @@
     </nav>`;
   };
 
-  /* Elegir la categoría y el estado de lo que se apunta. ElegirCategoria: valor, elegir(id), plegada (de entrada solo se ve la
+  /* Elegir la categoría y el estado de lo que se apunta. ElegirCategoria: valor, elegir(id), titulo, plegada (de entrada solo se ve la
      puesta) y plegar (se pliega al elegir). ElegirEstado: categoria, valor, elegir(id). */
   U.ElegirCategoria = function (p) {
     var e = useState(!p.plegada), abierta = e[0], abrir = e[1], cat = MR.cat(p.valor);
-    return html`<fieldset class="campo"><legend>${t("Categoría")}</legend>
+    return html`<fieldset class="campo"><legend>${p.titulo || t("Categoría")}</legend>
       ${!abierta ? html`<div class=${"cat-puesta c" + cat.slot}><span><${Icono} n=${cat.icono} t=${20} />${t(cat.nombre)}</span>
           <button type="button" class="enlace" data-accion="cambiar-categoria" onClick=${function () { abrir(true); }}>${t("Cambiar")}</button></div>`
         : html`<div class="cats-form">${MR.CATEGORIAS.map(function (c) {

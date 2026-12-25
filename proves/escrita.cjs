@@ -77,6 +77,37 @@ const LINIES = [
   ["peliculas", " \n—\n...\n", ""]
 ];
 
+/* Una llista barrejada: [la categoria que hi havia, com (el que diu MR.leerLista), el que s'enganxa, la categoria que queda i la de cada
+   cosa: «*» si se l'ha emportada el títol, «!» si ho diu la mateixa llista] */
+const BARREJA = "Breaking Bad 9/10\nElden Ring\nOne Piece 1100\nDune\nThe Bear T2 E5\nHollow Knight (Switch)\nBerserk cap 300\nOrigen (2010)\nEls pilars del nord";
+const BARREJADES = [
+  ["videojuegos", "adivina", BARREJA, "videojuegos: Breaking Bad=series* · Elden Ring=videojuegos · One Piece=manga* · Dune=peliculas* · The Bear=series* · Hollow Knight=videojuegos · Berserk=manga* · Origen=peliculas* · Els pilars del nord=videojuegos"],
+  ["libros", "todo", "Dune\nElden Ring", "libros: Dune=libros · Elden Ring=libros"],
+  ["libros", "resto", "Dune\nElden Ring\nUna cosa", "libros: Dune=peliculas* · Elden Ring=videojuegos* · Una cosa=libros"],
+  /* si gairebé tot és d'una categoria, la llista és d'aquella: el que és de dues, també, i el llibre o l'anime d'una altra, també */
+  ["videojuegos", "adivina", "Matrix\nEl padrino\nDune\nParásitos\nCoco 8/10\nSilent Hill\nCarrie\nLa que no coneix ningú", "peliculas: Matrix=peliculas · El padrino=peliculas · Dune=peliculas · Parásitos=peliculas · Coco=peliculas · Silent Hill=peliculas · Carrie=peliculas · La que no coneix ningú=peliculas"],
+  ["videojuegos", "adivina", "1984 - George Orwell\nDune\nDrácula\nEl padrino\nIt\nUn de rar", "libros: 1984=libros · Dune=libros · Drácula=libros · El padrino=libros · It=libros · Un de rar=libros"],
+  ["series", "adivina", "Fallout\nHalo\nFar Cry 6\nPokémon\nZelda\nFinal Fantasy XI\nHades", "videojuegos: Fallout=videojuegos · Halo=videojuegos · Far Cry 6=videojuegos · Pokémon=videojuegos · Zelda=videojuegos · Final Fantasy XI=videojuegos · Hades=videojuegos"],
+  ["series", "adivina", "Fallout\nDark\nLost\nSeverance\nElden Ring", "series: Fallout=series · Dark=series · Lost=series · Severance=series · Elden Ring=videojuegos*"],
+  /* si no es coneix res, es queda on era */
+  ["manga", "adivina", "Una cosa rara\nUna altra", "manga: Una cosa rara=manga · Una altra=manga"],
+  /* un restaurant es pot dir «Origen»: els llocs hi segueixen sent, si no és que gairebé tot són títols */
+  ["comer", "adivina", "Casa Lucio\nOrigen\nEl Celler\nBar Pepe\nCoco", "comer: Casa Lucio=comer · Origen=comer · El Celler=comer · Bar Pepe=comer · Coco=comer"],
+  ["comer", "adivina", "Dark\nOrigen\nElden Ring\nBar Pepe", "comer: Dark=series* · Origen=peliculas* · Elden Ring=videojuegos* · Bar Pepe=comer"],
+  ["comer", "adivina", "Matrix\nOrigen\nParásitos\nUna peli rara", "peliculas: Matrix=peliculas · Origen=peliculas · Parásitos=peliculas · Una peli rara=peliculas"],
+  /* el que se'n fa també diu de què és: el que està per llegir no és una pel·lícula */
+  ["videojuegos", "adivina", "Para ver:\nDune\nUna cosa rara\nPara leer:\nDune\nBerserk\nUna altra\nPer jugar:\nElden Ring\nUn joc rar", "videojuegos: Dune=peliculas* · Una cosa rara=peliculas* · Dune=libros* · Berserk=manga* · Una altra=libros* · Elden Ring=videojuegos · Un joc rar=videojuegos"],
+  ["manga", "adivina", "Por leer:\nUn de rar\nUn altre", "manga: Un de rar=manga · Un altre=manga"],
+  ["series", "adivina", "Leer: Dune, 1984", "libros: Dune=libros · 1984=libros"],
+  ["videojuegos", "adivina", "Pelis por ver:\nDune\nLeídos 2023:\nEmma 7/10\nTerminados:\nIt", "libros: Dune=peliculas! · Emma=libros · It=libros"],
+  /* i un parèntesi ho diu d'una sola línia, amb qualsevol llista */
+  ["videojuegos", "adivina", "Dune (libro) 8/10\nDune (2021) (peli)\nThe Last of Us (la serie)\nThe Last of Us (PS5)\nOne Piece (anime)\nCasa Lucio (bar)", "videojuegos: Dune=libros! · Dune=peliculas! · The Last of Us=series! · The Last of Us=videojuegos · One Piece=series! · Casa Lucio=comer!"],
+  ["peliculas", undefined, "Dune (llibre)\nElden Ring\nBirdman (La inesperada virtud)", "peliculas: Dune=libros! · Elden Ring=peliculas · Birdman (La inesperada virtud)=peliculas"],
+  /* una sola línia amb comes: si se'n coneixen dos, són dues coses encara que siguin llibres */
+  ["libros", "adivina", "Dune, Drácula", "libros: Dune=libros · Drácula=libros"],
+  ["libros", "adivina", "Emma, Jane Austen", "libros: Emma=libros"]
+];
+
 async function lectura(navegador) {
   console.log("\n== escrita · què s'entén de cada línia");
   const D = await c.dispositiu(navegador, c.MOBIL), p = D.pagina;
@@ -88,8 +119,15 @@ async function lectura(navegador) {
       f.recomendado && "de=" + f.recomendado, f.opinion && "opinion=" + f.opinion, f.favorito && "favorita"].filter(Boolean).join(" ");
   }).join("\n")), LINIES);
   LINIES.forEach(([cat, text, vol], i) => ok(cat + ": " + JSON.stringify(text).slice(0, 90), surt[i] === vol, JSON.stringify(surt[i]) + " / esperat: " + JSON.stringify(vol)));
-  const temps = await p.evaluate(() => { const l = []; for (let i = 0; i < 2000; i++) l.push("- Pel·lícula " + i + " (20" + (10 + i % 14) + ") - " + (i % 10) + ",5/10 https://exemple.cat/" + i); const a = performance.now(); return [MR.leerLista(l.join("\n"), "peliculas", "pendiente").length, performance.now() - a]; });
-  ok("dues mil línies es llegeixen sense que es noti", temps[0] === 2000 && temps[1] < 1500, temps.join());
+  const barrejades = await p.evaluate((casos) => casos.map(([cat, com, text]) => { const r = MR.leerLista(text, cat, "pendiente", com);
+    return r.categoria + ": " + r.map((x) => x.ficha.titulo + "=" + x.ficha.categoria + (x.suya ? "!" : "") + (x.movida ? "*" : "")).join(" · "); }), BARREJADES);
+  BARREJADES.forEach(([cat, com, text, vol], i) => ok("barrejada, " + cat + " (" + com + "): " + JSON.stringify(text).slice(0, 70), barrejades[i] === vol, barrejades[i] + " / esperat: " + vol));
+  const comptes = await p.evaluate((text) => ["adivina", "todo"].map((com) => MR.leerLista(text, "videojuegos", "pendiente", com).otras).join(), BARREJA);
+  ok("i diu quantes són d'una altra, encara que no es reparteixi", comptes === "6,6", comptes);
+  const triada = await p.evaluate((text) => MR.leerLista(text, "videojuegos", "pendiente", "adivina", { "Els pilars del nord": "libros", "Dune": "libros" }).filter((x) => x.puesta).map((x) => x.ficha.titulo + "=" + x.ficha.categoria).join(), BARREJA);
+  ok("la que s'ha triat a mà, mana", triada === "Dune=libros,Els pilars del nord=libros", triada);
+  const temps = await p.evaluate(() => { const l = []; for (let i = 0; i < 2000; i++) l.push("- Pel·lícula " + i + " (20" + (10 + i % 14) + ") - " + (i % 10) + ",5/10 https://exemple.cat/" + i); const a = performance.now(); return [MR.leerLista(l.join("\n"), "peliculas", "pendiente", "adivina").length, performance.now() - a]; });
+  ok("dues mil línies es llegeixen i es reparteixen sense que es noti", temps[0] === 2000 && temps[1] < 1500, temps.join());
   ok("cap error", D.errors.length === 0, D.errors.join(" | "));
   await D.ctx.close();
 }
@@ -130,7 +168,7 @@ async function recorregut(navegador, nom, mida, opcions) {
   await p.evaluate(() => MR.store.guardarVarias([["peliculas", "Dune", "terminado"], ["peliculas", "Alien", "pendiente"], ["libros", "Emma", "terminado"]].map((x) => Object.assign(MR.fichaNueva(x[0]), { titulo: x[1], estado: x[2], fin: null, opinion: x[1] === "Alien" ? "La meva" : "" }))));
   await quieta(); await anar("ajustes"); await p.click("[data-panel='steam'] [data-accion='lista']"); await p.waitForSelector("#l-texto");
   await p.fill("#l-texto", "Matrix 9/10\nDune\nAlien 12/05/2024 8/10\nRoma (Netflix)\nCoco\nLibros:\nEmma\n1984 - George Orwell\nComer:\nCan Provat, Barcelona");
-  await p.click("#lista-cuerpo [data-cat='peliculas']");
+  ok("sense dir-ho, se sap que són pel·lícules, i es pot canviar", (await triada()) === "c2,pendiente" && (await p.locator("#lista-cuerpo [data-accion='cambiar-categoria']").count()) === 1, await triada());
   ok("cada cosa, a la seva categoria i al seu estat", (await grups()) === "peliculas-terminado:Matrix|peliculas-pendiente:Roma+Coco|libros-pendiente:1984|comer-pendiente:Can Provat", await grups());
   ok("el que era pendent i ja està fet, a part; el que ja hi és, dit pel nom", (await p.textContent("[data-archivo='acaban']")).includes("Alien") && (await p.textContent("[data-iguales]")).includes("Dune, Emma"), await p.textContent("[data-iguales]"));
   ok("sota de cada títol, el que s'ha entès", (await p.textContent("[data-de='1984'] .fila-sub")) === "George Orwell" && (await p.textContent("[data-de='Can Provat'] .fila-sub")) === "Barcelona" && (await p.textContent("[data-de='Matrix'] .fila-sub")) === "★ 9");
@@ -201,11 +239,82 @@ async function recorregut(navegador, nom, mida, opcions) {
   await D.ctx.close();
 }
 
+/* Una llista barrejada, des de «Diverses alhora»: es reparteix sola, es canvia d'una en una i es pot tornar a ajuntar */
+async function repartida(navegador, nom, mida, opcions) {
+  opcions = opcions || {};
+  console.log("\n== escrita · barrejada · " + nom);
+  await c.netejar(); await c.nouUsuari("anna@example.com", CLAU);
+  const D = await c.dispositiu(navegador, mida, opcions), p = D.pagina;
+  p.setDefaultTimeout(10000);
+  const llest = () => p.waitForFunction(() => window.MR && MR.store.estado.fase === "listo", null, { timeout: 20000 });
+  const quieta = async () => { await p.waitForFunction(() => MR.store.estado.guardando === 0 && MR.store.estado.sinSubir === 0); await p.waitForTimeout(200); };
+  const mirar = async (n) => { const x = await c.desbordaments(p); ok("sense desbordaments: " + n, x.length === 0, x.join(" | ")); await c.captura(p, "escrita-" + n + "-" + nom); };
+  const nova = async (on) => { await p.evaluate((x) => { location.hash = x; }, on); await p.waitForTimeout(300); await p.click(mida.width < 900 ? ".nav-mas" : ".lateral .boton"); await p.waitForSelector("#f-titulo"); };
+  const obre = async (on) => { await nova(on); await p.click("[data-accion='varias']"); await p.waitForSelector("#l-texto"); };
+  const tanca = async () => { await p.fill("#l-texto", ""); await p.keyboard.press("Escape"); await p.waitForSelector("#l-texto", { state: "detached" }); };
+  /* el que es veu, grup a grup: cada títol amb la categoria que porta al costat (i «-» si no està marcat) */
+  const surt = () => p.evaluate(() => [...document.querySelectorAll("[data-grupo-traer]")].map((g) => g.dataset.grupoTraer + ": " + [...g.querySelectorAll("[data-de]")].map((x) => { const s = x.querySelector("select"); return (x.classList.contains("elegida") ? "" : "-") + x.dataset.de + (s ? "=" + s.value : ""); }).join(", ")).join(" | "));
+  const triada = () => p.evaluate(() => { const k = document.querySelector("#lista-cuerpo .cat-puesta, #lista-cuerpo [data-cat][aria-pressed='true']"); return k ? k.className.match(/\bc\d/)[0] : ""; });
+  const una = (titol) => p.evaluate((x) => MR.store.activas().filter((y) => y.titulo === x).map((f) => [f.categoria, f.estado, f.nota, JSON.stringify(f.det)].join(" ")).join(" + "), titol);
+  const delForm = () => p.evaluate(() => { const k = document.querySelector("#formulario-cuerpo .cat-puesta, #formulario-cuerpo [data-cat][aria-pressed='true']"); return k ? k.className.match(/\bc\d/)[0] : ""; });
+  await p.goto(c.WEB); await c.entrar(p, "anna@example.com", CLAU); await llest();
+  await p.evaluate(() => { MR.local.guardar("ultima-categoria", "videojuegos"); return MR.store.guardarVarias([Object.assign(MR.fichaNueva("libros"), { titulo: "Els pilars del nord", estado: "pendiente", fin: null })]); }); await quieta();
+
+  await obre("inicio");
+  ok("l'exemple ensenya que es pot barrejar tot", /Elden Ring[^]*The Bear[^]*One Piece/.test(await p.getAttribute("#l-texto", "placeholder")), await p.getAttribute("#l-texto", "placeholder"));
+  await p.fill("#l-texto", BARREJA + " 8/10\nUna cosa rara");
+  const REPARTIDA = "terminado: Breaking Bad=series | en_curso: One Piece=manga, The Bear=series, Berserk=manga | pendiente: Elden Ring=videojuegos, Dune=peliculas, Hollow Knight=videojuegos, Origen=peliculas, Una cosa rara=videojuegos";
+  ok("cada cosa surt amb la seva categoria, per estats i en l'ordre de la llista", (await surt()) === REPARTIDA, await surt());
+  ok("i el que ja tenies apuntat, on el tens", (await p.textContent("[data-archivo='acaban']")).includes("Els pilars del nord"));
+  ok("la categoria de dalt és la de la resta", (await triada()) === "c1" && /resta|demás/.test(await p.textContent("#lista-cuerpo fieldset legend")), await triada());
+  await mirar("barrejada");
+  /* d'una en una */
+  await p.focus("[data-categoria-de='Dune']"); await p.selectOption("[data-categoria-de='Dune']", "libros");
+  ok("cada una es canvia allà mateix, i ni es mou ni es perd el lloc", (await surt()) === REPARTIDA.replace("Dune=peliculas", "Dune=libros") && (await p.evaluate(() => document.activeElement.dataset.categoriaDe)) === "Dune", await surt());
+  await p.click("[data-de='Origen'] .elegir-marca");
+  ok("la que es desmarca ja no es pot canviar", await p.isDisabled("[data-categoria-de='Origen']"));
+  /* tot junt, i un altre cop repartit */
+  await p.click("[data-accion='lista-todo']");
+  ok("«Tot a Videojocs» ho ajunta, i la desmarcada ho segueix estant", (await surt()) === "terminado: Breaking Bad, Els pilars del nord | pendiente: Elden Ring, One Piece 1100, Dune, The Bear T2 E5, Hollow Knight, Berserk cap 300, -Origen, Una cosa rara", await surt());
+  await mirar("ajuntada");
+  await p.click("[data-accion='lista-repartir']");
+  ok("i es torna a repartir", (await surt()) === REPARTIDA.replace("Origen", "-Origen"), await surt());
+  /* la categoria de la resta */
+  await p.click("#lista-cuerpo [data-accion='cambiar-categoria']"); await p.click("#lista-cuerpo [data-cat='peliculas']");
+  ok("en triar la de la resta, el que es coneix no es mou", (await surt()) === REPARTIDA.replace("Origen", "-Origen").replace("rara=videojuegos", "rara=peliculas") && (await triada()) === "c2", await surt());
+  await p.click("[data-accion='lista-guardar']"); await p.waitForSelector("#l-texto", { state: "detached" }); await quieta();
+  const fetes = [await una("Breaking Bad"), await una("One Piece"), await una("The Bear"), await una("Hollow Knight"), await una("Els pilars del nord"), await una("Origen"), await una("Una cosa rara")].join(" · ");
+  ok("i es desa cada una a la seva", fetes === 'series terminado 9 {} · manga en_curso  {"voy":{"n":1100,"u":"capitulo"}} · series en_curso  {"voy":{"n":5,"u":"capitulo","t":2}} · videojuegos pendiente  {"plataforma":"Switch"} · libros terminado 8 {} ·  · peliculas pendiente  {}', fetes);
+
+  /* si la categoria s'ha triat, tot hi va; repartir-ho és un toc */
+  await obre("series"); await p.fill("#l-texto", "Dark\nTerraria\nUna altra");
+  ok("des d'una categoria tot hi va, i s'ofereix repartir-ho", (await surt()) === "pendiente: Dark, Terraria, Una altra" && (await triada()) === "c3" && (await p.locator("[data-accion='lista-repartir']").count()) === 1, await surt());
+  await p.click("[data-accion='lista-repartir']");
+  ok("i en tocar-ho, el joc va als jocs", (await surt()) === "pendiente: Dark=series, Terraria=videojuegos, Una altra=series", await surt());
+  await tanca();
+  await obre("inicio"); await p.fill("#l-texto", "Celeste\nHades\nTerraria");
+  ok("si tot és d'una categoria, és la d'aquella i no cal triar res d'una en una", (await surt()) === "pendiente: Celeste, Hades, Terraria" && (await triada()) === "c1" && (await p.locator("[data-reparte]").count()) === 0, await surt() + " " + await triada());
+  await tanca();
+
+  /* un títol que se sap de què és obre la fitxa a la seva categoria */
+  await p.evaluate(() => { MR.local.guardar("ultima-categoria", "series"); location.hash = "fichas"; }); const cercador = mida.width < 900 ? "#buscar-lista" : "#buscar-global"; await p.waitForSelector(cercador); await p.fill(cercador, "Slay the Spire"); await p.click("[data-accion='anadir-buscada']"); await p.waitForSelector("#f-titulo");
+  ok("el que s'ha cercat i no hi era s'apunta a la seva categoria", (await delForm()) === "c1" && (await p.inputValue("#f-titulo")) === "Slay the Spire", await delForm());
+  for (let i = 0; i < 4 && await p.locator("#f-titulo").count(); i++) { await p.keyboard.press("Escape"); await p.waitForTimeout(300); if (await p.locator(".dialogo").count()) { await p.locator(".dialogo .boton").last().click(); await p.waitForTimeout(300); } }
+  await p.goto(amb({ titulo: "Vagabond" })); await llest(); await p.waitForSelector("[data-compartida]");
+  ok("i un títol compartit, també", (await delForm()) === "c5", await delForm());
+
+  const falten = await p.evaluate(() => Array.from(MR.faltan || [])), errors = D.errors.filter((e) => !/Failed to load resource|ERR_|Access to fetch|CORS/.test(e));
+  ok("cap text sense traduir ni errors", falten.length === 0 && errors.length === 0, falten.join(" | ") + errors.join(" | "));
+  await D.ctx.close();
+}
+
 (async () => {
   const navegador = await c.chromium.launch();
   await lectura(navegador);
   await recorregut(navegador, "mobil", c.MOBIL);
   await recorregut(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
+  await repartida(navegador, "mobil", c.MOBIL);
+  await repartida(navegador, "ordinador-fosc-castella", c.ORDINADOR, { tema: "dark", idioma: "es" });
   await navegador.close();
   process.exit(c.resum() ? 1 : 0);
 })().catch((e) => { console.error("ERROR DE PROVA:", e.message.split("\n").slice(0, 8).join("\n")); c.resum(); process.exit(2); });

@@ -585,7 +585,7 @@
     var conLista = p.esNueva && p.verLista && !p.compartida && !p.recuperado && !p.sugerir;
     function irALista(texto) {
       MR.local.quitar("borrador");
-      p.verLista({ categoria: f.categoria, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
+      p.verLista({ categoria: f.categoria, elegida: !!p.sabida || f.categoria !== p.inicial.categoria, estado: f.estado === "terminado" && p.inicial.estado === "terminado" ? null : f.estado, texto: texto });   /* (el estado, solo si se ha elegido) */
     }
     function alPegar(e) {
       var cd = e.clipboardData, pegado = conLista && cd && e.target === refTitulo.current && !textoTitulo.trim() ? cd.getData("text") : "";

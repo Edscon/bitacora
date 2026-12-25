@@ -428,7 +428,7 @@
   };
   /* Lo que otra app ha compartido con esta ({ titulo, texto, enlace }, todo opcional): lo convierte en una ficha
      nueva a medio rellenar. Un sitio de un mapa va a Sitios de comer; una página de lectura conocida, a Libros; de lo
-     demás solo se sabe el título, y la categoría es la que se pase. Nada se pierde: si el enlace no tiene campo
+     demás solo se sabe el título, y la categoría es la que se pase (o la que diga por él, si es una función). Nada se pierde: si el enlace no tiene campo
      propio, queda escrito en la opinión. Devuelve null si no hay nada aprovechable. */
   var MAPAS = /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.[a-z.]{2,6}\/|(?:www\.)?google\.[a-z.]{2,6}\/maps|maps\.apple\.com\/|(?:www\.)?openstreetmap\.org\/)/i;
   /* El primer enlace de un texto (el protocolo, http o https, según «re»), sin la puntuación que lo cierra. Un paréntesis final es suyo si lo abre él: «…/Dune_(novela)» */
@@ -446,7 +446,7 @@
     var titulo = (lineas(partes[2])[0] || lineas(partes[1])[0] || "").slice(0, 200);
     if (!titulo && !url) return null;
     var enMapa = MAPAS.test(url), lee = url && !enMapa ? MR.leerEnlaceLectura(url) : null;
-    var f = MR.fichaNueva(enMapa ? "comer" : lee ? "libros" : categoria);
+    var f = MR.fichaNueva(enMapa ? "comer" : lee ? "libros" : typeof categoria === "function" ? categoria(titulo) : categoria);
     f.titulo = titulo; f.estado = "pendiente"; f.fin = null;
     if (enMapa) {
       var hay = MR.leerPunto(url);

@@ -163,7 +163,8 @@ The Twilight Zone=La dimensión desconocida|Alfred Hitchcock Presents=Alfred Hit
 Sabrina, the Teenage Witch=Sabrina, cosas de brujas|Sister, Sister=Cosas de hermanas|Step by Step=Paso a paso|Home Improvement=Un chapuzas en casa|Mad About You=Loco por ti|Ally McBeal|Nip/Tuck
 Six Feet Under=A dos metros bajo tierra|The Shield|The Killing|Forbrydelsen|Wallander|Kastanjemanden=El caso Hartung|Ragnarok|Deutschland|Babylon Berlin
 Unsere Mütter, unsere Väter=Hijos del Tercer Reich|Vikings: Valhalla=Vikingos: Valhalla|Marco Polo|The Great|The Serpent Queen|Wolf Hall|Poldark|Pride and Prejudice=Orgullo y prejuicio
-Anne with an E|Heartland|The Americas|Physical: 100=Fuerza bruta: 100`,
+Anne with an E|Heartland|The Americas|Physical: 100=Fuerza bruta: 100|Devil May Cry|Tomb Raider: The Legend of Lara Croft=Tomb Raider: La leyenda de Lara Croft
+The Cuphead Show!=¡El show de Cuphead!~cuphead|DOTA: Dragon's Blood=DOTA: Sangre de dragón|Splinter Cell: Deathwatch|Sonic Prime`,
     peliculas: `El Padrino|El señor de los anillos~esdla|El caballero oscuro|El viaje de Chihiro|El club de la lucha|El rey león|El silencio de los corderos|El laberinto del fauno|El show de Truman
 El gran Lebowski|El resplandor|El castillo ambulante|El hoyo|Interstellar|Inception|Origen|Dune|Oppenheimer|Barbie|Pulp Fiction|The Matrix=Matrix|The Godfather|The Dark Knight
 The Lord of the Rings~lotr|The Shawshank Redemption|The Truman Show|The Shining|The Substance|The Batman|Star Wars|Star Trek|Harry Potter|Titanic|Avatar|Avengers: Endgame|Vengadores: Endgame
@@ -203,7 +204,9 @@ La habitación de al lado|Padre no hay más que uno|Pa negre|Pan negro|Eva|Palme
 Cerrar los ojos|La virgen roja|El maestro que prometió el mar|El mestre que va prometre el mar|Mamífera|Ocho apellidos catalanes|Superlópez|El secreto de Vera Drake|La llamada
 Kiki, el amor se hace|Fe de etarras|El bar|Las brujas de Zugarramurdi|Balada triste de trompeta|Salvador (Puig Antich)|El Bola|Te doy mis ojos|Solas|Los amantes del Círculo Polar|Lucía y el sexo
 Vacas|La ardilla roja|Jamón, jamón|Nueve reinas|El hijo de la novia|Luna de Avellaneda|Argentina, 1985|El clan|Kamchatka|Plata quemada|Whisky|La teta asustada|Una mujer fantástica|El club|Ema
-Roma, ciudad abierta`,
+Roma, ciudad abierta|Silent Hill|Assassin's Creed|Borderlands|Doom|Max Payne|Hitman|Tetris|Predator: La presa=Prey|The Room|Control|Mortal Kombat|Street Fighter: La última batalla=Street Fighter
+Monster Hunter|Need for Speed|Until Dawn|Angry Birds: La película=The Angry Birds Movie|Prince of Persia: Las arenas del tiempo=Prince of Persia: The Sands of Time
+Pokémon: Detective Pikachu=Detective Pikachu|Una película de Minecraft=A Minecraft Movie~minecraft`,
     videojuegos: `Elden Ring|The Legend of Zelda: Breath of the Wild~botw|The Legend of Zelda: Tears of the Kingdom~totk|The Legend of Zelda: Ocarina of Time~oot|The Witcher 3: Wild Hunt|The Last of Us~tlou
 The Last of Us Part II~tlou2|The Elder Scrolls V: Skyrim~Skyrim|Red Dead Redemption 2~rdr2~rdr|Red Dead Redemption~rdr|Grand Theft Auto V~GTA V~GTA 5|Grand Theft Auto VI~GTA VI~GTA 6
 Grand Theft Auto: San Andreas~GTA San Andreas|Grand Theft Auto: Vice City~GTA Vice City|Grand Theft Auto IV~GTA IV~GTA 4|God of War~gow|God of War Ragnarök|Dark Souls~ds1|Dark Souls II~ds2

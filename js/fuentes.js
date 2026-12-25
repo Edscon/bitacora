@@ -1132,11 +1132,23 @@
   function cifras(x) { return x.kc || (x.kc = conCifras(x.k.split(" ")).join(" ")); }
   /* (y sin la «y» de en medio: «law and order» es «Law & Order») */
   function sinLaY(x) { return x.ky || (x.ky = sinY(x.k.split(" ")).join(" ")); }
+  /* (y el nombre de la saga: «Fallout 4», «Uncharted 2: El reino de los ladrones»; SAGAS, los que así no se ven: «Mario Kart Wii») */
+  var SAGAS = { videojuegos: ["Pokémon", "Zelda", "Super Mario", "Mario Kart", "Donkey Kong", "Kirby", "Sonic", "Metroid", "Crash", "NBA 2K", "Lego"] };
+  function saga(x) { var s = x.n.replace(/\s*:.*$/, "").replace(/\s+(?:\d{1,2}|[IVX]+)$/, ""); return x.corto || s === x.n ? "" : MR.claveTitulo(s); }
+  /* Los títulos conocidos por alguna de sus claves («de»: cómo se saca cada una, de la que más vale a la que menos): Map clave → el
+     primero que la lleva. Se hace una vez y queda en la propia lista, que al leer una nota pegada se pregunta por cada línea. */
+  function indice(todos, nombre, de) {
+    var por = todos[nombre];
+    if (!por) {
+      por = todos[nombre] = new Map();
+      de.forEach(function (sacar) { todos.forEach(function (x) { var k = sacar(x); if (k && !por.has(k)) por.set(k, x); }); });
+    }
+    return por;
+  }
   /* El título conocido que es justo lo escrito (a: su clave), también con el número de la otra manera, «los cien», o sin la «y». */
   function elEscrito(todos, a) {
-    var entero = conCifras(a.split(" ")).join(" "), ay = sinY(a.split(" "), true).join(" ");
-    return todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0]
-      || todos.filter(function (x) { return !x.corto && (cifras(x) === entero || sinLaY(x) === ay); })[0];
+    var por = indice(todos, "porNombre", [function (x) { return x.k; }, function (x) { return x.k2; }, function (x) { return !x.corto && cifras(x); }, function (x) { return !x.corto && sinLaY(x); }]);
+    return por.get(a) || por.get(conCifras(a.split(" ")).join(" ")) || por.get(sinY(a.split(" "), true).join(" "));
   }
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
@@ -1644,6 +1656,17 @@
       });
       detras.forEach(apuntar);
       return n;
+    },
+    /* de qué es ese título, si es uno muy conocido: sus categorías, de donde lo es más a donde menos, y detrás aquellas en las que es
+       el nombre de una saga («Halo»). [] si no se sabe */
+    deQueEs: function (titulo) {
+      var a = MR.claveTitulo(titulo), l = [];
+      if (a) Object.keys(FUENTES).forEach(function (c) {
+        var todos = MR.famosas(c), x = elEscrito(todos, a), suya = x || indice(todos, "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) {
+          var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
+        if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
+      });
+      return l.sort(function (u, v) { return u.puesto - v.puesto; }).map(function (y) { return y.c; });
     },
     /* lo que se dice al pie de una lista de sugerencias (si falta alguna fuente, solo las que han puesto algo) */
     deDonde: function (lista, categoria, falta) {
