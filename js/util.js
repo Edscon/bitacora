@@ -129,6 +129,21 @@
      al final de una palabra del título («xmen») o si ya son seis letras («dragonb»): con menos, «theo» sería «The Office».
      → 0 es igual, 1 empieza así, 3 nada de eso. (ps: las palabras del título) */
   MR.todoJunto = function (a, ps) { return junto(a, pegadas(ps), 0); };
+  /* · La «y» entre dos palabras: unos títulos la llevan con letras, en su idioma, y otros con «&» (que claveTitulo ya quita), así que
+     no cuenta: «law and order» es «Law & Order», y «rick y morty», «Rick and Morty». Y «versus» o «v» es «vs» («Ford v Ferrari»).
+     (escrito: la última palabra se queda como está, que puede estar a medias.) */
+  var Y = { and: 1, y: 1, i: 1, e: 1, et: 1, und: 1, n: 1 }, CONTRA = { v: 1, versus: 1 };
+  MR.sinY = function (ps, escrito) {
+    var fin = escrito ? ps.length - 1 : ps.length;
+    return ps.filter(function (w, i) { return !i || i >= fin || !Y[w]; }).map(function (w, i) { return i && CONTRA[w] ? "vs" : w; });
+  };
+  /* Con todo eso, la clave de una obra o de un sitio: dos títulos con la misma son lo mismo escrito de otra manera («Hades 2» y
+     «Hades II», «Spiderman» y «Spider-Man», «Pau i Treva» y «Pau & Treva»). Sirve para avisar de que ya lo tienes y para encontrar las
+     fichas repetidas, que es donde decides tú; al traer cosas de fuera no se usa: «Mega Man X» y «Mega Man 10» son dos juegos. */
+  MR.claveObra = function (titulo) {
+    var ps = MR.claveTitulo(titulo).split(" ");
+    return MR.conCifras(ps.filter(function (w, i) { return !i || i === ps.length - 1 || !Y[w]; })).join("");
+  };
   /* (las palabras de un título, todas juntas, y dónde empieza cada una; y lo escrito, a, desde la palabra i) */
   function pegadas(ps) { var n = 0; return { ps: ps, todo: ps.join(""), cortes: ps.map(function (w) { var o = n; n += w.length; return o; }) }; }
   function junto(a, t, i) {
@@ -631,12 +646,12 @@
     return por;
   };
   /* Fichas que ya existen con ese título en esa categoría (sin contar la que se está editando). Ni las mayúsculas ni
-     los signos cuentan: «Elden Ring: Nightreign» es «ELDEN RING Nightreign». */
+     los signos cuentan: «Elden Ring: Nightreign» es «ELDEN RING Nightreign». Ni cómo se escriba (MR.claveObra): «Hades 2» es «Hades II». */
   MR.mismoTitulo = function (fichas, titulo, categoria, menosId) {
-    var k = MR.claveTitulo(titulo);
+    var k = MR.claveObra(titulo);
     if (k.length < 2) return [];
     return fichas.filter(function (f) {
-      return f.id !== menosId && f.categoria === categoria && !f.borrado && MR.claveTitulo(f.titulo) === k;
+      return f.id !== menosId && f.categoria === categoria && !f.borrado && MR.claveObra(f.titulo) === k;
     });
   };
 

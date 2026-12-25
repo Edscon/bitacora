@@ -30,7 +30,7 @@
     if (!Array.isArray(no)) no = [];
     fichas.forEach(function (f) {
       if (f.ejemplo || f.borrado || f.categoria === "viajes" || !MR.entendida(f) || MR.claveTitulo(f.titulo).length < 2) return;
-      var claves = [f.titulo].concat(MR.otrosNombres(f)).map(function (n) { return f.categoria + "|" + MR.claveTitulo(n); }), g = null;
+      var claves = [f.titulo].concat(MR.otrosNombres(f)).map(function (n) { return f.categoria + "|" + MR.claveObra(n); }), g = null;
       claves.forEach(function (k) {
         g = g || (por[k] || []).find(function (l) { return l.every(function (x) { return MR.coinciden(x, f) >= 0 && no.indexOf(par(x, f)) < 0; }); });
       });

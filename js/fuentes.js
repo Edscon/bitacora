@@ -64,14 +64,9 @@
   /* Lo escrito todo junto (MR.todoJunto): «spiderman» es «Spider-Man», y «onepiece», «One Piece»; con el artículo del título o sin él
      («lastofus»). → 0 es igual, 1 empieza así, 3 nada de eso. (pb: las palabras del título) */
   function pegado(a, pb) { return Math.min(MR.todoJunto(a, pb), ARTICULO.test(pb.join(" ")) ? MR.todoJunto(a, pb.slice(1)) : 3); }
-  /* «law and order» es «Law & Order», y «rick y morty», «Rick and Morty»: unos títulos llevan la «y» con letras (en su idioma) y otros
-     con «&», así que entre dos palabras no cuenta. Y «versus» o «v» es «vs» («Ford v Ferrari»). (escrito: la última palabra se queda
-     como está, que puede estar a medias.) */
-  var Y = { and: 1, y: 1, i: 1, e: 1, et: 1, und: 1, n: 1 }, CONTRA = { v: 1, versus: 1 };
-  function sinY(ps, escrito) {
-    var fin = escrito ? ps.length - 1 : ps.length;
-    return ps.filter(function (w, i) { return !i || i >= fin || !Y[w]; }).map(function (w, i) { return i && CONTRA[w] ? "vs" : w; });
-  }
+  /* «law and order» es «Law & Order», y «rick y morty», «Rick and Morty» (MR.sinY): entre dos palabras la «y» no cuenta, y «versus»
+     o «v» es «vs» («Ford v Ferrari»). */
+  var sinY = MR.sinY;
   function parecidoCon(texto, titulo) {
     var pa = palabras(texto), pb = palabras(titulo), n = parecidas(pa, pb);
     if (!n) return 0;

@@ -503,6 +503,11 @@ async function recorregut(navegador, nom, mida) {
   ok("en escriure un títol que ja hi és (encara que canviïn majúscules o accents): avís amb la fitxa que ja tinc", (await p.getAttribute("[data-duplicado]", "data-duplicado")) === idPeli && avis.includes("Ja tens «Pel·lícula de prova» (") && avis.includes("nota 6")
     && avis.includes("És una altra cosa? Continua") && await p.evaluate(() => document.querySelector("[data-duplicado]").getBoundingClientRect().height < 190), avis);
   ok("ofereix afegir una repetició o obrir la fitxa", net(await p.textContent("[data-accion='duplicado-repetir']")) === "Afegeix una repetició" && net(await p.textContent("[data-accion='duplicado-abrir']")) === "Obre la seva fitxa");
+  await p.fill("#f-titulo", "pel·liculadeprova"); await p.waitForTimeout(250);
+  ok("també si l'escric tot junt: és el mateix títol escrit d'una altra manera", (await p.locator("[data-duplicado]").count()) === 1 && (await p.getAttribute("[data-duplicado]", "data-duplicado")) === idPeli);
+  await p.fill("#f-titulo", "pel·licula de prov"); await p.waitForTimeout(250);
+  ok("i a mig escriure encara no avisa", (await p.locator("[data-duplicado]").count()) === 0);
+  await p.fill("#f-titulo", "pel·licula  DE prova"); await p.waitForSelector("[data-duplicado]");
   await p.click(".cat-opcion.c3");
   ok("en una altra categoria no és cap repetició: l'avís desapareix", (await p.locator("[data-duplicado]").count()) === 0);
   await p.click(".cat-opcion.c2");
