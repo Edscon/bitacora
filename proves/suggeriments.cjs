@@ -1048,8 +1048,20 @@ async function ordre(navegador) {
     { key: "/works/W2", title: "El camino de los Reyes Magos", author_name: ["Stefania Lepera"], first_publish_year: 2020 }];
   /* (i un amb l'accent en un caràcter a part, com els dona Open Library) */
   const PARAMO = [{ key: "/works/W3", title: "Pedro Pa\u0301ramo", author_name: ["Juan Rulfo"], first_publish_year: 1955, readinglog_count: 900 }];
-  await p.route("https://openlibrary.org/**", (r) => json(r, { docs: /camino/i.test(new URL(r.request().url()).searchParams.get("q")) ? REIS : /pedro/i.test(new URL(r.request().url()).searchParams.get("q")) ? PARAMO : /sic/i.test(new URL(r.request().url()).searchParams.get("q")) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(new URL(r.request().url()).searchParams.get("q")) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 }] : [] }));
-  await p.route("https://api.mangabaka.org/**", (r) => json(r, { status: 200, data: [{ id: 77, merged_with: null, titles: [{ language: "en", traits: ["official"], title: /pride/i.test(new URL(r.request().url()).searchParams.get("q")) ? "Assassins Pride" : "Cold Sands" }], authors: [], cover: {} }] }));
+  /* (i tres llibres que comencen per «it»: dos amb la paraula sencera i un que només hi comença) */
+  const IT = [{ key: "/works/W5", title: "It", author_name: ["Stephen King"], first_publish_year: 1986, readinglog_count: 9000 }, { key: "/works/W6", title: "It Ends With Us", author_name: ["Colleen Hoover"], first_publish_year: 2016, readinglog_count: 8000 },
+    { key: "/works/W7", title: "Italian Folktales", author_name: ["Italo Calvino"], first_publish_year: 1956, readinglog_count: 300 }];
+  /* (i el que contesta quan se li demanen tres títols coneguts alhora: en té dos, un amb el nom de fora i un any que no ho és) */
+  const TRES = [{ key: "/works/T1", title: "The Lord of the Rings", author_name: ["J. R. R. Tolkien"], first_publish_year: 1954, readinglog_count: 9000, editions: { docs: [{ title: "El Señor De Los Anillos" }] } },
+    { key: "/works/T2", title: "Le Deuxième Sexe", author_name: ["Simone de Beauvoir"], first_publish_year: 0, readinglog_count: 987, editions: { docs: [{ title: "El segundo sexo" }] } },
+    { key: "/works/T3", title: "El Señor de los Anillos 2003", author_name: ["Un altre"], first_publish_year: 2003, readinglog_count: 1 }];
+  const olq = [];
+  await p.route("https://openlibrary.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q"); olq.push(q);
+    json(r, { docs: /\) OR title:/.test(q) ? TRES : /\(it\)/i.test(q) ? IT : /camino/i.test(q) ? REIS : /pedro/i.test(q) ? PARAMO : /sic/i.test(q) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(q) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 }] : [] }); });
+  /* (a MangaBaka, per «it»: una novel·la que només hi comença, la més coneguda, i una altra que el porta sencer) */
+  const novela = (id, titol, lloc) => ({ id: id, merged_with: null, titles: [{ language: "en", traits: ["official"], title: titol }], authors: [], cover: {}, popularity: { global: { current: lloc } } });
+  await p.route("https://api.mangabaka.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("q");
+    json(r, { status: 200, data: q === "it" ? [novela(78, "Itai no wa Iya nano de", 40), novela(79, "It's Not Easy to Be a Man", 900)] : [novela(77, /pride/i.test(q) ? "Assassins Pride" : "Cold Sands", 0)] }); });
   await p.goto(c.WEB); await p.waitForFunction(() => window.MR && MR.sugerencias && MR.famosas);
   const cerca = (cat, q) => p.evaluate(([k, x]) => new Promise((fet) => MR.sugerencias.buscar(k, x, (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo + (/Expansi/.test(s.linea) ? "*" : ""))); })), [cat, q]);
   /* (amb la línia de sota i, al final, d'on diu que surten) */
@@ -1104,6 +1116,13 @@ async function ordre(navegador) {
   ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit sense cap dada", du.join() === "Dune", du.join(" | "));
   const re = await cercaL("libros", "el camino de los");
   ok("un llibre conegut que la font té amb el títol de fora i una edició cridanera: surt el primer, amb el nom que s'escriu, i no un que només hi comença", re.startsWith("El camino de los reyes [The Way of Kings · Brandon Sanderson · 2010] | El camino de los Reyes Magos [Stefania Lepera · 2020] | ←"), re);
+  olq.length = 0;
+  const se = await cercaL("libros", "el se");
+  ok("als llibres, els tres coneguts que poden ser surten amb les seves dades (o només amb el nom, si la font no el té), escrits com aquí («De Los» no), i un any 0 no s'ensenya",
+    se === "El señor de los anillos [J. R. R. Tolkien · 1954] | El segundo sexo [Simone de Beauvoir] | El secreto de la asistenta [] | ← Open Library, MangaBaka", se);
+  ok("i a Open Library se li demanen tots tres en una sola petició, a més del que s'ha escrit", olq.length === 2 && olq.includes("title:(el se)") && olq.some((q) => q === "title:(El señor de los anillos) OR title:(El segundo sexo) OR title:(El secreto de la asistenta)"), JSON.stringify(olq));
+  const it = await cerca("libros", "it");
+  ok("de dues fonts, no s'alternen a cegues: amb «it», «It Ends With Us» (la paraula sencera) va davant de la novel·la de l'altra font que només hi comença; entre iguals, una de cada", it.join(" | ") === "It | It Ends with Us | Itai no wa Iya nano de | It's Not Easy to Be a Man | Italian Folktales", it.join(" | "));
   const pp = await cerca("libros", "pedro p");
   ok("un títol que arriba amb l'accent en un caràcter a part queda amb la lletra accentuada de sempre", pp[0] === "Pedro P\u00e1ramo", JSON.stringify(pp));
   const sic = await cerca("libros", "(sic)");

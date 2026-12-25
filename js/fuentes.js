@@ -66,6 +66,14 @@
     });
     return todas && pb.length <= LARGO ? 2 : 3;
   }
+  /* ¿Empieza el título por lo escrito, en palabras enteras? «It Ends With Us» con «it», sí; «Itai no wa…», no. */
+  function enPalabras(texto, titulo) {
+    var pa = palabras(texto);
+    return !!pa.length && [titulo, MR.sinPosesivo(titulo)].some(function (x) {
+      var pb = palabras(x), b = pb.join(" ") + " ";
+      return empieza(pa.join(" ") + " ", b) || empieza(pa.join(" ").replace(ARTICULO, "") + " ", b);
+    });
+  }
   /* Para ordenar: delante, lo que es más probable que se esté escribiendo. Cuenta lo conocida que es la obra («fama»,
      en la medida de cada fuente) y cuánto se parece su título: quien escribe «One» casi siempre busca «One Piece», y no
      una obra que se llama «One» a secas y no conoce nadie. */
@@ -78,13 +86,13 @@
   function esExpansion(descs) {
     return descs.some(function (d) { return /\bexpansion\b|downloadable content|\bDLC\b|expansi[oó]n?\b|contenido descargable|contingut (?:descarregable|baixable)/i.test(d); });
   }
-  /* De los nombres de una obra, el que más se parece a lo que se ha escrito; si empatan, el primero. */
+  /* De los nombres de una obra, el que más se parece a lo que se ha escrito (o a alguno de los textos, si son varios); si empatan, el primero. */
   function mejorTitulo(texto, candidatos) {
     var mejor = "", nota = 9;
     candidatos.forEach(function (c) {
       c = limpiarTitulo(c);
       if (!c) return;
-      var n = parecido(texto, c);
+      var n = Math.min.apply(null, [].concat(texto).map(function (x) { return parecido(x, c); }));
       if (n < nota) { nota = n; mejor = c; }
     });
     return mejor;
@@ -248,8 +256,13 @@
     if (!fin && ult.length >= 4) ps[ps.length - 1] = "(" + ult + " OR " + ult + "*)";
     return "title:(" + ps.join(" ") + ")";
   }
-  function openLibrary(texto, senal) {
-    var q = consultaOpenLibrary(texto);
+  function openLibrary(texto, senal) { return enOpenLibrary(consultaOpenLibrary(texto), texto, senal); }
+  /* Varios títulos enteros en una sola petición: va despacio, y así salen tres conocidos por lo que costaba uno.
+     (La misma lista vale para todos: de ella se coge el que se llama como cada uno.) */
+  function variosDeOpenLibrary(titulos, senal) {
+    return enOpenLibrary(titulos.map(function (x) { return consultaOpenLibrary(x + " "); }).filter(Boolean).join(" OR "), titulos, senal);
+  }
+  function enOpenLibrary(q, texto, senal) {
     if (!q) return Promise.resolve([]);
     var url = "https://openlibrary.org/search.json?" + consulta({
       q: q, lang: MR.idioma, limit: 20,
@@ -259,7 +272,9 @@
       return ((d && d.docs) || []).map(function (x) {
         var ed = (x.editions && x.editions.docs && x.editions.docs[0]) || {};
         /* La edición que devuelve es la que mejor casa con lo escrito y con tu idioma. (Sin la colección: «… (El archivo de las tormentas 1)».) */
-        var nombres = [sinColeccion(String(ed.title || "").split(" / ")[0]), sinColeccion(x.title)].filter(Boolean);
+        /* (Y los de las obras conocidas, escritos como aquí: cada edición los pone a su manera, «El Señor De Los Anillos», «HABITOS ATOMICOS».) */
+        var nombres = [sinColeccion(String(ed.title || "").split(" / ")[0]), sinColeccion(x.title)].filter(Boolean)
+          .map(function (n) { return MR.escritoAqui("libros", n) || n; });
         var titulo = mejorTitulo(texto, nombres);
         if (!titulo) return null;
         var autores = limpiarTitulo((x.author_name || []).slice(0, 2).join(", "));
@@ -271,7 +286,7 @@
         if (g.length) det.genero = g;
         return {
           clave: "ol:" + x.key, fuente: "Open Library", titulo: titulo, nombres: nombres, fama: x.readinglog_count,
-          linea: unir([autores, x.first_publish_year]),
+          linea: unir([autores, x.first_publish_year > 0 ? x.first_publish_year : ""]),   /* (hay obras con el año 0) */
           mini: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-M.jpg" : "",
           portada: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-L.jpg" : "",
           det: det,
@@ -1012,8 +1027,9 @@
        sinImagen: no trae ninguna, así que no se le piden portadas;
        repuesto: a quién se le pregunta lo mismo si no contesta;
        varias: lo mismo que «buscar», con varios textos en una sola petición;
+       juntos: varios títulos enteros en una sola petición, que da una lista para todos;
        extra: a quién más se le pregunta por el título de una obra cuando hace falta otra portada */
-    libros: [{ nombre: "Open Library", enteros: 1, buscar: openLibrary, maximo: 5000, extra: ["Apple Books"], repuesto: { nombre: "Apple Books", buscar: librosDeApple } }, { nombre: "MangaBaka", buscar: mangabaka }],
+    libros: [{ nombre: "Open Library", enteros: 3, juntos: variosDeOpenLibrary, buscar: openLibrary, maximo: 5000, extra: ["Apple Books"], repuesto: { nombre: "Apple Books", buscar: librosDeApple } }, { nombre: "MangaBaka", buscar: mangabaka }],
     manga: [anilist(["MANGA", "ONE_SHOT"])],
     manhwa: [anilist(["MANGA", "ONE_SHOT"])],
     series: [{ nombre: "TVmaze", enteros: 2, buscar: tvmaze }],
@@ -1026,6 +1042,8 @@
   /* Lo probable que es que se busque esa. (Un manga cuando se busca un manhwa, o al revés, tiene que ser bastante más conocido para ir delante.) */
   function peso(texto, s, categoria) { return puntos(s.fama, notaDe(texto, s)) * (s.categoria && s.categoria !== categoria ? 0.1 : 1); }
   /* Ordena lo de cada fuente por lo probable que es y lo junta alternándolas, porque cada una mide la fama a su manera.
+     Pero no a ciegas: si lo siguiente de una lleva lo escrito en palabras enteras (o es un título conocido) y lo de la otra solo
+     empieza por esas letras, va antes la primera: con «it», «It Ends With Us» antes que «Itai no wa Iya nanode…».
      Quita repetidos (y lo que, sin más dato que el título, se llama como otra que sí los trae) y, si algo se parece a lo escrito
      (aunque sea con una errata), lo que no se parece. */
   function mezclar(partes, texto, categoria) {
@@ -1033,8 +1051,16 @@
       return l.map(function (s, i) { return { s: s, i: i, p: peso(texto, s, categoria) }; })
         .sort(function (a, b) { return b.p - a.p || a.i - b.i; }).map(function (x) { return x.s; });
     }), todas = [], vistos = {}, conDatos = {};
-    var largo = listas.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
-    for (var i = 0; i < largo; i++) listas.forEach(function (l) { if (l[i]) todas.push(l[i]); });
+    function lejos(s) { return s.conocida || enPalabras(texto, s.titulo) ? 0 : 1; }
+    for (var turno = 0, quedan = true; quedan;) {
+      var mejor = -1, m = 9;
+      for (var j = 0; j < listas.length; j++) {
+        var n = (turno + j) % listas.length, s = listas[n][0];
+        if (s && lejos(s) < m) { m = lejos(s); mejor = n; }
+      }
+      quedan = mejor >= 0;
+      if (quedan) { todas.push(listas[mejor].shift()); turno = (mejor + 1) % listas.length; }
+    }
     todas.forEach(function (s) { if (s.linea) conDatos[MR.claveTitulo(s.titulo)] = true; });
     var unicas = todas.filter(function (s) {
       var t = MR.claveTitulo(s.titulo), k = t + "|" + MR.normalizar(s.linea);
@@ -1043,7 +1069,11 @@
       return true;
     });
     var suyas = unicas.filter(function (s) { return notaDe(texto, s) < 3 || esErrata(texto, s.titulo); });
-    return (suyas.length ? suyas : unicas).slice(0, TOPE);
+    return (suyas.length ? suyas : unicas).slice(0, TOPE).map(function (s) {
+      /* (una obra conocida que la fuente da toda en mayúsculas, «ELDEN RING», se escribe como aquí) */
+      var n = /\p{Ll}/u.test(s.titulo) ? "" : MR.escritoAqui(s.categoria || categoria, s.titulo);
+      return n && n !== s.titulo ? Object.assign({}, s, { titulo: n }) : s;
+    });
   }
 
   /* Los títulos muy conocidos (js/famosas.js) que pueden ser lo que se está escribiendo, de más a menos probable: los que empiezan así
@@ -1089,6 +1119,12 @@
   function sinNadie(categoria, texto) {
     return completar(categoria, texto).map(soloNombre).filter(function (s) { return parecido(texto, s.titulo) > 0; }).slice(0, TOPE);
   }
+  /* Por varios títulos enteros: uno a uno o, si la fuente sabe («juntos»), todos en una sola petición. → una promesa por título */
+  function enteros(fuente, piden) {
+    if (!fuente.juntos || piden.length < 2) return piden.map(function (q) { return entera(fuente, q); });
+    var p = entera({ nombre: fuente.nombre, maximo: fuente.maximo, buscar: function (q, senal) { return fuente.juntos(piden, senal); } }, piden.join(" | "));
+    return piden.map(function () { return p; });
+  }
   function entera(fuente, q) {
     var k = fuente.nombre + "|" + MR.idioma + "|" + q, p = enteras.get(k);
     if (!p) {
@@ -1133,8 +1169,8 @@
         var otro = x.corto ? "" : suNombre(x, s);
         if (otro) { suya.titulo = x.n; if (MR.claveTitulo(otro) !== x.k) suya.linea = unir([otro, s.linea]); suya.otroNombre = 0; }
         else suya.otroNombre = 2;
-      } else if (s && !/\p{Ll}/u.test(s.titulo) && /\p{Ll}/u.test(x.n)) suya.titulo = x.n;   /* (allí está a gritos, «HABITOS ATOMICOS»: con el de aquí) */
-      if (!x.dentro) suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)];
+      }
+      if (!x.dentro) { suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)]; suya.conocida = true; }
       lista.push(suya);
     });
     lista = lista.concat(suyo.filter(function (s) { return !vistas[s.clave]; }));
@@ -1145,7 +1181,7 @@
   function preguntar(fuente, texto, conocidos, senal, categoria, sinPreguntar) {
     var piden = conocidos.map(function (x) { return x.pide; });
     if (!piden.length && !(sinPreguntar || []).length) return fuente.buscar(texto, senal);
-    return (fuente.varias ? fuente.varias([texto].concat(piden), senal) : Promise.all([fuente.buscar(texto, senal)].concat(piden.map(function (q) { return entera(fuente, q); }))
+    return (fuente.varias ? fuente.varias([texto].concat(piden), senal) : Promise.all([fuente.buscar(texto, senal)].concat(enteros(fuente, piden))
       .map(function (p) { return p.catch(function (e) { return { fallo: e }; }); }))).then(function (r) {
       if (r.every(function (x) { return x.fallo; })) throw r[0].fallo;
       return ordenar(r, texto, conocidos, sinPreguntar, categoria);

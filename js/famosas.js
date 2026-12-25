@@ -323,8 +323,10 @@ Yo, Claudio|Memorias de Adriano|Sinuhé el egipcio|Mecanoscrit del segon origen|
 Camí de sirga|Pedra de tartera|Jo confesso|Les veus del Pamano|Consumits pel foc|La pell freda|Pandora al Congo|Victus|Permagel|Boulder|Mamut|Et vaig donar ulls i vas mirar les tenebres
 El perquè de tot plegat|Vuitanta-sis contes|Cròniques de la veritat oculta|La pregària a Santa Clara|Els sots feréstecs|Josafat|Laura a la ciutat dels sants|Vida privada|La bogeria
 L'auca del senyor Esteve|Mar i cel|L'Atlàntida|Canigó|Llibre d'Evast e Blanquerna|Curial e Güelfa|Lo somni|Mort de dama|El mar|El carrer de les Camèlies|La salvatge|Olor de colònia
-Els jugadors de whist|La casa de foc|Crim de sang|El cafè de la Marina|Nocilla Dream|El petit príncep|El vigilant en el camp de sègol|Joc de trons|El nom del vent|Els pilars de la terra
-El conte de la serventa|Els jocs de la fam|Harry Potter i la pedra filosofal|El senyor dels anells|L'ombra del vent|L'amiga genial|Pilar Prim|La filla del mar|Maria Rosa`
+Els jugadors de whist|La casa de foc|Crim de sang|El cafè de la Marina|Nocilla Dream|El petit príncep=El principito|El vigilant en el camp de sègol=El guardián entre el centeno
+Joc de trons=Juego de tronos|El nom del vent=El nombre del viento|Els pilars de la terra=Los pilares de la Tierra|El conte de la serventa=El cuento de la criada
+Els jocs de la fam=Los juegos del hambre|Harry Potter i la pedra filosofal=Harry Potter y la piedra filosofal|El senyor dels anells=El señor de los anillos|L'ombra del vent=La sombra del viento
+L'amiga genial=La amiga estupenda|Pilar Prim|La filla del mar|Maria Rosa`
   };
 
   /* → [{ n: nombre, k: su clave, k2: la clave sin la «s» de «Assassin's» (si la tiene), pide: por cuál se pregunta, corto: es una abreviatura, obra: [todos sus nombres] }],
@@ -360,6 +362,14 @@ El conte de la serventa|Els jocs de la fam|Harry Potter i la pedra filosofal|El 
     /* (un nombre que se ha sabido después, «Brave New World», va con su obra: tan arriba como ella) */
     l.sort(function (a, b) { return a.obra.puesto - b.obra.puesto; });
     return l;
+  };
+  /* Cómo se escribe aquí el título de una obra conocida que llega con esas mismas letras («EL SEÑOR DE LOS ANILLOS», «Habitos atomicos»);
+     "" si no es ninguna. */
+  MR.escritoAqui = function (categoria, titulo) {
+    var k = MR.claveTitulo(titulo);
+    MR.famosas(categoria);
+    var x = (obras[categoria + "|" + k] || []).filter(function (y) { return y.k === k && !y.corto; })[0];
+    return x ? x.n : "";
   };
   /* Los demás nombres de una obra conocida: «Squid Game» → «El juego del calamar», y al revés. */
   MR.nombresDe = function (categoria, titulo) {
