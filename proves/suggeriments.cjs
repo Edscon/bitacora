@@ -1083,6 +1083,10 @@ async function ordre(navegador) {
   await p.route("https://en.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || "";
     json(r, { query: { pages: /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
       : /^League of Legends/i.test(q) ? [{ pageid: 10, index: 1, title: "League of Legends: Wild Rift", description: "2020 video game" }, { pageid: 9, index: 2, title: "League of Legends", description: "2009 video game" }]
+      /* (amb xifres: la Wikipedia hi posa primer la continuació, i el joc conegut es demana amb el seu nom, que porta xifres romanes) */
+      : /^final fantasy 7/i.test(q) ? [{ pageid: 31, index: 1, title: "Final Fantasy VII Remake", description: "2020 video game" }, { pageid: 30, index: 2, title: "Final Fantasy VII", description: "1997 video game" }, { pageid: 32, index: 3, title: "Final Fantasy", description: "1987 video game" }]
+      : /^Final Fantasy VII/.test(q) ? [{ pageid: 30, index: 1, title: "Final Fantasy VII", description: "1997 video game" }]
+      : /^joc provat 3/i.test(q) ? [{ pageid: 5, index: 1, title: "Joc Provat III: El retorn", description: "2027 video game" }, { pageid: 4, index: 2, title: "Joc Provat III", description: "2026 video game" }, { pageid: 2, index: 3, title: "Joc Provat", description: "2022 video game" }]
         : [{ pageid: 1, index: 1, title: "Joc Provat: La gran ombra", description: "2024 video game expansion pack" }, { pageid: 2, index: 3, title: "Joc Provat", description: "2022 video game" },
           { pageid: 3, index: 2, title: "Joc Provat 2", description: "2025 video game" }] } }); });
   /* la Wikipedia en castellà té «Origen» amb el nom de fora, i la posa la primera */
@@ -1166,6 +1170,9 @@ async function ordre(navegador) {
   ok("«SPY×FAMILY» és «spy x fam» (i surt escrit com aquí, no a crits), i «The Handmaid's Tale» s'escriu també sense l'apòstrof o sense la «s»", sp.map((x) => x.join()).join(" | ") === "Spy x Family | The Handmaid's Tale | The Handmaid's Tale", sp.map((x) => x.join()).join(" | "));
   const lol = await cercaL("videojuegos", "lol");
   ok("una abreviatura («lol») porta el joc amb el seu nom, davant del que només hi comença", lol === "League of Legends [2009] | Lolo's Adventure [1990] | ← Wikipedia, Steam, Twitch", lol);
+  const xi = [await cercaL("videojuegos", "final fantasy 7"), await cercaL("videojuegos", "joc provat 3")];
+  ok("amb xifres («final fantasy 7») surt el que s'escriu amb xifres romanes («Final Fantasy VII»), el primer, i no el que només s'hi assembla; també si no és cap joc conegut («joc provat 3»)",
+    xi.join(" || ") === "Final Fantasy VII [1997] | Final Fantasy VII Remake [2020] | ← Wikipedia, Steam, Twitch || Joc Provat III [2026] | Joc Provat III: El retorn [2027] | ← Wikipedia, Steam, Twitch", xi.join(" || "));
   const og = await cercaL("peliculas", "orig");
   ok("una pel·lícula pel nom d'aquí («orig»), que la Wikipedia té amb el de fora: surt la primera, amb el nom d'aquí i el de fora a sota", og === "Origen [Inception · 2010 · Christopher Nolan] | Origen secreto [2020] | El origen del mal [2022] | ← Wikipedia", og);
   wes.length = 0;

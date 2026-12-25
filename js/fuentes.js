@@ -54,8 +54,17 @@
     var sinS = MR.sinPosesivo(titulo), n = parecidoCon(texto, titulo);
     return n && sinS !== String(titulo || "") ? Math.min(n, parecidoCon(texto, sinS)) : n;
   }
+  /* Quien escribe «final fantasy 7» busca «Final Fantasy VII», y con «rocky 2», «Rocky II»: una cifra romana que no es la primera
+     palabra vale también por su número (de II a XX; la «I» suelta no, que es una palabra). */
+  var ROMANOS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
+  function conCifras(ps) { return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : w; }); }
   function parecidoCon(texto, titulo) {
-    var pa = palabras(texto), pb = palabras(titulo);
+    var pa = palabras(texto), pb = palabras(titulo), n = parecidas(pa, pb);
+    if (!n) return 0;
+    var ca = conCifras(pa), cb = conCifras(pb);
+    return ca.join(" ") === pa.join(" ") && cb.join(" ") === pb.join(" ") ? n : Math.min(n, parecidas(ca, cb));
+  }
+  function parecidas(pa, pb) {
     if (!pa.length || !pb.length) return 3;
     var a = pa.join(" "), b = pb.join(" ");
     if (a === b) return 0;
@@ -1102,7 +1111,11 @@
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
     if (!a) return [];
-    var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0];
+    /* (con las cifras romanas en números: «final fantasy 7» es «Final Fantasy VII») */
+    function cifras(x) { return x.kc || (x.kc = conCifras(x.k.split(" ")).join(" ")); }
+    var ac = conCifras(a.split(" ")).join(" ");
+    var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0]
+      || todos.filter(function (x) { return !x.corto && cifras(x) === ac; })[0];
     if (ya) {
       var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
       return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
@@ -1110,7 +1123,7 @@
     if (a.length < MIN) return [];
     todos.forEach(function (x) {
       /* (una abreviatura, solo con su primera palabra entera: «gta» es «GTA V», pero «bot» no es «botw») */
-      var suya = x.k.split(" ")[0], esta = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
+      var suya = x.k.split(" ")[0], esta = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2)) || (!x.corto && empieza(ac, cifras(x)))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
       var dentro = !esta && !x.corto && (x.k.indexOf(" " + a) > 0 || (!!x.k2 && x.k2.indexOf(" " + a) > 0));
       /* (de cada obra, uno solo de sus nombres: el primero que empieza así o, si ninguno, el primero que lo lleva dentro) */
       var antes = puestas.get(x.obra);
@@ -1131,9 +1144,11 @@
     var n = x.corto ? x.pide : x.n;
     return { clave: "propia:" + n, fuente: MR.t("la propia web"), deRepuesto: true, propia: true, titulo: n, linea: "", fama: 0, otroNombre: x.corto ? 2 : 0, mini: "", portada: "", det: {}, completar: null };
   }
-  /* Si no contesta nadie, al menos esos (menos el que ya está escrito entero: no hay nada que proponer). */
+  /* Si no contesta nadie, al menos esos (menos el que ya está escrito entero: no hay nada que proponer; con «final fantasy 7» sí,
+     que se escribe «Final Fantasy VII»). */
   function sinNadie(categoria, texto) {
-    return completar(categoria, texto).map(soloNombre).filter(function (s) { return parecido(texto, s.titulo) > 0; }).slice(0, TOPE);
+    var k = MR.claveTitulo(texto);
+    return completar(categoria, texto).map(soloNombre).filter(function (s) { return MR.claveTitulo(s.titulo) !== k; }).slice(0, TOPE);
   }
   /* Por varios títulos enteros: uno a uno o, si la fuente sabe («juntos»), todos en una sola petición. → una promesa por título */
   function enteros(fuente, piden) {
@@ -1177,7 +1192,7 @@
       var s = l.map(function (y) { return { y: y, n: nota(x, y) }; }).filter(function (c) { return c.n < (propia ? 3 : 1); })
         .sort(function (a, b) { return a.n - b.n || peso(x.pide, b.y, categoria) - peso(x.pide, a.y, categoria); }).map(function (c) { return c.y; })[0];
       var suya = s ? Object.assign({}, s) : soloNombre(x), k = s ? MR.claveTitulo(s.titulo) : "";
-      if (vistas[suya.clave] || (!s && !parecido(texto, suya.titulo))) return;
+      if (vistas[suya.clave] || (!s && MR.claveTitulo(texto) === MR.claveTitulo(suya.titulo))) return;   /* (solo el nombre, y ya está escrito así) */
       vistas[suya.clave] = true;
       /* allí se llama de otra manera: si es otro de sus nombres, se enseña con el que se está escribiendo y el de allí debajo; si no
          («lol», o «The Witcher 3: Wild Hunt»), con el suyo */
