@@ -99,17 +99,17 @@ American Horror Story~ahs|The Haunting of Hill House=La maldición de Hill House
 The Fall of the House of Usher=La caída de la Casa Usher|When They See Us=Así nos ven|Unbelievable=Creedme|Maid=La asistenta|Unorthodox|Big Little Lies|Sharp Objects=Heridas abiertas
 Mare of Easttown|The Night Of|The Leftovers|Station Eleven=Estación Once|Dopesick|The Undoing|One Day=Siempre el mismo día|Nobody Wants This=Nadie quiere esto
 A Man on the Inside=Un hombre infiltrado|I May Destroy You=Podría destruirte|Russian Doll=Muñeca rusa|Dead to Me=Muertos para mí|Never Have I Ever=Yo nunca|Atypical|Ginny & Georgia=Ginny y Georgia
-The Summer I Turned Pretty=El verano en que me enamoré|Outer Banks|The End of the F***ing World|Skins|Misfits|Shameless|Riverdale|Gossip Girl|Pretty Little Liars=Pequeñas mentirosas~pll|Teen Wolf
-The Originals=Los originales|The 100=Los 100|Once Upon a Time=Érase una vez|Smallville|Buffy the Vampire Slayer=Buffy, cazavampiros|Charmed=Embrujadas|Dawson's Creek=Dawson crece|The O.C.
-One Tree Hill|Beverly Hills, 90210=Sensación de vivir|Sex and the City=Sexo en Nueva York~satc|And Just Like That...|Heroes|Fringe|Person of Interest|The Mentalist=El mentalista|Castle|Bones
-Criminal Minds=Mentes criminales|CSI: Crime Scene Investigation=CSI: Las Vegas|CSI: Miami|CSI: NY=CSI: Nueva York|NCIS=Navy: Investigación criminal
-Law & Order: Special Victims Unit=Ley y orden: Unidad de Víctimas Especiales~svu|Law & Order=Ley y orden|Hawaii Five-0=Hawái 5.0|24|Alias|Monk|Columbo=Colombo
-Murder, She Wrote=Se ha escrito un crimen|How to Get Away with Murder=Cómo defender a un asesino~htgawm|Scandal|This Is Us|ER=Urgencias|The Good Wife|The Good Fight|Billions|Boardwalk Empire
-The Americans|Sons of Anarchy=Hijos de la anarquía|Justified|Deadwood|Oz|Hannibal|Bates Motel|Penny Dreadful|True Blood|Orphan Black|Altered Carbon|The OA|Sense8|Black Sails|Spartacus
-The Tudors=Los Tudor|The Borgias=Los Borgia|The Last Kingdom|Versailles=Versalles|Downton Abbey|Broadchurch|Luther|Line of Duty|Happy Valley|Bodyguard|Call the Midwife=¡Llama a la comadrona!|Bosch
-The Lincoln Lawyer=El abogado del Lincoln|The Terminal List=La lista final|Tom Clancy's Jack Ryan=Jack Ryan|1883|1923|Tulsa King|Lioness|The Rookie|Chicago Fire|9-1-1|Station 19=Estación 19
-Blue Bloods|The Blacklist|From|Manifest|Virgin River=Un lugar para soñar|Halo|The Pacific|Masters of the Air=Los amos del aire|Generation Kill|The Newsroom|Veep|Silicon Valley
-Curb Your Enthusiasm=El show de Larry David|It's Always Sunny in Philadelphia=Colgados en Filadelfia~iasip|Arrested Development|30 Rock=Rockefeller Plaza
+The Summer I Turned Pretty=El verano en que me enamoré|Outer Banks|The End of the F***ing World|Skins|Misfits|Shameless|Riverdale|Gossip Girl|Pretty Little Liars=Pequeñas mentirosas~pll
+13 Reasons Why=Por trece razones~13 razones~trece razones|Teen Wolf|The Originals=Los originales|The 100=Los 100|Once Upon a Time=Érase una vez|Smallville
+Buffy the Vampire Slayer=Buffy, cazavampiros|Charmed=Embrujadas|Dawson's Creek=Dawson crece|The O.C.|One Tree Hill|Beverly Hills, 90210=Sensación de vivir|Sex and the City=Sexo en Nueva York~satc
+And Just Like That...|Heroes|Fringe|Person of Interest|The Mentalist=El mentalista|Castle|Bones|Criminal Minds=Mentes criminales|CSI: Crime Scene Investigation=CSI: Las Vegas|CSI: Miami
+CSI: NY=CSI: Nueva York|NCIS=Navy: Investigación criminal|Law & Order: Special Victims Unit=Ley y orden: Unidad de Víctimas Especiales~svu|Law & Order=Ley y orden|Hawaii Five-0=Hawái 5.0|24|Alias
+Monk|Columbo=Colombo|Murder, She Wrote=Se ha escrito un crimen|How to Get Away with Murder=Cómo defender a un asesino~htgawm|Scandal|This Is Us|ER=Urgencias|The Good Wife|The Good Fight|Billions
+Boardwalk Empire|The Americans|Sons of Anarchy=Hijos de la anarquía|Justified|Deadwood|Oz|Hannibal|Bates Motel|Penny Dreadful|True Blood|Orphan Black|Altered Carbon|The OA|Sense8|Black Sails
+Spartacus|The Tudors=Los Tudor|The Borgias=Los Borgia|The Last Kingdom|Versailles=Versalles|Downton Abbey|Broadchurch|Luther|Line of Duty|Happy Valley|Bodyguard
+Call the Midwife=¡Llama a la comadrona!|Bosch|The Lincoln Lawyer=El abogado del Lincoln|The Terminal List=La lista final|Tom Clancy's Jack Ryan=Jack Ryan|1883|1923|Tulsa King|Lioness|The Rookie
+Chicago Fire|9-1-1|Station 19=Estación 19|Blue Bloods|The Blacklist|From|Manifest|Virgin River=Un lugar para soñar|Halo|The Pacific|Masters of the Air=Los amos del aire|Generation Kill
+The Newsroom|Veep|Silicon Valley|Curb Your Enthusiasm=El show de Larry David|It's Always Sunny in Philadelphia=Colgados en Filadelfia~iasip|Arrested Development|30 Rock=Rockefeller Plaza
 What We Do in the Shadows=Lo que hacemos en las sombras|Schitt's Creek|New Girl|2 Broke Girls=Dos chicas sin blanca|Two and a Half Men=Dos hombres y medio|Young Sheldon=El joven Sheldon
 That '70s Show=Aquellos maravillosos 70|The Wonder Years=Aquellos maravillosos años|Malcolm in the Middle|Everybody Hates Chris=Todo el mundo odia a Chris
 Everybody Loves Raymond=Todo el mundo quiere a Raymond|The Fresh Prince of Bel-Air=El príncipe de Bel-Air|Full House=Padres forzosos|Family Matters=Cosas de casa

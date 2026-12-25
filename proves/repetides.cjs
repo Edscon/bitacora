@@ -29,10 +29,11 @@ async function recorregut(navegador, nom, mida, opcions) {
     const f = (categoria, titulo, det) => MR.prepararFicha(Object.assign(MR.fichaNueva(categoria), { titulo, estado: "terminado", det: det || {} }));
     const r = (...l) => MR.repetidas(l).map((g) => g.map((x) => x.titulo).join("=")).join(";") || "cap";
     return [r(f("videojuegos", "Tarda Provada VII"), f("videojuegos", "Tarda Provada 7")), r(f("peliculas", "Home-Aranya"), f("peliculas", "Homearanya")), r(f("series", "Pau & Treva"), f("series", "Pau i Treva")),
-      r(f("videojuegos", "Tarda Provada VII"), f("videojuegos", "Tarda Provada VIII")), r(f("peliculas", "Prova X", { estreno: 1993 }), f("peliculas", "Prova 10", { estreno: 2010 })), r(f("series", "Pau & Treva"), f("peliculas", "Pau i Treva"))].join(" | ");
+      r(f("videojuegos", "Tarda Provada VII"), f("videojuegos", "Tarda Provada VIII")), r(f("peliculas", "Prova X", { estreno: 1993 }), f("peliculas", "Prova 10", { estreno: 2010 })), r(f("series", "Pau & Treva"), f("peliculas", "Pau i Treva")),
+      r(f("peliculas", "Vuit cognoms provats"), f("peliculas", "8 cognoms provats")), r(f("peliculas", "Set"), f("peliculas", "7"))].join(" | ");
   });
-  ok("també les que s'escriuen d'una altra manera: el número en xifres o en romanes, tot junt o separat, amb «i» o amb «&»; no les d'un altre número, any o categoria",
-    altres === "Tarda Provada VII=Tarda Provada 7 | Home-Aranya=Homearanya | Pau & Treva=Pau i Treva | cap | cap | cap", altres);
+  ok("també les que s'escriuen d'una altra manera: el número en xifres, en romanes o amb lletres, tot junt o separat, amb «i» o amb «&»; no les d'un altre número, any o categoria, ni un títol d'una sola paraula («Set» no és «7»)",
+    altres === "Tarda Provada VII=Tarda Provada 7 | Home-Aranya=Homearanya | Pau & Treva=Pau i Treva | cap | cap | cap | Vuit cognoms provats=8 cognoms provats | cap", altres);
   await mirar("avis");
   await p.click("[data-accion='ver-repetidas']"); await p.waitForSelector("[data-repetida]"); await mirar("full");
   const bloc = (t) => p.locator("[data-repetida]").filter({ hasText: t });

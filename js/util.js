@@ -122,9 +122,21 @@
     return new Set(MR.sinPequenas(palabrasDe(partes.filter(Boolean).join(" "))).map(clave));
   });
   /* Un título escrito de otra manera. Vale igual para buscarlo entre las fichas que para proponerlo al apuntarlo (fuentes.js).
-     · El número, en cifras o en romanos: «final fantasy 7» es «Final Fantasy VII». La primera palabra no cuenta: «X-Men» no es «10-Men». */
+     · El número, en cifras o en romanos: «final fantasy 7» es «Final Fantasy VII». La primera palabra no cuenta: «X-Men» no es «10-Men».
+     · O con letras, en los tres idiomas: «8 apellidos vascos» es «Ocho apellidos vascos», e «it takes 2», «It Takes Two». En un título
+       de una sola palabra no: «Seven» y «Once» se llaman así, y quien escribe «11» no busca «Once».
+       (escrito: lo que se está escribiendo. Su última palabra puede estar a medias, y con letras no cuenta: «the set» puede ser
+       «The Settlers», y no «The Seven…».) */
   var ROMANOS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
-  MR.conCifras = function (ps) { return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : w; }); };
+  var CON_LETRAS = {};
+  ["uno one", "dos dues two", "tres three", "cuatro quatre four", "cinco cinc five", "seis sis six", "siete set seven", "ocho vuit eight", "nueve nou nine", "diez deu ten", "once onze eleven",
+    "doce dotze twelve", "trece tretze thirteen", "catorce catorze fourteen", "quince quinze fifteen", "dieciseis setze sixteen", "diecisiete disset seventeen", "dieciocho divuit eighteen",
+    "diecinueve dinou nineteen", "veinte vint twenty"].forEach(function (l, i) { l.split(" ").forEach(function (w) { CON_LETRAS[w] = i + 1; }); });
+  [[30, "treinta trenta thirty"], [40, "cuarenta quaranta forty"], [50, "cincuenta cinquanta fifty"], [100, "cien cent hundred"], [1000, "mil thousand"]].forEach(function (x) { x[1].split(" ").forEach(function (w) { CON_LETRAS[w] = x[0]; }); });
+  MR.conCifras = function (ps, escrito) {
+    var fin = ps.length < 2 ? 0 : escrito ? ps.length - 1 : ps.length;
+    return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : i < fin && CON_LETRAS[w] ? String(CON_LETRAS[w]) : w; });
+  };
   /* · Todo junto: «spiderman» es «Spider-Man», «onepiece», «One Piece», y «starwars», «Star Wars». A medio escribir vale si llega justo
      al final de una palabra del título («xmen») o si ya son seis letras («dragonb»): con menos, «theo» sería «The Office».
      → 0 es igual, 1 empieza así, 3 nada de eso. (ps: las palabras del título) */
@@ -155,7 +167,8 @@
   /* (desde el principio de cualquiera de sus palabras: «noway») */
   function juntas(a, t) { for (var i = 0; i < t.ps.length - 1; i++) if (junto(a, t, i) < 3) return true; return false; }
   /* ¿Lleva el título de la ficha esa palabra, escrita de una de esas maneras? (Se pregunta por cada ficha a cada letra que se teclea:
-     lo del título se calcula una vez, y lo de la palabra también.) */
+     lo del título se calcula una vez, y lo de la palabra también.) Un número con letras solo cuenta entre más palabras («hades dos»):
+     quien busca «dos» a secas no quiere todas las segundas partes. */
   var suTitulo = unaVez(function (f) { var t = pegadas(MR.claveTitulo(f.titulo).split(" ").filter(Boolean)); t.cifras = MR.conCifras(t.ps); return t; });
   var limpias = new Map();
   function limpia(w) {
@@ -163,17 +176,20 @@
     if (x) return x;
     if (limpias.size > 200) limpias.clear();
     var a = MR.claveTitulo(w).replace(/ /g, "");
-    limpias.set(w, x = { a: a, n: /^\d+$/.test(a) ? a : ROMANOS[a] ? String(ROMANOS[a]) : "" });
+    limpias.set(w, x = { a: a, n: /^\d+$/.test(a) ? a : String(ROMANOS[a] || ""), letras: String(CON_LETRAS[a] || "") });
     return x;
   }
-  function deOtraManera(f, w) { var x = limpia(w), t = suTitulo(f); return x.n ? t.cifras.indexOf(x.n) > 0 : juntas(x.a, t); }
+  function deOtraManera(f, w, varias) {
+    var x = limpia(w), t = suTitulo(f), n = x.n || (varias ? x.letras : "");
+    return n ? t.cifras.indexOf(n) >= 0 : juntas(x.a, t);
+  }
   /* (lo que solo encaja por lo que la ficha es: ni es su título ni está escrito en ella) */
-  MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f); return palabras.some(function (w) { return texto.indexOf(w) < 0 && !deOtraManera(f, w); }); };
+  MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f), varias = palabras.length > 1; return palabras.some(function (w) { return texto.indexOf(w) < 0 && !deOtraManera(f, w, varias); }); };
   /* ¿Sale todo lo buscado, contando también lo que la ficha es? «justo»: tal como se ha escrito; si no, vale otro plural o género, y «bar», «peli»… */
   MR.encaja = function (f, palabras, justo) {
-    var texto = " " + MR.textoBusqueda(f), es = null;
+    var texto = " " + MR.textoBusqueda(f), es = null, varias = palabras.length > 1;
     return palabras.every(function (w) {
-      if (texto.indexOf(w) >= 0 || deOtraManera(f, w)) return true;
+      if (texto.indexOf(w) >= 0 || deOtraManera(f, w, varias)) return true;
       es = es || MR.loQueEs(f, !justo);
       var r = raiz(w);
       return es.has(clave(w)) || (!justo && r.length >= 4 && texto.indexOf(" " + r) >= 0);

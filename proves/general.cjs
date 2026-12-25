@@ -245,8 +245,9 @@ async function enCastella(navegador, nom, mida) {
   const justes = async (...qs) => { const r = []; for (const q of qs) r.push((await troba(q)) + ((await p.locator("[data-parecidas]").count()) ? " (semblants)" : "")); return r.join(" || "); };
   const junt = await justes("homearanya", "homear", "llunyde", "home-aranya lluny");
   ok("el títol escrit tot junt també es troba («homearanya» és «Home-Aranya»), sencer, a mitges i des d'una altra paraula", junt === Array(4).fill("Home-Aranya: Lluny de casa").join(" || "), junt);
-  const xifres = await justes("tarda provada 7", "tarda provada viii", "tarda provada 8");
-  ok("i amb el número en xifres («7» és «VII»), encara que una altra el porti a l'any", xifres === "Tarda Provada VII || Tarda Provada VIII || Tarda Provada VIII", xifres);
+  const xifres = await justes("tarda provada 7", "tarda provada viii", "tarda provada 8", "tarda provada set", "tarda provada eight", "eight");
+  ok("i amb el número en xifres o amb lletres («7» i «set» són «VII»), encara que una altra el porti a l'any; un número amb lletres tot sol («eight») és només aquesta paraula, i no totes les vuitenes parts",
+    xifres === "Tarda Provada VII || Tarda Provada VIII || Tarda Provada VIII || Tarda Provada VII || Tarda Provada VIII || ", xifres);
   const amb = await justes("pau and treva", "pau i treva", "bleda & nap", "bleda y nap");
   ok("i amb la «i» escrita o amb «&» («pau and treva» és «Pau & Treva»)", amb === "Pau & Treva || Pau & Treva || Bleda and Nap || Bleda and Nap", amb);
   const curt = await justes("pautr", "pautre");

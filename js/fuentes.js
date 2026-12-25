@@ -59,7 +59,8 @@
     return n && sinS !== String(titulo || "") ? Math.min(n, parecidoCon(texto, sinS)) : n;
   }
   /* Quien escribe «final fantasy 7» busca «Final Fantasy VII», y con «rocky 2», «Rocky II»: una cifra romana que no es la primera
-     palabra vale también por su número (de II a XX; la «I» suelta no, que es una palabra). */
+     palabra vale también por su número (de II a XX; la «I» suelta no, que es una palabra). Y el número con letras: «8 apellidos
+     vascos» es «Ocho apellidos vascos» (MR.conCifras). */
   var conCifras = MR.conCifras;
   /* Lo escrito todo junto (MR.todoJunto): «spiderman» es «Spider-Man», y «onepiece», «One Piece»; con el artículo del título o sin él
      («lastofus»). → 0 es igual, 1 empieza así, 3 nada de eso. (pb: las palabras del título) */
@@ -1129,13 +1130,14 @@
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
     if (!a) return [];
-    /* (con las cifras romanas en números: «final fantasy 7» es «Final Fantasy VII») */
+    /* (con el número en cifras: «final fantasy 7» es «Final Fantasy VII», y «8 apellidos», «Ocho apellidos vascos») */
     function cifras(x) { return x.kc || (x.kc = conCifras(x.k.split(" ")).join(" ")); }
     /* (y sin la «y» de en medio: «law and order» es «Law & Order») */
     function sinLaY(x) { return x.ky || (x.ky = sinY(x.k.split(" ")).join(" ")); }
-    var ac = conCifras(a.split(" ")).join(" "), ay = sinY(a.split(" "), true).join(" ");
+    /* (entero, el número vale también con letras, «los cien»; a medias, el de la última palabra no: «the set» puede ser «The Settlers») */
+    var entero = conCifras(a.split(" ")).join(" "), ac = conCifras(a.split(" "), true).join(" "), ay = sinY(a.split(" "), true).join(" ");
     var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0]
-      || todos.filter(function (x) { return !x.corto && (cifras(x) === ac || sinLaY(x) === ay); })[0];
+      || todos.filter(function (x) { return !x.corto && (cifras(x) === entero || sinLaY(x) === ay); })[0];
     if (ya) {
       var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
       return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
@@ -1162,9 +1164,9 @@
   /* ¿Es «a» el principio de «k» con una letra de más, de menos o dos giradas (→ 1), o con una cambiada (→ 2, que pasa menos)? Si no, 0.
      («one peice», «naruot», «atack on titan».) La primera letra ha de ser la buena, y una cifra no es una errata: «persona 4» no es
      «Persona 5». Una letra cambiada o de más al final de lo escrito tampoco cuenta todavía: puede ser cualquier cosa a medio escribir.
-     Y con menos de siete letras ha de ser la palabra entera: «poter» es «Potter», pero no el principio de «Powerless». */
+     Y si lo escrito no es largo ha de ser la palabra entera: «poter» es «Potter», pero no el principio de «Powerless». */
   var ERRATA_MIN = 5, ERRATA_LARGA = 7, ERRATAS = 2;
-  function casiEmpieza(a, k) {
+  function casiEmpieza(a, k, larga) {
     var i = 0;
     while (i < a.length && a[i] === k[i]) i++;
     if (!i || i === a.length) return 0;
@@ -1172,24 +1174,26 @@
     /* (lo que queda de lo escrito, saltando «da» letras, es como sigue el título, saltando «dk»; y llega al final de una palabra) */
     function sigue(da, dk) {
       var fin = a.length + dk - da;
-      return k.slice(i + dk).indexOf(a.slice(i + da)) === 0 && (a.length >= ERRATA_LARGA || fin >= k.length || k[fin] === " ");
+      return k.slice(i + dk).indexOf(a.slice(i + da)) === 0 && (larga || fin >= k.length || k[fin] === " ");
     }
     if ((letra(a[i]) && i < a.length - 1 && sigue(1, 0)) || (letra(k[i]) && sigue(0, 1)) || (letra(a[i]) && letra(a[i + 1]) && a[i] === k[i + 1] && a[i + 1] === k[i] && sigue(2, 2))) return 1;
     return letra(a[i]) && letra(k[i]) && i < a.length - 1 && sigue(1, 1) ? 2 : 0;
   }
   /* Si ningún título conocido empieza como lo escrito, puede que haya una letra mal: los dos que más probablemente son. Hay fuentes que
-     con una errata no encuentran nada (AniList, Wikipedia), y por su nombre sí. Con menos de cinco letras no se adivina. Van primero
+     con una errata no encuentran nada (AniList, Wikipedia), y por su nombre sí. Con menos de cinco letras no se adivina, y es largo
+     desde siete; sin contar el artículo, que no dice nada: «the set» son tres letras, y no «The Sting» con una de más. Van primero
      los que empezarían así y las erratas más corrientes; detrás, los que llevan dentro una palabra que empezaría así («zelad») y las
      letras cambiadas; a igualdad, el más conocido. (errata: 1, de las primeras; 2, de las otras, que solo se enseñan si con lo
      escrito tal cual no sale nada: «clown» no trae «The Crown» si hay series que se llaman así.) */
   function erratas(todos, a) {
-    var l = [], sola = a.indexOf(" ") < 0;
-    if (a.length < ERRATA_MIN) return l;
+    var l = [], sola = a.indexOf(" ") < 0, letras = a.replace(ARTICULO, "").length, larga = letras >= ERRATA_LARGA;
+    if (letras < ERRATA_MIN) return l;
+    function casi(k) { return casiEmpieza(a, k, larga); }
     function mejor(x, y) { return !x ? y : !y ? x : Math.min(x, y); }
     todos.forEach(function (x, orden) {
       if (x.corto) return;
-      var ps = x.k.split(" "), suya = mejor(mejor(casiEmpieza(a, x.k), casiEmpieza(a, x.k.replace(ARTICULO, ""))), sola ? casiEmpieza(a, ps.join("")) : 0), dentro = 0;
-      if (!suya) ps.forEach(function (w, i) { if (i) dentro = mejor(dentro, casiEmpieza(a, ps.slice(i).join(" "))); });
+      var ps = x.k.split(" "), suya = mejor(mejor(casi(x.k), casi(x.k.replace(ARTICULO, ""))), sola ? casi(ps.join("")) : 0), dentro = 0;
+      if (!suya) ps.forEach(function (w, i) { if (i) dentro = mejor(dentro, casi(ps.slice(i).join(" "))); });
       if (suya || dentro) l.push({ x: x, coste: suya ? suya - 1 : dentro, orden: orden });
     });
     var obras = [];

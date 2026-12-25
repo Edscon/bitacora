@@ -1082,7 +1082,9 @@ async function ordre(navegador) {
     "llei i ordre": [["Llei i ordre", 30, "English", "1978"], ["Llei & ordre", 98, "English", "1990"], ["Llei & ordre: Unitat especial", 97, "English", "1999"], ["Llei & ordre: Crim organitzat", 95, "English", "2021"],
       ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]], "la casa de papel": [["La Casa de Papel", 99, "Spanish", "2017"]],
     /* (amb una lletra malament: la font no hi troba res, o hi troba una altra cosa que es diu just així) */
-    "prisom break": [["Prisom Break: la paròdia", 10, "English", "2010"]] };
+    "prisom break": [["Prisom Break: la paròdia", 10, "English", "2010"]], "the office": [["The Office", 98, "English", "2005"]],
+    /* (el número amb lletres o amb xifres: és el mateix títol) */
+    "vuit germanes provades": [["Vuit dies", 60, "English", "2015"], ["8 germanes provades", 50, "English", "2012"]], "two and a half men": [["Two and a Half Men", 99, "English", "2003"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
@@ -1156,6 +1158,12 @@ async function ordre(navegador) {
   const err2 = [await cercaL("series", "braking bad"), await cercaL("series", "prisom break"), await cercaL("series", "prisom brea")];
   ok("i en una sèrie: «braking bad» és «Breaking Bad»; una lletra canviada («prisom break») només s'endevina si amb el que s'ha escrit no surt res que es digui així",
     err2.join(" || ") === "Breaking Bad [2021] | ← TVmaze || Prisom Break: la paròdia [2010] | ← TVmaze || Prison Break [2021] | ← TVmaze", err2.join(" || "));
+  const err3 = [await cercaL("series", "the offce"), await cercaL("series", "the set"), await cercaL("series", "los cie")];
+  ok("l'article no compta per saber si hi ha prou escrit: «the offce» és «The Office», però amb «the set» o «los cie» (tres lletres) no s'endevina res",
+    err3.join(" || ") === "The Office [2005] | ← TVmaze || ← TVmaze || ← TVmaze", err3.join(" || "));
+  const num = [await cercaL("series", "vuit germanes provades"), await cercaL("series", "2 hombres y medio")];
+  ok("el número amb lletres o amb xifres: «vuit germanes provades» és «8 germanes provades», que va primer i sola; i «2 hombres y medio» és el títol conegut «Dos hombres y medio», demanat pel seu nom",
+    num.join(" || ") === "8 germanes provades [2012] | ← TVmaze || Dos hombres y medio [Two and a Half Men · 2003] | ← TVmaze", num.join(" || "));
   const ac = await cercaL("manga", "pokémon");
   ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
   const apo = await cercaL("manga", "mestre d’aixada");
