@@ -1075,7 +1075,12 @@ async function ordre(navegador) {
     "the simpsons": [["The Simpsons", 100]], "the wir": [["The Wirral", 90], ["The Wire", 10]], "calam": [["Calamity Jane", 60]],
     "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "24": [["24: Legacy", 60], ["24", 95]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]],
     /* (dues que es diuen igual: [nom, lloc, idioma, any]) */
-    "crims": [["Crims", 76, "English", "2015"], ["Crims", 57, "Catalan", "2020"]], "victoria": [["Victoria", 95, "English", "2016"], ["Victoria", 3, "Spanish", "2007"]] };
+    "crims": [["Crims", 76, "English", "2015"], ["Crims", 57, "Catalan", "2020"]], "victoria": [["Victoria", 95, "English", "2016"], ["Victoria", 3, "Spanish", "2007"]],
+    /* (escrit tot junt: la font hi posa primer la que porta la paraula tal qual) */
+    "jocdetrons": [["Italian Jocdetrons", 60, "English", "2008"], ["Joc de Trons", 90, "English", "1994"], ["Joc de Trons: El principi", 80, "English", "2022"]], "jocd": [["Joc de Trons", 90, "English", "1994"], ["Jocdebò", 5, "English", "2001"]],
+    /* (la «i» amb lletres o amb «&»: és el mateix títol) */
+    "llei i ordre": [["Llei i ordre", 30, "English", "1978"], ["Llei & ordre", 98, "English", "1990"], ["Llei & ordre: Unitat especial", 97, "English", "1999"], ["Llei & ordre: Crim organitzat", 95, "English", "2021"],
+      ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
@@ -1135,6 +1140,12 @@ async function ordre(navegador) {
   const at = await cercaL("manga", "ataque a los");
   ok("pel nom que té aquí («ataque a los»): surt amb aquest nom i el d'AniList a sota, i no una altra de la saga", at.startsWith("Ataque a los titanes [Attack on Titan · Manga · 2000] | ← AniList"), at);
   ok("a AniList, tot en una sola petició: el que s'ha escrit i el nom amb què la coneix", peticions === 1 && demanat.join() === "ataque a los,attack on titan", peticions + " / " + demanat.join());
+  const tj = [await cercaL("manga", "onepiece"), await cercaL("manga", "onepi"), await cercaL("series", "jocdetrons"), await cercaL("series", "jocd")];
+  ok("escrit tot junt («onepiece») surt el títol conegut, demanat a la font pel seu nom; i d'una sèrie que no ho és («jocdetrons»), va primer la que es diu així i no la que només porta la paraula. Amb poques lletres i a mitja paraula («onepi», «jocd») no compta",
+    tj.join(" || ") === "One Piece [Manga · 2000] | ← AniList || ← AniList || Joc de Trons [1994] | Joc de Trons: El principi [2022] | Italian Jocdetrons [2008] | ← TVmaze || Jocdebò [2001] | ← TVmaze", tj.join(" || "));
+  const amb = [await cercaL("series", "llei i ordre"), await cercaL("series", "rick & morty"), await p.evaluate(() => MR.sugerencias.nombres && new Promise((fet) => MR.sugerencias.buscar("series", "rick y mor", (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo).join()); })))];
+  ok("la «i» entre dues paraules val escrita o amb «&»: amb «llei i ordre» surten també les «Llei & ordre», les més vistes primer, i la que es diu just així no en queda fora encara que sigui la menys vista; «rick & morty» és «Rick and Morty», i pel nom d'aquí («rick y mor») surt amb aquest",
+    amb.join(" || ") === "Llei & ordre [1990] | Llei & ordre: Unitat especial [1999] | Llei & ordre: Crim organitzat [2021] | Llei & ordre: Intenció criminal [2001] | Llei i ordre [1978] | ← TVmaze || Rick and Morty [2013] | ← TVmaze || Rick y Morty", amb.join(" || "));
   const ac = await cercaL("manga", "pokémon");
   ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
   const apo = await cercaL("manga", "mestre d’aixada");

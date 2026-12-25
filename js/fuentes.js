@@ -62,8 +62,34 @@
      palabra vale también por su número (de II a XX; la «I» suelta no, que es una palabra). */
   var ROMANOS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
   function conCifras(ps) { return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : w; }); }
+  /* Lo escrito todo junto: «spiderman» es «Spider-Man», «onepiece», «One Piece», y «starwars», «Star Wars». A medio escribir vale si
+     llega justo al final de una palabra del título («xmen») o si ya son seis letras («dragonb»): con menos, «theo» sería «The Office».
+     → 0 es igual, 1 empieza así, 3 nada de eso. (pb: las palabras del título) */
+  var JUNTO = 6;
+  function pegado(a, pb) {
+    if (pb.length < 2 || a.length < 3) return 3;
+    return Math.min.apply(null, [pb, ARTICULO.test(pb.join(" ")) ? pb.slice(1) : null].map(function (ps) {
+      var b = ps ? ps.join("") : "", hasta = 0;
+      if (!ps || ps.length < 2 || b.indexOf(a) !== 0) return 3;
+      if (b === a) return 0;
+      return a.length >= JUNTO || ps.some(function (w, i) { hasta += w.length; return i > 0 && hasta === a.length; }) ? 1 : 3;
+    }));
+  }
+  /* «law and order» es «Law & Order», y «rick y morty», «Rick and Morty»: unos títulos llevan la «y» con letras (en su idioma) y otros
+     con «&», así que entre dos palabras no cuenta. Y «versus» o «v» es «vs» («Ford v Ferrari»). (escrito: la última palabra se queda
+     como está, que puede estar a medias.) */
+  var Y = { and: 1, y: 1, i: 1, e: 1, et: 1, und: 1, n: 1 }, CONTRA = { v: 1, versus: 1 };
+  function sinY(ps, escrito) {
+    var fin = escrito ? ps.length - 1 : ps.length;
+    return ps.filter(function (w, i) { return !i || i >= fin || !Y[w]; }).map(function (w, i) { return i && CONTRA[w] ? "vs" : w; });
+  }
   function parecidoCon(texto, titulo) {
     var pa = palabras(texto), pb = palabras(titulo), n = parecidas(pa, pb);
+    if (!n) return 0;
+    if (pa.length === 1) n = Math.min(n, pegado(pa[0], pb));
+    if (!n) return 0;
+    var ya = sinY(pa, true), yb = sinY(pb);
+    if (ya.join(" ") !== pa.join(" ") || yb.join(" ") !== pb.join(" ")) n = Math.min(n, parecidas(ya, yb));
     if (!n) return 0;
     var ca = conCifras(pa), cb = conCifras(pb);
     return ca.join(" ") === pa.join(" ") && cb.join(" ") === pb.join(" ") ? n : Math.min(n, parecidas(ca, cb));
@@ -1097,8 +1123,11 @@
       if (categoria === "libros") (firmados[s.fuente + "|" + t] = antes || {})[a] = true;
       return true;
     });
-    var suyas = unicas.filter(function (s) { return notaDe(texto, s) < 3 || esErrata(texto, s.titulo); });
-    return (suyas.length ? suyas : unicas).slice(0, TOPE).map(function (s) {
+    var suyas = unicas.filter(function (s) { return notaDe(texto, s) < 3 || esErrata(texto, s.titulo); }), lista = suyas.length ? suyas : unicas;
+    /* (la que se llama justo como lo escrito no se queda fuera por poco conocida: si no ha entrado ninguna, va en el último sitio) */
+    var k = MR.claveTitulo(texto), igual = function (s) { return MR.claveTitulo(s.titulo) === k; }, fuera = lista.slice(TOPE).filter(igual)[0];
+    if (fuera && !lista.slice(0, TOPE).some(igual)) lista = lista.slice(0, TOPE - 1).concat(fuera);
+    return lista.slice(0, TOPE).map(function (s) {
       /* (una obra conocida que la fuente da toda en mayúsculas, «ELDEN RING», se escribe como aquí) */
       var n = /\p{Ll}/u.test(s.titulo) ? "" : MR.escritoAqui(s.categoria || categoria, s.titulo);
       return n && n !== s.titulo ? Object.assign({}, s, { titulo: n }) : s;
@@ -1117,24 +1146,31 @@
     if (!a) return [];
     /* (con las cifras romanas en números: «final fantasy 7» es «Final Fantasy VII») */
     function cifras(x) { return x.kc || (x.kc = conCifras(x.k.split(" ")).join(" ")); }
-    var ac = conCifras(a.split(" ")).join(" ");
+    /* (y sin la «y» de en medio: «law and order» es «Law & Order») */
+    function sinLaY(x) { return x.ky || (x.ky = sinY(x.k.split(" ")).join(" ")); }
+    var ac = conCifras(a.split(" ")).join(" "), ay = sinY(a.split(" "), true).join(" ");
     var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0]
-      || todos.filter(function (x) { return !x.corto && cifras(x) === ac; })[0];
+      || todos.filter(function (x) { return !x.corto && (cifras(x) === ac || sinLaY(x) === ay); })[0];
     if (ya) {
       var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
       return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
     }
     if (a.length < MIN) return [];
+    var sola = a.indexOf(" ") < 0;   /* (una sola palabra: puede ser un título escrito todo junto, «onepiece») */
     todos.forEach(function (x) {
       /* (una abreviatura, solo con su primera palabra entera: «gta» es «GTA V», pero «bot» no es «botw») */
-      var suya = x.k.split(" ")[0], esta = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2)) || (!x.corto && empieza(ac, cifras(x)))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
+      var suya = x.k.split(" ")[0], tal = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
+      /* (o empieza así de otra manera: con la cifra, sin la «y» o todo junto) */
+      var esta = tal || (!x.corto && (empieza(ac, cifras(x)) || empieza(ay, sinLaY(x)) || (sola && pegado(a, x.k.split(" ")) < 3)));
       var dentro = !esta && !x.corto && (x.k.indexOf(" " + a) > 0 || (!!x.k2 && x.k2.indexOf(" " + a) > 0));
-      /* (de cada obra, uno solo de sus nombres: el primero que empieza así o, si ninguno, el primero que lo lleva dentro) */
-      var antes = puestas.get(x.obra);
-      if ((!esta && !dentro) || (antes && (!antes.dentro || !esta))) return;
-      if (antes) otra.splice(otra.indexOf(antes), 1);
-      var suyo = { n: x.n, k: x.k, pide: x.pide, corto: x.corto, obra: x.obra, dentro: dentro };
-      puestas.set(x.obra, suyo); (esta ? una : otra).push(suyo);
+      /* (de cada obra, uno solo de sus nombres: el primero que empieza así tal cual; si ninguno, el primero que empieza así de otra
+         manera, y si tampoco, el primero que lo lleva dentro) */
+      var antes = puestas.get(x.obra), rango = tal ? 0 : esta ? 1 : 2;
+      if ((!esta && !dentro) || (antes && antes.rango <= rango)) return;
+      var suyo = { n: x.n, k: x.k, pide: x.pide, corto: x.corto, obra: x.obra, dentro: dentro, rango: rango };
+      if (antes && !antes.dentro) una[una.indexOf(antes)] = suyo;   /* (en el sitio del otro nombre) */
+      else { if (antes) otra.splice(otra.indexOf(antes), 1); (esta ? una : otra).push(suyo); }
+      puestas.set(x.obra, suyo);
     });
     return una.concat(otra);
   }
