@@ -60,21 +60,10 @@
   }
   /* Quien escribe «final fantasy 7» busca «Final Fantasy VII», y con «rocky 2», «Rocky II»: una cifra romana que no es la primera
      palabra vale también por su número (de II a XX; la «I» suelta no, que es una palabra). */
-  var ROMANOS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
-  function conCifras(ps) { return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : w; }); }
-  /* Lo escrito todo junto: «spiderman» es «Spider-Man», «onepiece», «One Piece», y «starwars», «Star Wars». A medio escribir vale si
-     llega justo al final de una palabra del título («xmen») o si ya son seis letras («dragonb»): con menos, «theo» sería «The Office».
-     → 0 es igual, 1 empieza así, 3 nada de eso. (pb: las palabras del título) */
-  var JUNTO = 6;
-  function pegado(a, pb) {
-    if (pb.length < 2 || a.length < 3) return 3;
-    return Math.min.apply(null, [pb, ARTICULO.test(pb.join(" ")) ? pb.slice(1) : null].map(function (ps) {
-      var b = ps ? ps.join("") : "", hasta = 0;
-      if (!ps || ps.length < 2 || b.indexOf(a) !== 0) return 3;
-      if (b === a) return 0;
-      return a.length >= JUNTO || ps.some(function (w, i) { hasta += w.length; return i > 0 && hasta === a.length; }) ? 1 : 3;
-    }));
-  }
+  var conCifras = MR.conCifras;
+  /* Lo escrito todo junto (MR.todoJunto): «spiderman» es «Spider-Man», y «onepiece», «One Piece»; con el artículo del título o sin él
+     («lastofus»). → 0 es igual, 1 empieza así, 3 nada de eso. (pb: las palabras del título) */
+  function pegado(a, pb) { return Math.min(MR.todoJunto(a, pb), ARTICULO.test(pb.join(" ")) ? MR.todoJunto(a, pb.slice(1)) : 3); }
   /* «law and order» es «Law & Order», y «rick y morty», «Rick and Morty»: unos títulos llevan la «y» con letras (en su idioma) y otros
      con «&», así que entre dos palabras no cuenta. Y «versus» o «v» es «vs» («Ford v Ferrari»). (escrito: la última palabra se queda
      como está, que puede estar a medias.) */

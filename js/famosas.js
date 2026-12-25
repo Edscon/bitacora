@@ -9,18 +9,18 @@
 (function () {
   "use strict";
   var MR = window.MR, L = {
-    manga: `One Piece|One-Punch Man~opm|Naruto|Berserk|Dragon Ball=Bola de Drac=Bola de Dragón|Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk
-Demon Slayer: Kimetsu no Yaiba=Kimetsu no Yaiba=Guardianes de la noche=Guardians de la nit|Death Note|Jujutsu Kaisen~jjk|Chainsaw Man~csm|My Hero Academia=Boku no Hero Academia~mha~bnha
-Hunter x Hunter~hxh|Bleach|Fullmetal Alchemist=Hagane no Renkinjutsushi~fma|Tokyo Ghoul|Vagabond|Vinland Saga|Monster|Spy x Family|Haikyu!!=Haikyuu!!|Slam Dunk|Kaguya-sama: Love is War|Blue Lock
-JoJo's Bizarre Adventure Part 1: Phantom Blood=JoJo's Bizarre Adventure=Phantom Blood|Goodnight Punpun=Oyasumi Punpun=Buenas noches, Punpun|20th Century Boys|Akira|Fairy Tail|Black Clover
-The Promised Neverland=Yakusoku no Neverland|Dr. Stone=Doctor Stone|Tokyo Revengers|Frieren: Beyond Journey's End=Sousou no Frieren|Kingdom|Made in Abyss|Mob Psycho 100|Gintama|Nana|Oshi no Ko
-Dandadan=Dan Da Dan|Sakamoto Days|Kaiju No. 8=Kaiju 8|Blue Period|Blue Exorcist=Ao no Exorcist|Blue Box=Ao no Hako|Fire Force|Fire Punch|Fruits Basket|Horimiya
+    manga: `One Piece|One-Punch Man~opm|Naruto|Berserk|Dragon Ball=Bola de Drac=Bola de Dragón~dbz|Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk
+Demon Slayer: Kimetsu no Yaiba=Kimetsu no Yaiba=Guardianes de la noche=Guardians de la nit~kny|Death Note|Jujutsu Kaisen~jjk|Chainsaw Man~csm|My Hero Academia=Boku no Hero Academia~mha~bnha
+Hunter x Hunter~hxh|Bleach|Fullmetal Alchemist=Hagane no Renkinjutsushi~fma|Tokyo Ghoul|Vagabond|Vinland Saga|Monster|Spy x Family~sxf|Haikyu!!=Haikyuu!!|Slam Dunk|Kaguya-sama: Love is War
+Blue Lock|JoJo's Bizarre Adventure Part 1: Phantom Blood=JoJo's Bizarre Adventure=Phantom Blood~jjba|Goodnight Punpun=Oyasumi Punpun=Buenas noches, Punpun|20th Century Boys|Akira|Fairy Tail
+Black Clover|The Promised Neverland=Yakusoku no Neverland~tpn|Dr. Stone=Doctor Stone|Tokyo Revengers|Frieren: Beyond Journey's End=Sousou no Frieren|Kingdom|Made in Abyss|Mob Psycho 100|Gintama
+Nana|Oshi no Ko~onk|Dandadan=Dan Da Dan|Sakamoto Days|Kaiju No. 8=Kaiju 8|Blue Period|Blue Exorcist=Ao no Exorcist|Blue Box=Ao no Hako|Fire Force|Fire Punch|Fruits Basket|Horimiya
 Komi Can't Communicate=Komi-san no puede comunicarse|Inuyasha|Ranma 1/2|Detective Conan=Detectiu Conan=Case Closed|Sailor Moon
 Cardcaptor Sakura=Sakura, cazadora de cartas=Sakura, la caçadora de cartes|Neon Genesis Evangelion|Ghost in the Shell|Hellsing|Trigun|Claymore|Soul Eater|D.Gray-man|Assassination Classroom
 Food Wars!: Shokugeki no Soma=Shokugeki no Soma=Shokugeki no Souma|Parasyte=Kiseijuu|Pluto|Dorohedoro|Golden Kamuy|Gantz|Uzumaki|Tomie|A Silent Voice=Una voz silenciosa=Koe no Katachi
 Your Lie in April=Shigatsu wa Kimi no Uso|The Seven Deadly Sins=Los siete pecados capitales=Nanatsu no Taizai|The Apothecary Diaries=Los diarios de la boticaria=Kusuriya no Hitorigoto
 The Summer Hikaru Died=El verano en que Hikaru murió|Delicious in Dungeon=Tragones y mazmorras=Dungeon Meshi|Witch Hat Atelier=Atelier of Witch Hat
-That Time I Got Reincarnated as a Slime=Aquella vez que me convertí en slime=Tensei Shitara Slime Datta Ken~tensura|Re:Zero|Sword Art Online|Overlord|Mushoku Tensei|Boruto
+That Time I Got Reincarnated as a Slime=Aquella vez que me convertí en slime=Tensei Shitara Slime Datta Ken~tensura|Re:Zero|Sword Art Online~sao|Overlord|Mushoku Tensei|Boruto
 Saint Seiya=Los Caballeros del Zodiaco|Rurouni Kenshin|City Hunter|Doraemon|Captain Tsubasa=Oliver y Benji=Capitán Tsubasa=Campeones: Oliver y Benji|Shaman King|Yu Yu Hakusho|Yu-Gi-Oh!|Astro Boy
 Lone Wolf and Cub=El lobo solitario y su cachorro|Look Back|Goodbye, Eri=Adiós, Eri|Hell's Paradise=Jigokuraku|Kagurabachi|Choujin X|Undead Unluck|Mashle|Magi|Noragami|Black Butler=Kuroshitsuji
 Ao Haru Ride|Kimi ni Todoke=Llegando a ti|Skip Beat|Yona of the Dawn=Akatsuki no Yona|Ouran High School Host Club|The Quintessential Quintuplets=Las quintillizas=Go-toubun no Hanayome
@@ -52,15 +52,15 @@ Ranking of Kings=Ousama Ranking|Ichi the Killer|Space Brothers=Uchuu Kyoudai|Lov
 Battle Tendency=JoJo's Bizarre Adventure Part 2: Battle Tendency|Stardust Crusaders=JoJo's Bizarre Adventure Part 3: Stardust Crusaders
 Diamond is Unbreakable=JoJo's Bizarre Adventure Part 4: Diamond is Unbreakable|Golden Wind=JoJo's Bizarre Adventure Part 5: Golden Wind|Stone Ocean=JoJo's Bizarre Adventure Part 6: Stone Ocean
 Steel Ball Run=JoJo's Bizarre Adventure: Part 7–Steel Ball Run|JoJolion=JoJo's Bizarre Adventure: Part 8—JoJolion`,
-    manhwa: `Solo Leveling|Omniscient Reader's Viewpoint=El lector omnisciente=El punto de vista del lector omnisciente|Tower of God=Torre de Dios
+    manhwa: `Solo Leveling|Omniscient Reader's Viewpoint=El lector omnisciente=El punto de vista del lector omnisciente~orv|Tower of God=Torre de Dios~tog
 The Beginning After the End=El comienzo después del final~tbate|Lookism|The God of High School|Noblesse|Sweet Home|True Beauty=Belleza verdadera|Bastard|Eleceed|Wind Breaker|The Breaker
-Return of the Mount Hua Sect=Return of the Blossoming Blade=El regreso de la secta del Monte Hua|Second Life Ranker=Ranker Who Lives a Second Time|SSS-Class Revival Hunter
+Return of the Mount Hua Sect=Return of the Blossoming Blade=El regreso de la secta del Monte Hua|Second Life Ranker=Ranker Who Lives a Second Time~slr|SSS-Class Revival Hunter
 The Remarried Empress=La emperatriz divorciada|Who Made Me a Princess|Villains Are Destined to Die|What's Wrong with Secretary Kim=¿Qué le pasa a la secretaria Kim?|Painter of the Night
 Killing Stalking|Nano Machine|The Legend of the Northern Blade=Legend of the Northern Blade=La leyenda de la espada del norte|Mercenary Enrollment=Teenage Mercenary|Weak Hero=Héroe débil
 Viral Hit=How to Fight|Questism|Overgeared|The World After the Fall|The Boxer|The Horizon|Pick Me Up|Solo Max-Level Newbie=I'm the Max-Level Newbie|Leveling with the Gods=Level Up with the Gods
 A Returner's Magic Should Be Special=La magia de un retornado debe ser especial|Reaper of the Drifting Moon|Murim Login|Dungeon Reset|Hardcore Leveling Warrior|Kill the Hero|Kubera|UnOrdinary
 Lore Olympus|My Dear Cold-Blooded King|Your Throne|Under the Oak Tree=Bajo el roble|The Greatest Estate Developer
-Trash of the Count's Family=Lout of Count's Family=La basura de la familia del conde|Doom Breaker|Chronicles of Heavenly Demon=Crónicas del demonio celestial|Martial Peak
+Trash of the Count's Family=Lout of Count's Family=La basura de la familia del conde~tcf|Doom Breaker|Chronicles of Heavenly Demon=Crónicas del demonio celestial|Martial Peak
 Tales of Demons and Gods=Cuentos de demonios y dioses|The King's Avatar=El avatar del rey|Jungle Juice|Juvenile Prison|Peerless Dad|Mystic Prince|Infinite Mage|The Novel's Extra
 Regressor Instruction Manual|Swordmaster's Youngest Son|Eternally Regressing Knight|Surviving the Game as a Barbarian|Itaewon Class|Cheese in the Trap Season 1=Cheese in the Trap
 Solo Leveling: Ragnarok|Revenge of the Baskerville Bloodhound|The Archmage Returns After 4000 Years|My Blasted Reincarnated Life|Tomb Raider King|Latna Saga: Survival of a Sword King
@@ -76,60 +76,60 @@ The Second Coming of Gluttony|I Am the Real One|The Top Dungeon Farmer|My Daught
 Marriage of Convenience|MEMORIZE|A Business Proposal|Heaven Official's Blessing|Grandmaster of Demonic Cultivation: Mo Dao Zu Shi=Mo Dao Zu Shi|Here U Are|Battle Through the Heavens|Soul Land
 Versatile Mage|Release that Witch|Reverend Insanity|Lord of the Mysteries|I Am the Fated Villain|The Ravages of Time|Spare Me, Great Lord!|Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game
 Navillera|Boyfriends.|Let's Play|Freaking Romance|Love Alarm|Orange Marmalade|The Uncanny Counter|A Good Day to Be a Dog|Semantic Error`,
-    series: `Breaking Bad|Game of Thrones=Juego de tronos=Joc de trons~got|The Boys|The Bear|The Office|The Last of Us|The Walking Dead|The Big Bang Theory~tbbt|The Sopranos=Los Soprano|The Wire|The Crown
-The Mandalorian|The Witcher|The White Lotus|The Simpsons=Los Simpson|The Good Place|The Good Doctor|The Handmaid's Tale=El cuento de la criada=El conte de la serventa
-The Queen's Gambit=Gambito de dama|The Umbrella Academy|The Pitt|The Penguin=El pingüino|The Studio|The Vampire Diaries=Crónicas vampíricas|One Piece|Stranger Things|Friends|Better Call Saul
-La casa de papel=Money Heist|House of the Dragon=La casa del dragón~hotd|House of Cards|House|How I Met Your Mother=Cómo conocí a vuestra madre~himym|Peaky Blinders|Black Mirror
-Severance=Separación|Succession|Chernobyl|Dark|Lost=Perdidos|Sherlock|True Detective|Fargo|Mad Men|Narcos|Vikings=Vikingos|Dexter|Prison Break|Suits|Squid Game=El juego del calamar|Arcane|Andor
-Wednesday=Miércoles|Bridgerton=Los Bridgerton|La que se avecina~lqsa|Aquí no hay quien viva~anhqv|Cuéntame cómo pasó|El Ministerio del Tiempo|Élite|Merlí|Ted Lasso|Brooklyn Nine-Nine~b99
-Modern Family|Grey's Anatomy=Anatomía de Grey|Rick and Morty=Rick y Morty|South Park|Family Guy=Padre de familia|Futurama|Avatar: The Last Airbender=Avatar: La leyenda de Aang~atla
-Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk|Death Note|Naruto|Demon Slayer=Guardianes de la noche=Kimetsu no Yaiba=Guardians de la nit|Jujutsu Kaisen~jjk
-Fullmetal Alchemist: Brotherhood~fmab|Cowboy Bebop|Neon Genesis Evangelion|Hunter x Hunter~hxh|Dragon Ball=Bola de Drac|Dragon Ball Z=Bola de Drac Z|Chainsaw Man|Frieren|Spy x Family|Fallout
-Shogun|Westworld|Mindhunter|Ozark|Homeland|Fleabag|Euphoria|Sex Education|Normal People|Band of Brothers=Hermanos de sangre|Rome=Roma|Outlander|Yellowstone|Yellowjackets|Slow Horses|Silo
-Foundation=Fundación|For All Mankind=Para toda la humanidad|Invincible=Invencible|Reacher|Loki|WandaVision=Bruja Escarlata y Visión|Marvel's Daredevil=Daredevil|Gotham|The Flash|Arrow
-Supernatural=Sobrenatural|Doctor Who|Twin Peaks|The X-Files=Expediente X|Seinfeld|Frasier|Scrubs|Community|Parks and Recreation|Gilmore Girls=Las chicas Gilmore
-Desperate Housewives=Mujeres desesperadas|Emily in Paris=Emily en París|You|Lupin|Heartstopper|Baby Reindeer=Mi reno de peluche|Adolescence=Adolescencia|Ripley
-Only Murders in the Building=Solo asesinatos en el edificio|Abbott Elementary=Colegio Abbott|Mr. Robot|Orange Is the New Black~oitnb|The Expanse|Battlestar Galactica|Firefly|Alice in Borderland
-Kingdom|Crash Landing on You=Aterrizaje de emergencia en tu corazón|Pluribus
+    series: `Breaking Bad|Game of Thrones=Juego de tronos=Joc de trons~got|The Boys|The Bear|The Office|The Last of Us~tlou|The Walking Dead~twd|The Big Bang Theory~tbbt|The Sopranos=Los Soprano|The Wire
+The Crown|The Mandalorian|The Witcher|The White Lotus|The Simpsons=Los Simpson|The Good Place|The Good Doctor|The Handmaid's Tale=El cuento de la criada=El conte de la serventa
+The Queen's Gambit=Gambito de dama|The Umbrella Academy|The Pitt|The Penguin=El pingüino|The Studio|The Vampire Diaries=Crónicas vampíricas~tvd|One Piece|Stranger Things|Friends
+Better Call Saul~bcs|La casa de papel=Money Heist~lcdp|House of the Dragon=La casa del dragón~hotd|House of Cards|House|How I Met Your Mother=Cómo conocí a vuestra madre~himym|Peaky Blinders
+Black Mirror|Severance=Separación|Succession|Chernobyl|Dark|Lost=Perdidos|Sherlock|True Detective|Fargo|Mad Men|Narcos|Vikings=Vikingos|Dexter|Prison Break|Suits|Squid Game=El juego del calamar
+Arcane|Andor|Wednesday=Miércoles|Bridgerton=Los Bridgerton|La que se avecina~lqsa|Aquí no hay quien viva~anhqv|Cuéntame cómo pasó|El Ministerio del Tiempo|Élite|Merlí|Ted Lasso
+Brooklyn Nine-Nine~b99|Modern Family|Grey's Anatomy=Anatomía de Grey|Rick and Morty=Rick y Morty|South Park|Family Guy=Padre de familia|Futurama
+Avatar: The Last Airbender=Avatar: La leyenda de Aang~atla|Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk|Death Note|Naruto
+Demon Slayer=Guardianes de la noche=Kimetsu no Yaiba=Guardians de la nit|Jujutsu Kaisen~jjk|Fullmetal Alchemist: Brotherhood~fmab|Cowboy Bebop|Neon Genesis Evangelion|Hunter x Hunter~hxh
+Dragon Ball=Bola de Drac|Dragon Ball Z=Bola de Drac Z|Chainsaw Man|Frieren|Spy x Family|Fallout|Shogun|Westworld|Mindhunter|Ozark|Homeland|Fleabag|Euphoria|Sex Education|Normal People
+Band of Brothers=Hermanos de sangre|Rome=Roma|Outlander|Yellowstone|Yellowjackets|Slow Horses|Silo|Foundation=Fundación|For All Mankind=Para toda la humanidad|Invincible=Invencible|Reacher|Loki
+WandaVision=Bruja Escarlata y Visión|Marvel's Daredevil=Daredevil|Gotham|The Flash|Arrow|Supernatural=Sobrenatural|Doctor Who|Twin Peaks|The X-Files=Expediente X|Seinfeld|Frasier|Scrubs|Community
+Parks and Recreation|Gilmore Girls=Las chicas Gilmore|Desperate Housewives=Mujeres desesperadas|Emily in Paris=Emily en París|You|Lupin|Heartstopper|Baby Reindeer=Mi reno de peluche
+Adolescence=Adolescencia|Ripley|Only Murders in the Building=Solo asesinatos en el edificio|Abbott Elementary=Colegio Abbott|Mr. Robot|Orange Is the New Black~oitnb|The Expanse
+Battlestar Galactica|Firefly|Alice in Borderland|Kingdom|Crash Landing on You=Aterrizaje de emergencia en tu corazón|Pluribus
 The Lord of the Rings: The Rings of Power=El señor de los anillos: Los anillos de poder=Los anillos de poder=The Rings of Power|A Knight of the Seven Kingdoms=El caballero de los Siete Reinos
 3 Body Problem=El problema de los 3 cuerpos|Dune: Prophecy=Dune: La profecía|Alien: Earth=Alien: Planeta Tierra|IT: Welcome to Derry=IT: Bienvenidos a Derry|Cobra Kai|Paradise|Dept. Q
 The Gentlemen|The Day of the Jackal=Chacal|The Diplomat=La diplomática|The Night Agent=El agente nocturno|Daredevil: Born Again|Dexter: Resurrection|Dexter: New Blood|Black Doves|Landman|MobLand
 Shrinking|Hacks|Task|The Morning Show|Presumed Innocent=Presunto inocente|Dark Matter|Ahsoka|Gen V|Peacemaker=El pacificador|Watchmen|The Sandman|Good Omens=Buenos presagios|Lucifer
-American Horror Story|The Haunting of Hill House=La maldición de Hill House|The Haunting of Bly Manor=La maldición de Bly Manor|Midnight Mass=Misa de medianoche
+American Horror Story~ahs|The Haunting of Hill House=La maldición de Hill House|The Haunting of Bly Manor=La maldición de Bly Manor|Midnight Mass=Misa de medianoche
 The Fall of the House of Usher=La caída de la Casa Usher|When They See Us=Así nos ven|Unbelievable=Creedme|Maid=La asistenta|Unorthodox|Big Little Lies|Sharp Objects=Heridas abiertas
 Mare of Easttown|The Night Of|The Leftovers|Station Eleven=Estación Once|Dopesick|The Undoing|One Day=Siempre el mismo día|Nobody Wants This=Nadie quiere esto
 A Man on the Inside=Un hombre infiltrado|I May Destroy You=Podría destruirte|Russian Doll=Muñeca rusa|Dead to Me=Muertos para mí|Never Have I Ever=Yo nunca|Atypical|Ginny & Georgia=Ginny y Georgia
-The Summer I Turned Pretty=El verano en que me enamoré|Outer Banks|The End of the F***ing World|Skins|Misfits|Shameless|Riverdale|Gossip Girl|Pretty Little Liars=Pequeñas mentirosas|Teen Wolf
+The Summer I Turned Pretty=El verano en que me enamoré|Outer Banks|The End of the F***ing World|Skins|Misfits|Shameless|Riverdale|Gossip Girl|Pretty Little Liars=Pequeñas mentirosas~pll|Teen Wolf
 The Originals=Los originales|The 100=Los 100|Once Upon a Time=Érase una vez|Smallville|Buffy the Vampire Slayer=Buffy, cazavampiros|Charmed=Embrujadas|Dawson's Creek=Dawson crece|The O.C.
-One Tree Hill|Beverly Hills, 90210=Sensación de vivir|Sex and the City=Sexo en Nueva York|And Just Like That...|Heroes|Fringe|Person of Interest|The Mentalist=El mentalista|Castle|Bones
+One Tree Hill|Beverly Hills, 90210=Sensación de vivir|Sex and the City=Sexo en Nueva York~satc|And Just Like That...|Heroes|Fringe|Person of Interest|The Mentalist=El mentalista|Castle|Bones
 Criminal Minds=Mentes criminales|CSI: Crime Scene Investigation=CSI: Las Vegas|CSI: Miami|CSI: NY=CSI: Nueva York|NCIS=Navy: Investigación criminal
-Law & Order: Special Victims Unit=Ley y orden: Unidad de Víctimas Especiales|Law & Order=Ley y orden|Hawaii Five-0=Hawái 5.0|24|Alias|Monk|Columbo=Colombo|Murder, She Wrote=Se ha escrito un crimen
-How to Get Away with Murder=Cómo defender a un asesino|Scandal|This Is Us|ER=Urgencias|The Good Wife|The Good Fight|Billions|Boardwalk Empire|The Americans|Sons of Anarchy=Hijos de la anarquía
-Justified|Deadwood|Oz|Hannibal|Bates Motel|Penny Dreadful|True Blood|Orphan Black|Altered Carbon|The OA|Sense8|Black Sails|Spartacus|The Tudors=Los Tudor|The Borgias=Los Borgia|The Last Kingdom
-Versailles=Versalles|Downton Abbey|Broadchurch|Luther|Line of Duty|Happy Valley|Bodyguard|Call the Midwife=¡Llama a la comadrona!|Bosch|The Lincoln Lawyer=El abogado del Lincoln
-The Terminal List=La lista final|Tom Clancy's Jack Ryan=Jack Ryan|1883|1923|Tulsa King|Lioness|The Rookie|Chicago Fire|9-1-1|Station 19=Estación 19|Blue Bloods|The Blacklist|From|Manifest
-Virgin River=Un lugar para soñar|Halo|The Pacific|Masters of the Air=Los amos del aire|Generation Kill|The Newsroom|Veep|Silicon Valley|Curb Your Enthusiasm=El show de Larry David
-It's Always Sunny in Philadelphia=Colgados en Filadelfia|Arrested Development|30 Rock=Rockefeller Plaza|What We Do in the Shadows=Lo que hacemos en las sombras|Schitt's Creek|New Girl
-2 Broke Girls=Dos chicas sin blanca|Two and a Half Men=Dos hombres y medio|Young Sheldon=El joven Sheldon|That '70s Show=Aquellos maravillosos 70|The Wonder Years=Aquellos maravillosos años
-Malcolm in the Middle|Everybody Hates Chris=Todo el mundo odia a Chris|Everybody Loves Raymond=Todo el mundo quiere a Raymond|The Fresh Prince of Bel-Air=El príncipe de Bel-Air
-Full House=Padres forzosos|Family Matters=Cosas de casa|Saved by the Bell=Salvados por la campana|The Nanny=La niñera|Married... with Children=Matrimonio con hijos|ALF|Cheers
-The Golden Girls=Las chicas de oro|The IT Crowd=Los informáticos|Fawlty Towers=Hotel Fawlty|Yes Minister=Sí, ministro=Sí, ministre|'Allo 'Allo!|Mr. Bean|Red Dwarf=Enano Rojo=El nan roig
-Knight Rider=El coche fantástico|The A-Team=El equipo A|MacGyver|Baywatch=Los vigilantes de la playa|Little House on the Prairie=La casa de la pradera|Miami Vice=Corrupción en Miami|Star Trek
-Star Trek: The Next Generation=Star Trek: La nueva generación|Star Trek: Strange New Worlds|Stargate SG-1|Black Books|The Book of Boba Fett=El libro de Boba Fett|Obi-Wan Kenobi
-Star Wars: The Clone Wars=The Clone Wars=Las guerras clon|Star Wars Rebels|Star Wars: The Bad Batch=La remesa mala|Star Wars: Skeleton Crew|The Acolyte|Moon Knight=Caballero Luna
-Hawkeye=Ojo de Halcón|The Falcon and the Winter Soldier=Falcon y el Soldado de Invierno|What If...?|She-Hulk: Attorney at Law=She-Hulk: Abogada Hulka|Ms. Marvel
-Agatha All Along=Agatha, ¿quién si no?|Marvel's The Punisher=The Punisher|Marvel's Jessica Jones=Jessica Jones|Marvel's Luke Cage=Luke Cage|Marvel's Iron Fist=Iron Fist
-Marvel's The Defenders=The Defenders|Marvel's Agents of S.H.I.E.L.D.=Agents of S.H.I.E.L.D.=Agentes de S.H.I.E.L.D.|Secret Invasion=Invasión secreta|X-Men '97|Titans|Doom Patrol|Supergirl
-DC's Legends of Tomorrow=Legends of Tomorrow|Superman & Lois|Percy Jackson and the Olympians=Percy Jackson y los dioses del Olimpo|His Dark Materials=La materia oscura
-The Wheel of Time=La rueda del tiempo|Shadow and Bone=Sombra y hueso|Locke & Key|A Series of Unfortunate Events=Una serie de catastróficas desdichas
-Chilling Adventures of Sabrina=Las escalofriantes aventuras de Sabrina|Anne Rice's Interview with the Vampire=Interview with the Vampire=Entrevista con el vampiro
-The Legend of Vox Machina=La leyenda de Vox Machina|Castlevania|Cyberpunk: Edgerunners|Blue Eye Samurai|Love, Death & Robots|Secret Level|BoJack Horseman|Big Mouth|American Dad!=Padre made in USA
-Bob's Burgers|King of the Hill=El rey de la colina|Adventure Time=Hora de aventuras|Regular Show=Historias corrientes|Gravity Falls|Steven Universe
-The Amazing World of Gumball=El asombroso mundo de Gumball|SpongeBob SquarePants=Bob Esponja|The Powerpuff Girls=Las Supernenas|Dexter's Laboratory=El laboratorio de Dexter
-Courage the Cowardly Dog=Agallas, el perro cobarde|Phineas and Ferb=Phineas y Ferb|The Fairly OddParents=Los padrinos mágicos|The Legend of Korra=La leyenda de Korra
-Batman: The Animated Series=Batman: La serie animada|Teen Titans|Ben 10|Bluey|Paw Patrol=La Patrulla Canina|Peppa Pig|Dragon Ball Super|Dragon Ball GT|Dragon Ball Kai|Dragon Ball Daima
-Naruto: Shippuden|Boruto: Naruto Next Generations|My Hero Academia=Boku no Hero Academia~mha~bnha|One-Punch Man~opm|Bleach|Tokyo Ghoul|Vinland Saga|Blue Lock|Solo Leveling|Dandadan|Oshi no Ko
-Haikyuu!!=Haikyu!!|Mob Psycho 100|Fullmetal Alchemist|Code Geass|Steins;Gate|Sword Art Online~sao|Re:Zero|Made in Abyss|Fairy Tail|Black Clover|Fire Force
+Law & Order: Special Victims Unit=Ley y orden: Unidad de Víctimas Especiales~svu|Law & Order=Ley y orden|Hawaii Five-0=Hawái 5.0|24|Alias|Monk|Columbo=Colombo
+Murder, She Wrote=Se ha escrito un crimen|How to Get Away with Murder=Cómo defender a un asesino~htgawm|Scandal|This Is Us|ER=Urgencias|The Good Wife|The Good Fight|Billions|Boardwalk Empire
+The Americans|Sons of Anarchy=Hijos de la anarquía|Justified|Deadwood|Oz|Hannibal|Bates Motel|Penny Dreadful|True Blood|Orphan Black|Altered Carbon|The OA|Sense8|Black Sails|Spartacus
+The Tudors=Los Tudor|The Borgias=Los Borgia|The Last Kingdom|Versailles=Versalles|Downton Abbey|Broadchurch|Luther|Line of Duty|Happy Valley|Bodyguard|Call the Midwife=¡Llama a la comadrona!|Bosch
+The Lincoln Lawyer=El abogado del Lincoln|The Terminal List=La lista final|Tom Clancy's Jack Ryan=Jack Ryan|1883|1923|Tulsa King|Lioness|The Rookie|Chicago Fire|9-1-1|Station 19=Estación 19
+Blue Bloods|The Blacklist|From|Manifest|Virgin River=Un lugar para soñar|Halo|The Pacific|Masters of the Air=Los amos del aire|Generation Kill|The Newsroom|Veep|Silicon Valley
+Curb Your Enthusiasm=El show de Larry David|It's Always Sunny in Philadelphia=Colgados en Filadelfia~iasip|Arrested Development|30 Rock=Rockefeller Plaza
+What We Do in the Shadows=Lo que hacemos en las sombras|Schitt's Creek|New Girl|2 Broke Girls=Dos chicas sin blanca|Two and a Half Men=Dos hombres y medio|Young Sheldon=El joven Sheldon
+That '70s Show=Aquellos maravillosos 70|The Wonder Years=Aquellos maravillosos años|Malcolm in the Middle|Everybody Hates Chris=Todo el mundo odia a Chris
+Everybody Loves Raymond=Todo el mundo quiere a Raymond|The Fresh Prince of Bel-Air=El príncipe de Bel-Air|Full House=Padres forzosos|Family Matters=Cosas de casa
+Saved by the Bell=Salvados por la campana|The Nanny=La niñera|Married... with Children=Matrimonio con hijos|ALF|Cheers|The Golden Girls=Las chicas de oro|The IT Crowd=Los informáticos
+Fawlty Towers=Hotel Fawlty|Yes Minister=Sí, ministro=Sí, ministre|'Allo 'Allo!|Mr. Bean|Red Dwarf=Enano Rojo=El nan roig|Knight Rider=El coche fantástico|The A-Team=El equipo A|MacGyver
+Baywatch=Los vigilantes de la playa|Little House on the Prairie=La casa de la pradera|Miami Vice=Corrupción en Miami|Star Trek|Star Trek: The Next Generation=Star Trek: La nueva generación~tng
+Star Trek: Strange New Worlds|Stargate SG-1|Black Books|The Book of Boba Fett=El libro de Boba Fett|Obi-Wan Kenobi|Star Wars: The Clone Wars=The Clone Wars=Las guerras clon|Star Wars Rebels
+Star Wars: The Bad Batch=La remesa mala|Star Wars: Skeleton Crew|The Acolyte|Moon Knight=Caballero Luna|Hawkeye=Ojo de Halcón|The Falcon and the Winter Soldier=Falcon y el Soldado de Invierno
+What If...?|She-Hulk: Attorney at Law=She-Hulk: Abogada Hulka|Ms. Marvel|Agatha All Along=Agatha, ¿quién si no?|Marvel's The Punisher=The Punisher|Marvel's Jessica Jones=Jessica Jones
+Marvel's Luke Cage=Luke Cage|Marvel's Iron Fist=Iron Fist|Marvel's The Defenders=The Defenders|Marvel's Agents of S.H.I.E.L.D.=Agents of S.H.I.E.L.D.=Agentes de S.H.I.E.L.D.
+Secret Invasion=Invasión secreta|X-Men '97|Titans|Doom Patrol|Supergirl|DC's Legends of Tomorrow=Legends of Tomorrow|Superman & Lois
+Percy Jackson and the Olympians=Percy Jackson y los dioses del Olimpo|His Dark Materials=La materia oscura|The Wheel of Time=La rueda del tiempo|Shadow and Bone=Sombra y hueso|Locke & Key
+A Series of Unfortunate Events=Una serie de catastróficas desdichas|Chilling Adventures of Sabrina=Las escalofriantes aventuras de Sabrina
+Anne Rice's Interview with the Vampire=Interview with the Vampire=Entrevista con el vampiro|The Legend of Vox Machina=La leyenda de Vox Machina|Castlevania|Cyberpunk: Edgerunners|Blue Eye Samurai
+Love, Death & Robots|Secret Level|BoJack Horseman|Big Mouth|American Dad!=Padre made in USA|Bob's Burgers|King of the Hill=El rey de la colina|Adventure Time=Hora de aventuras
+Regular Show=Historias corrientes|Gravity Falls|Steven Universe|The Amazing World of Gumball=El asombroso mundo de Gumball|SpongeBob SquarePants=Bob Esponja|The Powerpuff Girls=Las Supernenas
+Dexter's Laboratory=El laboratorio de Dexter|Courage the Cowardly Dog=Agallas, el perro cobarde|Phineas and Ferb=Phineas y Ferb|The Fairly OddParents=Los padrinos mágicos
+The Legend of Korra=La leyenda de Korra~tlok|Batman: The Animated Series=Batman: La serie animada|Teen Titans|Ben 10|Bluey|Paw Patrol=La Patrulla Canina|Peppa Pig|Dragon Ball Super|Dragon Ball GT
+Dragon Ball Kai|Dragon Ball Daima|Naruto: Shippuden|Boruto: Naruto Next Generations|My Hero Academia=Boku no Hero Academia~mha~bnha|One-Punch Man~opm|Bleach|Tokyo Ghoul|Vinland Saga|Blue Lock
+Solo Leveling|Dandadan|Oshi no Ko|Haikyuu!!=Haikyu!!|Mob Psycho 100|Fullmetal Alchemist|Code Geass|Steins;Gate|Sword Art Online~sao|Re:Zero|Made in Abyss|Fairy Tail|Black Clover|Fire Force
 The Seven Deadly Sins=Los siete pecados capitales=Nanatsu no Taizai|The Promised Neverland|Dr. Stone|Tokyo Revengers|Kaiju No. 8|Sakamoto Days|Gachiakuta
 The Apothecary Diaries=Los diarios de la boticaria|Delicious in Dungeon=Tragones y mazmorras|JoJo's Bizarre Adventure|Berserk|Monster|Samurai Champloo|Gintama|Hellsing Ultimate
 Kiseijuu: Sei no Kakuritsu=Parasyte|Psycho-Pass|Violet Evergarden|Shigatsu wa Kimi no Uso=Your Lie in April|Clannad|Toradora!|Boku Dake ga Inai Machi=Erased|Dororo|Beastars|Horimiya
@@ -164,15 +164,15 @@ Sabrina, the Teenage Witch=Sabrina, cosas de brujas|Sister, Sister=Cosas de herm
 Six Feet Under=A dos metros bajo tierra|The Shield|The Killing|Forbrydelsen|Wallander|Kastanjemanden=El caso Hartung|Ragnarok|Deutschland|Babylon Berlin
 Unsere Mütter, unsere Väter=Hijos del Tercer Reich|Vikings: Valhalla=Vikingos: Valhalla|Marco Polo|The Great|The Serpent Queen|Wolf Hall|Poldark|Pride and Prejudice=Orgullo y prejuicio
 Anne with an E|Heartland|The Americas|Physical: 100=Fuerza bruta: 100`,
-    peliculas: `El Padrino|El señor de los anillos|El caballero oscuro|El viaje de Chihiro|El club de la lucha|El rey león|El silencio de los corderos|El laberinto del fauno|El show de Truman|El gran Lebowski
-El resplandor|El castillo ambulante|El hoyo|Interstellar|Inception|Origen|Dune|Oppenheimer|Barbie|Pulp Fiction|The Matrix=Matrix|The Godfather|The Dark Knight|The Lord of the Rings
-The Shawshank Redemption|The Truman Show|The Shining|The Substance|The Batman|Star Wars|Star Trek|Harry Potter|Titanic|Avatar|Avengers: Endgame|Vengadores: Endgame|Spider-Man|Spirited Away
-Parasite|Parásitos|Gladiator|Joker|Fight Club|Forrest Gump|Goodfellas|Uno de los nuestros|Whiplash|La La Land|La lista de Schindler|La vida es bella|La princesa Mononoke|La sociedad de la nieve
-La sustancia|La naranja mecánica|La milla verde|La cosa|Los juegos del hambre|Los intocables|Malditos bastardos|Django desencadenado|Kill Bill|Reservoir Dogs|Seven|Se7en|Shutter Island|Memento
-Tenet|Dunkerque|Mad Max: Fury Road|Blade Runner|Alien|Aliens|Terminator|Jurassic Park|Parque Jurásico|Indiana Jones|Regreso al futuro|Back to the Future|Toy Story|Coco|Up|Ratatouille|WALL-E
-Buscando a Nemo|Inside Out|Del revés|Shrek|Frozen|Encanto|Your Name|Akira|Mi vecino Totoro|Oldboy|Amélie|Volver|Todo sobre mi madre|Mar adentro|Ocho apellidos vascos|Campeones|As bestas|Her
-Hereditary|Midsommar|Get Out|Déjame salir|Nope|Top Gun: Maverick|John Wick|Mission: Impossible|Misión: Imposible|Casino Royale|Skyfall|No es país para viejos|There Will Be Blood|El pianista
-Psicosis|Vértigo|Casablanca|Ciudadano Kane|2001: A Space Odyssey|2001: Una odisea del espacio|Apocalypse Now|Taxi Driver|Scarface|Heat|Drive|Everything Everywhere All at Once
+    peliculas: `El Padrino|El señor de los anillos~esdla|El caballero oscuro|El viaje de Chihiro|El club de la lucha|El rey león|El silencio de los corderos|El laberinto del fauno|El show de Truman
+El gran Lebowski|El resplandor|El castillo ambulante|El hoyo|Interstellar|Inception|Origen|Dune|Oppenheimer|Barbie|Pulp Fiction|The Matrix=Matrix|The Godfather|The Dark Knight
+The Lord of the Rings~lotr|The Shawshank Redemption|The Truman Show|The Shining|The Substance|The Batman|Star Wars|Star Trek|Harry Potter|Titanic|Avatar|Avengers: Endgame|Vengadores: Endgame
+Spider-Man|Spirited Away|Parasite|Parásitos|Gladiator|Joker|Fight Club|Forrest Gump|Goodfellas|Uno de los nuestros|Whiplash|La La Land|La lista de Schindler|La vida es bella|La princesa Mononoke
+La sociedad de la nieve|La sustancia|La naranja mecánica|La milla verde|La cosa|Los juegos del hambre|Los intocables|Malditos bastardos|Django desencadenado|Kill Bill|Reservoir Dogs|Seven|Se7en
+Shutter Island|Memento|Tenet|Dunkerque|Mad Max: Fury Road|Blade Runner|Alien|Aliens|Terminator|Jurassic Park|Parque Jurásico|Indiana Jones|Regreso al futuro|Back to the Future|Toy Story|Coco|Up
+Ratatouille|WALL-E|Buscando a Nemo|Inside Out|Del revés|Shrek|Frozen|Encanto|Your Name|Akira|Mi vecino Totoro|Oldboy|Amélie|Volver|Todo sobre mi madre|Mar adentro|Ocho apellidos vascos|Campeones
+As bestas|Her|Hereditary|Midsommar|Get Out|Déjame salir|Nope|Top Gun: Maverick|John Wick|Mission: Impossible|Misión: Imposible|Casino Royale|Skyfall|No es país para viejos|There Will Be Blood
+El pianista|Psicosis|Vértigo|Casablanca|Ciudadano Kane|2001: A Space Odyssey|2001: Una odisea del espacio|Apocalypse Now|Taxi Driver|Scarface|Heat|Drive|Everything Everywhere All at Once
 Todo a la vez en todas partes|Poor Things|Pobres criaturas|Anora|Cónclave|Past Lives|Vidas pasadas|Aftersun|Knives Out|Puñales por la espalda|Deadpool|Black Panther|Iron Man
 Guardianes de la galaxia|Guardians of the Galaxy|Logan|Wicked|Moana|Vaiana|KPop Demon Hunters|Sinners|Los pecadores|Blade Runner 2049|Prometheus|Alien: Romulus|Alien: Covenant|Predator: Badlands
 RoboCop|Rocky|Creed|Rambo|Grease|Dirty Dancing|Pretty Woman|Notting Hill|Love Actually|El diario de Bridget Jones|Moulin Rouge|Chicago|Cabaret|Mamma Mia!|West Side Story|Saltburn|Babylon|Tár|Elvis
@@ -204,53 +204,54 @@ Cerrar los ojos|La virgen roja|El maestro que prometió el mar|El mestre que va 
 Kiki, el amor se hace|Fe de etarras|El bar|Las brujas de Zugarramurdi|Balada triste de trompeta|Salvador (Puig Antich)|El Bola|Te doy mis ojos|Solas|Los amantes del Círculo Polar|Lucía y el sexo
 Vacas|La ardilla roja|Jamón, jamón|Nueve reinas|El hijo de la novia|Luna de Avellaneda|Argentina, 1985|El clan|Kamchatka|Plata quemada|Whisky|La teta asustada|Una mujer fantástica|El club|Ema
 Roma, ciudad abierta`,
-    videojuegos: `Elden Ring|The Legend of Zelda: Breath of the Wild~botw|The Legend of Zelda: Tears of the Kingdom~totk|The Legend of Zelda: Ocarina of Time|The Witcher 3: Wild Hunt|The Last of Us
-The Last of Us Part II|The Elder Scrolls V: Skyrim~Skyrim|Red Dead Redemption 2~rdr2~rdr|Red Dead Redemption~rdr|Grand Theft Auto V~GTA V~GTA 5|Grand Theft Auto VI~GTA VI~GTA 6
-Grand Theft Auto: San Andreas~GTA San Andreas|Grand Theft Auto: Vice City~GTA Vice City|Grand Theft Auto IV~GTA IV~GTA 4|God of War|God of War Ragnarök|Dark Souls|Dark Souls II|Dark Souls III
-Bloodborne|Sekiro: Shadows Die Twice|Demon's Souls|Elden Ring Nightreign|Hollow Knight|Hollow Knight: Silksong|Hades|Hades II|Celeste|Stardew Valley|Minecraft|Terraria|Baldur's Gate 3
-Cyberpunk 2077|Portal|Portal 2|Half-Life|Half-Life 2|Half-Life: Alyx|Super Mario Odyssey|Super Mario Bros.|Super Mario Bros. Wonder|Super Mario Galaxy|Super Mario Galaxy 2|Super Mario 64
-Super Mario World|Super Mario Sunshine|Super Mario Maker 2|Super Mario RPG|Paper Mario|Mario Kart 8 Deluxe|Mario Kart World|Mario Kart Wii|Mario Party Superstars|Luigi's Mansion 3
-Animal Crossing: New Horizons|Animal Crossing: New Leaf|Pokémon Red and Blue=Pokémon Rojo y Azul|Pokémon Yellow=Pokémon Amarillo|Pokémon Gold and Silver=Pokémon Oro y Plata
+    videojuegos: `Elden Ring|The Legend of Zelda: Breath of the Wild~botw|The Legend of Zelda: Tears of the Kingdom~totk|The Legend of Zelda: Ocarina of Time~oot|The Witcher 3: Wild Hunt|The Last of Us~tlou
+The Last of Us Part II~tlou2|The Elder Scrolls V: Skyrim~Skyrim|Red Dead Redemption 2~rdr2~rdr|Red Dead Redemption~rdr|Grand Theft Auto V~GTA V~GTA 5|Grand Theft Auto VI~GTA VI~GTA 6
+Grand Theft Auto: San Andreas~GTA San Andreas|Grand Theft Auto: Vice City~GTA Vice City|Grand Theft Auto IV~GTA IV~GTA 4|God of War~gow|God of War Ragnarök|Dark Souls~ds1|Dark Souls II~ds2
+Dark Souls III~ds3|Bloodborne|Sekiro: Shadows Die Twice|Demon's Souls|Elden Ring Nightreign|Hollow Knight|Hollow Knight: Silksong|Hades|Hades II|Celeste|Stardew Valley|Minecraft|Terraria
+Baldur's Gate 3~bg3|Cyberpunk 2077|Portal|Portal 2|Half-Life|Half-Life 2~hl2|Half-Life: Alyx|Super Mario Odyssey|Super Mario Bros.|Super Mario Bros. Wonder|Super Mario Galaxy|Super Mario Galaxy 2
+Super Mario 64|Super Mario World|Super Mario Sunshine|Super Mario Maker 2|Super Mario RPG|Paper Mario|Mario Kart 8 Deluxe~mk8|Mario Kart World|Mario Kart Wii|Mario Party Superstars
+Luigi's Mansion 3|Animal Crossing: New Horizons~acnh|Animal Crossing: New Leaf|Pokémon Red and Blue=Pokémon Rojo y Azul|Pokémon Yellow=Pokémon Amarillo|Pokémon Gold and Silver=Pokémon Oro y Plata
 Pokémon Ruby and Sapphire=Pokémon Rubí y Zafiro|Pokémon Emerald=Pokémon Esmeralda|Pokémon FireRed and LeafGreen=Pokémon Rojo Fuego y Verde Hoja|Pokémon Diamond and Pearl=Pokémon Diamante y Perla
 Pokémon Platinum=Pokémon Platino|Pokémon HeartGold and SoulSilver=Pokémon Oro HeartGold y Plata SoulSilver|Pokémon Black and White=Pokémon Negro y Blanco|Pokémon X and Y=Pokémon X e Y
 Pokémon Sun and Moon=Pokémon Sol y Luna|Pokémon Sword and Shield=Pokémon Espada y Escudo|Pokémon Scarlet and Violet=Pokémon Escarlata y Púrpura|Pokémon Legends: Arceus=Leyendas Pokémon: Arceus
-Pokémon Legends: Z-A=Leyendas Pokémon: Z-A|Pokémon Go|Metroid Dread|Metroid Prime|Super Metroid|Super Smash Bros. Ultimate|Super Smash Bros. Melee|Splatoon 3|Fire Emblem: Three Houses
-Fire Emblem Awakening|Xenoblade Chronicles|Final Fantasy VII~ff7~ffvii|Final Fantasy VII Remake|Final Fantasy VII Rebirth|Final Fantasy VIII|Final Fantasy IX|Final Fantasy X|Final Fantasy XII
-Final Fantasy XIII|Final Fantasy XIV|Final Fantasy XV|Final Fantasy XVI|Kingdom Hearts|Kingdom Hearts II|Kingdom Hearts III|Persona 5|Persona 5 Royal|Persona 4 Golden|Persona 3 Reload
-Metaphor: ReFantazio|Shin Megami Tensei V|NieR: Automata|NieR Replicant|Chrono Trigger|Dragon Quest XI|Dragon Quest VIII|Octopath Traveler|Resident Evil|Resident Evil 2|Resident Evil 3: Nemesis
-Resident Evil 4|Resident Evil 5|Resident Evil 7: Biohazard|Resident Evil Village|Resident Evil Requiem|Silent Hill|Silent Hill 2|Silent Hill f|Metal Gear Solid|Metal Gear Solid 2: Sons of Liberty
-Metal Gear Solid 3: Snake Eater|Metal Gear Solid V: The Phantom Pain|Metal Gear Rising: Revengeance|Death Stranding|Death Stranding 2: On the Beach|Horizon Zero Dawn|Horizon Forbidden West
-Ghost of Tsushima|Ghost of Yōtei|Marvel's Spider-Man|Marvel's Spider-Man 2|Marvel's Spider-Man: Miles Morales|Marvel's Wolverine|Marvel Rivals
-Uncharted: Drake's Fortune=Uncharted: El tesoro de Drake|Uncharted 2: Among Thieves=Uncharted 2: El reino de los ladrones|Uncharted 4: A Thief's End=Uncharted 4: El desenlace del ladrón|Astro Bot
-Ratchet & Clank|Jak and Daxter|Crash Bandicoot|Spyro the Dragon|Returnal|Days Gone|Detroit: Become Human|Heavy Rain|BioShock|BioShock 2|BioShock Infinite|Mass Effect|Mass Effect 2|Mass Effect 3
-Dragon Age: Origins|Dragon Age: Inquisition|Star Wars Jedi: Fallen Order|Star Wars Jedi: Survivor|Star Wars Battlefront II|Star Wars: Knights of the Old Republic~kotor|Fallout: New Vegas|Fallout 3
-Fallout 4|The Elder Scrolls IV: Oblivion~Oblivion|The Elder Scrolls III: Morrowind~Morrowind|The Elder Scrolls Online|Starfield|Doom|Doom Eternal|Doom: The Dark Ages|Quake
-Wolfenstein: The New Order|Dishonored|Dishonored 2|Prey|Deathloop|Halo: Combat Evolved|Halo 3|Halo: Reach|Halo Infinite|Gears of War|Forza Horizon 5|Forza Horizon 6|Gran Turismo 7|Assetto Corsa
-F1 25|Trackmania|TrackMania Nations Forever|Mirror's Edge|Need for Speed: Most Wanted|Need for Speed: Underground 2|Burnout Paradise|Assassin's Creed|Assassin's Creed II
-Assassin's Creed: Brotherhood|Assassin's Creed IV: Black Flag|Assassin's Creed Origins|Assassin's Creed Odyssey|Assassin's Creed Valhalla|Assassin's Creed Shadows|Far Cry 3|Far Cry 5
-Tom Clancy's Rainbow Six Siege~Rainbow Six Siege|Watch Dogs|Prince of Persia: The Sands of Time=Prince of Persia: Las arenas del tiempo|Prince of Persia: The Lost Crown|Rayman Legends
-Call of Duty: Modern Warfare|Call of Duty 4: Modern Warfare|Call of Duty: Modern Warfare 2|Call of Duty: Black Ops|Call of Duty: Black Ops 6|Call of Duty: Warzone~Warzone|Battlefield 1
-Battlefield 4|Battlefield 6|Titanfall 2|Counter-Strike 2~cs2|Counter-Strike: Global Offensive~csgo|Counter-Strike|League of Legends~lol|Teamfight Tactics~tft|Dota 2|Valorant|Overwatch|Overwatch 2
-Team Fortress 2~tf2|Fortnite|Apex Legends|PUBG: Battlegrounds|Rocket League|Among Us|Fall Guys|Roblox|Genshin Impact|Honkai: Star Rail|Zenless Zone Zero|Wuthering Waves|World of Warcraft~wow
-Hearthstone|Diablo II|Diablo III|Diablo IV|Path of Exile|Path of Exile 2|StarCraft|StarCraft II|Warcraft III|Clash Royale|Clash of Clans|Brawl Stars|Candy Crush Saga|Angry Birds|Plants vs. Zombies
-Age of Empires|Age of Empires II|Age of Empires IV|Age of Mythology|Civilization V|Civilization VI|Civilization VII|Crusader Kings III|Europa Universalis IV|Europa Universalis V|Hearts of Iron IV
-Stellaris|Victoria 3|Total War: Warhammer III|Total War: Rome II|XCOM: Enemy Unknown|XCOM 2|Company of Heroes|Commandos: Behind Enemy Lines|Commandos 2: Men of Courage|The Sims
-The Sims 2=Los Sims 2|The Sims 3=Los Sims 3|The Sims 4=Los Sims 4|SimCity|Cities: Skylines|RollerCoaster Tycoon|Planet Coaster|Theme Hospital|Two Point Hospital|Football Manager|EA Sports FC 26
-EA Sports FC 25|FIFA 23|Pro Evolution Soccer|NBA 2K26|Tony Hawk's Pro Skater 1 + 2|Wii Sports|Factorio|Satisfactory|Dyson Sphere Program|RimWorld|Oxygen Not Included|Subnautica
-Subnautica: Below Zero|Subnautica 2|No Man's Sky|Valheim|Rust|ARK: Survival Evolved|The Forest|Sons of the Forest|Grounded|Raft|Don't Starve|Don't Starve Together|Project Zomboid|7 Days to Die
-DayZ|Dying Light|Dying Light 2|Dead Island 2|Left 4 Dead|Left 4 Dead 2|Garry's Mod|Outer Wilds|Disco Elysium|Undertale|Deltarune|Cuphead|Ori and the Blind Forest|Ori and the Will of the Wisps
-Inside|Limbo|Little Nightmares|Little Nightmares II|Firewatch|Journey|Shadow of the Colossus|Ico|The Last Guardian|Okami|What Remains of Edith Finch|Return of the Obra Dinn|Papers, Please
-To the Moon|Life Is Strange|The Walking Dead|The Wolf Among Us|Stray|Slay the Spire|Slay the Spire 2|Balatro|Vampire Survivors|Dead Cells|The Binding of Isaac|The Binding of Isaac: Rebirth
-Risk of Rain 2|Enter the Gungeon|Hotline Miami|Katana Zero|Spelunky|Spelunky 2|Noita|FTL: Faster Than Light|Into the Breach|Darkest Dungeon|Cult of the Lamb|Dredge|Dave the Diver|Slime Rancher
-Overcooked|Overcooked! 2|Unrailed!|Human: Fall Flat|Gang Beasts|Stick Fight: The Game|It Takes Two|Split Fiction|A Way Out|Clair Obscur: Expedition 33~Expedition 33|Black Myth: Wukong|Lies of P
-Nioh 2|Monster Hunter: World|Monster Hunter Rise|Monster Hunter Wilds|Devil May Cry|Devil May Cry 5|Bayonetta|Street Fighter II|Street Fighter 6|Tekken 7|Tekken 8|Mortal Kombat 11|Mortal Kombat 1
-Dragon Ball FighterZ|Dragon Ball Z: Kakarot|Dragon Ball Z: Budokai Tenkaichi 3|Dragon Ball: Sparking! Zero|Dragon Ball Xenoverse 2|Naruto Shippuden: Ultimate Ninja Storm 4|One Piece Odyssey
-Alan Wake|Alan Wake 2|Control|Max Payne|L.A. Noire|Bully|Mafia|Mafia II|Mafia: The Old Country|Sleeping Dogs|Just Cause 3|Saints Row IV|Batman: Arkham Asylum|Batman: Arkham City
-Batman: Arkham Knight|Middle-earth: Shadow of Mordor=La Tierra Media: Sombras de Mordor|Tomb Raider|Rise of the Tomb Raider|Shadow of the Tomb Raider
-Indiana Jones and the Great Circle=Indiana Jones y el Gran Círculo|Hitman|Hitman 3|Metro 2033|Metro Exodus|S.T.A.L.K.E.R.: Shadow of Chernobyl|S.T.A.L.K.E.R. 2: Heart of Chornobyl|Borderlands
-Borderlands 2|Borderlands 3|Borderlands 4|Helldivers 2|Deep Rock Galactic|Warframe|Destiny 2|Payday 2|Palworld|Lethal Company|Phasmophobia|R.E.P.O.|Peak|Schedule I|Content Warning|Dead by Daylight
-Five Nights at Freddy's~fnaf|Outlast|Amnesia: The Dark Descent|SOMA|Alien: Isolation|Dead Space|The Evil Within|Hogwarts Legacy|Sea of Thieves|Skull and Bones|Donkey Kong Bananza
-Donkey Kong Country|Donkey Kong Country: Tropical Freeze|Kirby and the Forgotten Land=Kirby y la tierra olvidada|Kirby Air Riders|Pikmin 4|Bowser's Fury|Captain Toad: Treasure Tracker
+Pokémon Legends: Z-A=Leyendas Pokémon: Z-A|Pokémon Go|Metroid Dread|Metroid Prime|Super Metroid|Super Smash Bros. Ultimate~ssbu|Super Smash Bros. Melee|Splatoon 3|Fire Emblem: Three Houses~fe3h
+Fire Emblem Awakening|Xenoblade Chronicles|Final Fantasy VII~ff7~ffvii|Final Fantasy VII Remake|Final Fantasy VII Rebirth|Final Fantasy VIII|Final Fantasy IX|Final Fantasy X~ffx~ff10
+Final Fantasy XII|Final Fantasy XIII|Final Fantasy XIV~ff14~ffxiv|Final Fantasy XV~ff15~ffxv|Final Fantasy XVI~ff16~ffxvi|Kingdom Hearts|Kingdom Hearts II~kh2|Kingdom Hearts III|Persona 5
+Persona 5 Royal~p5r|Persona 4 Golden|Persona 3 Reload|Metaphor: ReFantazio|Shin Megami Tensei V|NieR: Automata|NieR Replicant|Chrono Trigger|Dragon Quest XI|Dragon Quest VIII|Octopath Traveler
+Resident Evil|Resident Evil 2~re2|Resident Evil 3: Nemesis|Resident Evil 4~re4|Resident Evil 5|Resident Evil 7: Biohazard|Resident Evil Village~re8|Resident Evil Requiem|Silent Hill|Silent Hill 2
+Silent Hill f|Metal Gear Solid~mgs|Metal Gear Solid 2: Sons of Liberty|Metal Gear Solid 3: Snake Eater|Metal Gear Solid V: The Phantom Pain~mgsv|Metal Gear Rising: Revengeance|Death Stranding
+Death Stranding 2: On the Beach|Horizon Zero Dawn|Horizon Forbidden West|Ghost of Tsushima|Ghost of Yōtei|Marvel's Spider-Man|Marvel's Spider-Man 2|Marvel's Spider-Man: Miles Morales
+Marvel's Wolverine|Marvel Rivals|Uncharted: Drake's Fortune=Uncharted: El tesoro de Drake|Uncharted 2: Among Thieves=Uncharted 2: El reino de los ladrones
+Uncharted 4: A Thief's End=Uncharted 4: El desenlace del ladrón|Astro Bot|Ratchet & Clank|Jak and Daxter|Crash Bandicoot|Spyro the Dragon|Returnal|Days Gone|Detroit: Become Human|Heavy Rain
+BioShock|BioShock 2|BioShock Infinite|Mass Effect|Mass Effect 2~me2|Mass Effect 3|Dragon Age: Origins|Dragon Age: Inquisition|Star Wars Jedi: Fallen Order|Star Wars Jedi: Survivor
+Star Wars Battlefront II|Star Wars: Knights of the Old Republic~kotor|Fallout: New Vegas|Fallout 3|Fallout 4|The Elder Scrolls IV: Oblivion~Oblivion|The Elder Scrolls III: Morrowind~Morrowind
+The Elder Scrolls Online|Starfield|Doom|Doom Eternal|Doom: The Dark Ages|Quake|Wolfenstein: The New Order|Dishonored|Dishonored 2|Prey|Deathloop|Halo: Combat Evolved|Halo 3|Halo: Reach
+Halo Infinite|Gears of War|Forza Horizon 5|Forza Horizon 6|Gran Turismo 7|Assetto Corsa|F1 25|Trackmania|TrackMania Nations Forever|Mirror's Edge|Need for Speed: Most Wanted
+Need for Speed: Underground 2|Burnout Paradise|Assassin's Creed|Assassin's Creed II|Assassin's Creed: Brotherhood|Assassin's Creed IV: Black Flag|Assassin's Creed Origins|Assassin's Creed Odyssey
+Assassin's Creed Valhalla|Assassin's Creed Shadows|Far Cry 3|Far Cry 5|Tom Clancy's Rainbow Six Siege~Rainbow Six Siege|Watch Dogs
+Prince of Persia: The Sands of Time=Prince of Persia: Las arenas del tiempo|Prince of Persia: The Lost Crown|Rayman Legends|Call of Duty: Modern Warfare|Call of Duty 4: Modern Warfare
+Call of Duty: Modern Warfare 2|Call of Duty: Black Ops|Call of Duty: Black Ops 6|Call of Duty: Warzone~Warzone|Battlefield 1|Battlefield 4|Battlefield 6|Titanfall 2|Counter-Strike 2~cs2
+Counter-Strike: Global Offensive~csgo|Counter-Strike|League of Legends~lol|Teamfight Tactics~tft|Dota 2|Valorant|Overwatch|Overwatch 2|Team Fortress 2~tf2|Fortnite|Apex Legends|PUBG: Battlegrounds
+Rocket League|Among Us|Fall Guys|Roblox|Genshin Impact|Honkai: Star Rail~hsr|Zenless Zone Zero~zzz|Wuthering Waves|World of Warcraft~wow|Hearthstone|Diablo II|Diablo III|Diablo IV
+Path of Exile~poe|Path of Exile 2|StarCraft|StarCraft II|Warcraft III|Clash Royale|Clash of Clans|Brawl Stars|Candy Crush Saga|Angry Birds|Plants vs. Zombies|Age of Empires|Age of Empires II
+Age of Empires IV|Age of Mythology|Civilization V|Civilization VI|Civilization VII|Crusader Kings III|Europa Universalis IV|Europa Universalis V|Hearts of Iron IV|Stellaris|Victoria 3
+Total War: Warhammer III|Total War: Rome II|XCOM: Enemy Unknown|XCOM 2|Company of Heroes|Commandos: Behind Enemy Lines|Commandos 2: Men of Courage|The Sims|The Sims 2=Los Sims 2
+The Sims 3=Los Sims 3|The Sims 4=Los Sims 4|SimCity|Cities: Skylines|RollerCoaster Tycoon|Planet Coaster|Theme Hospital|Two Point Hospital|Football Manager|EA Sports FC 26|EA Sports FC 25|FIFA 23
+Pro Evolution Soccer|NBA 2K26|Tony Hawk's Pro Skater 1 + 2|Wii Sports|Factorio|Satisfactory|Dyson Sphere Program|RimWorld|Oxygen Not Included|Subnautica|Subnautica: Below Zero|Subnautica 2
+No Man's Sky|Valheim|Rust|ARK: Survival Evolved|The Forest|Sons of the Forest|Grounded|Raft|Don't Starve|Don't Starve Together|Project Zomboid|7 Days to Die|DayZ|Dying Light|Dying Light 2
+Dead Island 2|Left 4 Dead|Left 4 Dead 2~l4d2|Garry's Mod|Outer Wilds|Disco Elysium|Undertale|Deltarune|Cuphead|Ori and the Blind Forest|Ori and the Will of the Wisps|Inside|Limbo|Little Nightmares
+Little Nightmares II|Firewatch|Journey|Shadow of the Colossus|Ico|The Last Guardian|Okami|What Remains of Edith Finch|Return of the Obra Dinn|Papers, Please|To the Moon|Life Is Strange
+The Walking Dead|The Wolf Among Us|Stray|Slay the Spire|Slay the Spire 2|Balatro|Vampire Survivors|Dead Cells|The Binding of Isaac|The Binding of Isaac: Rebirth|Risk of Rain 2|Enter the Gungeon
+Hotline Miami|Katana Zero|Spelunky|Spelunky 2|Noita|FTL: Faster Than Light|Into the Breach|Darkest Dungeon|Cult of the Lamb|Dredge|Dave the Diver|Slime Rancher|Overcooked|Overcooked! 2|Unrailed!
+Human: Fall Flat|Gang Beasts|Stick Fight: The Game|It Takes Two|Split Fiction|A Way Out|Clair Obscur: Expedition 33~Expedition 33|Black Myth: Wukong|Lies of P|Nioh 2|Monster Hunter: World~mhw
+Monster Hunter Rise|Monster Hunter Wilds|Devil May Cry|Devil May Cry 5|Bayonetta|Street Fighter II|Street Fighter 6|Tekken 7|Tekken 8|Mortal Kombat 11|Mortal Kombat 1|Dragon Ball FighterZ
+Dragon Ball Z: Kakarot|Dragon Ball Z: Budokai Tenkaichi 3|Dragon Ball: Sparking! Zero|Dragon Ball Xenoverse 2|Naruto Shippuden: Ultimate Ninja Storm 4|One Piece Odyssey|Alan Wake|Alan Wake 2
+Control|Max Payne|L.A. Noire|Bully|Mafia|Mafia II|Mafia: The Old Country|Sleeping Dogs|Just Cause 3|Saints Row IV|Batman: Arkham Asylum|Batman: Arkham City|Batman: Arkham Knight
+Middle-earth: Shadow of Mordor=La Tierra Media: Sombras de Mordor|Tomb Raider|Rise of the Tomb Raider|Shadow of the Tomb Raider|Indiana Jones and the Great Circle=Indiana Jones y el Gran Círculo
+Hitman|Hitman 3|Metro 2033|Metro Exodus|S.T.A.L.K.E.R.: Shadow of Chernobyl|S.T.A.L.K.E.R. 2: Heart of Chornobyl|Borderlands|Borderlands 2|Borderlands 3|Borderlands 4|Helldivers 2
+Deep Rock Galactic|Warframe|Destiny 2|Payday 2|Palworld|Lethal Company|Phasmophobia|R.E.P.O.|Peak|Schedule I|Content Warning|Dead by Daylight|Five Nights at Freddy's~fnaf|Outlast
+Amnesia: The Dark Descent|SOMA|Alien: Isolation|Dead Space|The Evil Within|Hogwarts Legacy|Sea of Thieves|Skull and Bones|Donkey Kong Bananza|Donkey Kong Country
+Donkey Kong Country: Tropical Freeze|Kirby and the Forgotten Land=Kirby y la tierra olvidada|Kirby Air Riders|Pikmin 4|Bowser's Fury|Captain Toad: Treasure Tracker
 The Legend of Zelda: The Wind Waker|The Legend of Zelda: Twilight Princess|The Legend of Zelda: Majora's Mask|The Legend of Zelda: A Link to the Past|The Legend of Zelda: Link's Awakening
 The Legend of Zelda: Skyward Sword|The Legend of Zelda: Echoes of Wisdom|Tetris|Tetris Effect|Pac-Man|Space Invaders|Sonic the Hedgehog|Sonic Mania|Sonic Frontiers
 Castlevania: Symphony of the Night|Contra|Metal Slug|Monkey Island 2: LeChuck's Revenge|The Secret of Monkey Island|Return to Monkey Island|Day of the Tentacle|Grim Fandango|Broken Sword
@@ -268,12 +269,12 @@ BeamNG.drive|American Truck Simulator|Totally Accurate Battle Simulator|Teardown
 South Park: The Fractured but Whole=South Park: Retaguardia en peligro|A Hat in Time|Medieval II: Total War|Bastion|Dorfromantik|Lego Star Wars: The Complete Saga=LEGO Star Wars: La saga completa
 Lego Star Wars: The Skywalker Saga=LEGO Star Wars: La saga Skywalker|The Room|Chants of Sennaar|Neon White|Deus Ex|Deus Ex: Human Revolution|Psychonauts|Broforce|Killing Floor|Slay the Princess
 The Case of the Golden Idol|Stronghold Crusader|Steins;Gate|Cookie Clicker|Kenshi|Mouthwashing|Ultimate Chicken Horse|Keep Talking and Nobody Explodes|Two Point Museum|My Friend Pedro`,
-    libros: `Harry Potter y la piedra filosofal|El nombre del viento|El señor de los anillos|El hobbit|El principito|El código Da Vinci|El alquimista|El problema de los tres cuerpos|El imperio final
+    libros: `Harry Potter y la piedra filosofal|El nombre del viento|El señor de los anillos~esdla|El hobbit|El principito|El código Da Vinci|El alquimista|El problema de los tres cuerpos|El imperio final
 El camino de los reyes|El cuento de la criada|El Quijote|El juego de Ender|El psicoanalista|El infinito en un junco|El temor de un hombre sabio|Don Quijote de la Mancha|Dune|1984|Un mundo feliz
 Fahrenheit 451|Cien años de soledad|Crónica de una muerte anunciada|Rebelión en la granja|La sombra del viento|La ladrona de libros|La carretera|La comunidad del anillo|La metamorfosis
 La casa de los espíritus|La asistenta|La catedral del mar|La paciente silenciosa|Los pilares de la Tierra|Los juegos del hambre|Los hombres que no amaban a las mujeres|Los miserables
 Juego de tronos|Orgullo y prejuicio|Crimen y castigo|Matar a un ruiseñor|It|Carrie|Misery|Drácula|Frankenstein|Proyecto Hail Mary|El marciano|Fundación|Neuromante|Hyperion|Sapiens|Hábitos atómicos
-Pensar rápido, pensar despacio|Atomic Habits|Mistborn|The Way of Kings|The Name of the Wind|The Lord of the Rings|The Hobbit|The Hunger Games|The Great Gatsby|The Martian|The Housemaid
+Pensar rápido, pensar despacio|Atomic Habits|Mistborn|The Way of Kings|The Name of the Wind|The Lord of the Rings~lotr|The Hobbit|The Hunger Games|The Great Gatsby|The Martian|The Housemaid
 The Silent Patient|Project Hail Mary|Percy Jackson|Alas de sangre|Fourth Wing|Una corte de rosas y espinas|A Court of Thorns and Roses|Tokio blues|Kafka en la orilla|Patria|Reina roja
 La reina roja|Nada|Invisible|Mirall trencat|La plaça del Diamant|Canto jo i la muntanya balla|Solitud|Terra baixa|Tirant lo Blanc|Lord of the Mysteries|Reverend Insanity|Shadow Slave
 Ready Player One|American Gods|Good Omens|Neverwhere|Coraline|Eragon|Crepúsculo|Divergente|Bajo la misma estrella|Romeo y Julieta|Hamlet|La Odisea=Odisea|La Ilíada|Meditaciones

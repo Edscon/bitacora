@@ -1080,7 +1080,7 @@ async function ordre(navegador) {
     "jocdetrons": [["Italian Jocdetrons", 60, "English", "2008"], ["Joc de Trons", 90, "English", "1994"], ["Joc de Trons: El principi", 80, "English", "2022"]], "jocd": [["Joc de Trons", 90, "English", "1994"], ["Jocdebò", 5, "English", "2001"]],
     /* (la «i» amb lletres o amb «&»: és el mateix títol) */
     "llei i ordre": [["Llei i ordre", 30, "English", "1978"], ["Llei & ordre", 98, "English", "1990"], ["Llei & ordre: Unitat especial", 97, "English", "1999"], ["Llei & ordre: Crim organitzat", 95, "English", "2021"],
-      ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]] };
+      ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]], "la casa de papel": [["La Casa de Papel", 99, "Spanish", "2017"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
@@ -1146,6 +1146,8 @@ async function ordre(navegador) {
   const amb = [await cercaL("series", "llei i ordre"), await cercaL("series", "rick & morty"), await p.evaluate(() => MR.sugerencias.nombres && new Promise((fet) => MR.sugerencias.buscar("series", "rick y mor", (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo).join()); })))];
   ok("la «i» entre dues paraules val escrita o amb «&»: amb «llei i ordre» surten també les «Llei & ordre», les més vistes primer, i la que es diu just així no en queda fora encara que sigui la menys vista; «rick & morty» és «Rick and Morty», i pel nom d'aquí («rick y mor») surt amb aquest",
     amb.join(" || ") === "Llei & ordre [1990] | Llei & ordre: Unitat especial [1999] | Llei & ordre: Crim organitzat [2021] | Llei & ordre: Intenció criminal [2001] | Llei i ordre [1978] | ← TVmaze || Rick and Morty [2013] | ← TVmaze || Rick y Morty", amb.join(" || "));
+  const abr = [await cercaL("series", "lcdp"), await cercaL("series", "lcd")];
+  ok("una sèrie per com s'abreuja («lcdp»): es demana pel seu nom i surt amb les seves dades; a mitges («lcd»), no", abr.join(" || ") === "La Casa de Papel [2017] | ← TVmaze || ← TVmaze" && vistes.includes("la casa de papel"), abr.join(" || ") + " / " + vistes.slice(-3).join());
   const ac = await cercaL("manga", "pokémon");
   ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
   const apo = await cercaL("manga", "mestre d’aixada");

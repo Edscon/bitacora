@@ -103,7 +103,7 @@
     videojuegos: "juego joc", peliculas: "peli film cine cinema", series: "", libros: "novela novel·la", manga: "comic", manhwa: "comic webtoon",
     comer: "restaurante restaurant bar", viajes: "vacaciones vacances escapada"
   };
-  var PEQUENAS = " a al als amb aquel aquell aquella con d de del dels den des e el els en es i l la las les lo los me mi per por que un una uno unos unas y ".split(" ");
+  var PEQUENAS = " & a al als amb and aquel aquell aquella con d de del dels den des e el els en es i l la las les lo los me mi per por que un una uno unos unas y ".split(" ");
   function palabrasDe(s) { return MR.normalizar(s).split(/[^\p{L}\p{N}·]+/u).filter(Boolean); }
   /* sin el plural ni el género: «favoritos» y «favorita» son lo mismo */
   function raiz(w) { return w.length < 4 ? w : w.replace(/e?s$/, "").replace(/[aeo]$/, ""); }
@@ -121,13 +121,44 @@
     MR.fechasDe(f).concat(f.inicio || []).forEach(function (x) { var m = +String(x).slice(5, 7); if (m) partes = partes.concat(MR.nombresMes(m)); });
     return new Set(MR.sinPequenas(palabrasDe(partes.filter(Boolean).join(" "))).map(clave));
   });
+  /* Un título escrito de otra manera. Vale igual para buscarlo entre las fichas que para proponerlo al apuntarlo (fuentes.js).
+     · El número, en cifras o en romanos: «final fantasy 7» es «Final Fantasy VII». La primera palabra no cuenta: «X-Men» no es «10-Men». */
+  var ROMANOS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
+  MR.conCifras = function (ps) { return ps.map(function (w, i) { return i && ROMANOS[w] ? String(ROMANOS[w]) : w; }); };
+  /* · Todo junto: «spiderman» es «Spider-Man», «onepiece», «One Piece», y «starwars», «Star Wars». A medio escribir vale si llega justo
+     al final de una palabra del título («xmen») o si ya son seis letras («dragonb»): con menos, «theo» sería «The Office».
+     → 0 es igual, 1 empieza así, 3 nada de eso. (ps: las palabras del título) */
+  MR.todoJunto = function (a, ps) { return junto(a, pegadas(ps), 0); };
+  /* (las palabras de un título, todas juntas, y dónde empieza cada una; y lo escrito, a, desde la palabra i) */
+  function pegadas(ps) { var n = 0; return { ps: ps, todo: ps.join(""), cortes: ps.map(function (w) { var o = n; n += w.length; return o; }) }; }
+  function junto(a, t, i) {
+    var o = t.cortes[i], fin = o + a.length;
+    if (i > t.ps.length - 2 || a.length < 3 || !t.todo.startsWith(a, o)) return 3;
+    if (fin === t.todo.length) return 0;
+    return a.length >= 6 || t.cortes.indexOf(fin, i + 2) >= 0 ? 1 : 3;
+  }
+  /* (desde el principio de cualquiera de sus palabras: «noway») */
+  function juntas(a, t) { for (var i = 0; i < t.ps.length - 1; i++) if (junto(a, t, i) < 3) return true; return false; }
+  /* ¿Lleva el título de la ficha esa palabra, escrita de una de esas maneras? (Se pregunta por cada ficha a cada letra que se teclea:
+     lo del título se calcula una vez, y lo de la palabra también.) */
+  var suTitulo = unaVez(function (f) { var t = pegadas(MR.claveTitulo(f.titulo).split(" ").filter(Boolean)); t.cifras = MR.conCifras(t.ps); return t; });
+  var limpias = new Map();
+  function limpia(w) {
+    var x = limpias.get(w);
+    if (x) return x;
+    if (limpias.size > 200) limpias.clear();
+    var a = MR.claveTitulo(w).replace(/ /g, "");
+    limpias.set(w, x = { a: a, n: /^\d+$/.test(a) ? a : ROMANOS[a] ? String(ROMANOS[a]) : "" });
+    return x;
+  }
+  function deOtraManera(f, w) { var x = limpia(w), t = suTitulo(f); return x.n ? t.cifras.indexOf(x.n) > 0 : juntas(x.a, t); }
   /* (lo que solo encaja por lo que la ficha es: ni es su título ni está escrito en ella) */
-  MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f); return palabras.some(function (w) { return texto.indexOf(w) < 0; }); };
+  MR.encajaSinTexto = function (f, palabras) { var texto = MR.textoBusqueda(f); return palabras.some(function (w) { return texto.indexOf(w) < 0 && !deOtraManera(f, w); }); };
   /* ¿Sale todo lo buscado, contando también lo que la ficha es? «justo»: tal como se ha escrito; si no, vale otro plural o género, y «bar», «peli»… */
   MR.encaja = function (f, palabras, justo) {
     var texto = " " + MR.textoBusqueda(f), es = null;
     return palabras.every(function (w) {
-      if (texto.indexOf(w) >= 0) return true;
+      if (texto.indexOf(w) >= 0 || deOtraManera(f, w)) return true;
       es = es || MR.loQueEs(f, !justo);
       var r = raiz(w);
       return es.has(clave(w)) || (!justo && r.length >= 4 && texto.indexOf(" " + r) >= 0);
@@ -207,10 +238,18 @@
   MR.cercania = function (f, busqueda) {
     var q = MR.claveTitulo(busqueda), titulo = MR.claveTitulo(f.titulo);
     if (!q) return 0;
-    if (titulo.indexOf(q) === 0) return 0;
-    function estan(texto) { return q.split(" ").every(function (w) { return (" " + texto).indexOf(" " + w) >= 0; }); }
-    return estan(titulo) || MR.otrosNombres(f).some(function (n) { return estan(MR.claveTitulo(n)); }) ? 1 : estan(MR.claveTitulo(MR.textoBusqueda(f))) ? 2
-      : q.split(" ").every(function (w) { return titulo.indexOf(w) >= 0; }) ? 3 : 4;
+    function mide(q, titulo) {
+      if (titulo.indexOf(q) === 0) return 0;
+      /* (todo junto, «onepiece», cuenta como sus palabras) */
+      var t = pegadas(titulo.split(" "));
+      if (q.indexOf(" ") < 0 && juntas(q, t)) return junto(q, t, 0) < 3 ? 0 : 1;
+      function estan(texto, suyo) { return q.split(" ").every(function (w) { return (" " + texto).indexOf(" " + w) >= 0 || (suyo && juntas(w, t)); }); }
+      return estan(titulo, true) || MR.otrosNombres(f).some(function (n) { return estan(MR.claveTitulo(n)); }) ? 1 : estan(MR.claveTitulo(MR.textoBusqueda(f))) ? 2
+        : q.split(" ").every(function (w) { return titulo.indexOf(w) >= 0; }) ? 3 : 4;
+    }
+    /* (y con el número en cifras, «final fantasy 7», si lo escrito o el título lo llevan en romanos, o al revés) */
+    var n = mide(q, titulo), qc = MR.conCifras(q.split(" ")).join(" "), tc = MR.conCifras(titulo.split(" ")).join(" ");
+    return n && (qc !== q || tc !== titulo) ? Math.min(n, mide(qc, tc)) : n;
   };
   /* ¿Empieza así alguna palabra del título o de las personas, con una letra de más, de menos, cambiada o dos giradas?
      La primera letra ha de ser la buena, y las palabras de menos de cuatro letras no se adivinan. */

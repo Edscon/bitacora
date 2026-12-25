@@ -235,6 +235,23 @@ async function enCastella(navegador, nom, mida) {
   ok("que en acabar de buscar s'oblida, i la llista torna al seu", (await enOrdre()) === "nota_asc" && (await troba("quall")).startsWith("Quall al sostre|") && (await enOrdre()) === "encaje", await enOrdre());
   await p.fill(cercador, ""); await p.selectOption("#fl-orden", "fecha_desc"); await p.click("[data-filtros]"); await p.waitForSelector(".filtros");
   await p.evaluate(async (ids) => { for (const id of ids) await MR.store.aPapelera(id); await MR.store.eliminarVarias(ids); }, posades);
+  /* el títol escrit d'una altra manera, com a les propostes: tot junt, amb el número en xifres i amb la «i» escrita o amb «&» */
+  const altres = await p.evaluate(async () => {
+    const v = [["Home-Aranya: Lluny de casa", "peliculas", "2001"], ["Tarda Provada VII", "videojuegos", "2002"], ["Tarda Provada VIII", "videojuegos", "2017"], ["Pau & Treva", "series", "2003"], ["Bleda and Nap", "series", "2004"]]
+      .map((x) => MR.prepararFicha(Object.assign(MR.fichaNueva(x[1]), { titulo: x[0], estado: "terminado", fin: x[2] + "-01-01" })));
+    for (const f of v) await MR.store.guardar(f);
+    return v.map((f) => f.id);
+  });
+  const justes = async (...qs) => { const r = []; for (const q of qs) r.push((await troba(q)) + ((await p.locator("[data-parecidas]").count()) ? " (semblants)" : "")); return r.join(" || "); };
+  const junt = await justes("homearanya", "homear", "llunyde", "home-aranya lluny");
+  ok("el títol escrit tot junt també es troba («homearanya» és «Home-Aranya»), sencer, a mitges i des d'una altra paraula", junt === Array(4).fill("Home-Aranya: Lluny de casa").join(" || "), junt);
+  const xifres = await justes("tarda provada 7", "tarda provada viii", "tarda provada 8");
+  ok("i amb el número en xifres («7» és «VII»), encara que una altra el porti a l'any", xifres === "Tarda Provada VII || Tarda Provada VIII || Tarda Provada VIII", xifres);
+  const amb = await justes("pau and treva", "pau i treva", "bleda & nap", "bleda y nap");
+  ok("i amb la «i» escrita o amb «&» («pau and treva» és «Pau & Treva»)", amb === "Pau & Treva || Pau & Treva || Bleda and Nap || Bleda and Nap", amb);
+  const curt = await justes("pautr", "pautre");
+  ok("amb menys de sis lletres i a mitja paraula no s'ajunta res («pautr»), perquè «theo» no sigui «The Office»", curt === " || Pau & Treva", curt);
+  await p.evaluate(async (ids) => { for (const id of ids) await MR.store.aPapelera(id); await MR.store.eliminarVarias(ids); }, altres);
   const any = await p.evaluate(() => MR.anioDe(MR.store.activas().map((f) => f.fin).filter(Boolean).sort()[0]));
   ok("l'any també es troba", (await troba(any)).split("|").length >= await compta("(f) => (f.fin || '').startsWith('" + any + "')"), any);
   ok("quan alguna cosa coincideix, no s'hi barreja el que s'assembla", (await troba("elden")) === "Elden Ring" && (await p.locator("[data-parecidas]").count()) === 0);
