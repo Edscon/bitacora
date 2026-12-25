@@ -68,6 +68,49 @@ MR.LISTAS = {
     "Cafetería", "Brunch", "Postres", "Bar"],
   tipos_viaje: ["Ciudad", "Playa", "Montaña", "Naturaleza", "Rural", "Ruta en coche", "Escapada", "Nieve", "Festival", "En familia"]
 };
+/* Con qué otros nombres se escriben (sin acentos ni signos, como los deja MR.claveTitulo): [opción, los que son lo mismo, lo que también va ahí
+   —una tienda, un aparato, un plato—]. Los entiende MR.opcionDe. Si algo tiene varias (un juego de Playnite), vale la que va antes aquí. */
+MR.OTROS_NOMBRES = {
+  consolas: [
+    ["Switch 2", /^(?:nintendo )?(?:switch|nsw) ?2$/],
+    ["Switch", /^(?:nintendo )?(?:switch|nsw)(?: 1)?$/, /^(?:nintendo )?switch (?:oled|lite)$/],
+    ["PS5", /^(?:sony )?(?:ps|play|play ?station) ?5$/, /^(?:sony )?(?:ps|play|play ?station) ?5 (?:pro|slim|digital)$/],
+    ["PS4", /^(?:sony )?(?:ps|play|play ?station) ?4$/, /^(?:sony )?(?:ps|play|play ?station) ?4 (?:pro|slim)$/],
+    ["Xbox Series", /^(?:microsoft )?xbox (?:series )?[xs](?: [xs])?$|^microsoft xbox series$|^xs[xs]$/, /^xbox$/],
+    ["Xbox One", /^(?:microsoft )?xbox ?one$/, /^xbox one [xs]$/],
+    ["Steam Deck", /^(?:steam ?)?deck$/],
+    ["Realidad virtual", /^[vr][rv]$/, /^(?:(?:ps|play ?station) ?vr ?2?|(?:meta |oculus )?quest(?: ?\d[a-z]?| pro)?|oculus)$/],
+    ["Móvil", /^(?:telefono|telefon|smartphone)$/, /^(?:android|ios|iphone|ipad|tablet|tableta|tauleta)$/],
+    ["PC", /^(?:ordenador|ordinador|portatil|computer)$/, /^(?:pc (?:windows|linux|dos|steam|game pass)|windows(?: \d+)?|mac(?: ?os|intosh)?|linux|steam(?: key)?|epic(?: games)?(?: store)?|gog(?: com)?|battle ?net|ubisoft connect|itch(?: io)?)$/]
+  ],
+  video: [
+    ["Prime Video", /^(?:amazon )?prime(?: ?video)?$|^amazon(?: video)?$/, /^amazon (?:freevee|kids)$/],
+    ["Disney+", /^disney ?plus$/, /^disney hotstar$/],
+    ["HBO Max", /^hbo(?:max)?$|^max$/, /^hbo (?:go|espana|spain|asia|europe|nordic|latino|latin america|canada)$/],
+    ["Apple TV+", /^apple ?tv(?: ?plus)?$/, /^apple$/],
+    ["Movistar Plus+", /^movistar$/, /^movistar (?:tv|series|cine|lite)$/],
+    ["SkyShowtime", /^sky showtime$/],
+    ["Crunchyroll", /^crunchy ?roll$/, /^crunchy$/],
+    ["3Cat", /^(?:3 cat|tv ?3)$/, /^(?:tv ?3 a la carta|sx3|super ?3)$/],
+    ["YouTube", /^(?:you tube|yt)$/, /^youtube premium$/],
+    ["Televisión", /^tele$/],
+    ["Blu-ray o DVD", /^(?:blu ?ray|dvd)s?$/]
+  ],
+  formato: [
+    ["papel", /^(?:fisic[oa]?|impres[oa]?)$/, /^(?:tapa (?:dura|blanda|tova)|bolsillo|butxaca|rustica|hardcover|paperback)$/],
+    ["ebook", /^(?:e book|electronic[oa]?|digital)$/, /^(?:kindle(?: unlimited)?|kobo|epub)$/],
+    ["audiolibro", /^audio ?(?:libro|llibre|book)$/, /^(?:audible|storytel)$/],
+    ["online", /^(?:web|online|internet)$/]
+  ],
+  cocinas: [
+    ["Española", /^(?:espanol|espanyola?)$/], ["Catalana", /^catalan?$/], ["Tapas", null, /^(?:tapeo|pintxos?|pinchos?|montaditos?)$/], ["Mediterránea", /^mediterran(?:eo|i)$/],
+    ["Arrocería", /^(?:arroz|arroces|arros|arrossos)$/, /^paellas?$/], ["Asador", /^(?:asados?|brasa|parrilla|graella|grill)$/, /^(?:carne?s?|barbacoa)$/], ["Marisco", /^(?:marisqueria|mariscos)$/, /^(?:pescados?|peix)$/],
+    ["Italiana", /^italian?o?$/, /^(?:pasta|trattoria)$/], ["Pizzería", /^pizz[ae]s?$/], ["Japonesa", /^japones$/], ["China", /^(?:chino|xines)$/], ["Coreana", /^corea(?:no)?$/], ["Tailandesa", /^(?:tailandes|thai)$/],
+    ["India", /^(?:indio?|hindu)$/], ["Mexicana", /^me[xj]ican?o?$/, /^(?:tacos?|taqueria|tex mex)$/], ["Peruana", /^peruan?o?$/], ["Árabe", /^arab$/, /^(?:libanes|libanesa|marroqui(?:na)?|sirio|siria)$/], ["Kebab", /^kebabs$/, /^(?:doner|durum)$/],
+    ["Hamburguesas", /^(?:hamburguesa|hamburgues?eria|hamburguesas?|burgers?)$/], ["Vegetariana", /^vegetaria(?:no)?$/, /^vega(?:na?|no)?$/], ["Cafetería", /^cafes?$/], ["Brunch", null, /^(?:desayunos?|esmorzars?)$/],
+    ["Postres", /^postre$/, /^(?:heladeria|helados?|gelateria|gelats?|pasteleria|pastisseria|creperia)$/], ["Bar", /^(?:bares|bars)$/, /^(?:cerveceria|cerveseria|vermuteria|pub)$/]
+  ]
+};
 /* La dirección del Worker de eines/steam, sin barra final, para el botón «Conectar con Steam». Vacía: se pega la lista a mano. */
 MR.STEAM_PUENTE = "";
 MR.NOMBRES_LISTA = {

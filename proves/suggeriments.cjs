@@ -1101,7 +1101,7 @@ async function ordre(navegador) {
     "the simpsons": [["The Simpsons", 100]], "the wir": [["The Wirral", 90], ["The Wire", 10]], "calam": [["Calamity Jane", 60]],
     "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "24": [["24: Legacy", 60], ["24", 95]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]],
     /* (dues que es diuen igual: [nom, lloc, idioma, any]) */
-    "crims": [["Crims", 76, "English", "2015"], ["Crims", 57, "Catalan", "2020"]], "victoria": [["Victoria", 95, "English", "2016"], ["Victoria", 3, "Spanish", "2007"]],
+    "crims": [["Crims", 76, "English", "2015", "TV3", "IE"], ["Crims", 57, "Catalan", "2020", "TV3", "ES"]], "victoria": [["Victoria", 95, "English", "2016"], ["Victoria", 3, "Spanish", "2007"]],
     /* (escrit tot junt: la font hi posa primer la que porta la paraula tal qual) */
     "jocdetrons": [["Italian Jocdetrons", 60, "English", "2008"], ["Joc de Trons", 90, "English", "1994"], ["Joc de Trons: El principi", 80, "English", "2022"]], "jocd": [["Joc de Trons", 90, "English", "1994"], ["Jocdebò", 5, "English", "2001"]],
     /* (la «i» amb lletres o amb «&»: és el mateix títol) */
@@ -1118,7 +1118,7 @@ async function ordre(navegador) {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
     if (q === "the wire") return r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "no" });
     /* (i una que contesta tard) */
-    setTimeout(json, q === "severance" ? 1600 : 0, r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17" } }; }));
+    setTimeout(json, q === "severance" ? 1600 : 0, r, (TV[q] || []).map((x) => { const k = x[0] + (x[3] || ""); if (!series.includes(k)) series.push(k); return { show: { id: series.indexOf(k) + 1, name: x[0], weight: x[1], language: x[2] || "English", premiered: (x[3] || "2021") + "-09-17", network: x[4] ? { name: x[4], country: { code: x[5] } } : null } }; }));
   });
   await p.route("https://en.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || "";
     json(r, { query: { pages: /^lol/i.test(q) ? [{ pageid: 8, index: 1, title: "Lolo's Adventure", description: "1990 video game" }]
@@ -1231,7 +1231,9 @@ async function ordre(navegador) {
   ok("i s'avisa que a la llista hi pot faltar alguna cosa, i quan es pot tornar a preguntar; si tot ha contestat, no", falta.join(" | ") === "TVmaze/true | /false", falta.join(" | "));
   const igual = [await cercaL("series", "crims"), await cercaL("series", "victoria")];
   ok("entre dues sèries que es diuen igual, primer la que és en castellà o en català («Crims», la de TV3), si no és molt menys vista («Victoria»)",
-    igual.join(" || ") === "Crims [2020] | Crims [2015] | ← TVmaze || Victoria [2016] | Victoria [2007] | ← TVmaze", igual.join(" || "));
+    igual.join(" || ") === "Crims [2020 · TV3] | Crims [2015 · TV3] | ← TVmaze || Victoria [2016] | Victoria [2007] | ← TVmaze", igual.join(" || "));
+  const onEsMira = await p.evaluate(() => new Promise((fet) => MR.sugerencias.buscar("series", "crims", (r) => { if (!r.cargando) fet(r.lista.map((s) => s.det.plataforma || "-").join()); })));
+  ok("la TV3 d'aquí és 3Cat; la d'Irlanda, no", onEsMira === "3Cat,-", onEsMira);
   const so = [await cercaL("series", "the sopr"), await cercaL("series", "sherl")];
   ok("el que porta el nom d'una coneguda enmig de moltes altres paraules no és ella (surt només el nom); amb poca cosa més, sí", /^The Sopranos \[\] \| ← la (propia|mateixa) web$/.test(so[0]) && so[1] === "BBC Sherlock [2021] | ← TVmaze", so.join(" || "));
   const curt = await p.evaluate(() => [MR.sugerencias.basta("peliculas", "up"), MR.sugerencias.basta("peliculas", "zq"), MR.sugerencias.basta("libros", " It "), MR.sugerencias.basta("comer", "zq"), MR.sugerencias.basta("series", "zqx")].join());

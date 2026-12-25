@@ -381,8 +381,11 @@
     }
     /* «aquel japonés de Madrid», «pelis favoritas»: sin las palabras pequeñas, y con otro plural o género */
     if (!r.length && !epoca) { palabras = MR.sinPequenas(palabras); r = fichas.filter(function (f) { return MR.encaja(f, palabras); }); }
+    /* «disney plus», «juegos de play 5»: lo que se ve o se juega ahí, aunque aquí se llame de otra manera */
+    var conOtras = MR.conOpciones(palabras), deAhi = !conOtras ? [] : fichas.filter(function (f) { return r.indexOf(f) < 0 && MR.encaja(f, MR.sinPequenas(conOtras)); });
+    r = r.concat(deAhi);
     /* Lo que solo sale dentro de una palabra de la opinión o de otro dato, si no hay nada mejor. */
-    var cerca = new Map(r.map(function (f) { return [f, deEntonces.indexOf(f) >= 0 || MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
+    var cerca = new Map(r.map(function (f) { return [f, deAhi.indexOf(f) >= 0 ? 2 : deEntonces.indexOf(f) >= 0 || MR.encajaSinTexto(f, palabras) ? 3 : MR.cercania(f, palabras.join(" "))]; })), buenas = r.filter(function (f) { return cerca.get(f) < 4; });
     if (buenas.length) r = buenas;
     /* Si nada coincide, puede que haya una letra mal: se enseña lo que más se parece, y se dice. */
     var parecidas = r.length ? [] : epoca ? casi : fichas.filter(function (f) { return palabras.every(function (w) { return MR.seParece(f, w); }); });

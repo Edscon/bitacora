@@ -474,7 +474,7 @@
     "Una cosa por línea": "Una cosa per línia",
     "Pegar lo copiado": "Enganxa el que has copiat",
     "Borrar": "Esborra",
-    "Al lado del título se entiende la nota, la fecha, por dónde vas, el autor o la ciudad.": "Al costat del títol s'entén la nota, la data, per on vas, l'autor o la ciutat.",
+    "Al lado del título se entiende la nota, la fecha, la plataforma, por dónde vas, el autor o la ciudad.": "Al costat del títol s'entén la nota, la data, la plataforma, per on vas, l'autor o la ciutat.",
     "Cada cosa va a su categoría.": "Cada cosa va a la seva categoria.",
     "Todo en {categoria}": "Tot a {categoria}",
     "Poner cada cosa en su categoría": "Posar cada cosa a la seva categoria",

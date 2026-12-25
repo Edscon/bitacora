@@ -105,7 +105,6 @@
 
   /* El archivo que deja en el ordenador el complemento «Playnite Library Exporter» → como leer(), y cada juego con su
      tienda y su plataforma. Muchas tiendas no dicen las horas: esos van aparte, en sinHoras. */
-  var PLATAFORMAS = [[/switch 2/i, "Switch 2"], [/switch/i, "Switch"], [/playstation 5/i, "PS5"], [/playstation 4/i, "PS4"], [/xbox series/i, "Xbox Series"], [/xbox one/i, "Xbox One"], [/pc|windows|linux|mac/i, "PC"]];
   function leerPlaynite(texto) {
     var datos = null;
     try { datos = JSON.parse(String(texto).replace(/^\uFEFF/, "")); } catch (e) {}
@@ -115,11 +114,11 @@
     l.forEach(function (g) {
       var nombre = limpio(g && g.name), k = clave(nombre);
       if (!k || g.hidden === true) return;
-      var horas = Math.max(0, Number(g.playtimeSeconds) || 0) / 3600, dia = Date.parse(g.lastActivity), plats = Array.isArray(g.platforms) ? g.platforms.join("|") : "";
-      var plat = PLATAFORMAS.find(function (x) { return x[0].test(plats); }), tienda = typeof g.sourceName === "string" ? g.sourceName.trim().slice(0, 40) : "";
+      var horas = Math.max(0, Number(g.playtimeSeconds) || 0) / 3600, dia = Date.parse(g.lastActivity), plats = (Array.isArray(g.platforms) ? g.platforms : []).map(function (x) { return MR.opcionDe("consolas", x); });
+      var plat = MR.OTROS_NOMBRES.consolas.find(function (x) { return plats.indexOf(x[0]) >= 0; }), tienda = typeof g.sourceName === "string" ? g.sourceName.trim().slice(0, 40) : "";
       var ultima = dia > 1356998400000 && dia < Date.now() + 86400000 ? MR.hoy(new Date(dia)) : null, x = por[k];
       /* (el mismo juego en dos tiendas es uno: las horas se suman) */
-      if (!x) { x = por[k] = { app: "", nombre: nombre, horas: 0, ultima: null, tiendas: [], plataforma: plat ? plat[1] : "PC" }; orden.push(x); }
+      if (!x) { x = por[k] = { app: "", nombre: nombre, horas: 0, ultima: null, tiendas: [], plataforma: plat ? plat[0] : "PC" }; orden.push(x); }
       x.horas += horas;
       if (ultima && (!x.ultima || ultima > x.ultima)) x.ultima = ultima;
       if (tienda && x.tiendas.indexOf(tienda) < 0) x.tiendas.push(tienda);

@@ -79,8 +79,8 @@
       var v = txt.trim();
       setTxt(""); setAnadiendo(false);
       if (!v) return;
-      /* Si ya existe (con otro uso de mayúsculas o en el otro idioma), se elige la que hay. */
-      var existente = opciones.find(function (o) { return MR.mismoTexto(o, v) || MR.mismoTexto(MR.tOp(o), v); });
+      /* Si ya existe (con otro uso de mayúsculas, en el otro idioma o con otro nombre: «Disney Plus»), se elige la que hay. */
+      var existente = opciones.find(function (o) { return MR.mismoTexto(o, v); }) || MR.opcionDe(c, v, true);
       var valor = existente || v;
       if (!existente) MR.store.anadirOpcion(c.lista, v).catch(function () {});
       if (!esta(valor)) p.alCambiar(c.id, c.varias ? elegidos.concat([valor]) : valor);

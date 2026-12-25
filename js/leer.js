@@ -59,6 +59,15 @@
   /* un nombre de persona: palabras con mayúscula (y sus «de», «van»…), sin empezar por un artículo */
   var PERSONA = /^(?!(?:El|La|Los|Las|Els|Les|Un|Una|The)\s)\p{Lu}[\p{L}'’.-]*(?:\s+(?:\p{Lu}[\p{L}'’.-]*|de|del|la|van|von|der|di|da|i|y|e)){0,5}$/u;
   var DE_UNA_SAGA = /saga|trilog|serie|edici|libro|llibre|parte\b|part\b/i;
+  /* Las editoriales que más salen: ni son el autor ni hacen falta («Patria (Tusquets, 2016)») */
+  var EDITORIAL = /^(?:(?:editorial|ediciones|edicions)\s.+|planeta(?: c[oó]mic| de agostini)?|siruela|tusquets|anagrama|alfaguara|seix barral|salamandra|destino|debols[!i]llo|alianza(?: editorial)?|lumen|acantilado|minotauro|nova|plaza (?:&|y) jan[eé]s|grijalbo|roca(?: editorial)?|suma(?: de letras)?|espasa|cr[ií]tica|taurus|ariel|paid[oó]s|columna|proa|emp[uú]ries|la magrana|la campana|quaderns crema|galaxia gutenberg|impedimenta|n[oó]rdica|sexto piso|perif[eé]rica|libros del asteroide|blackie books|c[aá]tedra|austral|gigamesh|valdemar|capit[aá]n swing|periscopi|molino|montena|norma(?: editorial)?|panini(?: comics| manga)?|ivrea|ecc(?: ediciones)?|milky way|penguin(?: random house| books)?|random house|harpercollins)$/i;
+  /* Dónde se ve o se juega, detrás del título y sin separar («Dark en Netflix», «Elden Ring PS5»): lo que no puede ser otra cosa, lo que
+     casi nunca lo es (detrás de dos palabras: «Kill Switch» es un juego) y lo que no vale ni detrás de un título conocido («Sonic Prime»). Lo demás
+     («Barbie en el cine»), solo detrás de uno («Una noche en el cine»). */
+  var SEGURO = /^(?:en|a|on|per|para|for)\s(?!(?:el|la)\s|(?:max|apple|cine|cinema|tele|television|televisi[oó]n?|m[oó]vil|m[oò]bil|papel|paper|digital)$)|^(?:nintendo|play ?station|play ?\d|ps ?\d|pc$|xbox|steam deck|netflix|hbo|filmin|crunchyroll|sky ?showtime|disney\s?(?:\+|plus)|prime ?video|amazon prime|apple ?tv|movistar plus|tv ?3|3 ?cat|kindle|audible)/i;
+  var LUGAR = /^(?:(?:en|a|al|on|per|para|for)\s(?:(?:el|la)\s)?)?(?!(?:en|al?|on|per|para|for|de|el|la)\s)[^()\[\]]+$/i;
+  var CASI = /^(?:switch(?: ?2)?|steam)$/i;
+  var NUNCA = /^(?:prime|max|apple|deck|vr|cine|cinema|tele|televisi[oó]n?|digital|papel|paper|web|online)$/i;
 
   /* Las palabras que encabezan una lista: de qué es («Pelis:») y en qué estado está («Por leer»). Una línea hecha solo de ellas no es un título.
      (Lo que se hace con cada cosa también dice de qué es: lo que está «por leer» no es una película.) */
@@ -193,7 +202,7 @@
     var marca = marcaDe(url), web = WEBS[marca], suyas = web ? web.de : [], x = sinWeb(texto, marca, !!web), nombre = nombreEn(url), l = x.l || nombre, de = "", caben = suyas, m;
     if (!x.l) {
       if (web && !MR.sugerencias.deQueEs(l).length) l = l.replace(/\s((?:19|20)\d\d)$/, " ($1)");   /* «…/film/dune-2021/» */
-      if (suyas[0] === "videojuegos") l = l.replace(/(?:\s(?:pc|mac|steam|ps[345]|xbox|one|series|x|s|switch|nintendo|epic|games|gog|key|europe))+$/i, "");
+      if (suyas[0] === "videojuegos") l = l.replace(/(?:\s(?:pc|mac|steam|ps[345]|xbox|one|series|x|s|switch|nintendo|epic|games|gog|key|europe))+$/i, function (y) { return " (" + y.trim() + ")"; });
       l = l.replace(/^[^(]+?(?=\s\(|$)/, function (y) { return MR.sugerencias.seLlama(y) || y; });   /* («the-bear» es «The Bear») */
     }
     if (x.l && (m = /\s\([^)]*\)$/.exec(nombre)) && l.indexOf("(") < 0) l += m[0];
@@ -218,7 +227,8 @@
       var de = deQue(x, true), anio = /(?:19|20)\d\d/.exec(x);
       if (!de) return todo;
       suya = de;
-      return /^bar$/i.test(x.trim()) ? todo : anio ? " (" + anio[0] + ")" : "";   /* (un bar, además, es un tipo de cocina) */
+      /* (y si además es dónde se ve, en qué se lee o qué se come —«cine», «ebook», «bar»—, se queda para leerlo) */
+      return MR.cat(de).campos.some(function (c) { return c.id !== "genero" && /^(?:eleccion|opcion)$/.test(c.tipo) && MR.opcionDe(c, x); }) ? todo : anio ? " (" + anio[0] + ")" : "";
     });
     if (suya) mas = { categoria: suya, suya: true }; else if (pag && pag.caben) mas = { caben: pag.caben };
     if (pag && pag.en) mas.en = pag.en;
@@ -299,19 +309,26 @@
       avanza = true;
       return true;
     }
-    /* «(PS5)», «Netflix», «Terror, Drama»: las opciones de algún campo de la categoría */
+    /* «(PS5)», «Disney Plus», «Terror, Drama»: las opciones de algún campo de la categoría */
     function opciones(x) {
       return cat.campos.some(function (c) {
-        var l2 = c.tipo === "eleccion" ? MR.opcionesDe(c, []).map(function (o) { return [o, o, MR.tOp(o)]; }) : c.tipo === "opcion" ? c.opciones.map(function (o) { return [o[0], o[1], t(o[1])]; }) : null;
-        if (!l2) return false;
-        var suyas = (c.varias ? x.split(/\s*[,\/]\s*/) : [x]).map(function (y) { return l2.find(function (o) { return MR.mismoTexto(o[1], y) || MR.mismoTexto(o[2], y); }); });
+        if (c.tipo !== "eleccion" && c.tipo !== "opcion") return false;
+        var suyas = (c.varias ? x.split(/\s*[,\/]\s*/) : [x]).map(function (y) { return MR.opcionDe(c, y); });
         if (!suyas.every(Boolean)) return false;
-        suyas = suyas.map(function (o) { return o[0]; });
-        f.det[c.id] = c.varias ? suyas.concat(f.det[c.id] || []) : suyas[0];
+        if (c.varias) f.det[c.id] = suyas.concat(f.det[c.id] || []); else f.det[c.id] = f.det[c.id] || suyas[0];   /* («PS5/PC»: la primera) */
         return true;
       });
     }
-    /* ¿Se entiende lo que acompaña al título? por: "(" (iba entre paréntesis), "," o "-" (cualquier otro separador) */
+    /* …y sin nada que la separe */
+    function alFinal() {
+      var ps = l.split(" ");
+      for (var n = Math.min(5, ps.length - 1); n > 0; n--) {
+        var fin = ps.slice(-n).join(" "), antes = ps.slice(0, -n).join(" ");
+        if (LUGAR.test(fin) && (SEGURO.test(fin) || (CASI.test(fin) && / /.test(antes)) || (!NUNCA.test(fin) && conocido(antes))) && !/^(?:de|del|of|y|i|and|&|the|la|el)$/.test(ps[ps.length - n - 1]) && cat.campos.some(function (c) { return /^(?:donde|plataforma|formato)$/.test(c.id) && MR.opcionDe(c, fin); }) && opciones(fin)) { l = antes; return true; }
+      }
+      return false;
+    }
+    /* ¿Se entiende lo que acompaña al título? por: "(" (iba entre paréntesis; "(," si con otras cosas), "," o "-" (cualquier otro separador) */
     function entender(x, por) {
       var n;
       if ((por !== "," || cat.id !== "comer") && /^\d{1,2}(?:[.,]\d{1,2})?$/.test(x) && suelto !== "capitulo" && ponerNota(numero(x))) return true;
@@ -320,8 +337,9 @@
       if (ponerFecha(fecha(x)) || opciones(x)) return true;
       if ((n = RECOMIENDA.exec(x))) { f.recomendado = n[1].trim(); return true; }
       var varias = x.split(/\s+/).length;
-      if (campo("autor") || (campo("director") && por === "(")) {
-        if (!PERSONA.test(x) || DE_UNA_SAGA.test(x) || varias < (cat.id === "libros" && por !== "," ? 1 : 2)) return false;
+      if (campo("autor") && por[0] === "(" && EDITORIAL.test(x)) return true;
+      if (campo("autor") || (campo("director") && por[0] === "(")) {
+        if (!PERSONA.test(x) || DE_UNA_SAGA.test(x) || varias < (cat.id === "libros" && !/,/.test(por) ? 1 : 2)) return false;
         f.det[campo("autor") ? "autor" : "director"] = x; return true;
       }
       if (cat.id === "comer") {
@@ -330,6 +348,17 @@
         return true;
       }
       if (cat.id === "viajes" && (n = MR.nombrePais(x))) { f.det.pais = n; return true; }
+      return false;
+    }
+    /* Varias cosas en el mismo paréntesis («Netflix, 2017», «Denis Villeneuve, 2021»): o se entienden todas o no se toca */
+    function entenderVarias(x) {
+      var partes = x.split(/\s*[,;\/|·]\s*/), antes = MR.clonar(f), quien = campo("autor") ? "autor" : "director", quienes = [];
+      if (partes.length > 1 && partes.every(function (y) {
+        if (campo("autor") && /^\d{1,3}$/.test(y)) return false;   /* («Mistborn, 1»: el número de la saga) */
+        delete f.det[quien];
+        return entender(y, "(,") && (!f.det[quien] || quienes.push(f.det[quien]));
+      })) { if (quienes.length) f.det[quien] = quienes.join(", "); return true; }
+      f = antes;
       return false;
     }
 
@@ -349,7 +378,7 @@
     if (unidades.length > 1 || (lleva && lleva.totales)) sacar(new RegExp(D + "(\\d{1,5})\\s*\\/\\s*(\\d{1,5})" + NO_SIGUE, "u"), function (x) { return +x[1] <= +x[2] && ponerAvance(cat.id === "libros" ? "pagina" : "capitulo", +x[1], +x[2]); });
     /* 2. lo que acompaña al título, de atrás hacia delante, mientras se entienda */
     if (suelto && cat.id !== "viajes" && !conocido(l) && (m = SUELTO.exec(l)) && entender(m[2], "-")) l = m[1];
-    while ((m = ACOMPANA.exec(l)) && entender((m[2] || m[5]).trim(), m[2] ? "(" : m[4] || "-")) l = limpiar(m[1] || m[3]);
+    while (((m = ACOMPANA.exec(l)) && !(NUNCA.test(m[5] || "") && l[m[3].length] === ":") && (entender((m[2] || m[5]).trim(), m[2] ? "(" : m[4] || "-") || (m[2] && entenderVarias(m[2]))) && (l = limpiar(m[1] || m[3]))) || (!conocido(l) && alFinal()));
     /* (un viaje se suele llamar así, «Roma 2019»: el año se entiende y también se queda en el título) */
     if (cat.id === "viajes" && (m = /\s((?:19|20)\d\d)$/.exec(l))) ponerAnio(m[1]);
     if (dice.en && !f.det.donde && !f.det.plataforma) opciones(dice.en);
@@ -448,6 +477,10 @@
       return !!g && [/$/, /\s+(?:\d{1,4}(?:[.,]\d)?|[IVX]+)$/, /\s*:.*$/].some(function (sin) { return sabe(g.titulo.replace(sin, "")).indexOf(c) >= 0; });
     });
   }
+  /* …y lo que no se conoce, por dónde se ve, se juega o se lee: «Una cosa (PS5)», «Una cosa en Netflix». null si no lo dice */
+  function porDonde(x) {
+    return [["videojuegos"], ["series", "peliculas"], ["libros"]].find(function (son) { var g = deLinea(x.l, Object.assign({}, x.dice, { categoria: son[0] }), ""); return !!g && !!(g.det.plataforma || g.det.formato); }) || null;
+  }
   /* En una lista que es casi toda de una categoría, lo que solo se conoce de otra puede ser también de esa: el libro de una película, la
      película de un libro, el anime de un manga */
   var TAMBIEN = { libros: ["peliculas", "series"], peliculas: ["libros"], series: ["libros", "manga", "manhwa"] };
@@ -476,6 +509,7 @@
     var libres = !como ? [] : trozos.map(function (x, i) {
       if (x.dice.suya || !fichas[i] || fichas[i].categoria !== x.dice.categoria) return null;   /* (lo dice su cabecera, ella misma o su enlace) */
       var caben = x.dice.caben, son = deQueEs(x, fichas[i], sabe).filter(function (c) { return !caben || caben.indexOf(c) >= 0; });
+      if (!son.length && !caben && !MR.sonSitios(categoria)) caben = porDonde(x);
       return { x: x, son: son.length ? son : caben || [], conocida: son.length > 0 };
     }).filter(Boolean);
     var sabidas = libres.filter(function (y) { return y.son.length; });

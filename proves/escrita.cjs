@@ -63,6 +63,22 @@ const LINIES = [
   ["comer", "Ca la Prova, Carrer Major 46, 08001 Barcelona", "pendiente Ca la Prova direccion=Carrer Major 46 ciudad=Barcelona"],
   ["comer", "Bar Dos\nCarrer Major 3, Girona\nhttps://maps.app.goo.gl/DeF", "pendiente Bar Dos direccion=Carrer Major 3 ciudad=Girona mapa=https://maps.app.goo.gl/DeF"],
   ["viajes", "Roma, Italia\nLisboa 2019\nJapón", "pendiente Roma pais=Itàlia\nterminado Lisboa 2019 fin=2019\npendiente Japón pais=Japó"],
+  /* on es mira, a què es juga, en què es llegeix i què s'hi menja, amb els altres noms que tenen */
+  ["series", "The Bear (Disney Plus)\nFallout - Amazon Prime\nThe Last of Us (HBO)\nMerlí (TV3)\nTed Lasso (apple tv)", "pendiente The Bear plataforma=Disney+\npendiente Fallout plataforma=Prime Video\npendiente The Last of Us plataforma=HBO Max\npendiente Merlí plataforma=3Cat\npendiente Ted Lasso plataforma=Apple TV+"],
+  ["videojuegos", "Elden Ring - PlayStation 5\nCeleste (Play 4)\nHades (Nintendo Switch)\nHalo (Xbox Series X|S)\nBraid (Steam)\nZelda (Nintendo)", "pendiente Elden Ring plataforma=PS5\npendiente Celeste plataforma=PS4\npendiente Hades plataforma=Switch\npendiente Halo plataforma=Xbox Series\npendiente Braid plataforma=PC\npendiente Zelda (Nintendo)"],
+  ["libros", "Dune (Kindle)\nEmma (ebook)\nUlises (tapa dura)\nPatria (Tusquets, 2016)\nDrácula (en papel)", "pendiente Dune formato=ebook\npendiente Emma formato=ebook\npendiente Ulises formato=papel\npendiente Patria\npendiente Drácula formato=papel"],
+  ["comer", "La Prova (Japonés), Girona\nEl Tast (cocina italiana)\nCan Prova (Olot)", "pendiente La Prova cocina=Japonesa ciudad=Girona\npendiente El Tast cocina=Italiana\npendiente Can Prova ciudad=Olot"],
+  ["peliculas", "Barbie (en el cine)\nAlien (DVD)", "pendiente Barbie donde=Cine\npendiente Alien donde=Blu-ray o DVD"],
+  /* …i sense separar-ho del títol, si no pot ser cap altra cosa o el que queda és un títol conegut */
+  ["series", "Dark en Netflix\nUna cosa rara HBO Max\nThe Bear Disney+ 9/10", "pendiente Dark plataforma=Netflix\npendiente Una cosa rara plataforma=HBO Max\nterminado The Bear nota=9 plataforma=Disney+"],
+  ["videojuegos", "Una cosa rara PS5\nUna altra Switch\nCeleste en Steam", "pendiente Una cosa rara plataforma=PS5\npendiente Una altra plataforma=Switch\npendiente Celeste plataforma=PC"],
+  ["series", "Sonic Prime\nTransformers: Prime\nEl mundo de Disney\nVisible: Out on Television", "pendiente Sonic Prime\npendiente Transformers: Prime\npendiente El mundo de Disney\npendiente Visible: Out on Television"],
+  ["peliculas", "Mad Max\nUna noche en el cine\nBarbie en el cine", "pendiente Mad Max\npendiente Una noche en el cine\npendiente Barbie donde=Cine"],
+  ["videojuegos", "Kill Switch\nMetroid Prime", "pendiente Kill Switch\npendiente Metroid Prime"],
+  /* més d'una cosa al mateix parèntesi: totes o cap */
+  ["peliculas", "Dune (Denis Villeneuve, 2021)\nHer (2013, HBO Max)\nRan (2017, en coreano)", "pendiente Dune estreno=2021 director=Denis Villeneuve\npendiente Her estreno=2013 donde=HBO Max\npendiente Ran (2017, en coreano)"],
+  ["videojuegos", "Hades (PS5/PC)\nBraid (Switch, 9)", "pendiente Hades plataforma=PS5\nterminado Braid nota=9 plataforma=Switch"],
+  ["libros", "Buenos presagios (Terry Pratchett, Neil Gaiman)\nEl imperio final (Mistborn, 1)", "pendiente Buenos presagios autor=Terry Pratchett, Neil Gaiman\npendiente El imperio final (Mistborn, 1)"],
   /* les capçaleres diuen de què és i en quin estat */
   ["videojuegos", "Pelis por ver:\nDune\n\nLeídos 2023:\nEmma 7/10\nSeries: Dark, Lost\nRecomanades per la Marta:\nThe Wire",
     "peliculas pendiente Dune\npeliculas terminado Emma nota=7 fin=2023\nseries pendiente Dark\nseries pendiente Lost\nseries pendiente The Wire de=Marta"],
@@ -103,6 +119,10 @@ const BARREJADES = [
   /* i un parèntesi ho diu d'una sola línia, amb qualsevol llista */
   ["videojuegos", "adivina", "Dune (libro) 8/10\nDune (2021) (peli)\nThe Last of Us (la serie)\nThe Last of Us (PS5)\nOne Piece (anime)\nCasa Lucio (bar)", "videojuegos: Dune=libros! · Dune=peliculas! · The Last of Us=series! · The Last of Us=videojuegos · One Piece=series! · Casa Lucio=comer!"],
   ["peliculas", undefined, "Dune (llibre)\nElden Ring\nBirdman (La inesperada virtud)", "peliculas: Dune=libros! · Elden Ring=peliculas · Birdman (La inesperada virtud)=peliculas"],
+  /* …i on es mira, a què es juga o en què es llegeix, encara que el títol no es conegui */
+  ["series", "adivina", "Una cosa rara (PS5)\nUna altra (Play 5)\nI una més", "videojuegos: Una cosa rara=videojuegos · Una altra=videojuegos · I una més=videojuegos"],
+  ["videojuegos", "adivina", "Severance (Apple TV)\nUna cosa (Kindle)\nUna cosa rara en Netflix\nThe Witcher (Netflix)\nThe Witcher (PS4)", "series: Severance=series · Una cosa=libros* · Una cosa rara=series · The Witcher=series · The Witcher=videojuegos*"],
+  ["peliculas", "adivina", "Una cosa rara en Netflix", "peliculas: Una cosa rara=peliculas"],
   /* una sola línia amb comes: si se'n coneixen dos, són dues coses encara que siguin llibres */
   ["libros", "adivina", "Dune, Drácula", "libros: Dune=libros · Drácula=libros"],
   ["libros", "adivina", "Emma, Jane Austen", "libros: Emma=libros"],
@@ -118,7 +138,7 @@ async function lectura(navegador) {
   const surt = await p.evaluate((casos) => casos.map(([cat, text]) => MR.leerLista(text, cat, "pendiente").map((x) => {
     const f = x.ficha, v = (k, y) => k === "voy" ? (y.t ? y.t + "x" : "") + y.n + y.u : Array.isArray(y) ? y.join("+") : k === "total" ? "'" + y + "'" : y;
     return [text.includes(":\n") && cat === "videojuegos" ? f.categoria : "", f.estado, f.titulo, ...["nota", "inicio", "fin"].map((k) => f[k] === null ? "" : k + "=" + f[k]),
-      ...["estreno", "director", "donde", "autor", "direccion", "ciudad", "mapa", "pais", "voy", "paginas", "total", "horas", "temporadas", "plataforma", "completo", "genero"].map((k) => f.det[k] === undefined ? "" : k + "=" + v(k, f.det[k])),
+      ...["estreno", "director", "donde", "autor", "formato", "cocina", "direccion", "ciudad", "mapa", "pais", "voy", "paginas", "total", "horas", "temporadas", "plataforma", "completo", "genero"].map((k) => f.det[k] === undefined ? "" : k + "=" + v(k, f.det[k])),
       f.recomendado && "de=" + f.recomendado, f.opinion && "opinion=" + f.opinion, f.favorito && "favorita"].filter(Boolean).join(" ");
   }).join("\n")), LINIES);
   LINIES.forEach(([cat, text, vol], i) => ok(cat + ": " + JSON.stringify(text).slice(0, 90), surt[i] === vol, JSON.stringify(surt[i]) + " / esperat: " + JSON.stringify(vol)));

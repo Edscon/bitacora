@@ -612,6 +612,11 @@ async function enCatala(navegador, nom, mida) {
   await p.click("[data-anadir='genero']");
   await p.fill(".nueva-opcion input", "aventura");
   await p.click(".nueva-opcion .boton:not(.secundario)");
+  /* (una altra manera de dir-ne una que ja hi és tampoc no s'afegeix; una botiga del PC, sí, que no és el mateix) */
+  const triada = () => p.locator("#campo-plataforma .opcion[aria-pressed='true']").allTextContents(), altra = async (x) => { await p.click("[data-anadir='plataforma']"); await p.fill(".nueva-opcion input", x); await p.keyboard.press("Enter"); await p.waitForTimeout(100); return (await triada()).join(); };
+  const triades = [await altra("PlayStation 5"), await altra("nintendo switch"), await altra("Steam")];
+  ok("«PlayStation 5» a «+ Altra» tria la PS5, i «Steam» s'afegeix", triades.join("|") === "PS5|Switch|Steam", triades.join("|"));
+  await p.click("#campo-plataforma .opcion:text-is('PC')");
   await p.waitForTimeout(400);
   await c.captura(p, "general-" + nom + "-c03-formulari-opcions");
   ok("sense desbordaments al formulari amb opcions", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
@@ -620,7 +625,9 @@ async function enCatala(navegador, nom, mida) {
   ok("gènere desat com a llista, amb valors estables", JSON.stringify(f.det.genero) === JSON.stringify(["Metroidvania", "Indie", "Acción", "Cozy", "Aventura"]) && f.det.plataforma === "PC", JSON.stringify(f.det));
   ok("la resta de la fitxa no es toca", f.opinion === "M'ha agradat molt." && f.det.horas === 10 && f.det.completo === true && f.subnotas.jugabilidad === 8 && f.nota === 9 && f.portada === "portadaantiga01" && f.inicio === "2026-12-08" && f.fin === "2026-12-12" && f.etiquetas.join() === "Metroidvania", JSON.stringify(f));
   await quiet(p);
-  ok("l'opció pròpia queda desada i la repetida no", await p.evaluate(() => JSON.stringify(MR.store.opcionesPropias("generos_juego")) === JSON.stringify(["Cozy"])));
+  const propies = await p.evaluate(() => JSON.stringify([MR.store.opcionesPropias("generos_juego"), MR.store.opcionesPropias("consolas")]));
+  ok("l'opció pròpia queda desada i la repetida no", propies === '[["Cozy"],["Steam"]]', propies);
+  await p.evaluate(() => MR.store.quitarOpcion("consolas", "Steam"));
   await p.waitForSelector(".hoja .ficha-cabeza");
   ok("la fitxa mostra els gèneres traduïts", (await p.textContent("[data-dato='genero']")).includes("Metroidvania, Indie, Acció, Cozy, Aventura"), await p.textContent("[data-dato='genero']"));
   await p.click(".hoja-cab button[aria-label='Tanca']");

@@ -316,6 +316,42 @@
     });
     return salida;
   };
+  /* Los nombres de las opciones de un campo → cómo se guarda cada una. Se hacen una vez, y otra si cambian las añadidas por ti */
+  var nombradas = {};
+  function nombresDe(campo) {
+    var id = (campo.lista || campo.id) + (campo.antes || ""), propias = campo.lista && MR.store ? MR.store.opcionesPropias(campo.lista).join("|") : "", x = nombradas[id];
+    if (x && x.propias === propias) return x;
+    x = nombradas[id] = { propias: propias, tal: new Map(), clave: new Map(), hay: new Set() };
+    (campo.tipo === "opcion" ? campo.opciones : MR.opcionesDe(campo, []).map(function (o) { return [o, o]; })).forEach(function (o) {
+      x.hay.add(o[0]);
+      [o[1], MR.CA[o[1]]].filter(Boolean).forEach(function (n) {
+        [[x.tal, MR.normalizar(n)], [x.clave, MR.claveTitulo(n)]].forEach(function (y) { if (y[1] && !y[0].has(y[1])) y[0].set(y[1], o[0]); });
+      });
+    });
+    return x;
+  }
+  /* La opción de un campo que nombra un texto, tal como se guarda, o "" si no es ninguna: con su nombre, en castellano o en catalán, o con otro
+     («Play 5», «Disney Plus», «en el cine»: MR.OTROS_NOMBRES). campo: el campo, o solo el nombre de la lista. justo: solo si es lo mismo; «Steam»
+     va en «PC», pero no son lo mismo. */
+  MR.opcionDe = function (campo, texto, justo) {
+    if (typeof campo === "string") campo = { lista: campo };
+    var n = nombresDe(campo), otros = MR.OTROS_NOMBRES[campo.lista || campo.id], suya = n.tal.get(MR.normalizar(texto).trim());
+    if (suya || !otros) return suya || "";
+    var k = MR.claveTitulo(texto).replace(/^(?:(?:(?:en|a|al|on|para|per|for|de)(?:\s(?:el|la))?|edicion|edicio|version|versio|libro|llibre|cocina|cuina|comida|menjar|restaurante?)\s)+(?=\S)/, "");
+    var otra = k && !n.clave.has(k) && otros.find(function (o) { return [o[1], !justo && o[2]].some(function (re) { return re && re.test(k); }); });
+    return n.clave.get(k) || (otra && n.hay.has(otra[0]) ? otra[0] : "");
+  };
+  /* Lo que se busca, con las plataformas por su nombre: «juegos de play 5» → «juegos de ps5». null si ya estaban así */
+  MR.conOpciones = function (palabras) {
+    var r = [], i = 0;
+    function opcion(n) { var x = palabras.slice(i, i + n).join(" "); return MR.normalizar(MR.opcionDe("consolas", x, true) || MR.opcionDe("video", x, true)); }
+    while (i < palabras.length) {
+      var n = [3, 2, 1].find(function (n) { return i + n <= palabras.length && opcion(n); });
+      r = r.concat(n ? opcion(n).split(" ") : palabras[i]);
+      i += n || 1;
+    }
+    return r.join(" ") === palabras.join(" ") ? null : r;
+  };
   /* Texto para mostrar el valor de un campo de la ficha. */
   MR.textoCampo = function (c, v) {
     if (v === null || v === undefined || v === "") return null;

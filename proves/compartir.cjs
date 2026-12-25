@@ -76,7 +76,7 @@ const PAGINES = [
   ["Hollow Knight | Descárgalo y cómpralo hoy - Epic Games Store", "https://store.epicgames.com/es-ES/p/hollow-knight", "series", "videojuegos Hollow Knight plataforma=PC"],
   ["How long is Elden Ring? | HowLongToBeat", "https://howlongtobeat.com/game/68151", "series", "videojuegos Elden Ring"],
   ["Elden Ring Reviews - Metacritic", "https://www.metacritic.com/game/elden-ring/", "series", "videojuegos Elden Ring"],
-  ["", "https://www.instant-gaming.com/es/4824-comprar-elden-ring-pc-steam/", "series", "videojuegos Elden Ring"],
+  ["", "https://www.instant-gaming.com/es/4824-comprar-elden-ring-pc-steam/", "series", "videojuegos Elden Ring plataforma=PC"],
   ["Elden Ring - Videojuego (PS4, PC, PS5 y Xbox) - 3DJuegos", "https://www.3djuegos.com/juegos/elden-ring/", "series", "videojuegos Elden Ring opinion=https://www.3djuegos.com/juegos/elden-ring/"],
   /* els llibres */
   ["El nombre del viento - Patrick Rothfuss - Google Books", "https://books.google.es/books?id=abc", "series", "libros El nombre del viento autor=Patrick Rothfuss"],

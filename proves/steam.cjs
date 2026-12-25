@@ -50,9 +50,12 @@ async function comptes(navegador) {
       g(5, "Crida: Guerra - Zombies", 10, 700), g(6, "Sol Playtest", 90, 5), g(7, "Rovell - Staging Branch", 0, 1), g(8, "Rovell", 20, 3), g(9, "Contest", 120, 2)] } }));
     const x = (name, sourceName, h) => ({ playniteId: name, name, sourceName, playtimeSeconds: h * 3600 });
     return { jocs: l.juegos.map((j) => [j.nombre, j.horas, Math.round((ara * 1000 - new Date(j.ultima + "T12:00:00")) / 86400000), (j.partes || []).join("+")].join(":")).sort().join("|"), pocs: l.pocos,
+      consoles: MR.steam.leerPlaynite(JSON.stringify([["Sony PlayStation 4"], ["PC (Windows)", "Nintendo Switch 2"], ["Microsoft Xbox Series"], ["Microsoft Xbox One", "PC (Windows)"], ["Macintosh"], ["Nintendo 64"], []].map((platforms, i) => Object.assign(x("Joc " + i, "Epic", 9 - i), { platforms }))))
+        .juegos.sort((a, b) => a.nombre < b.nombre ? -1 : 1).map((j) => j.plataforma).join(),
       altres: MR.steam.leerPlaynite(JSON.stringify([x("Joc Provat", "Epic", 3), x("Joc Provat (Beta)", "Steam", 2)])).juegos.map((j) => [j.nombre, j.horas, j.tiendas.join("+")].join(":")).join("|") };
   }, ARA);
   ok("la beta i les parts d'un joc que també hi és se sumen a ell; si el joc no hi és, surten soles", /^Batalla Provada 6:8:(9|10|11):Open Beta\|Contest:2:\d+:\|Crida: Guerra:48:(699|700|701):Multiplayer\|Sol Playtest:2:\d+:$/.test(parts.jocs) && parts.pocs === 1, parts.jocs + " · " + parts.pocs);
+  ok("la plataforma, amb el nom que té aquí: si en diu més d'una, la consola abans que el PC", parts.consoles === "PS4,Switch 2,Xbox Series,Xbox One,PC,PC,PC", parts.consoles);
   ok("i entre botigues, també", parts.altres === "Joc Provat:5:Epic+Steam", parts.altres);
   await D.ctx.close();
 }

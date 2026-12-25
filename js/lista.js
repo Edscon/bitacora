@@ -87,7 +87,7 @@
             ${texto ? html`<button type="button" class="enlace" key="borrar" data-accion="lista-borrar" onClick=${function () { setTexto(""); area.current.focus(); }}>${t("Borrar")}</button>`
               : html`<${U.BotonPegar} key="pegar" clase="enlace" accion="lista-pegar" poner=${pegar} noDeja=${function () { area.current.focus(); }} />`}</div>
           <textarea id="l-texto" class="lista-texto" ref=${area} value=${texto} placeholder=${como === "adivina" && !MR.sonSitios(cat) ? DE_TODO : EJEMPLOS[cat]} spellcheck="false" onInput=${function (e) { setTexto(e.target.value); }}></textarea>
-          <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, por dónde vas, el autor o la ciudad.")}</span>
+          <span class="ayuda">${t("Al lado del título se entiende la nota, la fecha, la plataforma, por dónde vas, el autor o la ciudad.")}</span>
         </div>
         ${(reparte || cosas.otras > 0) && html`<p class="ayuda" data-reparte=${reparte ? "1" : "0"}>${reparte && t("Cada cosa va a su categoría.") + " "}
           <button type="button" class="enlace" data-accion=${reparte ? "lista-todo" : "lista-repartir"} onClick=${function () { repartir(!reparte); }}>${reparte ? t("Todo en {categoria}", { categoria: t(MR.cat(deLista).nombre) }) : t("Poner cada cosa en su categoría")}</button></p>`}

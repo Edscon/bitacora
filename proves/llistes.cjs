@@ -120,6 +120,9 @@ async function recorregut(navegador, nom, mida, opcions) {
   ok("la lupa (o «/») busca aquí mateix, sense anar a una altra pantalla", "#" + await p.evaluate(() => document.activeElement.id) === cercador && (await p.evaluate(() => location.hash)) === "#pendientes");
   await p.fill(cercador, "joc 9"); await p.waitForTimeout(200);
   ok("i surten els pendents que es diuen així", (await files()).join() === "Joc 9,Joc 90,Joc 19,Joc 29,Joc 39,Joc 49,Joc 59,Joc 69,Joc 79,Joc 89" && (await p.evaluate(() => location.hash)) === "#pendientes", (await files()).join());
+  await p.fill(cercador, es ? "juegos de nintendo switch" : "jocs de nintendo switch"); await p.waitForTimeout(200);
+  ok("una plataforma es troba amb qualsevol dels seus noms", (await files()).length >= 24 && (await files()).slice(0, 3).join() === "Joc 1,Joc 4,Joc 7", (await files()).slice(0, 4).join());
+  await p.fill(cercador, "joc 9"); await p.waitForTimeout(200);
   ok("la cerca als pendents, sense desbordaments", (await c.desbordaments(p)).length === 0, (await c.desbordaments(p)).join(" | "));
   await p.locator("#principal .lista .fila-cuerpo").first().click(); await p.waitForSelector(".ficha-pasar"); await p.click("[data-pasar='despues']");
   await p.waitForFunction(() => document.querySelector(".hoja .ficha-cabeza").textContent.includes("Joc 90"));

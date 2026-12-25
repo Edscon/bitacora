@@ -547,11 +547,6 @@
     [/^music$/i, "Musical"], [/^romance$/i, "Romance"], [/^science-fiction$/i, "Ciencia ficción"],
     [/^thriller$/i, "Suspense"], [/^war$/i, "Bélico"], [/^(family|children)$/i, "Familiar"]
   ];
-  var CADENAS = [
-    [/^netflix/i, "Netflix"], [/prime video|^amazon/i, "Prime Video"], [/^disney\+/i, "Disney+"], [/^(hbo|max$)/i, "HBO Max"],
-    [/^apple tv/i, "Apple TV+"], [/^movistar/i, "Movistar Plus+"], [/^filmin/i, "Filmin"], [/^skyshowtime/i, "SkyShowtime"],
-    [/^crunchyroll/i, "Crunchyroll"], [/^(tv3|3cat)/i, "3Cat"], [/^youtube/i, "YouTube"]
-  ];
   /* Entre dos series que se llaman igual, quien tiene la web en castellano o en catalán busca antes la que está en uno de esos idiomas
      («Crims», la de TV3 y no una inglesa del mismo nombre), si no es mucho menos vista: hasta tantos puestos de los 100 de TVmaze. */
   var DE_AQUI = /^(Spanish|Catalan)$/, MARGEN_AQUI = 30;
@@ -573,8 +568,9 @@
         if (g.length) det.genero = g;
         if (s.status === "Ended") det.emision = "finalizada";
         else if (s.status === "Running") det.emision = "en_emision";
-        var par = CADENAS.find(function (c) { return c[0].test(cadena); });
-        if (par) det.plataforma = par[1];
+        /* (hay una TV3 en media Europa) */
+        var plataforma = !/^tv ?3$/i.test(cadena) || ((s.network || {}).country || {}).code === "ES" ? MR.opcionDe("video", cadena) : "";
+        if (plataforma) det.plataforma = plataforma;
         var img = s.image || {};
         return {
           clave: "tv:" + s.id, fuente: "TVmaze", titulo: limpiarTitulo(s.name),
