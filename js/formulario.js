@@ -333,7 +333,7 @@
     useEffect(function () { return function () { vivo.current = false; if (dejarCopia.current) dejarCopia.current(); if (dejarGaleria.current) dejarGaleria.current(); }; }, []);
     useEffect(function () {
       var elegido = refRelleno.current && refRelleno.current.despues.titulo === textoTitulo;
-      if (!sugiere || !tecleado.current || elegido || textoTitulo.trim().length < MR.sugerencias.MIN) {
+      if (!sugiere || !tecleado.current || elegido || !MR.sugerencias.basta(f.categoria, textoTitulo)) {
         setCaja(function (c) { return c.abierto || c.cargando || c.fallo || c.lista.length ? { abierto: false, lista: [], cargando: false } : c; });
         return;
       }
@@ -880,7 +880,7 @@
           </div>
 
           <${CampoPortada} ficha=${f} subiendo=${subiendo} error=${errorFoto} alElegir=${ponerImagen}
-            puedeBuscar=${hayFuentes && MR.sugerencias.hayPortadas(f.categoria) && textoTitulo.trim().length >= MR.sugerencias.MIN} galeria=${galeria}
+            puedeBuscar=${hayFuentes && MR.sugerencias.hayPortadas(f.categoria) && MR.sugerencias.basta(f.categoria, textoTitulo)} galeria=${galeria}
             fuentes=${MR.sugerencias.nombres(f.categoria, true).join(", ")} alBuscar=${buscarPortada} alTomar=${tomarPortada}
             alQuitar=${function () { setErrorFoto(""); setGaleria(null); cambiar({ portada: null }); }} />
         </div>

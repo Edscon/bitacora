@@ -15,7 +15,7 @@
 (function () {
   var MR = window.MR, t = MR.t;
 
-  var MIN = 3;              /* letras a partir de las que se busca */
+  var MIN = 3;              /* letras a partir de las que se busca (ver «basta») */
   var ESPERA_MAX = 9000;    /* lo que se espera a las fuentes, en ms */
   var TOPE = 5;             /* sugerencias que se enseñan */
   var pausas = {};          /* fuente → hasta cuándo no se le pregunta (si pide ir más despacio) */
@@ -45,7 +45,9 @@
   }
   function palabras(s) { return MR.claveTitulo(s).split(" ").filter(Boolean); }
   /* Cuánto se parece un título a lo escrito: 0 es igual, 1 empieza igual (con el artículo o sin él: «padri», «El Padrino»), 2 tiene
-     todas las palabras, 3 nada de eso. «Assassin's Creed» se escribe también «assassins creed» y «assassin creed»: valen los dos. */
+     todas las palabras, 3 nada de eso. «Assassin's Creed» se escribe también «assassins creed» y «assassin creed»: valen los dos.
+     (Un título interminable que las lleva sueltas, como el de un bando de 1701 con sesenta palabras, no cuenta como parecido.) */
+  var LARGO = 20;
   var ARTICULO = /^(?:the|an?|el|la|lo|los|las|els?|les|l|una?) (?=.)/;
   function empieza(a, b) { return b.indexOf(a) === 0 || b.replace(ARTICULO, "").indexOf(a) === 0; }
   function parecido(texto, titulo) {
@@ -57,11 +59,12 @@
     if (!pa.length || !pb.length) return 3;
     var a = pa.join(" "), b = pb.join(" ");
     if (a === b) return 0;
-    if (empieza(a, b)) return 1;
+    /* (entero, también con el artículo de más: «el camino de los reyes» es «Camino de los reyes») */
+    if (empieza(a, b) || a.replace(ARTICULO, "") === b) return 1;
     var todas = pa.every(function (w, i) {
       return pb.some(function (x) { return i === pa.length - 1 ? x.indexOf(w) === 0 : x === w; });
     });
-    return todas ? 2 : 3;
+    return todas && pb.length <= LARGO ? 2 : 3;
   }
   /* Para ordenar: delante, lo que es más probable que se esté escribiendo. Cuenta lo conocida que es la obra («fama»,
      en la medida de cada fuente) y cuánto se parece su título: quien escribe «One» casi siempre busca «One Piece», y no
@@ -86,7 +89,8 @@
     });
     return mejor;
   }
-  function limpiarTitulo(x) { return String(x || "").replace(/\s+/g, " ").trim(); }
+  /* (y con los acentos en una sola letra: Open Library da «Pedro Páramo» con la tilde suelta) */
+  function limpiarTitulo(x) { return String(x || "").normalize("NFC").replace(/\s+/g, " ").trim(); }
   function sinParentesis(x) { return limpiarTitulo(x).replace(/\s*\([^()]*\)$/, ""); }
   function anioDe(textos) {
     for (var i = 0; i < textos.length; i++) {
@@ -254,10 +258,11 @@
     return pedir("Open Library", url, null, senal).then(function (d) {
       return ((d && d.docs) || []).map(function (x) {
         var ed = (x.editions && x.editions.docs && x.editions.docs[0]) || {};
-        /* La edición que devuelve es la que mejor casa con lo escrito y con tu idioma. */
-        var titulo = mejorTitulo(texto, [String(ed.title || "").split(" / ")[0], x.title]);
+        /* La edición que devuelve es la que mejor casa con lo escrito y con tu idioma. (Sin la colección: «… (El archivo de las tormentas 1)».) */
+        var nombres = [sinColeccion(String(ed.title || "").split(" / ")[0]), sinColeccion(x.title)].filter(Boolean);
+        var titulo = mejorTitulo(texto, nombres);
         if (!titulo) return null;
-        var autores = (x.author_name || []).slice(0, 2).join(", ");
+        var autores = limpiarTitulo((x.author_name || []).slice(0, 2).join(", "));
         var imagen = ed.cover_i || x.cover_i;
         var det = {};
         if (autores) det.autor = autores;
@@ -265,7 +270,7 @@
         var g = generos(x.subject, GEN_LIBRO, "generos_libro", 3);
         if (g.length) det.genero = g;
         return {
-          clave: "ol:" + x.key, fuente: "Open Library", titulo: titulo, fama: x.readinglog_count,
+          clave: "ol:" + x.key, fuente: "Open Library", titulo: titulo, nombres: nombres, fama: x.readinglog_count,
           linea: unir([autores, x.first_publish_year]),
           mini: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-M.jpg" : "",
           portada: imagen ? "https://covers.openlibrary.org/b/id/" + imagen + "-L.jpg" : "",
@@ -451,7 +456,7 @@
   function sinColeccion(x) {
     var antes, y = limpiarTitulo(x);
     do { antes = y; y = y.replace(/\s*(?:\([^()]*\)|\[[^\[\]]*\])$/, "").replace(/\[[^\[\]]*\]/g, " ").trim(); } while (y !== antes);
-    return limpiarTitulo(y);
+    return limpiarTitulo(y) || limpiarTitulo(x);   /* (si todo él va entre paréntesis, «(Sic)», se queda como está) */
   }
   function portadasDeAppleBooks(titulo, autor) {
     var deAutor = palabras(autor || "").filter(function (w) { return w.length > 2; });
@@ -1021,17 +1026,19 @@
   /* Lo probable que es que se busque esa. (Un manga cuando se busca un manhwa, o al revés, tiene que ser bastante más conocido para ir delante.) */
   function peso(texto, s, categoria) { return puntos(s.fama, notaDe(texto, s)) * (s.categoria && s.categoria !== categoria ? 0.1 : 1); }
   /* Ordena lo de cada fuente por lo probable que es y lo junta alternándolas, porque cada una mide la fama a su manera.
-     Quita repetidos y, si algo se parece a lo escrito (aunque sea con una errata), lo que no se parece. */
+     Quita repetidos (y lo que, sin más dato que el título, se llama como otra que sí los trae) y, si algo se parece a lo escrito
+     (aunque sea con una errata), lo que no se parece. */
   function mezclar(partes, texto, categoria) {
     var listas = partes.filter(Boolean).map(function (l) {
       return l.map(function (s, i) { return { s: s, i: i, p: peso(texto, s, categoria) }; })
         .sort(function (a, b) { return b.p - a.p || a.i - b.i; }).map(function (x) { return x.s; });
-    }), todas = [], vistos = {};
+    }), todas = [], vistos = {}, conDatos = {};
     var largo = listas.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
     for (var i = 0; i < largo; i++) listas.forEach(function (l) { if (l[i]) todas.push(l[i]); });
+    todas.forEach(function (s) { if (s.linea) conDatos[MR.claveTitulo(s.titulo)] = true; });
     var unicas = todas.filter(function (s) {
-      var k = MR.claveTitulo(s.titulo) + "|" + MR.normalizar(s.linea);
-      if (vistos[k]) return false;
+      var t = MR.claveTitulo(s.titulo), k = t + "|" + MR.normalizar(s.linea);
+      if (vistos[k] || (!s.linea && !s.mini && !s.portada && conDatos[t])) return false;
       vistos[k] = true;
       return true;
     });
@@ -1048,12 +1055,13 @@
      (Menos si está escrito a su manera, «boys abyss» por «Boy's Abyss»: hay fuentes que sin el apóstrofo no lo encuentran.) */
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
-    if (a.length < MIN) return [];
+    if (!a) return [];
     var todos = MR.famosas(categoria), ya = todos.filter(function (x) { return x.k === a; })[0] || todos.filter(function (x) { return x.k2 === a; })[0];
     if (ya) {
       var escrito = MR.claveTitulo(ya.pide) === a && MR.normalizar(texto).trim() === MR.normalizar(ya.pide);
       return escrito && !ya.obra.some(function (o) { return o !== ya && !o.corto; }) ? [] : [{ n: ya.n, k: ya.k, pide: ya.pide, corto: ya.corto, obra: ya.obra, escrito: escrito }];
     }
+    if (a.length < MIN) return [];
     todos.forEach(function (x) {
       /* (una abreviatura, solo con su primera palabra entera: «gta» es «GTA V», pero «bot» no es «botw») */
       var suya = x.k.split(" ")[0], esta = (empieza(a, x.k) || (!!x.k2 && empieza(a, x.k2))) && (!x.corto || suya.length > 5 || (a + " ").indexOf(suya + " ") === 0);
@@ -1066,6 +1074,11 @@
       puestas.set(x.obra, suyo); (esta ? una : otra).push(suyo);
     });
     return una.concat(otra);
+  }
+  /* ¿Hay bastante escrito para buscar? Tres letras, o menos si es el título entero de una obra conocida: «It», «Up», «24». */
+  function basta(categoria, texto) {
+    var t = String(texto || "").trim(), a = MR.claveTitulo(t);
+    return t.length >= MIN || (!!a && MR.famosas(categoria).some(function (x) { return !x.corto && x.k === a; }));
   }
   /* Un título conocido que ya lleva la web: solo el nombre, sin datos ni portada. (Por una abreviatura, «gta», va con su nombre entero.) */
   function soloNombre(x) {
@@ -1092,11 +1105,16 @@
      sinPreguntar: más títulos conocidos, por los que no se ha preguntado: valen si salen con lo escrito y, si no, solo con su nombre. */
   function ordenar(r, texto, conocidos, sinPreguntar, categoria) {
     var todos = conocidos.concat(sinPreguntar || []), lista = [], vistas = {}, fama = 1, suyo = r[0].fallo ? [] : r[0];
+    /* el nombre de ese título conocido con el que la fuente llama a lo que ha contestado: su título u otro de los que le sabe
+       («nombres»: Open Library da el de la obra, «The Way of Kings», y el de la edición de aquí) */
+    function suNombre(x, y) {
+      return [y.titulo].concat(y.nombres || []).filter(function (n) { var k = MR.claveTitulo(n); return x.obra.some(function (o) { return !o.corto && o.k === k; }); })[0] || "";
+    }
     /* cuánto se parece a ese título conocido lo que ha contestado la fuente: es esa obra si se llama como cualquiera de sus nombres.
        (Si lleva ese nombre sin empezar por él, solo con poco más: «Tom Clancy's Rainbow Six Siege» sí, «Lessons Inspired by Mistborn: The Final Empire» no.) */
     function nota(x, y) {
-      var k = MR.claveTitulo(y.titulo), n = parecido(x.pide, y.titulo);
-      if (x.obra.some(function (o) { return !o.corto && o.k === k; })) return 0;
+      var n = parecido(x.pide, y.titulo);
+      if (suNombre(x, y)) return 0;
       return Math.min(n === 2 && palabras(y.titulo).length > palabras(x.pide).length + 2 ? 3 : n, y.otroNombre || 3);
     }
     r.forEach(function (l) { if (!l.fallo) l.forEach(function (s) { fama = Math.max(fama, s.fama || 0); }); });
@@ -1112,9 +1130,10 @@
       /* allí se llama de otra manera: si es otro de sus nombres, se enseña con el que se está escribiendo y el de allí debajo; si no
          («lol», o «The Witcher 3: Wild Hunt»), con el suyo */
       if (s && k !== x.k) {
-        if (!x.corto && x.obra.some(function (o) { return !o.corto && o.k === k; })) { suya.titulo = x.n; suya.linea = unir([s.titulo, s.linea]); suya.otroNombre = 0; }
+        var otro = x.corto ? "" : suNombre(x, s);
+        if (otro) { suya.titulo = x.n; if (MR.claveTitulo(otro) !== x.k) suya.linea = unir([otro, s.linea]); suya.otroNombre = 0; }
         else suya.otroNombre = 2;
-      }
+      } else if (s && !/\p{Ll}/u.test(s.titulo) && /\p{Ll}/u.test(x.n)) suya.titulo = x.n;   /* (allí está a gritos, «HABITOS ATOMICOS»: con el de aquí) */
       if (!x.dentro) suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)];
       lista.push(suya);
     });
@@ -1142,7 +1161,7 @@
     var fuentes = FUENTES[categoria] || [];
     var limpio = String(texto || "").replace(/\s+/g, " ").replace(/^ /, "");
     function nada() {}
-    if (!fuentes.length || limpio.trim().length < MIN) { alLlegar({ lista: [], cargando: false, fallo: false }); return nada; }
+    if (!fuentes.length || !basta(categoria, limpio)) { alLlegar({ lista: [], cargando: false, fallo: false }); return nada; }
     var clave = categoria + "|" + MR.idioma + "|" + MR.normalizar(limpio);
     if (memoria.has(clave)) { alLlegar({ lista: memoria.get(clave), cargando: false, fallo: false }); return nada; }
     var control = new AbortController(), vivo = true, faltan = fuentes.length, mudas = [];
@@ -1398,7 +1417,7 @@
   }
 
   MR.sugerencias = {
-    MIN: MIN,
+    basta: basta,
     hay: function (categoria) { return !!FUENTES[categoria]; },
     sitio: sitio,
     aMano: function (categoria) { return (FUENTES[categoria] && FUENTES[categoria][0].aMano) || null; },

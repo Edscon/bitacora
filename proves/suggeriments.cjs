@@ -79,6 +79,8 @@ const TV_CALAMAR = [
     image: { medium: "https://static.tvmaze.com/uploads/images/medium_portrait/1/504.jpg", original: "https://static.tvmaze.com/uploads/images/original_untouched/1/504.jpg" } } },
   { score: 0.7, show: { id: 505, name: "Squid Game: The Challenge", type: "Reality", genres: [], status: "Running", premiered: "2023-11-22", weight: 90, network: null, webChannel: { name: "Netflix" }, image: null } }
 ];
+/* la que té un títol de dues lletres */
+const TV_24 = [{ score: 1, show: { id: 506, name: "24", type: "Scripted", genres: ["Action"], status: "Ended", premiered: "2001-11-06", weight: 95, network: { name: "FOX" }, webChannel: null, image: null } }];
 const WP = {
   ca: [
     { pageid: 12, title: "Segon origen de prova", index: 1, description: "pel·lícula de 2015", pageprops: { wikibase_item: "Q9002" }, langlinks: [{ lang: "en", title: "Second Origin Test" }] },
@@ -214,7 +216,7 @@ async function simular(ctx, imatge) {
     if (u.hostname === "graphql.anilist.co") return json(ruta, alResposta(JSON.parse(cos), res ? [] : AL_COMICS));
     if (u.hostname === "api.mangabaka.org") return json(ruta, res ? { status: 200, pagination: { count: 0 }, data: [] } : /pagoda/i.test(u.searchParams.get("q")) ? MB_PAGODA : MB_NOVELES);
     if (u.hostname === "openlibrary.org") return json(ruta, res ? { numFound: 0, docs: [] } : OL_LLIBRES);
-    if (u.hostname === "api.tvmaze.com") { const qtv = u.searchParams.get("q").trim(); return json(ruta, res ? [] : /^squid game$/i.test(qtv) ? TV_CALAMAR : /\s/.test(qtv) ? [] : qtv === "tardana" ? TV_TARDANA : TV_SERIES); }
+    if (u.hostname === "api.tvmaze.com") { const qtv = u.searchParams.get("q").trim(); return json(ruta, res ? [] : /^squid game$/i.test(qtv) ? TV_CALAMAR : qtv === "24" ? TV_24 : /\s/.test(qtv) ? [] : qtv === "tardana" ? TV_TARDANA : TV_SERIES); }
     /* les fonts de més portades: només se'ls pregunta quan les altres no en tenen cap que serveixi */
     if (u.hostname === "www.cheapshark.com") return json(ruta, res ? [] : CS[u.searchParams.get("title")] || []);
     if (u.hostname === "displaycatalog.mp.microsoft.com") return json(ruta, res ? { Products: [] } : XB[u.searchParams.get("query")] || { Products: [] });
@@ -597,6 +599,18 @@ async function recorregut(navegador, nom, mida) {
   await tria("tv:504");
   await p.waitForSelector("[data-relleno]");
   ok("en triar-la, el títol queda com l'has escrit tu i s'omple amb el que en sap TVmaze", (await titol()) === "El juego del calamar" && (await omplert(p)).startsWith("Omplert amb TVmaze: portada, gènere, emissió, plataforma"), (await titol()) + " | " + (await omplert(p)));
+  await descartar();
+
+  /* --- un títol de dues lletres: només es busca si és el d'una obra coneguda («24») --- */
+  await afegir();
+  await p.click("[data-cat='series']");
+  abans = vist.peticions.length;
+  await escriu(p, "zq"); await p.waitForTimeout(700);
+  ok("amb dues lletres qualssevol no es pregunta res", !vist.peticions.slice(abans).some((x) => x.host === "api.tvmaze.com") && (await p.locator("[data-sugerencias]").count()) === 0);
+  await escriu(p, "24");
+  await oberta(p);
+  l = await llista(p);
+  ok("però si són el títol sencer d'una sèrie coneguda («24»), surt", l.length === 1 && l[0].titol === "24" && l[0].linia === "2001 · FOX", JSON.stringify(l));
   await descartar();
 
   /* --- pel·lícules (Wikipedia en català, castellà i anglès) --- */
@@ -1010,7 +1024,7 @@ async function ordre(navegador) {
   });
   const TV = { "break": [["Break Point", 70], ["Day Break", 90]], "breaking bad": [["Breaking Bad", 98]], "prison break": [["Prison Break", 96]], "squid game": [["Squid Game: The Challenge", 90], ["Squid Game", 100]],
     "the simpsons": [["The Simpsons", 100]], "the wir": [["The Wirral", 90], ["The Wire", 10]], "calam": [["Calamity Jane", 60]],
-    "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]] };
+    "the sopranos": [["Talking About The Sopranos Tonight", 80]], "sherlock": [["BBC Sherlock", 90]], "24": [["24: Legacy", 60], ["24", 95]], "spy": [["Spy", 50], ["SPY×FAMILY", 97]], "spy x family": [["SPY×FAMILY", 97]], "the handmaid's tale": [["The Handmaid's Tale", 99]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
@@ -1027,7 +1041,14 @@ async function ordre(navegador) {
   await p.route("https://es.wikipedia.org/**", (r) => { const q = new URL(r.request().url()).searchParams.get("gsrsearch") || ""; wes.push(q.replace(/ hastemplate.*$/, ""));
     json(r, { query: { pages: /^orig.*película/i.test(q) ? [{ pageid: 50, index: 1, title: "Inception", description: "película de 2010 dirigida por Christopher Nolan" },
       { pageid: 51, index: 2, title: "Origen secreto", description: "película de 2020" }, { pageid: 52, index: 3, title: "El origen del mal", description: "película de 2022" }] : [] } }); });
-  await p.route("https://openlibrary.org/**", (r) => json(r, { docs: /dune/i.test(new URL(r.request().url()).searchParams.get("q")) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }] : [] }));
+  /* (amb un document antic de títol inacabable, que porta la paraula a dins) */
+  const BAN = "Solemne proclamacion y cabalgata real que el dia cinco de octubre hizo la muy noble y leal ciudad levantando pendones por el rey sobre la dune del puerto y sus arenas";
+  /* (i un llibre conegut que Open Library té amb el títol de fora i, de l'edició d'aquí, un de cridaner amb la col·lecció) */
+  const REIS = [{ key: "/works/W1", title: "The Way of Kings", author_name: ["Brandon Sanderson"], first_publish_year: 2010, readinglog_count: 1236, editions: { docs: [{ title: "CAMINO DE LOS REYES (EL ARCHIVO DE LAS TORMENTAS 1)", language: ["spa"] }] } },
+    { key: "/works/W2", title: "El camino de los Reyes Magos", author_name: ["Stefania Lepera"], first_publish_year: 2020 }];
+  /* (i un amb l'accent en un caràcter a part, com els dona Open Library) */
+  const PARAMO = [{ key: "/works/W3", title: "Pedro Pa\u0301ramo", author_name: ["Juan Rulfo"], first_publish_year: 1955, readinglog_count: 900 }];
+  await p.route("https://openlibrary.org/**", (r) => json(r, { docs: /camino/i.test(new URL(r.request().url()).searchParams.get("q")) ? REIS : /pedro/i.test(new URL(r.request().url()).searchParams.get("q")) ? PARAMO : /sic/i.test(new URL(r.request().url()).searchParams.get("q")) ? [{ key: "/works/W4", title: "(Sic)", author_name: ["Autora"] }] : /dune/i.test(new URL(r.request().url()).searchParams.get("q")) ? [{ key: "/works/D1", title: "Dune", author_name: ["Frank Herbert"], readinglog_count: 5000 }, { key: "/works/D2", title: BAN, author_name: ["Virreinato"], readinglog_count: 0 }, { key: "/works/D3", title: "Dune", readinglog_count: 3 }] : [] }));
   await p.route("https://api.mangabaka.org/**", (r) => json(r, { status: 200, data: [{ id: 77, merged_with: null, titles: [{ language: "en", traits: ["official"], title: /pride/i.test(new URL(r.request().url()).searchParams.get("q")) ? "Assassins Pride" : "Cold Sands" }], authors: [], cover: {} }] }));
   await p.goto(c.WEB); await p.waitForFunction(() => window.MR && MR.sugerencias && MR.famosas);
   const cerca = (cat, q) => p.evaluate(([k, x]) => new Promise((fet) => MR.sugerencias.buscar(k, x, (r) => { if (!r.cargando) fet(r.lista.map((s) => s.titulo + (/Expansi/.test(s.linea) ? "*" : ""))); })), [cat, q]);
@@ -1057,6 +1078,11 @@ async function ordre(navegador) {
   ok("si la font falla just quan se li pregunta pel títol conegut, val el que ha sortit amb el text escrit: la coneguda, davant", wi.join() === "The Wire,The Wirral", wi.join(" | "));
   const so = [await cercaL("series", "the sopr"), await cercaL("series", "sherl")];
   ok("el que porta el nom d'una coneguda enmig de moltes altres paraules no és ella (surt només el nom); amb poca cosa més, sí", /^The Sopranos \[\] \| ← la (propia|mateixa) web$/.test(so[0]) && so[1] === "BBC Sherlock [2021] | ← TVmaze", so.join(" || "));
+  const curt = await p.evaluate(() => [MR.sugerencias.basta("peliculas", "up"), MR.sugerencias.basta("peliculas", "zq"), MR.sugerencias.basta("libros", " It "), MR.sugerencias.basta("comer", "zq"), MR.sugerencias.basta("series", "zqx")].join());
+  ok("amb menys de tres lletres només es busca si són el títol sencer d'una obra coneguda («Up», «It»)", curt === "true,false,true,false,true", curt);
+  vistes.length = 0;
+  const vq = [await cerca("series", "24"), await cerca("series", "zq")];
+  ok("«24» porta la sèrie, la primera; amb dues lletres qualssevol ni es pregunta", vq[0].join() === "24,24: Legacy" && vq[1].length === 0 && vistes.join() === "24", vq.map((x) => x.join()).join(" | ") + " / " + vistes.join());
   const ca = await cercaL("series", "el juego del cal");
   ok("una sèrie pel nom d'aquí («el juego del cal»): la que es diu així allà, no la que només hi comença", ca === "El juego del calamar [Squid Game · 2021] | ← TVmaze", ca);
   const cm = await cerca("series", "calam");
@@ -1066,7 +1092,7 @@ async function ordre(navegador) {
   const ho = await cercaL("series", "hospital c");
   ok("si la font no té una de coneguda, surt igualment, només amb el nom", ho === "Hospital Central [] | ← la propia web" || ho === "Hospital Central [] | ← la mateixa web", ho);
   const sp = [await cerca("series", "spy x fam"), await cerca("series", "the handmaids t"), await cerca("series", "the handmaid t")];
-  ok("«SPY×FAMILY» és «spy x fam», i «The Handmaid's Tale» s'escriu també sense l'apòstrof o sense la «s»", sp.map((x) => x.join()).join(" | ") === "SPY×FAMILY | The Handmaid's Tale | The Handmaid's Tale", sp.map((x) => x.join()).join(" | "));
+  ok("«SPY×FAMILY» és «spy x fam» (i surt escrit com aquí, no a crits), i «The Handmaid's Tale» s'escriu també sense l'apòstrof o sense la «s»", sp.map((x) => x.join()).join(" | ") === "Spy x Family | The Handmaid's Tale | The Handmaid's Tale", sp.map((x) => x.join()).join(" | "));
   const lol = await cercaL("videojuegos", "lol");
   ok("una abreviatura («lol») porta el joc amb el seu nom, davant del que només hi comença", lol === "League of Legends [2009] | Lolo's Adventure [1990] | ← Wikipedia, Steam, Twitch", lol);
   const og = await cercaL("peliculas", "orig");
@@ -1075,7 +1101,13 @@ async function ordre(navegador) {
   const og2 = await cercaL("peliculas", "origen");
   ok("i amb el títol ja sencer («origen»), igual, sense preguntar-ho dues vegades", og2 === og && wes.join() === "origen*", og2 + " / " + wes.join());
   const du = await cerca("libros", "dune");
-  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt", du.join() === "Dune", du.join(" | "));
+  ok("el que una font proposa a ull i no s'hi assembla («Cold Sands» per «dune») no surt, ni un títol inacabable que només porta la paraula a dins, ni el mateix llibre repetit sense cap dada", du.join() === "Dune", du.join(" | "));
+  const re = await cercaL("libros", "el camino de los");
+  ok("un llibre conegut que la font té amb el títol de fora i una edició cridanera: surt el primer, amb el nom que s'escriu, i no un que només hi comença", re.startsWith("El camino de los reyes [The Way of Kings · Brandon Sanderson · 2010] | El camino de los Reyes Magos [Stefania Lepera · 2020] | ←"), re);
+  const pp = await cerca("libros", "pedro p");
+  ok("un títol que arriba amb l'accent en un caràcter a part queda amb la lletra accentuada de sempre", pp[0] === "Pedro P\u00e1ramo", JSON.stringify(pp));
+  const sic = await cerca("libros", "(sic)");
+  ok("i un que va tot entre parèntesis no es queda sense nom en treure-li la col·lecció", sic[0] === "(Sic)", JSON.stringify(sic));
   const noms = await p.evaluate(() => [MR.otrosNombres({ categoria: "series", titulo: "squid game" }).join(), MR.otrosNombres({ categoria: "series", titulo: "El Juego del Calamar" }).join(),
     MR.otrosNombres({ categoria: "videojuegos", titulo: "League of Legends" }).join(), MR.cercania({ categoria: "series", titulo: "Squid Game", det: {} }, "calamar"), MR.cercania({ categoria: "videojuegos", titulo: "Assassin's Creed", det: {} }, "assassins"),
     MR.mismoTitulo([{ id: "a", categoria: "manga", titulo: "SPY×FAMILY" }, { id: "b", categoria: "manga", titulo: "Don't Starve" }], "Spy x Family", "manga").length + MR.mismoTitulo([{ id: "b", categoria: "manga", titulo: "Don't Starve" }], "dont starve", "manga").length,

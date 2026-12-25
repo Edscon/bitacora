@@ -15,7 +15,7 @@
   function falta(f) {
     if (!f || f.borrado || !MR.entendida(f)) return "";
     if (esSitio(f)) return MR.puntoLimpio(f.det && f.det.punto) ? "" : "punto";
-    return !f.portada && MR.sugerencias.hayPortadas(f.categoria) && String(f.titulo || "").trim().length >= MR.sugerencias.MIN ? "portada" : "";
+    return !f.portada && MR.sugerencias.hayPortadas(f.categoria) && MR.sugerencias.basta(f.categoria, f.titulo) ? "portada" : "";
   }
   function sinPortada(fichas) { return fichas.filter(function (f) { return falta(f) === "portada"; }); }
   function sinPunto(fichas) { return fichas.filter(function (f) { return falta(f) === "punto"; }); }
