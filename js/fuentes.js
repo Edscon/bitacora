@@ -1141,11 +1141,36 @@
     }
     return por;
   }
-  /* El título conocido que es justo lo escrito (a: su clave), también con el número de la otra manera, «los cien», o sin la «y». */
-  function elEscrito(todos, a) {
+  /* El título conocido que es justo lo escrito (a: su clave), también con el número de la otra manera, «los cien», o sin la «y».
+     (maneras: esas tres, si se va a mirar en más de una lista) */
+  function maneras(a) { var ps = a.split(" "); return [a, conCifras(ps).join(" "), sinY(ps, true).join(" ")]; }
+  function elEscrito(todos, a, suyas) {
     var por = indice(todos, "porNombre", [function (x) { return x.k; }, function (x) { return x.k2; }, function (x) { return !x.corto && cifras(x); }, function (x) { return !x.corto && sinLaY(x); }]);
-    return por.get(a) || por.get(conCifras(a.split(" ")).join(" ")) || por.get(sinY(a.split(" "), true).join(" "));
+    var m = suyas || maneras(a);
+    return por.get(a) || por.get(m[1]) || por.get(m[2]);
   }
+  /* Lo que se pregunta muchas veces seguidas (al leer una lista, cada trozo de cada línea), ya contestado: clave → respuesta */
+  var MUCHAS = 30000;
+  function yaDicho(como) {
+    var ya = new Map();
+    return function (x) {
+      if (ya.has(x)) return ya.get(x);
+      if (ya.size >= MUCHAS) ya.clear();
+      var r = como(x);
+      ya.set(x, r);
+      return r;
+    };
+  }
+  /* de qué es un título: [{ c: categoría, puesto }], de donde lo es más a donde menos */
+  var susCategorias = yaDicho(function (titulo) {
+    var a = MR.claveTitulo(titulo), l = [], m = a && maneras(a);
+    if (a) Object.keys(FUENTES).forEach(function (c) {
+      var todos = MR.famosas(c), x = elEscrito(todos, a, m), suya = x || indice(todos, "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) {
+        var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
+      if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
+    });
+    return l.sort(function (u, v) { return u.puesto - v.puesto; });
+  });
   function completar(categoria, texto) {
     var a = MR.claveTitulo(texto), una = [], otra = [], puestas = new Map();
     if (!a) return [];
@@ -1659,13 +1684,7 @@
     /* de qué es ese título, si es uno muy conocido: sus categorías, de donde lo es más a donde menos, y detrás aquellas en las que es
        el nombre de una saga («Halo»). [] si no se sabe. seguro: solo donde es de los más conocidos («Dune», la película o el libro; no la serie) */
     deQueEs: function (titulo, seguro) {
-      var a = MR.claveTitulo(titulo), l = [];
-      if (a) Object.keys(FUENTES).forEach(function (c) {
-        var todos = MR.famosas(c), x = elEscrito(todos, a), suya = x || indice(todos, "porSaga", [saga].concat((SAGAS[c] || []).map(function (s) {
-          var k = MR.claveTitulo(s); return function (y) { return (" " + y.k + " ").indexOf(" " + k + " ") >= 0 ? k : ""; }; }))).get(a);
-        if (suya) l.push({ c: c, puesto: suya.obra.puesto + (x ? 0 : todos.length * 9) });
-      });
-      l.sort(function (u, v) { return u.puesto - v.puesto; });
+      var l = susCategorias(String(titulo || ""));
       return l.filter(function (y) { return !seguro || y.puesto <= l[0].puesto * 8 + 60; }).map(function (y) { return y.c; });
     },
     /* cómo se escribe un título muy conocido («ELDEN RING» es «Elden Ring»), o "" si no se sabe */
