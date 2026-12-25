@@ -9,42 +9,49 @@
 (function () {
   "use strict";
   var MR = window.MR, L = {
-    manga: `One Piece|One-Punch Man~opm|Naruto|Berserk|Dragon Ball=Bola de Drac|Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk
+    manga: `One Piece|One-Punch Man~opm|Naruto|Berserk|Dragon Ball=Bola de Drac=Bola de Dragón|Attack on Titan=Ataque a los titanes=Shingeki no Kyojin~aot~snk
 Demon Slayer: Kimetsu no Yaiba=Kimetsu no Yaiba=Guardianes de la noche=Guardians de la nit|Death Note|Jujutsu Kaisen~jjk|Chainsaw Man~csm|My Hero Academia=Boku no Hero Academia~mha~bnha
-Hunter x Hunter~hxh|Bleach|Fullmetal Alchemist=Hagane no Renkinjutsushi~fma|Tokyo Ghoul|Vagabond|Vinland Saga|Monster|Spy x Family|Haikyu!!|Slam Dunk|Kaguya-sama: Love is War|Blue Lock
-JoJo's Bizarre Adventure|Goodnight Punpun=Oyasumi Punpun=Buenas noches, Punpun|20th Century Boys|Akira|Fairy Tail|Black Clover|The Promised Neverland=Yakusoku no Neverland|Dr. Stone
-Tokyo Revengers|Frieren: Beyond Journey's End=Sousou no Frieren|Kingdom|Made in Abyss|Mob Psycho 100|Gintama|Nana|Oshi no Ko|Dandadan|Sakamoto Days|Kaiju No. 8|Blue Period
-Blue Exorcist=Ao no Exorcist|Blue Box=Ao no Hako|Fire Force|Fire Punch|Fruits Basket|Horimiya|Komi Can't Communicate=Komi-san no puede comunicarse|Inuyasha|Ranma 1/2
-Detective Conan=Detectiu Conan=Case Closed|Sailor Moon|Cardcaptor Sakura=Sakura, cazadora de cartas=Sakura, la caçadora de cartes|Neon Genesis Evangelion|Ghost in the Shell|Hellsing|Trigun
-Claymore|Soul Eater|D.Gray-man|Assassination Classroom|Food Wars|Parasyte|Pluto|Dorohedoro|Golden Kamuy|Gantz|Uzumaki|Tomie|A Silent Voice=Una voz silenciosa=Koe no Katachi|Your Lie in April
-The Seven Deadly Sins=Los siete pecados capitales=Nanatsu no Taizai|The Apothecary Diaries=Los diarios de la boticaria|The Summer Hikaru Died=El verano en que Hikaru murió
-Delicious in Dungeon=Tragones y mazmorras|Witch Hat Atelier=Atelier of Witch Hat|That Time I Got Reincarnated as a Slime|Re:Zero|Sword Art Online|Overlord|Mushoku Tensei|Boruto
-Saint Seiya=Los Caballeros del Zodiaco|Rurouni Kenshin|City Hunter|Doraemon|Captain Tsubasa=Oliver y Benji|Shaman King|Yu Yu Hakusho|Yu-Gi-Oh!|Astro Boy
+Hunter x Hunter~hxh|Bleach|Fullmetal Alchemist=Hagane no Renkinjutsushi~fma|Tokyo Ghoul|Vagabond|Vinland Saga|Monster|Spy x Family|Haikyu!!=Haikyuu!!|Slam Dunk|Kaguya-sama: Love is War|Blue Lock
+JoJo's Bizarre Adventure Part 1: Phantom Blood=JoJo's Bizarre Adventure=Phantom Blood|Goodnight Punpun=Oyasumi Punpun=Buenas noches, Punpun|20th Century Boys|Akira|Fairy Tail|Black Clover
+The Promised Neverland=Yakusoku no Neverland|Dr. Stone=Doctor Stone|Tokyo Revengers|Frieren: Beyond Journey's End=Sousou no Frieren|Kingdom|Made in Abyss|Mob Psycho 100|Gintama|Nana|Oshi no Ko
+Dandadan=Dan Da Dan|Sakamoto Days|Kaiju No. 8=Kaiju 8|Blue Period|Blue Exorcist=Ao no Exorcist|Blue Box=Ao no Hako|Fire Force|Fire Punch|Fruits Basket|Horimiya
+Komi Can't Communicate=Komi-san no puede comunicarse|Inuyasha|Ranma 1/2|Detective Conan=Detectiu Conan=Case Closed|Sailor Moon
+Cardcaptor Sakura=Sakura, cazadora de cartas=Sakura, la caçadora de cartes|Neon Genesis Evangelion|Ghost in the Shell|Hellsing|Trigun|Claymore|Soul Eater|D.Gray-man|Assassination Classroom
+Food Wars!: Shokugeki no Soma=Shokugeki no Soma=Shokugeki no Souma|Parasyte=Kiseijuu|Pluto|Dorohedoro|Golden Kamuy|Gantz|Uzumaki|Tomie|A Silent Voice=Una voz silenciosa=Koe no Katachi
+Your Lie in April=Shigatsu wa Kimi no Uso|The Seven Deadly Sins=Los siete pecados capitales=Nanatsu no Taizai|The Apothecary Diaries=Los diarios de la boticaria=Kusuriya no Hitorigoto
+The Summer Hikaru Died=El verano en que Hikaru murió|Delicious in Dungeon=Tragones y mazmorras=Dungeon Meshi|Witch Hat Atelier=Atelier of Witch Hat
+That Time I Got Reincarnated as a Slime=Aquella vez que me convertí en slime=Tensei Shitara Slime Datta Ken~tensura|Re:Zero|Sword Art Online|Overlord|Mushoku Tensei|Boruto
+Saint Seiya=Los Caballeros del Zodiaco|Rurouni Kenshin|City Hunter|Doraemon|Captain Tsubasa=Oliver y Benji=Capitán Tsubasa=Campeones: Oliver y Benji|Shaman King|Yu Yu Hakusho|Yu-Gi-Oh!|Astro Boy
 Lone Wolf and Cub=El lobo solitario y su cachorro|Look Back|Goodbye, Eri=Adiós, Eri|Hell's Paradise=Jigokuraku|Kagurabachi|Choujin X|Undead Unluck|Mashle|Magi|Noragami|Black Butler=Kuroshitsuji
-Ao Haru Ride|Kimi ni Todoke=Llegando a ti|Skip Beat|Yona of the Dawn=Akatsuki no Yona|Ouran High School Host Club|The Quintessential Quintuplets=Las quintillizas|Rent-a-Girlfriend
-Toilet-bound Hanako-kun|Bungo Stray Dogs|Beastars|Zom 100|Record of Ragnarok=Shuumatsu no Valkyrie|Baki|Hajime no Ippo|Ashita no Joe|Initial D|GTO: Great Teacher Onizuka=Great Teacher Onizuka
-Usogui|Homunculus|I Am a Hero|The Climber|Real|Planetes|Nausicaä of the Valley of the Wind=Nausicaä del Valle del Viento|Dragon Ball Super|Tokyo Ghoul:re|Steel Ball Run|My Dress-Up Darling
-Gachiakuta|Ichi the Witch|Centuria|The Fragrant Flower Blooms With Dignity|Land of the Lustrous=El país de las gemas|Three Days of Happiness=Tres días de felicidad|Don't Toy With Me, Miss Nagatoro
-The Flowers of Evil=Las flores del mal|Blood on the Tracks=Rastros de sangre|Grand Blue Dreaming|The Way of the Househusband=Gokushufudo: Yakuza amo de casa|BLAME!|Call of the Night|Bloom Into You
-Wotakoi|Ajin|Yotsuba&!|Boy's Abyss|Pandora Hearts|Nisekoi|ReLIFE|Solanin|Deadman Wonderland|Girls' Last Tour|To Your Eternity|Onani Master Kurosawa|Akame ga Kill!|The Eminence in Shadow
-All You Need Is Kill|The Girl From the Other Side=La pequeña forastera|Tomo-chan is a Girl!|Smoking Behind the Supermarket with You|Mieruko-chan|Seraph of the End=Owari no Seraph|Bakuman|Happiness
-Tomodachi Game|Domestic Girlfriend|Sun-Ken Rock|Alice in Borderland|Dead Dead Demon's Dededede Destruction|Given|Blue Flag|Billy Bat
-The 100 Girlfriends Who Really, Really, Really, Really, Really Love You|orange|Welcome to Demon School! Iruma-kun|More Than a Married Couple, but Not Lovers|Prison School|21st Century Boys
-My Lesbian Experience With Loneliness=Mi experiencia lesbiana con la soledad|Maid-sama!=Kaichou wa Maid-sama!|Yokohama Kaidashi Kikou|A Sign of Affection|The Dangers in My Heart
-The Case Study of Vanitas|Innocent|The Rising of the Shield Hero|RuriDragon|March Comes in Like a Lion|Yamada-kun and the Seven Witches|Liar Game|Beck|Skip and Loafer|Citrus
-Blade of the Immortal=La espada del inmortal|Insomniacs After School|Inside Mari|Holyland|Takopi's Original Sin=El pecado original de Takopi|The Fable|Goblin Slayer
-Battle Angel Alita=Alita, ángel de combate=Gunnm|A Bride's Story=Bride Stories|Banana Fish|So I'm a Spider, So What?|Mushishi|Erased|The Ancient Magus' Bride|Reborn!|Dai Dark|Kengan Ashura
-Heavenly Delusion|Inuyashiki|Aoashi|Devilman|Monthly Girls' Nozaki-kun|Gyo|Akane-banashi|Platinum End|Kakegurui|Mission: Yozakura Family|xxxHOLiC|Tsubasa: Reservoir Chronicle|High-Rise Invasion
-Kamisama Kiss|Twin Star Exorcists|Summer Time Rendering|A Couple of Cuckoos|Beelzebub|Shangri-La Frontier|Hinamatsuri|Shadows House|Chihayafuru|Rosario+Vampire|Future Diary=Mirai Nikki
-I Want to Eat Your Pancreas=Quiero comerme tu páncreas|Paradise Kiss|Wind Breaker|Eyeshield 21|Moriarty the Patriot|Gleipnir|Bakemonogatari|My Hero Academia: Vigilantes|Btooom!|Monster Musume
-Darling in the Franxx|Darwin's Game|Black Lagoon|Marriage Toxin|Bocchi the Rock!|Elfen Lied|World Trigger|Spirit Circle|Kowloon Generic Romance|Medalist|Witch Watch|The Elusive Samurai
-Wistoria: Wand and Sword|Kindergarten Wars|Rooster Fighter|Keep Your Hands Off Eizouken!|Ushijima, the Loan Shark=Ushijima, el usurero
-Fist of the North Star=El puño de la Estrella del Norte=Hokuto no Ken|The Rose of Versailles=La rosa de Versalles|Dr. Slump|Maison Ikkoku|Urusei Yatsura|Cat's Eye|Mazinger Z|Kinnikuman=Musculman
-Lupin III|Black Jack|Phoenix=Fénix|Buddha|Adolf|Barefoot Gen=Pies descalzos|A Distant Neighborhood=Barrio lejano|The Summit of the Gods=La cumbre de los dioses|The Walking Man=El caminante
-Crayon Shin-chan=Shin Chan|5 Centimeters per Second=5 centímetros por segundo|Your Name.|Tokyo Mew Mew|Pokémon Adventures|Marmalade Boy|Video Girl Ai|I"s|Rave Master|Get Backers|Bastard!!|3x3 Eyes
-Appleseed|Magic Knight Rayearth=Las guerreras mágicas|Chobits|X|Clover|Zatch Bell!|Air Gear|Afro Samurai|Biomega|Knights of Sidonia|Eden: It's an Endless World!
-Dragon Quest: The Adventure of Dai=Dragon Quest: Las aventuras de Dai|Kekkaishi|Medaka Box|Hayate the Combat Butler|Love Hina|Negima!|School Rumble|Toradora!|Lucky Star|K-On!|Azumanga Daioh
-Non Non Biyori`,
+Ao Haru Ride|Kimi ni Todoke=Llegando a ti|Skip Beat|Yona of the Dawn=Akatsuki no Yona|Ouran High School Host Club|The Quintessential Quintuplets=Las quintillizas=Go-toubun no Hanayome
+Rent-a-Girlfriend|Toilet-bound Hanako-kun|Bungo Stray Dogs|Beastars|Zom 100|Record of Ragnarok=Shuumatsu no Valkyrie|Baki|Hajime no Ippo=Espíritu de lucha|Ashita no Joe|Initial D
+GTO: Great Teacher Onizuka=Great Teacher Onizuka|Usogui|Homunculus|I Am a Hero|The Climber|Real|Planetes|Nausicaä of the Valley of the Wind=Nausicaä del Valle del Viento|Dragon Ball Super
+Tokyo Ghoul:re|My Dress-Up Darling=Sono Bisque Doll wa Koi wo Suru|Gachiakuta|Ichi the Witch|Centuria|The Fragrant Flower Blooms With Dignity=Kaoru Hana wa Rin to Saku
+Land of the Lustrous=El país de las gemas|Three Days of Happiness=Tres días de felicidad|Don't Toy With Me, Miss Nagatoro|The Flowers of Evil=Las flores del mal
+Blood on the Tracks=Rastros de sangre|Grand Blue Dreaming|The Way of the Househusband=Gokushufudo: Yakuza amo de casa|BLAME!|Call of the Night=Yofukashi no Uta|Bloom Into You|Wotakoi|Ajin
+Yotsuba&!|Boy's Abyss|Pandora Hearts|Nisekoi|ReLIFE|Solanin|Deadman Wonderland|Girls' Last Tour|To Your Eternity|Onani Master Kurosawa|Akame ga Kill!|The Eminence in Shadow|All You Need Is Kill
+The Girl From the Other Side=La pequeña forastera|Tomo-chan is a Girl!|Smoking Behind the Supermarket with You|Mieruko-chan|Seraph of the End=Owari no Seraph|Bakuman|Happiness|Tomodachi Game
+Domestic Girlfriend|Sun-Ken Rock|Alice in Borderland|Dead Dead Demon's Dededede Destruction|Given|Blue Flag|Billy Bat|The 100 Girlfriends Who Really, Really, Really, Really, Really Love You|orange
+Welcome to Demon School! Iruma-kun|More Than a Married Couple, but Not Lovers|Prison School|21st Century Boys|My Lesbian Experience With Loneliness=Mi experiencia lesbiana con la soledad
+Maid-sama!=Kaichou wa Maid-sama!|Yokohama Kaidashi Kikou|A Sign of Affection|The Dangers in My Heart|The Case Study of Vanitas=Vanitas no Carte|Innocent|The Rising of the Shield Hero|RuriDragon
+March Comes in Like a Lion=El león de marzo=3-gatsu no Lion|Yamada-kun and the Seven Witches|Liar Game|Beck|Skip and Loafer|Citrus|Blade of the Immortal=La espada del inmortal
+Insomniacs After School|Inside Mari|Holyland|Takopi's Original Sin=El pecado original de Takopi|The Fable|Goblin Slayer|Battle Angel Alita=Alita, ángel de combate=Gunnm
+A Bride's Story=Bride Stories|Banana Fish|So I'm a Spider, So What?|Mushishi|Erased=Desaparecido=Boku dake ga Inai Machi|The Ancient Magus' Bride|Reborn!|Dai Dark|Kengan Ashura
+Heavenly Delusion=Tengoku Daimakyo|Inuyashiki|Aoashi|Devilman|Monthly Girls' Nozaki-kun|Gyo|Akane-banashi|Platinum End|Kakegurui|Mission: Yozakura Family|xxxHOLiC|Tsubasa: Reservoir Chronicle
+High-Rise Invasion|Kamisama Kiss|Twin Star Exorcists|Summertime Rendering=Summer Time Rendering|A Couple of Cuckoos|Beelzebub|Shangri-La Frontier|Hinamatsuri|Shadows House|Chihayafuru
+Rosario+Vampire|Future Diary=Mirai Nikki|I Want to Eat Your Pancreas=Quiero comerme tu páncreas|Paradise Kiss|Wind Breaker|Eyeshield 21|Moriarty the Patriot|Gleipnir|Bakemonogatari
+My Hero Academia: Vigilantes|Btooom!|Monster Musume|Darling in the Franxx|Darwin's Game|Black Lagoon|Marriage Toxin|Bocchi the Rock!|Elfen Lied|World Trigger|Spirit Circle|Kowloon Generic Romance
+Medalist|Witch Watch|The Elusive Samurai|Wistoria: Wand and Sword|Kindergarten Wars|Rooster Fighter|Keep Your Hands Off Eizouken!|Ushijima, the Loan Shark=Ushijima, el usurero
+Fist of the North Star=El puño de la Estrella del Norte=Hokuto no Ken|The Rose of Versailles=La rosa de Versalles|Dr. Slump=Doctor Slump|Maison Ikkoku|Urusei Yatsura=Lamu|Cat's Eye|Mazinger Z
+Kinnikuman=Musculman|Lupin III|Black Jack|Phoenix=Fénix|Buddha|Adolf|Barefoot Gen=Pies descalzos|A Distant Neighborhood=Barrio lejano|The Summit of the Gods=La cumbre de los dioses
+The Walking Man=El caminante|Crayon Shin-chan=Shin Chan|5 Centimeters per Second=5 centímetros por segundo|Your Name.|Tokyo Mew Mew|Pokémon Adventures|Marmalade Boy=La familia crece|Video Girl Ai
+I"s|Rave Master|Get Backers|Bastard!!|3x3 Eyes|Appleseed|Magic Knight Rayearth=Las guerreras mágicas|Chobits|X|Clover|Zatch Bell!|Air Gear|Afro Samurai|Biomega|Knights of Sidonia
+Eden: It's an Endless World!|Dragon Quest: The Adventure of Dai=Dragon Quest: Las aventuras de Dai|Kekkaishi|Medaka Box|Hayate the Combat Butler|Love Hina|Negima!|School Rumble|Toradora!
+Lucky☆Star=Lucky Star|K-On!|Azumanga Daioh|Non Non Biyori|Kuroko's Basketball=Kuroko no Basket|The Prince of Tennis=El príncipe del tenis|Inazuma Eleven|Vampire Knight
+Ranking of Kings=Ousama Ranking|Ichi the Killer|Space Brothers=Uchuu Kyoudai|Lovely Complex|Boys Over Flowers=Hana Yori Dango|Toriko|Shugo Chara!
+Battle Tendency=JoJo's Bizarre Adventure Part 2: Battle Tendency|Stardust Crusaders=JoJo's Bizarre Adventure Part 3: Stardust Crusaders
+Diamond is Unbreakable=JoJo's Bizarre Adventure Part 4: Diamond is Unbreakable|Golden Wind=JoJo's Bizarre Adventure Part 5: Golden Wind|Stone Ocean=JoJo's Bizarre Adventure Part 6: Stone Ocean
+Steel Ball Run=JoJo's Bizarre Adventure: Part 7–Steel Ball Run|JoJolion=JoJo's Bizarre Adventure: Part 8—JoJolion`,
     manhwa: `Solo Leveling|Omniscient Reader's Viewpoint=El lector omnisciente=El punto de vista del lector omnisciente|Tower of God=Torre de Dios
 The Beginning After the End=El comienzo después del final~tbate|Lookism|The God of High School|Noblesse|Sweet Home|True Beauty=Belleza verdadera|Bastard|Eleceed|Wind Breaker|The Breaker
 Return of the Mount Hua Sect=Return of the Blossoming Blade=El regreso de la secta del Monte Hua|Second Life Ranker=Ranker Who Lives a Second Time|SSS-Class Revival Hunter
@@ -55,20 +62,20 @@ A Returner's Magic Should Be Special=La magia de un retornado debe ser especial|
 Lore Olympus|My Dear Cold-Blooded King|Your Throne|Under the Oak Tree=Bajo el roble|The Greatest Estate Developer
 Trash of the Count's Family=Lout of Count's Family=La basura de la familia del conde|Doom Breaker|Chronicles of Heavenly Demon=Crónicas del demonio celestial|Martial Peak
 Tales of Demons and Gods=Cuentos de demonios y dioses|The King's Avatar=El avatar del rey|Jungle Juice|Juvenile Prison|Peerless Dad|Mystic Prince|Infinite Mage|The Novel's Extra
-Regressor Instruction Manual|Swordmaster's Youngest Son|Eternally Regressing Knight|Surviving the Game as a Barbarian|Itaewon Class|Cheese in the Trap|Solo Leveling: Ragnarok
-Revenge of the Baskerville Bloodhound|The Archmage Returns After 4000 Years|My Blasted Reincarnated Life|Tomb Raider King|Latna Saga: Survival of a Sword King|The Lazy Lord Masters the Sword
-The Player Who Can't Level Up|The Stellar Swordmaster|The Extra's Academy Survival Guide|After Ten Millennia in Hell|The Max Level Hero Strikes Back!|The Academy's Genius Swordsman
-The Knight Only Lives Today|The Reason Why Raeliana Ended Up at the Duke's Mansion=¿Por qué Raeliana acabó en la mansión del duque?|Return of the Mad Demon|The Return of the 8th Class Mage
-The Regressed Mercenary Has a Plan|The Frozen Player Returns|Beware the Villainess!|Mythic Item Obtained|66,666 Years: Advent of the Dark Mage|I Shall Master this Family!
-The Skeleton Soldier Failed to Defend the Dungeon|Unholy Blood|How to Use a Returner|The Advanced Player of the Tutorial Tower|I Killed the Main Player|FFF-Class Trashero
-Blink Master of the Magic Academy|The 100th Regression of the Max-Level Player|Dungeon Odyssey|The Villainess Turns the Hourglass|Villain to Kill|My S-Class Hunters|Leviathan|Girls of the Wild's
-Absolute Regression|Shotgun Boy|The Gamer|The Sound of Magic: Annarasumanara|A Stepmother's Märchen|Seasons of Blossom|Return to Player|Doctor Elise: The Royal Lady with the Lamp|Positively Yours
-I Am the Sorcerer King|Reality Quest|The Tutorial Is Too Tough!|Study Group|Absolute Sword Sense|Pigpen|The Legendary Moonlight Sculptor|Operation: True Love|Kill the Villainess|Hero Killer
-See You in My 19th Life|The Lone Necromancer|DICE|Descent of the Demon Master|Get Schooled|The Villainess is a Marionette|The Second Coming of Gluttony|I Am the Real One|The Top Dungeon Farmer
-My Daughter Is the Final Boss|Gosu|Lost in the Cloud|Killer Peter|Surviving Romance|Seoul Station's Necromancer|Marriage of Convenience|MEMORIZE|A Business Proposal|Heaven Official's Blessing
-Grandmaster of Demonic Cultivation: Mo Dao Zu Shi=Mo Dao Zu Shi|Here U Are|Battle Through the Heavens|Soul Land|Versatile Mage|Release that Witch|Reverend Insanity|Lord of the Mysteries
-I Am the Fated Villain|The Ravages of Time|Spare Me, Great Lord!|Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game|Navillera|Boyfriends.|Let's Play|Freaking Romance|Love Alarm|Orange Marmalade
-The Uncanny Counter|A Good Day to Be a Dog|Semantic Error`,
+Regressor Instruction Manual|Swordmaster's Youngest Son|Eternally Regressing Knight|Surviving the Game as a Barbarian|Itaewon Class|Cheese in the Trap Season 1=Cheese in the Trap
+Solo Leveling: Ragnarok|Revenge of the Baskerville Bloodhound|The Archmage Returns After 4000 Years|My Blasted Reincarnated Life|Tomb Raider King|Latna Saga: Survival of a Sword King
+The Lazy Lord Masters the Sword|The Player Who Can't Level Up|The Stellar Swordmaster|The Extra's Academy Survival Guide|After Ten Millennia in Hell|The Max Level Hero Strikes Back!
+The Academy's Genius Swordsman|The Knight Only Lives Today|The Reason Why Raeliana Ended Up at the Duke's Mansion=¿Por qué Raeliana acabó en la mansión del duque?|Return of the Mad Demon
+The Return of the 8th Class Mage|The Regressed Mercenary Has a Plan|The Frozen Player Returns|Beware the Villainess!|Mythic Item Obtained|66,666 Years: Advent of the Dark Mage
+I Shall Master this Family!|The Skeleton Soldier Failed to Defend the Dungeon|Unholy Blood|How to Use a Returner|The Advanced Player of the Tutorial Tower|I Killed the Main Player
+FFF-Class Trashero|Blink Master of the Magic Academy|The 100th Regression of the Max-Level Player|Dungeon Odyssey|The Villainess Turns the Hourglass|Villain to Kill|My S-Class Hunters|Leviathan
+Girls of the Wild's|Absolute Regression|Shotgun Boy|The Gamer|The Sound of Magic: Annarasumanara|A Stepmother's Märchen|Seasons of Blossom|Return to Player
+Doctor Elise: The Royal Lady with the Lamp|Positively Yours|I Am the Sorcerer King|Reality Quest|The Tutorial Is Too Tough!|Study Group|Absolute Sword Sense|Pigpen|The Legendary Moonlight Sculptor
+Operation: True Love|Kill the Villainess|Hero Killer|See You in My 19th Life|The Lone Necromancer|DICE|Descent of the Demon Master|Get Schooled|The Villainess is a Marionette
+The Second Coming of Gluttony|I Am the Real One|The Top Dungeon Farmer|My Daughter Is the Final Boss|Gosu|Lost in the Cloud|Killer Peter|Surviving Romance|Seoul Station's Necromancer
+Marriage of Convenience|MEMORIZE|A Business Proposal|Heaven Official's Blessing|Grandmaster of Demonic Cultivation: Mo Dao Zu Shi=Mo Dao Zu Shi|Here U Are|Battle Through the Heavens|Soul Land
+Versatile Mage|Release that Witch|Reverend Insanity|Lord of the Mysteries|I Am the Fated Villain|The Ravages of Time|Spare Me, Great Lord!|Hellbound=Rumbo al infierno|Bloodhounds|Pyramid Game
+Navillera|Boyfriends.|Let's Play|Freaking Romance|Love Alarm|Orange Marmalade|The Uncanny Counter|A Good Day to Be a Dog|Semantic Error`,
     series: `Breaking Bad|Game of Thrones=Juego de tronos=Joc de trons~got|The Boys|The Bear|The Office|The Last of Us|The Walking Dead|The Big Bang Theory~tbbt|The Sopranos=Los Soprano|The Wire|The Crown
 The Mandalorian|The Witcher|The White Lotus|The Simpsons=Los Simpson|The Good Place|The Good Doctor|The Handmaid's Tale=El cuento de la criada=El conte de la serventa
 The Queen's Gambit=Gambito de dama|The Umbrella Academy|The Pitt|The Penguin=El pingüino|The Studio|The Vampire Diaries=Crónicas vampíricas|One Piece|Stranger Things|Friends|Better Call Saul

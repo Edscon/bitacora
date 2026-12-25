@@ -44,6 +44,10 @@
     return Object.keys(pares).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(pares[k]); }).join("&");
   }
   function palabras(s) { return MR.claveTitulo(s).split(" ").filter(Boolean); }
+  /* AniList y la tienda de Microsoft no encuentran nada si la pregunta lleva tildes o diéresis («Pokémon», «Nausicaä», «Röki»), aunque
+     el título las lleve, ni con el apóstrofo curvo que ponen los móviles («Boy’s Abyss», «Don’t Starve»): a esas se les pregunta sin
+     tildes y con el apóstrofo recto. */
+  function sinAdornos(x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[’‘ʼ`´]/g, "'"); }
   /* Cuánto se parece un título a lo escrito: 0 es igual, 1 empieza igual (con el artículo o sin él: «padri», «El Padrino»), 2 tiene
      todas las palabras, 3 nada de eso. «Assassin's Creed» se escribe también «assassins creed» y «assassin creed»: valen los dos.
      (Un título interminable que las lleva sueltas, como el de un bando de 1701 con sesenta palabras, no cuenta como parecido.) */
@@ -377,7 +381,7 @@
     /* → una lista por cada texto */
     function varias(textos, senal) {
       var v = { f: formatos };
-      textos.forEach(function (x, i) { v["q" + i] = x.trim(); });
+      textos.forEach(function (x, i) { v["q" + i] = sinAdornos(x.trim()); });
       return pedir("AniList", "https://graphql.anilist.co", {
         method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ query: preguntaAnilist(textos.length), variables: v })
@@ -732,7 +736,7 @@
   }
   /* La tienda de Microsoft tiene un póster vertical (2:3) de los juegos que vende para Xbox y PC. */
   function enXbox(texto, cuantos, senal) {
-    var url = "https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?" + consulta({ query: texto, market: "US", languages: "en-US", $top: cuantos });
+    var url = "https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?" + consulta({ query: sinAdornos(texto), market: "US", languages: "en-US", $top: cuantos });
     return pedir("Microsoft Store", url, null, senal).then(function (d) {
       return ((d && Array.isArray(d.Products) && d.Products) || []).filter(function (p) { return p && fichaXbox(p).ProductTitle; });
     });

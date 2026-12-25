@@ -1058,11 +1058,13 @@ async function ordre(navegador) {
   let peticions = 0; const demanat = [], json = (r, d) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(d) });
   const MANGA = [["One", 209], ["One Piece", 239000], ["One Take", 1570], ["One-Punch Man", 180000], ["Fai One", 10098], ["Naruto", 190000], ["Naru al bosc", 12], ["Kiichi!!", 10098],
     ["Prova Seriosa", 5000, ["Mil torres: a prova do herói", "Tysiąc wież", "Mil torres: la prueba del héroe"]], ["Attack on Titan", 200000], ["Attack on Titan: Before the Fall", 9000], ["Attack no Mori", 40], ["Boy's Abyss", 60000],
-    ["Omniscient Reader's Viewpoint", 150000, [], "KR"]];   /* (un manhwa: [nom, fama, altres noms, país]) */
+    ["Omniscient Reader's Viewpoint", 150000, [], "KR"], ["Pokémon Adventures", 17000], ["Mestre d'aixada", 300]];   /* (un manhwa: [nom, fama, altres noms, país]) */
+  /* (com l'AniList de veritat: troba «Pokémon» si se li pregunta «pokemon», i no torna res si la pregunta porta l'accent, ni amb l'apòstrof corbat) */
+  const pla = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   await p.route("https://graphql.anilist.co/**", (r) => {
     if (r.request().method() === "OPTIONS") return json(r, {});
     const v = JSON.parse(r.request().postData()).variables, d = {};
-    const casen = (q) => MANGA.filter((m) => q.split(" ").every((w) => m[0].toLowerCase().split(/[ :-]+/).includes(w)) || m[0].toLowerCase() === q || (q === "one" && m[0] === "Kiichi!!") || (m[2] || []).some((s) => s.toLowerCase().includes(q)))
+    const casen = (q) => pla(q) !== q || /’/.test(q) ? [] : MANGA.filter((m) => q.split(" ").every((w) => pla(m[0]).split(/[ :-]+/).includes(w)) || m[0].toLowerCase() === q || (q === "one" && m[0] === "Kiichi!!") || (m[2] || []).some((s) => s.toLowerCase().includes(q)))
       .map((m) => ({ id: MANGA.indexOf(m) + 1, popularity: m[1], title: { english: m[0] }, synonyms: m[2] || [], countryOfOrigin: m[3] || "JP", startDate: { year: 2000 } }));
     /* (una sola petició: el que s'ha escrit, pel que més hi casa i pel més conegut, i els títols coneguts que poden ser) */
     Object.keys(v).filter((k) => /^q\d+$/.test(k)).forEach((k) => { const q = v[k].toLowerCase(); demanat.push(q); d["p" + k.slice(1)] = { media: casen(q).slice(0, k === "q0" ? 2 : 3) }; });
@@ -1133,6 +1135,10 @@ async function ordre(navegador) {
   const at = await cercaL("manga", "ataque a los");
   ok("pel nom que té aquí («ataque a los»): surt amb aquest nom i el d'AniList a sota, i no una altra de la saga", at.startsWith("Ataque a los titanes [Attack on Titan · Manga · 2000] | ← AniList"), at);
   ok("a AniList, tot en una sola petició: el que s'ha escrit i el nom amb què la coneix", peticions === 1 && demanat.join() === "ataque a los,attack on titan", peticions + " / " + demanat.join());
+  const ac = await cercaL("manga", "pokémon");
+  ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
+  const apo = await cercaL("manga", "mestre d’aixada");
+  ok("i amb l'apòstrof corbat dels mòbils («d’aixada»), amb el recte", apo === "Mestre d'aixada [Manga · 2000] | ← AniList" && demanat.includes("mestre d'aixada"), apo + " / " + demanat.slice(-2).join());
   const le = await cercaL("manhwa", "el lector");
   ok("un manhwa pel nom en castellà («el lector»), que AniList no sap: surt amb aquest nom i el d'allà a sota", le === "El lector omnisciente [Omniscient Reader's Viewpoint · Manhwa · 2000] | ← AniList", le);
   demanat.length = 0;
@@ -1211,6 +1217,8 @@ async function ordre(navegador) {
   await p.route("https://displaycatalog.mp.microsoft.com/**", (r) => { const u = new URL(r.request().url()), q = u.searchParams.get("query");
     if (u.searchParams.get("bigIds")) return json(r, { Products: [{ Properties: { Category: "Action & adventure", Categories: ["Action & adventure", "Role playing"] } }] });
     botiga++; preguntes.push(q);
+    if (/^r[oö]ki/i.test(q)) return json(r, { Products: q === "roki" ? [venut("C1", "Röki", "Game", 900, 2021)] : [] });   /* (la botiga tampoc no troba res amb la dièresi) */
+    if (/^no.t juguis/i.test(q)) return json(r, { Products: q === "no't juguis" ? [venut("C2", "No't juguis", "Game", 900, 2019)] : [] });   /* (ni amb l'apòstrof corbat) */
     if (/^elden/i.test(q)) return json(r, { Products: q === "elden" ? [venut("B2", "Elden Bling", "Game", 9000, 2020), venut("B1", "ELDEN RING NIGHTREIGN", "Game", 5000, 2025)] : [] });
     json(r, { Products: /\bpro$/.test(q) ? [] : [venut("A1", "Una altra cosa", "Game", 90000, 2020), venut("A2", "Joc Provat: La gran ombra", "Durable", 5000, 2024), venut("A3", "JOC PROVAT™", "Game", 800, 2022),
     venut("A4", "Joc Provat Deluxe Edition", "Game", 90, 2022), venut("A5", "Joc Provat: barret de festa", "Durable", 40, 2023), venut("A6", "Joc Provat 2: Gold Edition for PC", "Game", 700, 2025), venut("A7", "Joc Provat i Joc Provat 2 Bundle", "Game", 600, 2025)] }); });
@@ -1229,6 +1237,10 @@ async function ordre(navegador) {
   preguntes.length = 0;
   const el = await cercaL("videojuegos", "elden");
   ok("i davant de tot, els jocs coneguts que poden ser, encara que la botiga no els tingui: el primer, només amb el nom", el === "Elden Ring [] | Elden Ring Nightreign [2025] | Elden Bling [2020] | ← Microsoft Store" && preguntes.join() === "elden,Elden Ring", el + " / " + preguntes.join());
+  const ro = await cercaL("videojuegos", "röki");
+  ok("i a la botiga, igual: «röki» es pregunta sense la dièresi, i surt el joc", ro === "Röki [2021] | ← Microsoft Store" && preguntes.includes("roki") && !preguntes.includes("röki"), ro + " / " + preguntes.slice(-2).join());
+  const nj = await cercaL("videojuegos", "no’t juguis");
+  ok("i amb l'apòstrof corbat, amb el recte", nj === "No't juguis [2019] | ← Microsoft Store" && preguntes.includes("no't juguis"), nj + " / " + preguntes.slice(-2).join());
   const ww = await cercaL("videojuegos", "wow");
   ok("i per com s'abreuja («wow»), el joc amb el seu nom, encara que la botiga no el tingui", /^World of Warcraft \[\] \| ← la (propia|mateixa) web$/.test(ww), ww);
   /* si Open Library no contesta, els llibres surten d'Apple Books: de cada un, l'edició més valorada, amb l'autor i no el traductor */
