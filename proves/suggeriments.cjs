@@ -1080,7 +1080,9 @@ async function ordre(navegador) {
     "jocdetrons": [["Italian Jocdetrons", 60, "English", "2008"], ["Joc de Trons", 90, "English", "1994"], ["Joc de Trons: El principi", 80, "English", "2022"]], "jocd": [["Joc de Trons", 90, "English", "1994"], ["Jocdebò", 5, "English", "2001"]],
     /* (la «i» amb lletres o amb «&»: és el mateix títol) */
     "llei i ordre": [["Llei i ordre", 30, "English", "1978"], ["Llei & ordre", 98, "English", "1990"], ["Llei & ordre: Unitat especial", 97, "English", "1999"], ["Llei & ordre: Crim organitzat", 95, "English", "2021"],
-      ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]], "la casa de papel": [["La Casa de Papel", 99, "Spanish", "2017"]] };
+      ["Llei & ordre: Intenció criminal", 93, "English", "2001"], ["Llei & ordre: Toronto", 90, "English", "2024"]], "rick & morty": [["Rick and Morty", 99, "English", "2013"]], "la casa de papel": [["La Casa de Papel", 99, "Spanish", "2017"]],
+    /* (amb una lletra malament: la font no hi troba res, o hi troba una altra cosa que es diu just així) */
+    "prisom break": [["Prisom Break: la paròdia", 10, "English", "2010"]] };
   const series = [], vistes = [];
   await p.route("https://api.tvmaze.com/**", (r) => {
     const q = new URL(r.request().url()).searchParams.get("q").toLowerCase(); vistes.push(q);
@@ -1148,6 +1150,12 @@ async function ordre(navegador) {
     amb.join(" || ") === "Llei & ordre [1990] | Llei & ordre: Unitat especial [1999] | Llei & ordre: Crim organitzat [2021] | Llei & ordre: Intenció criminal [2001] | Llei i ordre [1978] | ← TVmaze || Rick and Morty [2013] | ← TVmaze || Rick y Morty", amb.join(" || "));
   const abr = [await cercaL("series", "lcdp"), await cercaL("series", "lcd")];
   ok("una sèrie per com s'abreuja («lcdp»): es demana pel seu nom i surt amb les seves dades; a mitges («lcd»), no", abr.join(" || ") === "La Casa de Papel [2017] | ← TVmaze || ← TVmaze" && vistes.includes("la casa de papel"), abr.join(" || ") + " / " + vistes.slice(-3).join());
+  const err = [await cercaL("manga", "one peice"), await cercaL("manga", "onepeice"), await cercaL("manga", "naruot"), await cercaL("manga", "narot"), await cercaL("manga", "narut0")];
+  ok("amb una lletra malament («one peice», «naruot») surt el títol conegut, demanat a la font pel seu nom; amb poques lletres i a mitja paraula («narot») no s'endevina, i una xifra no és una errada («narut0»)",
+    err.join(" || ") === "One Piece [Manga · 2000] | ← AniList || One Piece [Manga · 2000] | ← AniList || Naruto [Manga · 2000] | ← AniList || ← AniList || ← AniList", err.join(" || "));
+  const err2 = [await cercaL("series", "braking bad"), await cercaL("series", "prisom break"), await cercaL("series", "prisom brea")];
+  ok("i en una sèrie: «braking bad» és «Breaking Bad»; una lletra canviada («prisom break») només s'endevina si amb el que s'ha escrit no surt res que es digui així",
+    err2.join(" || ") === "Breaking Bad [2021] | ← TVmaze || Prisom Break: la paròdia [2010] | ← TVmaze || Prison Break [2021] | ← TVmaze", err2.join(" || "));
   const ac = await cercaL("manga", "pokémon");
   ok("amb accent («pokémon»), a AniList se li pregunta sense, que si no no troba res: surt l'obra amb les seves dades", ac === "Pokémon Adventures [Manga · 2000] | ← AniList" && demanat.includes("pokemon") && !demanat.some((q) => /é/.test(q)), ac + " / " + demanat.slice(-3).join());
   const apo = await cercaL("manga", "mestre d’aixada");

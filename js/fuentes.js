@@ -1107,7 +1107,8 @@
       if (categoria === "libros") (firmados[s.fuente + "|" + t] = antes || {})[a] = true;
       return true;
     });
-    var suyas = unicas.filter(function (s) { return notaDe(texto, s) < 3 || esErrata(texto, s.titulo); }), lista = suyas.length ? suyas : unicas;
+    var tal = unicas.some(function (s) { return !s.errata && notaDe(texto, s) < 3; });
+    var suyas = unicas.filter(function (s) { return s.errata ? s.errata < 2 || !tal : notaDe(texto, s) < 3 || esErrata(texto, s.titulo); }), lista = suyas.length ? suyas : unicas;
     /* (la que se llama justo como lo escrito no se queda fuera por poco conocida: si no ha entrado ninguna, va en el último sitio) */
     var k = MR.claveTitulo(texto), igual = function (s) { return MR.claveTitulo(s.titulo) === k; }, fuera = lista.slice(TOPE).filter(igual)[0];
     if (fuera && !lista.slice(0, TOPE).some(igual)) lista = lista.slice(0, TOPE - 1).concat(fuera);
@@ -1156,7 +1157,44 @@
       else { if (antes) otra.splice(otra.indexOf(antes), 1); (esta ? una : otra).push(suyo); }
       puestas.set(x.obra, suyo);
     });
-    return una.concat(otra);
+    return una.length || otra.length ? una.concat(otra) : erratas(todos, a);
+  }
+  /* ¿Es «a» el principio de «k» con una letra de más, de menos o dos giradas (→ 1), o con una cambiada (→ 2, que pasa menos)? Si no, 0.
+     («one peice», «naruot», «atack on titan».) La primera letra ha de ser la buena, y una cifra no es una errata: «persona 4» no es
+     «Persona 5». Una letra cambiada o de más al final de lo escrito tampoco cuenta todavía: puede ser cualquier cosa a medio escribir.
+     Y con menos de siete letras ha de ser la palabra entera: «poter» es «Potter», pero no el principio de «Powerless». */
+  var ERRATA_MIN = 5, ERRATA_LARGA = 7, ERRATAS = 2;
+  function casiEmpieza(a, k) {
+    var i = 0;
+    while (i < a.length && a[i] === k[i]) i++;
+    if (!i || i === a.length) return 0;
+    function letra(c) { return !!c && !/\d/.test(c); }
+    /* (lo que queda de lo escrito, saltando «da» letras, es como sigue el título, saltando «dk»; y llega al final de una palabra) */
+    function sigue(da, dk) {
+      var fin = a.length + dk - da;
+      return k.slice(i + dk).indexOf(a.slice(i + da)) === 0 && (a.length >= ERRATA_LARGA || fin >= k.length || k[fin] === " ");
+    }
+    if ((letra(a[i]) && i < a.length - 1 && sigue(1, 0)) || (letra(k[i]) && sigue(0, 1)) || (letra(a[i]) && letra(a[i + 1]) && a[i] === k[i + 1] && a[i + 1] === k[i] && sigue(2, 2))) return 1;
+    return letra(a[i]) && letra(k[i]) && i < a.length - 1 && sigue(1, 1) ? 2 : 0;
+  }
+  /* Si ningún título conocido empieza como lo escrito, puede que haya una letra mal: los dos que más probablemente son. Hay fuentes que
+     con una errata no encuentran nada (AniList, Wikipedia), y por su nombre sí. Con menos de cinco letras no se adivina. Van primero
+     los que empezarían así y las erratas más corrientes; detrás, los que llevan dentro una palabra que empezaría así («zelad») y las
+     letras cambiadas; a igualdad, el más conocido. (errata: 1, de las primeras; 2, de las otras, que solo se enseñan si con lo
+     escrito tal cual no sale nada: «clown» no trae «The Crown» si hay series que se llaman así.) */
+  function erratas(todos, a) {
+    var l = [], sola = a.indexOf(" ") < 0;
+    if (a.length < ERRATA_MIN) return l;
+    function mejor(x, y) { return !x ? y : !y ? x : Math.min(x, y); }
+    todos.forEach(function (x, orden) {
+      if (x.corto) return;
+      var ps = x.k.split(" "), suya = mejor(mejor(casiEmpieza(a, x.k), casiEmpieza(a, x.k.replace(ARTICULO, ""))), sola ? casiEmpieza(a, ps.join("")) : 0), dentro = 0;
+      if (!suya) ps.forEach(function (w, i) { if (i) dentro = mejor(dentro, casiEmpieza(a, ps.slice(i).join(" "))); });
+      if (suya || dentro) l.push({ x: x, coste: suya ? suya - 1 : dentro, orden: orden });
+    });
+    var obras = [];
+    return l.sort(function (u, v) { return u.coste - v.coste || u.orden - v.orden; }).filter(function (c) { var nueva = obras.indexOf(c.x.obra) < 0; if (nueva) obras.push(c.x.obra); return nueva; })
+      .slice(0, ERRATAS).map(function (c) { return { n: c.x.n, k: c.x.k, pide: c.x.pide, corto: false, obra: c.x.obra, dentro: true, errata: 1 + c.coste, rango: 3 }; });
   }
   /* ¿Hay bastante escrito para buscar? Tres letras, o menos si es el título entero de una obra conocida: «It», «Up», «24». */
   function basta(categoria, texto) {
@@ -1225,6 +1263,7 @@
         if (otro) { suya.titulo = x.n; if (MR.claveTitulo(otro) !== x.k) suya.linea = unir([otro, s.linea]); suya.otroNombre = 0; }
         else suya.otroNombre = 2;
       }
+      if (x.errata) suya.errata = x.errata;   /* (no se llama como lo escrito, pero casi: se queda en la lista) */
       if (!x.dentro) { suya.fama = fama * 10 * (todos.length - i) / PESO[notaDe(texto, suya)]; suya.conocida = true; }
       lista.push(suya);
     });
@@ -1392,13 +1431,17 @@
   }
   /* ¿Es el mismo título con alguna letra mal? («Breking bat»). Los números han de ser los mismos: «Rocky 2» no es «Rocky 3». */
   function esErrata(uno, otro) {
-    var a = MR.claveTitulo(uno).replace(/ /g, ""), b = MR.claveTitulo(otro).replace(/ /g, ""), tope = Math.min(3, Math.floor(b.length / 4)), fila = [], i, j;
+    var a = MR.claveTitulo(uno).replace(/ /g, ""), b = MR.claveTitulo(otro).replace(/ /g, ""), tope = Math.min(3, Math.floor(b.length / 4)), fila = [], anterior = null, i, j;
     if (a.replace(/\D/g, "") !== b.replace(/\D/g, "") || Math.abs(a.length - b.length) > tope) return false;
     for (j = 0; j <= b.length; j++) fila[j] = j;
     for (i = 1; i <= a.length; i++) {
-      var antes = fila[0];
-      fila[0] = i;
-      for (j = 1; j <= b.length; j++) { var arriba = fila[j]; fila[j] = Math.min(arriba + 1, fila[j - 1] + 1, antes + (a[i - 1] === b[j - 1] ? 0 : 1)); antes = arriba; }
+      var nueva = [i];
+      for (j = 1; j <= b.length; j++) {
+        nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        /* (dos letras giradas, «naruot», son una errata y no dos) */
+        if (anterior && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) nueva[j] = Math.min(nueva[j], anterior[j - 2] + 1);
+      }
+      anterior = fila; fila = nueva;
     }
     return fila[b.length] <= tope;
   }
