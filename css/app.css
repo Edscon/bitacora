@@ -971,7 +971,9 @@ a.boton { text-decoration: none; }
 .sug-falta { display: block; }
 .sug-hecho { display: flex; align-items: flex-start; gap: 8px; font-size: 0.8125rem; color: var(--tinta-2); }
 .sug-hecho .icono { flex: none; margin-top: 2px; color: var(--marca-verde); }
-.sug-hecho span { flex: 1; min-width: 0; }
+.sug-hecho .lt-mini { width: 36px; }
+.sug-hecho p { flex: 1; min-width: 0; }
+.sug-hecho b { display: block; font-weight: 600; color: var(--tinta); }
 .sug-hecho .enlace { flex: none; font-size: 0.8125rem; }
 
 /* portadas encontradas con «Buscar una portada» */

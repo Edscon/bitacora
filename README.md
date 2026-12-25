@@ -41,7 +41,8 @@ js/                     el codi de la web (identificadors en castellà)
   repetidas.js          trobar les fitxes repetides i ajuntar-les
   titulos.js            pel·lícules i llibres coneguts que en castellà es diuen d'una altra manera
   archivo.js            els llibres de Goodreads, les pel·lícules de Letterboxd i els llocs de Google Maps, amb el fitxer que en donen
-  lista.js              una llista ja escrita: què s'entén de cada línia i la seva pantalla
+  leer.js               el que ve escrit de fora: què s'entén d'una línia, d'una pàgina (pel seu títol i la seva adreça) i del que comparteix una altra app
+  lista.js              la pantalla d'una llista ja escrita
   traer.js              el que comparteixen les pantalles de portar coses: comparar amb el que ja hi ha, triar, desar, desfer i el que segueix
   completar.js          buscar sol, de fons, el que falta a les fitxes (portada i dades, o el punt al mapa), i triar entre els dubtosos
   steam.js              els jocs de Steam: portar-los amb un botó o llegir la llista enganxada, i triar-ne
@@ -88,7 +89,7 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
   - *Del costat del títol* s'entén la nota (`9/10`, `★★★★`, `8,5`), la data o l'any, per on vas (`T2 E5`, `cap. 1100`, `120/300`, `45%`), l'autor o el director, la ciutat i l'adreça, el país, el gènere o la plataforma, qui ho recomana, l'enllaç i les caselles marcades. Un número sol al final és la nota si gairebé totes les línies n'hi porten, i el capítol en un manga (`One Piece 1100`). El que no s'entén es queda al títol.
   - *Si és barrejada*, cada títol conegut va a la seva categoria («Breaking Bad» a Sèries, «Elden Ring» a Videojocs), i el que ja tens apuntat, on el tens. La resta va a la categoria de la majoria, o a l'última que has fet servir. Cada cosa diu la seva categoria i es canvia allà mateix; «Tot a Videojocs» ho ajunta. Si la llista s'obre des d'una categoria, o en tries una, tot hi va, i «Posar cada cosa a la seva categoria» ho reparteix.
   - *Una capçalera* («Pelis per veure:», «Llegits 2023:») diu de què són i en quin estat estan les de sota; amb «Per llegir:», «Dune» és el llibre. Un parèntesi, «Dune (llibre)», ho diu d'una sola. Una línia amb comes també es parteix.
-  - *On és:* a *Ajustos → Porta el que ja tens*, a les categories buides, a «Unes quantes alhora» del formulari, i en enganxar al títol tres línies o més. El que s'ha escrit es queda en aquell aparell fins que es desa.
+  - *On és:* a *Ajustos → Porta el que ja tens*, a les categories buides, a «Unes quantes alhora» del formulari, i en enganxar al títol tres línies o més, o dos enllaços. El que s'ha escrit es queda en aquell aparell fins que es desa.
 - **Portades que falten.** Després de portar una llista es busquen soles, de fons, mentre fas una altra cosa; a qualsevol llista, «Cerca portades» busca les que hi faltin. Es pregunta a les mateixes fonts que els suggeriments, d'una en una.
   - *Les que estan clares es posen soles:* l'única que es diu igual, la que casa amb l'any o l'autor de la fitxa, o la que és molt més coneguda que les altres. Arriben també les dades que la fitxa tingui buides (autor o director, any, gèneres, pàgines, capítols…). El que ja hi ha escrit no canvia; només un títol picat de pressa («breaking bad») passa a escriure's com allà.
   - *Les dubtoses es pregunten al final:* l'avís diu quantes n'hi ha i «Mostra» ensenya, de cada una, les que poden ser. Es toca la bona i ja està desada; si el títol tenia una errada, es corregeix.
@@ -98,7 +99,11 @@ Una fitxa amb un estat, una categoria o un format de dades (`v`) que la versió 
 - **Fitxes d'exemple.** La que edites, puntues o repeteixes passa a ser teva: «Esborra els exemples» ja no se l'emporta.
 - **Expansions (DLC).** Un videojoc amb el gènere «Expansió» surt a la fitxa del seu joc, i des d'ella s'hi torna. «Afegeix una expansió», a la fitxa del joc, l'obre amb el títol començat. El joc és el que té el títol pel qual comença el seu («Elden Ring: Shadow of the Erdtree» va amb «Elden Ring»); no es desa res de nou.
 - **Teclat.** `n` obre una fitxa nova, `/` porta a la cerca, Ctrl+Intro (⌘+Intro al Mac) desa el formulari i el primer tabulador ensenya «Salta al contingut».
-- **Compartir cap a la web** (Android, amb la web instal·lada; l'iPhone no ho permet). Obre una fitxa pendent a mig omplir, que no es desa fins que es prem *Desa*: un lloc de Google Maps, Apple Maps o OpenStreetMap, un capítol de wtr-lab, o qualsevol títol amb el seu enllaç. Si el títol és conegut, s'obre a la seva categoria, i igual quan afegeixes el que has cercat i no hi era. Si són unes quantes línies, s'obre com una llista escrita.
+- **Compartir una pàgina o enganxar-ne l'enllaç.** De la pàgina d'una obra (IMDb, Filmaffinity, Letterboxd, Netflix, Steam, Goodreads, Casa del Libro, MyAnimeList, la Wikipedia…) s'entén com es diu, de quina categoria és i, si ho diu, on es mira o la plataforma: «Breaking Bad (Serie de TV 2008–2013) - IMDb» és la sèrie «Breaking Bad». La pàgina no es visita: només se'n llegeixen el títol i l'adreça.
+  - *Com:* a Android, amb la web instal·lada, «Comparteix» i Bitàcola. A tot arreu (l'iPhone no deixa compartir amb una web), enganxant l'enllaç al títol d'una fitxa nova o al cercador; si en són uns quants, un per línia, a «Una llista escrita».
+  - *Si està clar quina obra és*, la fitxa s'obre ja omplerta, amb la portada i l'any per comprovar-ho. «Desfés» ensenya les altres, i en canviar de categoria es torna a buscar allà. Si n'hi ha dues que es diuen igual, es tria. El mateix passa en afegir el que has cercat i no hi era.
+  - *L'enllaç* es desa si és d'on es llegeix; si la pàgina només parla de l'obra, no cal; el de qualsevol altra queda a l'opinió. També s'entenen els llocs de Google Maps, Apple Maps i OpenStreetMap i els capítols de wtr-lab.
+  - No es desa res fins que es prem *Desa*.
 
 ## Línia temporal
 
@@ -234,7 +239,7 @@ Les proves obren la web en un navegador a mida de mòbil (390×844) i d'ordinado
 | `fase2` | per on vas (sèries, llibres, jocs), repeticions i títol repetit |
 | `temps` | la línia temporal: el gràfic, a l'ordinador i al mòbil, i la llista per mesos |
 | `llocs` | tots els llocs per menjar en un mapa, i buscar sols els que no tenen punt (amb Photon i OpenStreetMap simulats) |
-| `compartir` | el que arriba compartit des d'una altra app |
+| `compartir` | el que arriba compartit des d'una altra app o enganxat al títol: què s'entén de cada web i la fitxa que s'omple sola |
 | `copia` | recuperar una còpia de centenars de fitxes i buidar una paperera gran |
 | `llistes` | les capçaleres de les llistes al mòbil i el «+» de cada secció |
 | `contrast` | que tots els textos es llegeixin bé (contrast de 4,5 a 1), en clar i en fosc |

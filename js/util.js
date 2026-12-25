@@ -416,48 +416,6 @@
     }
     return MR.prepararFicha(x);
   };
-  /* Lo que dice la dirección de la página donde se lee. De momento, las de wtr-lab, que llevan la novela y el capítulo:
-     https://wtr-lab.com/en/novel/8683/my-girlfriend-is-a-cello-player/chapter-12 (o, en las antiguas, …/serie-8683/…).
-     Devuelve { titulo, capitulo } (capitulo puede ser null) o null. El título sale de la dirección: es aproximado. */
-  MR.leerEnlaceLectura = function (texto) {
-    if (typeof texto !== "string" || texto.length > 600) return null;
-    var m = texto.trim().match(/^https:\/\/(?:www\.)?wtr-lab\.com\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?(?:novel\/\d+|serie-\d+)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(?:old\/)?chapter-(\d{1,6}))?\/?(?:[?#]\S*)?$/i);
-    if (!m) return null;
-    var palabras = m[1].toLowerCase().split("-").join(" ").slice(0, 200), n = m[2] ? Number(m[2]) : 0;
-    return { titulo: palabras.charAt(0).toUpperCase() + palabras.slice(1), capitulo: n > 0 ? n : null };
-  };
-  /* Lo que otra app ha compartido con esta ({ titulo, texto, enlace }, todo opcional): lo convierte en una ficha
-     nueva a medio rellenar. Un sitio de un mapa va a Sitios de comer; una página de lectura conocida, a Libros; de lo
-     demás solo se sabe el título, y la categoría es la que se pase (o la que diga por él, si es una función). Nada se pierde: si el enlace no tiene campo
-     propio, queda escrito en la opinión. Devuelve null si no hay nada aprovechable. */
-  var MAPAS = /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.[a-z.]{2,6}\/|(?:www\.)?google\.[a-z.]{2,6}\/maps|maps\.apple\.com\/|(?:www\.)?openstreetmap\.org\/)/i;
-  /* El primer enlace de un texto (el protocolo, http o https, según «re»), sin la puntuación que lo cierra. Un paréntesis final es suyo si lo abre él: «…/Dune_(novela)» */
-  MR.primerEnlace = function (texto, re) {
-    var m = String(texto || "").match(re || /https:\/\/[^\s<>"]+/i);
-    return m ? m[0].replace(m[0].indexOf("(") < 0 ? /[.,;:!?)\]]+$/ : /[.,;:!?\]]+$/, "") : "";
-  };
-  MR.fichaCompartida = function (o, categoria) {
-    function limpio(x) { return typeof x === "string" ? x.trim().slice(0, 3000) : ""; }
-    var partes = [limpio(o.enlace), limpio(o.texto), limpio(o.titulo)], url = partes.reduce(function (r, x) { return r || MR.primerEnlace(x); }, "");
-    function lineas(x) {
-      return x.replace(/https?:\/\/\S+/gi, "\n").split(/[\r\n]+/)
-        .map(function (l) { return l.replace(/^[\s:·|–—-]+|[\s:·|–—-]+$/g, "").trim(); }).filter(Boolean);
-    }
-    var titulo = (lineas(partes[2])[0] || lineas(partes[1])[0] || "").slice(0, 200);
-    if (!titulo && !url) return null;
-    var enMapa = MAPAS.test(url), lee = url && !enMapa ? MR.leerEnlaceLectura(url) : null;
-    var f = MR.fichaNueva(enMapa ? "comer" : lee ? "libros" : typeof categoria === "function" ? categoria(titulo) : categoria);
-    f.titulo = titulo; f.estado = "pendiente"; f.fin = null;
-    if (enMapa) {
-      var hay = MR.leerPunto(url);
-      f.det.mapa = url;
-      if (hay) f.det.punto = hay.punto;
-    } else if (lee) {
-      f.titulo = lee.titulo; f.det.enlace = url; f.det.formato = "online";
-      if (lee.capitulo) { f.estado = "en_curso"; f.det.voy = { n: lee.capitulo, u: "capitulo" }; }
-    } else if (url) f.opinion = url;
-    return f;
-  };
   /* El enlace de la página donde se lee, si la ficha lo tiene y es una dirección https. */
   MR.enlaceLectura = function (f) {
     var campo = MR.cat(f.categoria).campos.find(function (c) { return c.tipo === "enlace" && c.lectura; });

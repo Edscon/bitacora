@@ -35,6 +35,9 @@
     return { cola: cola, iguales: iguales, mejores: iguales.filter(function (x) { return x.casa === iguales[0].casa; }) };
   }
 
+  /* De esas, la que es, seguro: no hay otra que pueda ser, o las demás no las conoce casi nadie. null si hay duda */
+  function segura(m) { return m.length > 0 && m[0].casa >= 0 && (m.length === 1 || m[0].s.fama > MUCHO * (m[1].s.fama || 1)) ? m[0].s : null; }
+
   /* → { obra, imagen (o null), mas }: es esa, seguro. Se llama igual y no hay otra que pueda ser, o las demás no las conoce casi nadie.
        { opciones: [{ obra, imagen }] }: puede ser una de estas. null: no sale. Si no contestan, falla con { espera }; también si
        falta alguna por contestar y no está claro, menos con «conforme»: entonces vale lo que digan las demás. */
@@ -42,9 +45,9 @@
     /* (solo en su categoría: la ficha ya dice lo que es) */
     var r = await new Promise(function (ok) { MR.sugerencias.buscar(f.categoria, f.titulo, function (x) { if (!x.cargando) ok(x); }, true); });
     if (r.fallo) throw { espera: r.espera || 3000 };
-    var o = ordenar(f, r.lista), m = o.mejores, seguro = m.length > 0 && m[0].casa >= 0 && (m.length === 1 || m[0].s.fama > MUCHO * (m[1].s.fama || 1));
-    if (r.aMedias && !seguro && !conforme) throw { espera: r.espera };   /* (puede que la tenga quien no ha contestado) */
-    if (seguro) { var x = await Promise.all([imagenDe(m[0].s), masDe(m[0].s)]); return { obra: m[0].s, imagen: x[0], mas: x[1] }; }
+    var o = ordenar(f, r.lista), es = segura(o.mejores);
+    if (r.aMedias && !es && !conforme) throw { espera: r.espera };   /* (puede que la tenga quien no ha contestado) */
+    if (es) { var x = await Promise.all([imagenDe(es), masDe(es)]); return { obra: es, imagen: x[0], mas: x[1] }; }
     var otras = (o.iguales.length > 1 ? o.iguales : o.cola).slice(0, CUANTAS).map(function (y) { return y.s; }), imagenes = await Promise.all(otras.map(imagenDe));
     var l = otras.map(function (s, i) { return { obra: s, imagen: imagenes[i] }; }).filter(function (y) { return y.imagen; });
     if (!l.length && r.aMedias) throw { espera: r.espera };
@@ -263,5 +266,7 @@
   };
   /* faltan: las que no tienen lo suyo; sitios: los que hay que buscar al abrir el mapa, y porMirar, cuáles son; quieto: hay un formulario
      abierto; alVer: lo pone la app, y abre la hoja */
-  MR.completar = { faltan: function (fichas) { return fichas.filter(falta); }, sinPortada: sinPortada, sinPunto: sinPunto, porMirar: porMirar, sitios: buscarSitios, buscar: buscar, buscando: buscando, usar: usar, libre: libre, quieto: false, alVer: function () {} };
+  MR.completar = { faltan: function (fichas) { return fichas.filter(falta); }, sinPortada: sinPortada, sinPunto: sinPunto, porMirar: porMirar, sitios: buscarSitios, buscar: buscar, buscando: buscando,
+    /* la sugerencia que es esa ficha, seguro, o null (de un sitio no basta el nombre; y si alguna es de otra categoría, que se elija) */
+    segura: function (f, lista) { return esSitio(f) || lista.some(function (s) { return s.deOtra; }) ? null : segura(ordenar(f, lista).mejores); }, usar: usar, libre: libre, quieto: false, alVer: function () {} };
 })();

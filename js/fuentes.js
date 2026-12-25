@@ -1668,6 +1668,11 @@
       });
       return l.sort(function (u, v) { return u.puesto - v.puesto; }).map(function (y) { return y.c; });
     },
+    /* cómo se escribe un título muy conocido («ELDEN RING» es «Elden Ring»), o "" si no se sabe */
+    seLlama: function (titulo) {
+      var a = MR.claveTitulo(titulo), x = a && Object.keys(FUENTES).map(function (c) { return elEscrito(MR.famosas(c), a); }).find(function (y) { return y && !y.corto; });
+      return x ? x.n : "";
+    },
     /* lo que se dice al pie de una lista de sugerencias (si falta alguna fuente, solo las que han puesto algo) */
     deDonde: function (lista, categoria, falta) {
       /* (las de la categoría y, si hay alguna propuesta que es de otra, la fuente de esa) */

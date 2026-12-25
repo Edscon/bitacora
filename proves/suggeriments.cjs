@@ -259,7 +259,7 @@ const oberta = async (p) => {
 };
 const galeriaDe = (p, n) => p.waitForFunction((n) => document.querySelectorAll(".galeria .galeria-una").length === n, n, { timeout: 8000 }).then(() => true, () => false);
 const deFont = (vist, host) => vist.peticions.filter((x) => x.host === host && !x.imatge);
-const omplert = (p) => p.evaluate(() => { const el = document.querySelector("[data-relleno] span"); return el ? el.textContent.trim() : ""; });
+const omplert = (p) => p.evaluate(() => { const el = document.querySelector("[data-relleno] p"), quina = el && el.querySelector("b"); return el ? el.textContent.slice(quina ? quina.textContent.length : 0).trim() : ""; });
 const valors = (p) => p.evaluate(() => { const o = {}; document.querySelectorAll(".hoja input[id^='campo-']").forEach((i) => { o[i.id.slice(6)] = i.value; }); return o; });
 const copiada = (p, altra) => p.waitForFunction((a) => { const i = document.querySelector(".portada-muestra img"), s = i ? i.getAttribute("src") : ""; return /^data:image\//.test(s) && s !== a; }, altra || "", { timeout: 8000 });
 const fins = async (fn) => { for (let i = 0; i < 30; i++) { if (await fn()) return true; await new Promise((s) => setTimeout(s, 200)); } return false; };
@@ -282,7 +282,7 @@ async function recorregut(navegador, nom, mida) {
   const portades = async () => ((await c.peticio(BASE + "usuarios/" + usuari.uid + "/portadas", { headers: ADMIN })).documents || []).length;
   const titol = () => p.inputValue("#f-titulo");
   const tria = (clau) => p.click("[data-sug='" + clau + "']");
-  const ambGenere = () => p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
+  const ambGenere = () => p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
   const aDalt = async () => { await p.evaluate(() => document.querySelector("#f-titulo").scrollIntoView({ block: "start" })); await p.waitForTimeout(120); };
   const afegir = async () => { if (mobil) await p.click(".nav-mas"); else await p.click(".lateral .boton"); await p.waitForSelector("#f-titulo"); };
   const obrirDetalls = async () => { if (!(await p.evaluate(() => document.querySelector("details.plegable").open))) await p.click("details.plegable > summary"); };
@@ -378,7 +378,7 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "torre de p");
   await oberta(p);
   await tria("al:9001");
-  await p.waitForFunction(() => document.querySelector("[data-relleno] span").textContent.includes("passada"));
+  await p.waitForFunction(() => document.querySelector("[data-relleno] p").textContent.includes("passada"));
   v = await valors(p);
   ok("en triar-ne un altre, la fitxa passa a ser aquella obra: el títol, la categoria i les dades de la font en lloc de les que hi havia",
     (await titol()) === "Torre de prova" && (await estat()) === "manhwa" && v.autor === "Guionista Inventat, Dibuixant Inventada" && v.total === "179"
@@ -454,7 +454,7 @@ async function recorregut(navegador, nom, mida) {
   ok("a Open Library hi va el títol (l'última paraula pot estar a mitges) i la llengua", olp && olp.params.q === "title:(El far de la (boir OR boir*))" && olp.params.lang === "ca", olp && JSON.stringify(olp.params));
   ok("mentre només es mira la llista de llibres no es pregunta res a Apple Books", deFont(vist, "itunes.apple.com").length === 0);
   await tria("ol:/works/OL3W");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("un llibre amb la coberta apaïsada: omple les dades, no posa la portada i ho diu", (await portadaForm()) === ""
     && (await omplert(p)) === "Omplert amb Open Library: autor. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await portadaForm()) + " | " + (await omplert(p)));
   let ab = deFont(vist, "itunes.apple.com");
@@ -474,7 +474,7 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "El far de la boir");
   await oberta(p);
   await tria("ol:/works/OL1W");
-  await p.waitForFunction(() => document.querySelector("[data-relleno] span").textContent.includes("pàgines"));
+  await p.waitForFunction(() => document.querySelector("[data-relleno] p").textContent.includes("pàgines"));
   await obrirDetalls();
   v = await valors(p);
   ok("llibre: autor, pàgines i gèneres", v.autor === "Autora Inventada" && v.paginas === "412" && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Fantasia", "Juvenil"])
@@ -649,7 +649,7 @@ async function recorregut(navegador, nom, mida) {
   ok("i el que la Viquipèdia torna sense que el títol s'hi assembli gens (soroll) no surt", !l.some((x) => /altra cosa|Otra cosa|Something|Another/i.test(x.titol)), JSON.stringify(l.map((x) => x.titol)));
   ok("el cartell surt de la catalana o de l'anglesa, mai una foto qualsevol de la castellana", /wikipedia\/ca\/thumb\/a\/ab\/Origen\.jpg/.test(l[0].img) && /wikipedia\/en\/2\/22\/Lost_origin\.jpg$/.test(l[1].img) && /wikipedia\/en\/1\/11\/Second_origin\.jpg$/.test(l[2].img), JSON.stringify(l.map((x) => x.img)));
   await p.click("[data-sug='wp:Q9001']");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
   await obrirDetalls();
   v = await valors(p);
   ok("pel·lícula: director i any, i un moment després els gèneres", v.director === "Cristina Inventada" && v.estreno === "2010" && JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Acció", "Ciència-ficció", "Crim"])
@@ -694,7 +694,7 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "hollow pro");
   await oberta(p);
   await p.click("[data-sug='wp:Q9101']");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("gènere"); }, null, { timeout: 8000 });
   await obrirDetalls();
   ok("videojoc: caràtula i gèneres (sense confondre «jocs sobre…» amb un gènere)", JSON.stringify(await premuts(p, "Gènere")) === JSON.stringify(["Plataformes", "Metroidvania", "Indie"]) && (await omplert(p)) === "Omplert amb Wikipedia: portada, gènere.",
     JSON.stringify(await premuts(p, "Gènere")) + (await omplert(p)));
@@ -735,7 +735,7 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "hollow prom");
   await oberta(p);
   await tria("wp:Q9104");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("un joc que no té caràtula vertical enlloc es queda sense portada (la de l'anterior es treu, i els seus gèneres) i ho diu", (await titol()) === "Hollow Promise" && (await portadaForm()) === "" && JSON.stringify(await premuts(p, "Gènere")) === "[]"
     && (await omplert(p)) === "Títol posat amb Wikipedia. No he trobat cap portada vertical: en pots posar una de teva a «Més detalls».", (await titol()) + " | " + (await portadaForm()).slice(0, 60) + " | " + (await omplert(p)));
   const xb = deFont(vist, "displaycatalog.mp.microsoft.com").filter((x) => x.params.query === "Hollow Promise");
@@ -744,7 +744,7 @@ async function recorregut(navegador, nom, mida) {
   await escriu(p, "hollow prov");
   await oberta(p);
   await tria("wp:Q9105");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return document.querySelector("#f-titulo").value === "Hollow Proverb" && el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return document.querySelector("#f-titulo").value === "Hollow Proverb" && el && el.textContent.includes("portada vertical"); }, null, { timeout: 12000 }).catch(() => {});
   ok("ni amb una de quadrada: no la posa, i ho diu", (await portadaForm()) === "" && (await omplert(p)).includes("No he trobat cap portada vertical"), await omplert(p));
   const cs = deFont(vist, "www.cheapshark.com");
   ok("d'aquest, que Wikidata no sap si és a Steam, també s'ha preguntat a CheapShark pel nom (només el títol)", cs.length === 1 && cs[0].params.title === "Hollow Proverb" && Object.keys(cs[0].params).sort().join() === "limit,title"
@@ -992,7 +992,7 @@ async function foscICastella(navegador) {
     lc.length === 2 && lc[0].titol === "Inception Test" && lc[1].titol === "El origen perdido", JSON.stringify(lc.map((x) => x.titol)));
   await c.captura(p, "suggeriments-mobil-fosc-01-llista");
   await p.click("[data-sug='wp:Q9001']");
-  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] span"); return el && el.textContent.includes("género"); }, null, { timeout: 8000 });
+  await p.waitForFunction(() => { const el = document.querySelector("[data-relleno] p"); return el && el.textContent.includes("género"); }, null, { timeout: 8000 });
   ok("«Rellenado con Wikipedia: portada, director, año de estreno, género.» y «Deshacer»", (await omplert(p)) === "Rellenado con Wikipedia: portada, director, año de estreno, género." && (await p.textContent("[data-accion='deshacer-sugerencia']")) === "Deshacer", await omplert(p));
   ok("el título, como lo conoce la Wikipedia en castellano", (await p.inputValue("#f-titulo")) === "Inception Test", await p.inputValue("#f-titulo"));
   await p.click(".hoja-cab button[aria-label='Cerrar']"); await p.click(".dialogo .boton.peligro"); await tancat(p);

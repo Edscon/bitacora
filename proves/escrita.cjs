@@ -73,7 +73,7 @@ const LINIES = [
   ["peliculas", "Dune, Alien, etc.", "pendiente Dune\npendiente Alien"],
   ["peliculas", "Título\tNota\tAño\nDune\t9\t2021\nAlien\t\t1979", "terminado Dune nota=9 estreno=2021\npendiente Alien estreno=1979"],
   ["peliculas", "1\tDune\n2\tAlien\n300\t9", "pendiente Dune\npendiente Alien\nterminado 300 nota=9"],
-  ["peliculas", "https://exemple.cat/film/perfect-days/\nhttps://exemple.cat/tt1160419/", "pendiente Perfect days opinion=https://exemple.cat/film/perfect-days/\npendiente exemple.cat/tt1160419 opinion=https://exemple.cat/tt1160419/"],
+  ["peliculas", "https://exemple.cat/film/perfect-days/\nhttps://exemple.cat/tt1160419/", "pendiente Perfect Days opinion=https://exemple.cat/film/perfect-days/\npendiente exemple.cat/tt1160419 opinion=https://exemple.cat/tt1160419/"],
   ["peliculas", " \n—\n...\n", ""]
 ];
 
@@ -105,7 +105,10 @@ const BARREJADES = [
   ["peliculas", undefined, "Dune (llibre)\nElden Ring\nBirdman (La inesperada virtud)", "peliculas: Dune=libros! · Elden Ring=peliculas · Birdman (La inesperada virtud)=peliculas"],
   /* una sola línia amb comes: si se'n coneixen dos, són dues coses encara que siguin llibres */
   ["libros", "adivina", "Dune, Drácula", "libros: Dune=libros · Drácula=libros"],
-  ["libros", "adivina", "Emma, Jane Austen", "libros: Emma=libros"]
+  ["libros", "adivina", "Emma, Jane Austen", "libros: Emma=libros"],
+  /* enllaços: cada pàgina diu de què és i com es diu, soles o amb el que s'hi hagi escrit */
+  ["series", "adivina", "https://store.steampowered.com/app/1245620/ELDEN_RING/\nhttps://www.justwatch.com/es/serie/the-bear\nhttps://letterboxd.com/film/perfect-days-2023/\nhttps://www.casadellibro.com/libro-la-sombra-del-viento/9788408163381/3090010\nhttps://myanimelist.net/manga/2/Berserk\nMira «Dark» en Netflix https://www.netflix.com/es/title/80100172\n- El far 9/10 https://www.goodreads.com/book/show/1.El_far\nCan Prova, Girona https://maps.app.goo.gl/AbC",
+    "series: Elden Ring=videojuegos! · The Bear=series! · Perfect Days=peliculas! · La sombra del viento=libros! · Berserk=manga* · Dark=series · El far=libros! · Can Prova=comer!"]
 ];
 
 async function lectura(navegador) {

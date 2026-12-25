@@ -984,7 +984,8 @@
     "El navegador podría borrar la copia de este dispositivo si se queda sin sitio. Lo que ya está subido no se pierde, e instalar la web como app ayuda a protegerla.": "El navegador podria esborrar la còpia d'aquest dispositiu si es queda sense lloc. El que ja s'ha pujat no es perd, i instal·lar la web com a app ajuda a protegir-la.",
 
     /* compartit des d'una altra app */
-    "Esto es lo que has compartido. Revísalo, elige la categoría y guarda.": "Això és el que has compartit. Revisa-ho, tria la categoria i desa.",
+    "Esto es lo que has compartido. Revísalo y guarda.": "Això és el que has compartit. Revisa-ho i desa.",
+    "El enlace no dice cómo se llama: escríbelo tú.": "L'enllaç no diu com es diu: escriu-ho tu.",
 
     /* opcions del formulari */
     "Ver más ({n})": "Mostra'n més ({n})",

@@ -268,8 +268,8 @@
       MR.local.quitar("compartido");
       var datos = x.datos && Date.now() - (x.cuando || 0) < 86400000 ? x.datos : null, lista = datos && MR.listaCompartida(datos);
       if (lista) { verTraer("lista", { texto: lista }); return; }
-      var f = datos ? MR.fichaCompartida(datos, queSera) : null;
-      if (f) setForm({ inicial: f, esNueva: true, modificada: true, compartida: true });
+      var f = datos ? MR.fichaCompartida(datos, MR.local.leer("ultima-categoria", "videojuegos")) : null;
+      if (f) setForm({ inicial: f, esNueva: true, modificada: true, compartida: true, sugerir: !!f.titulo && !f.det.mapa, entero: true });
     }, [listo, form, cola]);
 
     function ir(r) {
@@ -278,16 +278,16 @@
     }
     /* De qué será algo de lo que solo se sabe el título: lo que se entienda, como en una lista escrita, y si no, de la última categoría que se usó. */
     function queSera(titulo) {
-      var ultima = MR.local.leer("ultima-categoria", "videojuegos"), x = titulo && MR.leerLista(titulo, ultima, "pendiente", "adivina")[0];
+      var ultima = MR.local.leer("ultima-categoria", "videojuegos"), x = titulo && MR.leerLista([titulo], ultima, "pendiente", "adivina")[0];
       return x ? x.ficha.categoria : ultima;
     }
     /* titulo: lo que se había buscado sin encontrarlo; el formulario se abre con él puesto y con sus sugerencias */
     function anadir(categoria, estado, titulo) {
       var suya = categoria || (MR.catPorRuta(ruta) || {}).id, f = MR.fichaNueva(suya || queSera(titulo));
       if (estado === "pendiente") { f.estado = "pendiente"; f.fin = null; }
-      if (titulo) f.titulo = titulo;
+      if (titulo) f = MR.conEnlace(f, titulo) || Object.assign(f, { titulo: titulo });
       MR.quitarAvisos();
-      setForm({ inicial: f, esNueva: true, sugerir: !!titulo, sabida: !!suya });
+      setForm({ inicial: f, esNueva: true, sugerir: !!titulo, entero: !!titulo, sabida: !!suya });
     }
     /* La expansión de un juego: con su título empezado y su plataforma. */
     function anadirExpansion(juego) {
@@ -432,7 +432,7 @@
         <${V.FichaAbierta} key=${fichaAbierta.id} ficha=${fichaAbierta} alCerrar=${cerrarFicha} abrirOtra=${abrirOtra} anadirExpansion=${anadirExpansion} pasarA=${pasarA} serie=${enSerie} pasar=${pasar} puntuando=${puntuando === fichaAbierta.id} verFiltro=${verFiltro} editar=${editar}
           repetir=${repetir && repetir.id === fichaAbierta.id ? repetir.vez : null} /></${U.Red}>`}
       ${form && html`<${U.Red} key=${form.inicial.id + (form.esNueva ? "n" : "e")} de=${form.inicial.id} alCerrar=${function () { setForm(null); }}>
-        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} sabida=${form.sabida} verLista=${function (x) { setForm(null); verTraer("lista", x); }} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}
+        <${U.Formulario} key=${form.inicial.id + (form.esNueva ? "n" : "e")} sabida=${form.sabida} verLista=${function (x) { setForm(null); verTraer("lista", x); }} inicial=${form.inicial} esNueva=${form.esNueva} sugerir=${form.sugerir} entero=${form.entero} recuperado=${form.recuperado} rechazada=${form.rechazada} modificada=${form.modificada} campo=${form.campo} compartida=${form.compartida}
           alCerrar=${function () { setForm(null); }}
           alCompletar=${function (x) { editar(x, true); }}
           alIrA=${function (id, vez) { setForm(null); setRepetir(vez ? { id: id, vez: vez } : null); setAbierta(id); }}
